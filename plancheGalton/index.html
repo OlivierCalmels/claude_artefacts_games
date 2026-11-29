@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Planche de Galton</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: atelier de physique, sobre et précis
+   IDEA: une vraie planche de Galton en noyer, picots de laiton, pièces dorées
+   PICTURE: la planche animée elle-même, histogramme et courbe de Gauss dessous
+   COLOUR and TYPE: noyer sombre, laiton, une courbe corail ; Spectral + Inter
+   LAYOUT: titre court, planche en grand, boutons, puis chiffres et explication */
+:root{color-scheme:dark;--bg:#1b1410;--panel:#2a1f18;--edge:#3d2e23;--ink:#f3eadb;--mute:#bfae98;--brass:#e0b354;--curve:#ff6b57}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:760px;margin:0 auto;padding:clamp(18px,4vw,40px) max(4vw,14px) 40px}
+h1{font:700 clamp(30px,6vw,46px)/1.05 Spectral,Georgia,serif;margin:0 0 6px;text-wrap:balance}
+.sub{color:var(--mute);margin:0 0 16px;font-size:16px}
+.board{background:linear-gradient(#33261d,#241a14);border:1px solid var(--edge);border-radius:18px;padding:8px;box-shadow:0 18px 40px #0008,inset 0 1px 0 #ffffff14}
+.fig{position:relative;width:100%;aspect-ratio:4/5;max-height:78vh}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 6px}
+button{font:600 17px Inter,sans-serif;min-height:48px;padding:0 18px;border-radius:12px;border:1px solid #c7973a;background:linear-gradient(#f0c96b,#c99633);color:#2a1a08;cursor:pointer;flex:1 1 70px}
+button:active{transform:translateY(1px)}
+button:focus-visible{outline:3px solid var(--curve);outline-offset:2px}
+button.ghost{background:transparent;color:var(--ink);border-color:var(--edge);flex:1 1 120px}
+.hint{color:var(--mute);font-size:14px;margin:0 0 18px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:8px 0 18px}
+.st{background:var(--panel);border:1px solid var(--edge);border-radius:12px;padding:10px 14px}
+.st b{display:block;font:700 26px/1.2 Spectral,serif;white-space:nowrap;font-variant-numeric:tabular-nums}
+.st span{color:var(--mute);font-size:13px}
+.path{background:var(--panel);border:1px solid var(--edge);border-radius:12px;padding:10px 14px;font-size:15px;margin-bottom:22px;overflow-wrap:anywhere}
+.path em{font-style:normal;color:var(--brass);font-weight:600}
+h2{font:700 24px/1.15 Spectral,serif;margin:26px 0 8px}
+p{max-width:68ch}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+td,th{padding:6px 9px;border-bottom:1px solid var(--edge);text-align:right;white-space:nowrap}
+th{color:var(--mute);font-weight:600;text-align:left}
+.key{display:inline-block;width:18px;height:3px;background:var(--curve);vertical-align:middle;margin-right:6px;border-radius:2px}
+.key.bar{height:10px;background:var(--brass);opacity:.85}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Planche de Galton</h1>
+  <p class="sub">10 rangées de picots. À chaque choc, la pièce part à gauche ou à droite, au hasard.</p>
+
+  <div class="board"><div class="fig" id="fig"><canvas id="cv" aria-label="Planche de Galton animée"></canvas></div></div>
+
+  <div class="ctl">
+    <button data-n="1">1</button>
+    <button data-n="10">10</button>
+    <button data-n="100">100</button>
+    <button data-n="1000">1000</button>
+    <button class="ghost" id="reset">Réinitialiser</button>
+  </div>
+  <p class="hint"><span class="key bar"></span>pièces tombées &nbsp; <span class="key"></span>courbe de Gauss attendue (moyenne 5, écart-type √2,5). Plus on envoie de pièces, plus l'animation accélère.</p>
+
+  <div class="stats">
+    <div class="st"><b id="sN">0</b><span>pièces arrivées</span></div>
+    <div class="st"><b id="sR">–</b><span>chocs vers la droite (attendu 50 %)</span></div>
+    <div class="st"><b id="sM">–</b><span>case moyenne (attendu 5,00)</span></div>
+    <div class="st"><b id="sS">–</b><span>écart-type (attendu 1,58)</span></div>
+  </div>
+  <div class="path" id="path">Dernier trajet : envoyez une pièce.</div>
+
+  <h2>Pourquoi une cloche ?</h2>
+  <p>Chaque picot est un pile ou face. La case d'arrivée est simplement le <strong>nombre de « droite »</strong> sur les 10 chocs : la case 0 demande 10 gauches, la case 5 cinq gauches et cinq droites, dans n'importe quel ordre.</p>
+  <p>Or il n'existe qu'un seul chemin pour la case 0, mais 252 pour la case 5. Sur les 2¹⁰ = 1024 chemins possibles, tous aussi probables, le milieu gagne par le simple nombre de façons d'y arriver.</p>
+  <div class="scroll"><table>
+    <tr><th>Case</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td><td>9</td><td>10</td></tr>
+    <tr><th>Chemins</th><td>1</td><td>10</td><td>45</td><td>120</td><td>210</td><td>252</td><td>210</td><td>120</td><td>45</td><td>10</td><td>1</td></tr>
+    <tr><th>Probabilité</th><td>0,1 %</td><td>1,0 %</td><td>4,4 %</td><td>11,7 %</td><td>20,5 %</td><td>24,6 %</td><td>20,5 %</td><td>11,7 %</td><td>4,4 %</td><td>1,0 %</td><td>0,1 %</td></tr>
+  </table></div>
+  <p>Cette loi binomiale, quand le nombre de chocs grandit, se rapproche de la courbe de Gauss : c'est le théorème de Moivre-Laplace, cas particulier du théorème central limite. Avec 1000 pièces, les barres épousent la courbe.</p>
+  <p class="hint">Hasard : chaque choix utilise <code>crypto.getRandomValues</code>, le générateur cryptographique du navigateur, alimenté par l'entropie matérielle du système. Aucun biais, aucune séquence prévisible. Le pourcentage de « droite » ci-dessus permet de le vérifier.</p>
+</div>
+
+<script>
+{
+const ROWS = 10, BINS = ROWS + 1;
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d'), fig = document.getElementById('fig');
+let W = 0, H = 0, g = {};
+
+// --- vrai hasard : bits issus de crypto.getRandomValues ---
+const pool = new Uint32Array(256); let pi = 256, bits = 0, nb = 0;
+function rbit(){
+  if (nb === 0){ if (pi >= pool.length){ crypto.getRandomValues(pool); pi = 0; } bits = pool[pi++]; nb = 32; }
+  const b = bits & 1; bits >>>= 1; nb--; return b;
+}
+
+// --- état ---
+let counts = new Array(BINS).fill(0), total = 0, rights = 0, shocks = 0;
+let balls = [], queue = 0, spawnAcc = 0, flashes = [];
+let mode = {step: 420, spawn: 0};
+const MODES = {1:{step:420,spawn:0}, 10:{step:190,spawn:240}, 100:{step:55,spawn:40}, 1000:{step:14,spawn:5}};
+
+function layout(){
+  const r = fig.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+  W = r.width; H = r.height; cv.width = W*d; cv.height = H*d; ctx.setTransform(d,0,0,d,0,0);
+  const m = 10, dx = (W - 2*m) / BINS;
+  const histH = H * 0.34, top = Math.max(26, dx*0.9);
+  const dy = Math.min(dx*0.9, (H - histH - top - 20) / ROWS);
+  g = {m, dx, dy, top, cx: W/2, pegR: Math.max(2.5, dx*0.09), ballR: Math.max(3, Math.min(dx*0.2, 8)),
+       binTop: top + ROWS*dy + 4, bottom: H - 20};
+  draw();
+}
+const pegX = (r,j) => g.cx + (j - r/2)*g.dx;
+const pegY = r => g.top + r*g.dy;
+function pos(s,k){ // position de la pièce à l'étape s (avant le picot s), k = droites déjà faites
+  if (s < 0) return [g.cx, g.top - g.dy*1.1];
+  if (s >= ROWS) return [pegX(ROWS,k), g.binTop + g.ballR];
+  return [pegX(s,k), pegY(s) - g.pegR - g.ballR];
+}
+
+function spawn(){
+  balls.push({s:-1, k:0, nk:0, t:0, path:[]});
+}
+function advance(b){ // la pièce arrive à l'étape b.s+1
+  b.s++; b.k = b.nk; b.t -= 1;
+  if (b.s >= ROWS){ land(b); return false; }
+  const bit = rbit(); shocks++; rights += bit; b.nk = b.k + bit; b.path.push(bit);
+  flashes.push({r:b.s, j:b.k, a:1, d:bit});
+  return true;
+}
+function land(b){
+  counts[b.k]++; total++;
+  lastPath = b; statsDirty = true;
+}
+let lastPath = null, statsDirty = false;
+
+function launch(n){
+  queue += n; mode = MODES[n];
+  if (n === 1 || balls.length === 0) spawnAcc = mode.spawn; // départ immédiat
+}
+
+let last = performance.now();
+function frame(now){
+  const dt = Math.min(now - last, 60); last = now;
+  if (queue > 0){
+    if (mode.spawn === 0){ spawn(); queue--; }
+    else { spawnAcc += dt; while (spawnAcc >= mode.spawn && queue > 0){ spawn(); queue--; spawnAcc -= mode.spawn; } }
+  }
+  balls = balls.filter(b => {
+    b.t += dt / mode.step;
+    while (b.t >= 1){ if (!advance(b)) return false; }
+    return true;
+  });
+  flashes = flashes.filter(f => (f.a -= dt/350) > 0);
+  draw();
+  if (statsDirty){ stats(); statsDirty = false; }
+  requestAnimationFrame(frame);
+}
+
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  const {dx, pegR, ballR, binTop, bottom, cx} = g;
+  // entonnoir
+  ctx.strokeStyle = '#8a6a3c'; ctx.lineWidth = 2; ctx.beginPath();
+  ctx.moveTo(cx - dx*0.9, 2); ctx.lineTo(cx - dx*0.32, g.top - g.dy*0.6);
+  ctx.moveTo(cx + dx*0.9, 2); ctx.lineTo(cx + dx*0.32, g.top - g.dy*0.6); ctx.stroke();
+  // picots
+  for (let r=0;r<ROWS;r++) for (let j=0;j<=r;j++){
+    const x = pegX(r,j), y = pegY(r);
+    const gr = ctx.createRadialGradient(x-pegR*.4,y-pegR*.4,0,x,y,pegR*1.3);
+    gr.addColorStop(0,'#fff2c4'); gr.addColorStop(.5,'#d6a548'); gr.addColorStop(1,'#6e4f1f');
+    ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x,y,pegR,0,7); ctx.fill();
+  }
+  // éclat au choc, avec G ou D en mode lent
+  for (const f of flashes){
+    const x = pegX(f.r,f.j), y = pegY(f.r);
+    ctx.globalAlpha = f.a*(mode.step>100?0.8:0.35); ctx.fillStyle = '#ffd77a';
+    ctx.beginPath(); ctx.arc(x,y,pegR*(mode.step>100?2.4:1.6),0,7); ctx.fill();
+    if (mode.step > 100){
+      ctx.globalAlpha = f.a; ctx.fillStyle = '#ffe9b0'; ctx.font = '600 13px Inter,sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(f.d ? 'D' : 'G', x + (f.d?1:-1)*dx*0.32, y + 4);
+    }
+  }
+  ctx.globalAlpha = 1;
+  // cases
+  const histH = bottom - binTop;
+  const expMax = total*252/1024, mx = Math.max(1, ...counts, expMax*1.02) * 1.08;
+  for (let k=0;k<BINS;k++){
+    const x = pegX(ROWS,k), h = counts[k]/mx*histH;
+    if (h > 0){
+      const gr = ctx.createLinearGradient(0,bottom-h,0,bottom);
+      gr.addColorStop(0,'#f3cd73'); gr.addColorStop(1,'#a8792c');
+      ctx.fillStyle = gr; ctx.fillRect(x - dx*0.42, bottom - h, dx*0.84, h);
+    }
+    if (dx > 24 && counts[k] > 0){
+      ctx.fillStyle = '#f3eadb'; ctx.font = '600 12px Inter,sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(counts[k], x, Math.max(binTop + 12, bottom - h - 5));
+    }
+    ctx.fillStyle = '#bfae98'; ctx.font = '13px Inter,sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(k, x, H - 4);
+  }
+  ctx.strokeStyle = '#4a382a'; ctx.lineWidth = 1.5;
+  for (let i=0;i<=BINS;i++){ const x = g.cx + (i - 5.5)*dx; ctx.beginPath(); ctx.moveTo(x,binTop); ctx.lineTo(x,bottom); ctx.stroke(); }
+  ctx.beginPath(); ctx.moveTo(g.cx-5.5*dx,bottom); ctx.lineTo(g.cx+5.5*dx,bottom); ctx.stroke();
+  // courbe de Gauss attendue
+  if (total > 0){
+    const sg = Math.sqrt(2.5), A = total/(sg*Math.sqrt(2*Math.PI));
+    ctx.strokeStyle = '#ff6b57'; ctx.lineWidth = 2.5; ctx.beginPath();
+    for (let i=0;i<=200;i++){
+      const v = -0.5 + i*11/200, y = A*Math.exp(-((v-5)**2)/(2*2.5));
+      const px = g.cx + (v-5)*dx, py = bottom - y/mx*histH;
+      i ? ctx.lineTo(px,py) : ctx.moveTo(px,py);
+    }
+    ctx.stroke();
+  }
+  // pièces
+  for (const b of balls){
+    const [x0,y0] = pos(b.s,b.k), [x1,y1] = pos(b.s+1,b.nk), t = b.t;
+    const e = 1 - (1-t)*(1-t);
+    const x = x0 + (x1-x0)*e, y = y0 + (y1-y0)*t*t - (b.s>=0 ? g.dy*0.28*Math.sin(Math.PI*t) : 0);
+    coin(x,y,ballR);
+  }
+}
+function coin(x,y,r){
+  const gr = ctx.createRadialGradient(x-r*.35,y-r*.35,0,x,y,r);
+  gr.addColorStop(0,'#fff6d0'); gr.addColorStop(.55,'#f0c14e'); gr.addColorStop(1,'#9a6c1c');
+  ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x,y,r,0,7); ctx.fill();
+  ctx.strokeStyle = '#7a5214'; ctx.lineWidth = 1; ctx.stroke();
+}
+
+const $ = id => document.getElementById(id);
+const fr = (v,d) => v.toFixed(d).replace('.',',');
+function stats(){
+  $('sN').textContent = total.toLocaleString('fr-FR');
+  $('sR').textContent = shocks ? fr(rights/shocks*100,1) + ' %' : '–';
+  if (total){
+    let s=0, s2=0; counts.forEach((c,k)=>{ s += c*k; s2 += c*k*k; });
+    const m = s/total, v = s2/total - m*m;
+    $('sM').textContent = fr(m,2); $('sS').textContent = total > 1 ? fr(Math.sqrt(Math.max(0,v)),2) : '–';
+  } else { $('sM').textContent = '–'; $('sS').textContent = '–'; }
+  if (lastPath){
+    $('path').innerHTML = 'Dernier trajet : <em>' + lastPath.path.map(b => b ? 'D' : 'G').join(' ') + '</em> → case ' + lastPath.k;
+  }
+}
+
+document.querySelectorAll('button[data-n]').forEach(b => b.addEventListener('click', () => launch(+b.dataset.n)));
+$('reset').addEventListener('click', () => {
+  counts.fill(0); total = rights = shocks = 0; balls = []; queue = 0; flashes = []; lastPath = null;
+  $('path').textContent = 'Dernier trajet : envoyez une pièce.'; stats();
+});
+const ro = new ResizeObserver(layout); ro.observe(fig);
+layout(); requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
