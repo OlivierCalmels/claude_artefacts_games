@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Phases de la Lune</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Les phases de la Lune</h1>
+  <p class="sub">La Lune est toujours à moitié éclairée par le Soleil. Ce qui change, c'est la part de cette moitié que nous voyons depuis la Terre.</p>
+  <div class="board"><div class="fig" style="--ar:1.6"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Jour <input type="range" id="d" min="0" max="29.53" step="0.01" value="0"><b id="dv"></b></label></div>
+  <div class="ctl"><button id="play">Lecture</button><button class="ghost" data-j="0">Nouvelle</button><button class="ghost" data-j="7.38">1er quartier</button><button class="ghost" data-j="14.77">Pleine</button><button class="ghost" data-j="22.15">Dernier quartier</button></div>
+  <div class="note" id="msg"></div>
+  <h2>Pourquoi des phases</h2>
+  <p>À gauche, la vue de dessus : le Soleil éclaire depuis la gauche, la Lune tourne autour de la Terre en 29,5 jours. Sa moitié tournée vers le Soleil est toujours éclairée. À droite, ce qu'on voit depuis la Terre : quand la Lune est entre nous et le Soleil, on voit son côté sombre (nouvelle lune) ; de l'autre côté, on voit tout le côté éclairé (pleine lune).</p>
+  <p>Ce n'est <strong>pas</strong> l'ombre de la Terre qui fait les phases : celle-ci ne touche la Lune que lors des éclipses de Lune, à la pleine lune. Comme l'orbite de la Lune est inclinée d'environ 5° sur celle de la Terre, la Lune passe le plus souvent au-dessus ou au-dessous de l'ombre : il n'y a donc pas d'éclipse chaque mois.</p>
+  <p class="hint">Astuce de l'hémisphère Nord : la Lune croissante a la forme d'un D (son côté droit est éclairé) ; la décroissante, celle d'un C.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, day = 0, play = false;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const NAMES = [[1, 'Nouvelle lune'], [6.4, 'Premier croissant'], [8.4, 'Premier quartier'], [13.8, 'Gibbeuse croissante'], [15.8, 'Pleine lune'], [21.1, 'Gibbeuse décroissante'], [23.1, 'Dernier quartier'], [28.5, 'Dernier croissant'], [29.6, 'Nouvelle lune']];
+function draw() {
+  if (!W) return; ctx.fillStyle = '#07070d'; ctx.fillRect(0, 0, W, H);
+  const a = day / 29.53 * 2 * Math.PI, L = W * .55, ex = L * .55, ey = H / 2, orb = Math.min(L * .36, H * .38);
+  // vue de dessus
+  const sg = ctx.createLinearGradient(0, 0, 40, 0); sg.addColorStop(0, '#ffd45e'); sg.addColorStop(1, 'transparent'); ctx.fillStyle = sg; ctx.fillRect(0, 0, 40, H);
+  ctx.fillStyle = '#ffd45e'; ctx.font = '600 13px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText('Soleil →', 6, 18);
+  ctx.strokeStyle = '#ffffff22'; ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.arc(ex, ey, orb, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = '#ffffff10'; ctx.fillRect(ex, ey - 14, L, 28);
+  ctx.fillStyle = '#2f6fb3'; ctx.beginPath(); ctx.arc(ex, ey, 14, 0, 7); ctx.fill(); ctx.fillStyle = '#0008'; ctx.beginPath(); ctx.arc(ex, ey, 14, -Math.PI / 2, Math.PI / 2); ctx.fill();
+  const mx = ex - orb * Math.cos(a), my = ey + orb * Math.sin(a);
+  ctx.fillStyle = '#ddd'; ctx.beginPath(); ctx.arc(mx, my, 8, Math.PI / 2, Math.PI * 1.5); ctx.fill(); ctx.fillStyle = '#333'; ctx.beginPath(); ctx.arc(mx, my, 8, -Math.PI / 2, Math.PI / 2); ctx.fill();
+  ctx.strokeStyle = '#ff6b5799'; ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(mx, my); ctx.stroke();
+  ctx.fillStyle = '#bfae98'; ctx.textAlign = 'center'; ctx.fillText('Terre', ex, ey + 32);
+  // vue depuis la Terre
+  const vx = L + (W - L) / 2, R0 = Math.min((W - L) * .38, H * .3), k = Math.cos(a);
+  ctx.fillStyle = '#26262c'; ctx.beginPath(); ctx.arc(vx, ey, R0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#eee6cf'; ctx.beginPath(); const right = Math.sin(a) >= 0;
+  ctx.arc(vx, ey, R0, -Math.PI / 2, Math.PI / 2, !right); ctx.ellipse(vx, ey, Math.abs(k) * R0, R0, 0, Math.PI / 2, -Math.PI / 2, (k > 0) === right); ctx.fill();
+  ctx.fillStyle = '#bfae98'; ctx.fillText('vue depuis la Terre', vx, ey + R0 + 22);
+  const lit = (1 - Math.cos(a)) / 2, name = NAMES.find(([d]) => day < d)[1];
+  $('dv').textContent = fr(day, 1) + ' j'; $('msg').innerHTML = `<em>${name}</em> · ${Math.round(lit * 100)} % du disque éclairé.`;
+}
+loop(dt => { if (play) { day = (day + dt * 2) % 29.53; $('d').value = day; } draw(); });
+$('d').oninput = () => { day = +$('d').value; };
+$('play').onclick = () => { play = !play; $('play').textContent = play ? 'Pause' : 'Lecture'; };
+document.querySelectorAll('[data-j]').forEach(b => b.onclick = () => { day = +b.dataset.j; $('d').value = day; });
+}
+</script>
+</body>
+</html>

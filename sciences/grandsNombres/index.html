@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Loi des grands nombres</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La loi des grands nombres</h1>
+  <p class="sub">Pile ou face, encore et encore. Le pourcentage de « pile » s'approche de 50 %… mais l'écart en nombre, lui, grandit.</p>
+  <div class="board"><div class="fig" style="--ar:1.5"><canvas id="cv"></canvas></div></div>
+  <p class="hint">Cinq joueurs lancent chacun leur pièce. Courbe : pourcentage de pile (échelle logarithmique en largeur). Zone claire : ± 1/√n autour de 50 %.</p>
+  <div class="ctl">
+    <button data-n="1">+1</button><button data-n="10">+10</button><button data-n="1000">+1000</button><button data-n="100000">+100 000</button><button id="cont">Continu</button><button class="ghost" id="reset">Effacer</button>
+  </div>
+  <h2>L'écart en nombre de lancers</h2>
+  <div class="board"><div class="fig" style="--ar:2"><canvas id="ch"></canvas></div></div>
+  <p class="hint">Pile moins face, pour chaque joueur. Courbe pointillée : ± √n.</p>
+  <div class="stats" id="st"></div>
+  <h2>Le paradoxe</h2>
+  <p>Après 100 lancers, avoir 55 piles (55 %) est banal. Après 1 million, avoir 501 000 piles donne 50,1 %, bien plus près de 50 %, alors que l'écart est passé de 5 à 1 000. Le pourcentage converge, l'écart absolu ne se resserre jamais.</p>
+  <p>C'est l'erreur du joueur au casino : après une série de « rouge », il croit que le « noir » doit rattraper. Les pièces n'ont pas de mémoire : rien ne compense le passé, il est simplement noyé sous la masse des lancers suivants.</p>
+  <p class="hint">Hasard : <code>crypto.getRandomValues</code>.</p>
+</div>
+<script>
+{
+const P = 5, COL = ['#e0b354', '#ff6b57', '#6cc3e0', '#8fd18a', '#c39bff'];
+const cv = $('cv'), ch = $('ch'); let W, H, w2, h2, n = 0, heads = new Float64Array(P), hist = [], queue = 0, cont = false;
+const ctx = fit(cv, (w, h) => { W = w; H = h; draw(); });
+const cx = fit(ch, (w, h) => { w2 = w; h2 = h; draw(); });
+function flip(k) {
+  while (k > 0) {
+    const m = Math.min(k, 32); // 32 lancers par mot aléatoire et par joueur
+    for (let p = 0; p < P; p++) { let u = R.u32(); if (m < 32) u &= (2 ** m - 1); let c = 0; while (u) { u &= u - 1; c++; } heads[p] += c; }
+    n += m; k -= m;
+    if (hist.length < 5 || n >= hist[hist.length - 1][0] * 1.02) hist.push([n, ...heads]);
+  }
+}
+function axes(c, w, h, l, b, maxN) {
+  c.fillStyle = '#bfae98'; c.font = '13px Inter,sans-serif'; c.textAlign = 'center';
+  const X = k => l + Math.log10(k) / Math.log10(Math.max(10, maxN)) * (w - l - 8);
+  for (let p = 0; 10 ** p <= Math.max(10, maxN); p++) c.fillText(p < 4 ? 10 ** p : '10' + '⁰¹²³⁴⁵⁶⁷⁸'[p], X(10 ** p), h - 5);
+  return X;
+}
+function draw() {
+  if (!W || !w2) return; const maxN = Math.max(10, n);
+  ctx.clearRect(0, 0, W, H); const l = 40, t = 10, b = 24, h = H - t - b, Y = v => t + (1 - v) * h;
+  const X = axes(ctx, W, H, l, b, maxN);
+  ctx.textAlign = 'right'; [0, .25, .5, .75, 1].forEach(v => { ctx.fillText(v * 100 + '%', l - 5, Y(v) + 4); });
+  ctx.fillStyle = '#e0b35422'; ctx.beginPath();
+  for (let i = 0; i <= 100; i++) { const k = 10 ** (i / 100 * Math.log10(maxN)); ctx.lineTo(X(k), Y(.5 + .5 / Math.sqrt(k))); }
+  for (let i = 100; i >= 0; i--) { const k = 10 ** (i / 100 * Math.log10(maxN)); ctx.lineTo(X(k), Y(.5 - .5 / Math.sqrt(k))); }
+  ctx.fill(); ctx.strokeStyle = '#bfae98'; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(l, Y(.5)); ctx.lineTo(W - 8, Y(.5)); ctx.stroke(); ctx.setLineDash([]);
+  for (let p = 0; p < P; p++) { ctx.strokeStyle = COL[p]; ctx.lineWidth = 2; ctx.beginPath(); hist.forEach((r, i) => i ? ctx.lineTo(X(r[0]), Y(r[p + 1] / r[0])) : ctx.moveTo(X(r[0]), Y(r[p + 1] / r[0]))); ctx.stroke(); }
+  ctx.lineWidth = 1;
+  // écart absolu
+  cx.clearRect(0, 0, w2, h2); const X2 = axes(cx, w2, h2, l, b, maxN), hh = h2 - t - b;
+  let mg = 3 * Math.sqrt(maxN); for (const r of hist) for (let p = 0; p < P; p++) mg = Math.max(mg, Math.abs(2 * r[p + 1] - r[0]) * 1.1);
+  const Y2 = v => t + hh / 2 - v / mg * hh / 2;
+  cx.textAlign = 'right'; cx.fillStyle = '#bfae98'; [-mg, 0, mg].forEach(v => cx.fillText((v > 0 ? '+' : '') + fr(Math.round(v * 0.9)), l - 5, Y2(v * 0.9) + 4));
+  cx.strokeStyle = '#bfae98'; cx.setLineDash([4, 4]); [1, -1].forEach(sg => { cx.beginPath(); for (let i = 0; i <= 100; i++) { const k = 10 ** (i / 100 * Math.log10(maxN)); i ? cx.lineTo(X2(k), Y2(sg * Math.sqrt(k))) : cx.moveTo(X2(k), Y2(sg * Math.sqrt(k))); } cx.stroke(); }); cx.setLineDash([]);
+  for (let p = 0; p < P; p++) { cx.strokeStyle = COL[p]; cx.lineWidth = 2; cx.beginPath(); hist.forEach((r, i) => { const v = 2 * r[p + 1] - r[0]; i ? cx.lineTo(X2(r[0]), Y2(v)) : cx.moveTo(X2(r[0]), Y2(v)); }); cx.stroke(); }
+  cx.lineWidth = 1;
+  $('st').innerHTML = `<div class="st"><b>${fr(n)}</b><span>lancers par joueur</span></div>` + [...heads].map((hd, p) => `<div class="st"><b style="color:${COL[p]}">${n ? fr(hd / n * 100, n > 1000 ? 2 : 1) + ' %' : '–'}</b><span>joueur ${p + 1} · écart ${n ? (2 * hd - n >= 0 ? '+' : '−') + fr(Math.abs(2 * hd - n)) : '–'}</span></div>`).join('');
+}
+loop(() => {
+  if (queue > 0) { const k = Math.max(1, Math.ceil(queue / 30)); flip(Math.min(k, queue)); queue -= Math.min(k, queue); draw(); }
+  else if (cont) { flip(Math.max(1, Math.floor(n / 40))); draw(); }
+});
+document.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { const k = +b.dataset.n; if (k === 1) { flip(1); draw(); } else queue += k; });
+$('cont').onclick = () => { cont = !cont; $('cont').textContent = cont ? 'Pause' : 'Continu'; };
+$('reset').onclick = () => { n = 0; heads.fill(0); hist = []; queue = 0; draw(); };
+draw();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rayons lumineux</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Les rayons lumineux</h1>
+  <p class="sub">Suivez la lumière à travers une lentille ou un prisme. Déplacez l'objet, changez la lentille, tournez le prisme.</p>
+  <div class="ctl"><button class="ghost on" data-m="lens">Lentille</button><button class="ghost" data-m="prism">Prisme</button></div>
+  <div class="board"><div class="fig" style="--ar:1.4"><canvas id="cv"></canvas></div></div>
+  <p class="hint" id="hint"></p>
+  <div class="ctl" id="cl"><label class="row">Focale <input type="range" id="f" min="-120" max="120" value="60"><b id="fv"></b></label></div>
+  <div class="ctl" id="cp" hidden><label class="row">Rotation du prisme <input type="range" id="rot" min="-30" max="30" value="0"><b id="rv"></b></label></div>
+  <div class="note" id="msg"></div>
+  <h2>Lentille : où se forme l'image ?</h2>
+  <p>Tous les rayons partis de la pointe de la flèche ressortent de la lentille en passant par un même point : la pointe de l'image. Trois rayons suffisent pour la trouver : celui qui arrive parallèle à l'axe repart par le foyer, celui qui passe par le centre ne dévie pas, celui qui passe par le premier foyer repart parallèle.</p>
+  <p>Objet loin de la lentille : l'image est réelle, renversée et plus petite (c'est l'appareil photo, et votre œil). Objet entre le foyer et la lentille : les rayons divergent, l'image est virtuelle, droite et agrandie (c'est la loupe). Avec une lentille divergente (focale négative, comme les verres pour myopes), l'image est toujours virtuelle et plus petite.</p>
+  <h2>Prisme : d'où viennent les couleurs ?</h2>
+  <p>La lumière ralentit dans le verre, et elle ralentit un peu plus pour le violet que pour le rouge. Chaque couleur est donc déviée d'un angle légèrement différent, et le blanc s'ouvre en arc-en-ciel : c'est la <strong>dispersion</strong>, décrite par Newton en 1666. Dans un arc-en-ciel, chaque goutte de pluie joue le rôle du prisme.</p>
+  <p class="hint">Dispersion du verre exagérée environ trois fois pour être bien visible.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, mode = 'lens', f = 60, ox = -150, oh = 50, rot = 0, drag = false;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+function lens() {
+  const cx = W / 2, cy = H / 2, s = Math.min(W / 420, H / 300), X = x => cx + x * s, Y = y => cy - y * s, F = f;
+  ctx.strokeStyle = '#ffffff22'; ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(W, cy); ctx.stroke();
+  ctx.strokeStyle = '#9fd6ea'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(X(0), Y(110)); ctx.lineTo(X(0), Y(-110)); ctx.stroke();
+  const tip = F > 0 ? [[-6, 8], [6, 8]] : [[-6, -8], [6, -8]]; [[110, 1], [-110, -1]].forEach(([y, d]) => { ctx.beginPath(); ctx.moveTo(X(0) - 8, Y(y) + d * (F > 0 ? 8 : -8)); ctx.lineTo(X(0), Y(y)); ctx.lineTo(X(0) + 8, Y(y) + d * (F > 0 ? 8 : -8)); ctx.stroke(); });
+  ctx.fillStyle = '#9fd6ea'; [-F, F].forEach(x => { ctx.beginPath(); ctx.arc(X(x), cy, 4, 0, 7); ctx.fill(); }); ctx.font = '13px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText('F', X(-F), cy + 18); ctx.fillText('F′', X(F), cy + 18);
+  const u = ox, inv = 1 / F + 1 / u, v = Math.abs(inv) < 1e-6 ? Infinity : 1 / inv, hi = isFinite(v) ? oh * v / u : 0, real = v > 0 && isFinite(v);
+  const out = (yl) => { if (!isFinite(v)) { const d = [1, -oh / u]; return d; } const d = [v, hi - yl]; return real ? d : [-d[0], -d[1]]; };
+  const rays = [{y: oh, c: '#ff6b57'}, {y: 0, c: '#8fd18a'}];
+  if (Math.abs(F + u) > 1e-3) rays.push({y: oh * F / (F + u), c: '#c39bff'});
+  for (let k = -4; k <= 4; k++) rays.push({y: k * 25, c: '#e0b35455', faint: true});
+  ctx.lineWidth = 1.6;
+  rays.forEach(r => { if (Math.abs(r.y) > 110) return; ctx.strokeStyle = r.c; ctx.globalAlpha = r.faint ? .9 : 1; ctx.beginPath(); ctx.moveTo(X(u), Y(oh)); ctx.lineTo(X(0), Y(r.y));
+    const d = out(r.y), L = 2000 / Math.hypot(d[0], d[1]); ctx.lineTo(X(d[0] * L), Y(r.y + d[1] * L)); ctx.stroke();
+    if (!real && isFinite(v) && !r.faint) { ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(X(0), Y(r.y)); ctx.lineTo(X(v), Y(hi)); ctx.stroke(); ctx.setLineDash([]); } });
+  ctx.globalAlpha = 1; arrow(X(u), cy, Y(oh), '#f3eadb', false);
+  if (isFinite(v) && Math.abs(v) < 2000) arrow(X(v), cy, Y(hi), '#ff6b57', !real);
+  const m = isFinite(v) ? v / u : Infinity;
+  $('msg').innerHTML = !isFinite(v) ? 'Objet au foyer : les rayons ressortent parallèles, l\'image est <em>à l\'infini</em>.' : `Image <em>${real ? 'réelle' : 'virtuelle'}</em>, ${m < 0 ? 'renversée' : 'droite'}, ${Math.abs(m) > 1 ? 'agrandie' : 'réduite'} ×${fr(Math.abs(m), 2)}.${!real ? ' Elle se voit en regardant à travers la lentille (pointillés).' : ''}`;
+  ctx.lineWidth = 1;
+}
+function arrow(x, y0, y1, c, dash) { ctx.strokeStyle = c; ctx.fillStyle = c; ctx.lineWidth = 3; if (dash) ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y1); ctx.stroke(); ctx.setLineDash([]); const d = y1 < y0 ? 1 : -1; ctx.beginPath(); ctx.moveTo(x, y1); ctx.lineTo(x - 7, y1 + d * 10); ctx.lineTo(x + 7, y1 + d * 10); ctx.fill(); }
+const COLS = [[700, '#ff3030'], [620, '#ff8a20'], [580, '#ffe030'], [530, '#40e060'], [480, '#30a0ff'], [440, '#5a50ff'], [410, '#b040ff']];
+function prism() {
+  const cx = W * .5, cy = H * .55, s = Math.min(W, H) * .3, a0 = rot * Math.PI / 180;
+  const P = [0, 1, 2].map(i => { const a = -Math.PI / 2 + i * 2 * Math.PI / 3 + a0; return [cx + s * Math.cos(a), cy + s * Math.sin(a)]; });
+  ctx.fillStyle = '#9fd6ea22'; ctx.strokeStyle = '#9fd6ea'; ctx.lineWidth = 2; ctx.beginPath(); P.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); ctx.fill(); ctx.stroke();
+  const o = [0, cy - s * .15], d0 = [1, -.12], l0 = Math.hypot(...d0), dir = [d0[0] / l0, d0[1] / l0];
+  ctx.globalCompositeOperation = 'lighter'; ctx.lineWidth = 2.2; let devs = [];
+  COLS.forEach(([lam, c]) => { const n = 1.5 + 3 * 0.0042 / (lam / 1000) ** 2 - 3 * 0.0042 / 0.55 ** 2; const path = trace(o, dir, n, P);
+    ctx.strokeStyle = c; ctx.beginPath(); path.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke();
+    const a = path[path.length - 1], b = path[path.length - 2]; devs.push(Math.atan2(a[1] - b[1], a[0] - b[0])); });
+  ctx.globalCompositeOperation = 'source-over'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(o[0], o[1]); const hit = trace(o, dir, 1.5, P)[1]; ctx.lineTo(hit[0], hit[1]); ctx.stroke(); ctx.lineWidth = 1;
+  const spread = Math.abs(devs[0] - devs[devs.length - 1]) * 180 / Math.PI;
+  $('msg').innerHTML = `Le blanc entre à gauche et ressort étalé sur <em>${fr(spread, 1)}°</em> : le violet est le plus dévié, le rouge le moins.`;
+}
+function trace(o, d, n, P) { // suit un rayon à travers le prisme (réfractions et réflexions totales)
+  let p = o.slice(), dir = d.slice(), inside = false; const pts = [p.slice()];
+  for (let k = 0; k < 6; k++) { let best = Infinity, nn = null;
+    for (let i = 0; i < 3; i++) { const a = P[i], b = P[(i + 1) % 3], ex = b[0] - a[0], ey = b[1] - a[1], den = dir[0] * ey - dir[1] * ex; if (Math.abs(den) < 1e-9) continue;
+      const t = ((a[0] - p[0]) * ey - (a[1] - p[1]) * ex) / den, u = ((a[0] - p[0]) * dir[1] - (a[1] - p[1]) * dir[0]) / den; if (t > 1e-6 && u >= 0 && u <= 1 && t < best) { best = t; const l = Math.hypot(ex, ey); nn = [ey / l, -ex / l]; } }
+    if (!nn) break; p = [p[0] + dir[0] * best, p[1] + dir[1] * best]; pts.push(p.slice());
+    if (nn[0] * dir[0] + nn[1] * dir[1] > 0) nn = [-nn[0], -nn[1]];
+    const eta = inside ? n : 1 / n, ci = -(nn[0] * dir[0] + nn[1] * dir[1]), kk = 1 - eta * eta * (1 - ci * ci);
+    if (kk < 0) dir = [dir[0] + 2 * ci * nn[0], dir[1] + 2 * ci * nn[1]];
+    else { dir = [eta * dir[0] + (eta * ci - Math.sqrt(kk)) * nn[0], eta * dir[1] + (eta * ci - Math.sqrt(kk)) * nn[1]]; inside = !inside; }
+    p = [p[0] + dir[0] * 1e-4, p[1] + dir[1] * 1e-4]; if (!inside) break; }
+  pts.push([p[0] + dir[0] * 2000, p[1] + dir[1] * 2000]); return pts;
+}
+loop(() => { if (!W) return; ctx.fillStyle = '#0c0b10'; ctx.fillRect(0, 0, W, H); mode === 'lens' ? lens() : prism(); });
+cv.addEventListener('pointerdown', e => { if (mode !== 'lens') return; drag = true; cv.setPointerCapture(e.pointerId); move(e); });
+cv.addEventListener('pointermove', e => { if (drag) move(e); });
+cv.addEventListener('pointerup', () => drag = false);
+function move(e) { const [x, y] = ptr(cv, e), s = Math.min(W / 420, H / 300); ox = Math.min(-8, (x - W / 2) / s); oh = Math.max(-100, Math.min(100, (H / 2 - y) / s)); if (Math.abs(oh) < 8) oh = 8; }
+seg('[data-m]', b => { mode = b.dataset.m; $('cl').hidden = mode !== 'lens'; $('cp').hidden = mode === 'lens'; hint(); });
+function hint() { $('hint').textContent = mode === 'lens' ? 'Faites glisser la flèche blanche (l\'objet) de gauche à droite et de haut en bas.' : 'Un faisceau de lumière blanche arrive de la gauche.'; }
+$('f').oninput = () => { f = +$('f').value; if (Math.abs(f) < 15) f = f < 0 ? -15 : 15; $('fv').textContent = (f > 0 ? 'convergente ' : 'divergente ') + Math.abs(f); };
+$('rot').oninput = () => { rot = +$('rot').value; $('rv').textContent = rot + '°'; };
+$('f').oninput(); $('rv').textContent = '0°'; hint();
+}
+</script>
+</body>
+</html>

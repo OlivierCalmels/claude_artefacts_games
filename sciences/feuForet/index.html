@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Feu de forêt</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le feu de forêt</h1>
+  <p class="sub">On plante des arbres au hasard et on met le feu au bord gauche. En dessous d'une certaine densité, le feu s'éteint. Juste au-dessus, il traverse tout.</p>
+  <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Densité <input type="range" id="p" min="30" max="90" value="59"><b id="pv"></b></label></div>
+  <div class="ctl"><button id="plant">Planter et allumer</button><button class="ghost" data-p="45">45 %</button><button class="ghost" data-p="59">59 %</button><button class="ghost" data-p="70">70 %</button></div>
+  <div class="note" id="msg"></div>
+  <div class="stats">
+    <div class="st"><b id="sB">–</b><span>arbres brûlés</span></div>
+    <div class="st"><b id="sT">–</b><span>durée du feu (étapes)</span></div>
+  </div>
+  <h2>Le seuil de percolation</h2>
+  <div class="board"><div class="fig" style="--ar:2"><canvas id="ch"></canvas></div></div>
+  <div class="ctl"><button class="ghost" id="exp">Brûler 1 500 forêts (30 par densité)</button></div>
+  <p class="hint">Part des forêts où le feu atteint le bord droit, selon la densité.</p>
+  <h2>Un basculement brutal</h2>
+  <p>Le feu passe d'un arbre à ses quatre voisins directs (haut, bas, gauche, droite). Peu d'arbres : chaque foyer s'isole vite. Beaucoup d'arbres : il existe presque toujours un chemin continu d'un bord à l'autre.</p>
+  <p>Entre les deux, la transition est brutale, autour de <strong>59,3 %</strong> pour cette grille carrée : c'est le <strong>seuil de percolation</strong>. Le même phénomène décide si l'eau traverse le café moulu (le mot vient de « percolateur »), si une épidémie se propage, ou si un matériau mélangé conduit l'électricité.</p>
+  <p class="hint">Grille de 150 × 150 cases. Hasard : <code>crypto.getRandomValues</code>.</p>
+</div>
+<script>
+{
+const G = 150, cv = $('cv'), ch = $('ch'); let W, H, cw, chh, p = 0.59, st, front, steps, burnt, trees, crossed, res = null;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const cx = fit(ch, (w, h) => { cw = w; chh = h; chart(); });
+const off = document.createElement('canvas'); off.width = off.height = G; const oc = off.getContext('2d'), img = oc.createImageData(G, G);
+// 0 vide, 1 arbre, 2 en feu, 3 brûlé
+function plant() {
+  st = new Uint8Array(G * G); trees = 0; for (let i = 0; i < G * G; i++) if (R.rand() < p) { st[i] = 1; trees++; }
+  front = []; for (let y = 0; y < G; y++) if (st[y * G]) { st[y * G] = 2; front.push(y * G); }
+  steps = 0; burnt = 0; crossed = false; $('msg').textContent = 'Le feu se propage…';
+}
+function spread() {
+  const nf = [];
+  for (const i of front) { st[i] = 3; burnt++; const x = i % G; if (x === G - 1) crossed = true;
+    for (const j of [x > 0 ? i - 1 : -1, x < G - 1 ? i + 1 : -1, i - G, i + G]) if (j >= 0 && j < G * G && st[j] === 1) { st[j] = 2; nf.push(j); } }
+  front = nf; steps++;
+  if (!front.length) $('msg').innerHTML = crossed ? `Le feu a <em>traversé toute la forêt</em> (densité ${Math.round(p * 100)} %).` : `Le feu s'est <em>éteint</em> avant le bord droit (densité ${Math.round(p * 100)} %).`;
+}
+function draw() {
+  const C = [[26, 18, 13], [70, 140, 60], [255, 140, 40], [70, 50, 40]];
+  for (let i = 0; i < G * G; i++) { const c = C[st[i]], o = i * 4; img.data[o] = c[0]; img.data[o + 1] = c[1]; img.data[o + 2] = c[2]; img.data[o + 3] = 255; }
+  oc.putImageData(img, 0, 0); ctx.imageSmoothingEnabled = false; const s = Math.min(W, H); ctx.drawImage(off, (W - s) / 2, (H - s) / 2, s, s);
+}
+function crosses(q, n) { // forêt n×n : le feu atteint-il le bord droit ?
+  const a = new Uint8Array(n * n); for (let i = 0; i < n * n; i++) a[i] = R.rand() < q ? 1 : 0;
+  const s = []; for (let y = 0; y < n; y++) if (a[y * n]) { a[y * n] = 2; s.push(y * n); }
+  while (s.length) { const i = s.pop(), x = i % n; if (x === n - 1) return true;
+    for (const j of [x > 0 ? i - 1 : -1, x < n - 1 ? i + 1 : -1, i - n, i + n]) if (j >= 0 && j < n * n && a[j] === 1) { a[j] = 2; s.push(j); } }
+  return false;
+}
+function chart() {
+  if (!cw) return; cx.clearRect(0, 0, cw, chh); const l = 40, b = 24, t = 10, w = cw - l - 10, h = chh - b - t, X = q => l + (q - .3) / .6 * w, Y = v => t + (1 - v) * h;
+  cx.fillStyle = '#bfae98'; cx.font = '13px Inter,sans-serif'; cx.textAlign = 'right'; [0, .5, 1].forEach(v => cx.fillText(v * 100 + '%', l - 5, Y(v) + 4));
+  cx.textAlign = 'center'; [.3, .45, .593, .75, .9].forEach(q => cx.fillText(q === .593 ? '59,3' : Math.round(q * 100), X(q), chh - 6));
+  cx.strokeStyle = '#ff6b57'; cx.setLineDash([4, 4]); cx.beginPath(); cx.moveTo(X(.593), t); cx.lineTo(X(.593), t + h); cx.stroke(); cx.setLineDash([]);
+  if (res) { cx.strokeStyle = '#e0b354'; cx.lineWidth = 2.5; cx.beginPath(); res.forEach(([q, v], i) => i ? cx.lineTo(X(q), Y(v)) : cx.moveTo(X(q), Y(v))); cx.stroke(); cx.fillStyle = '#e0b354'; res.forEach(([q, v]) => { cx.beginPath(); cx.arc(X(q), Y(v), 3, 0, 7); cx.fill(); }); cx.lineWidth = 1; }
+}
+let acc = 0;
+loop(dt => { if (!W || !st) return; acc += dt * 40; let k = Math.floor(acc); acc -= k; while (k-- > 0 && front.length) spread(); draw(); $('sB').textContent = trees ? fr(burnt / trees * 100, 0) + ' %' : '–'; $('sT').textContent = steps; });
+function setP(v) { p = v / 100; $('p').value = v; $('pv').textContent = v + ' %'; }
+$('p').oninput = () => setP(+$('p').value);
+document.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { setP(+b.dataset.p); plant(); });
+$('plant').onclick = plant;
+$('exp').onclick = () => { res = []; let q = .3; const run = () => { let c = 0; for (let k = 0; k < 30; k++) if (crosses(q, 80)) c++; res.push([q, c / 30]); chart(); q = Math.round((q + .012) * 1000) / 1000; if (q <= .9) setTimeout(run, 0); }; run(); };
+setP(59); plant();
+}
+</script>
+</body>
+</html>

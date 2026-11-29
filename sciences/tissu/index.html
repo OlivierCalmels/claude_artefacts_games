@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le tissu</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le tissu</h1>
+  <p class="sub">Un drap fait de petits points reliés par des ressorts invisibles. Attrapez-le, secouez-le, déchirez-le.</p>
+  <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="ghost on" data-m="grab">Attraper</button><button class="ghost" data-m="cut">Déchirer</button></div>
+  <div class="ctl"><button id="wind">Vent : non</button><button class="ghost" id="drop">Décrocher</button><button class="ghost" id="reset">Nouveau drap</button></div>
+  <div class="stats"><div class="st"><b id="sP">0</b><span>points</span></div><div class="st"><b id="sL">0</b><span>liens intacts</span></div></div>
+  <h2>Comment on simule un tissu</h2>
+  <p>Le drap est une grille de points. Chacun tombe sous l'effet de la gravité, garde son élan, et reste à distance fixe de ses voisins : c'est l'<strong>intégration de Verlet</strong>, utilisée dans les jeux vidéo et les films d'animation. On ne calcule jamais la forme du tissu ; elle émerge des milliers de petites corrections entre voisins.</p>
+  <p>Tirez trop fort, et un lien casse : la déchirure se propage parce que les liens restants doivent supporter plus de tension. C'est aussi ce qui arrive à un vrai tissu, une feuille de papier ou un pare-brise qui se fissure.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, P = [], L = [], mode = 'grab', wind = false, held = null, cutting = false, t = 0;
+const NX = 28, NY = 22, ctx = fit(cv, (w, h) => { W = w; H = h; if (!P.length) reset(); });
+function reset() { P = []; L = []; const sp = Math.min(W * .85 / (NX - 1), H * .6 / (NY - 1)), ox = (W - sp * (NX - 1)) / 2, oy = H * .08;
+  for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const x = ox + i * sp, y = oy + j * sp; P.push({x, y, px: x, py: y, pin: j === 0 && i % 3 === 0}); }
+  for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const k = j * NX + i; if (i < NX - 1) L.push([k, k + 1, sp]); if (j < NY - 1) L.push([k, k + NX, sp]); } }
+loop(dt => {
+  if (!W) return; t += dt; const g = H * 1.4, h = 1 / 60;
+  for (const p of P) { if (p.pin) continue; const vx = (p.x - p.px) * .99, vy = (p.y - p.py) * .99; p.px = p.x; p.py = p.y;
+    const wx = wind ? (Math.sin(t * 1.7 + p.y * .02) * .5 + .7) * H * .9 : 0; p.x += vx + wx * h * h; p.y += vy + g * h * h; }
+  if (held) { held.p.x = held.x; held.p.y = held.y; }
+  for (let it = 0; it < 5; it++) {
+    for (let k = L.length - 1; k >= 0; k--) { const [a, b, r] = L[k], A = P[a], B = P[b], dx = B.x - A.x, dy = B.y - A.y, d = Math.hypot(dx, dy) || 1e-6;
+      if (d > r * 4) { L.splice(k, 1); continue; }
+      const f = (d - r) / d * .5; if (!A.pin) { A.x += dx * f; A.y += dy * f; } if (!B.pin) { B.x -= dx * f; B.y -= dy * f; } }
+    for (const p of P) { if (p.y > H - 2) { p.y = H - 2; } if (p.x < 2) p.x = 2; if (p.x > W - 2) p.x = W - 2; }
+    if (held) { held.p.x = held.x; held.p.y = held.y; }
+  }
+  ctx.fillStyle = '#1d1712'; ctx.fillRect(0, 0, W, H); ctx.lineWidth = 1.2;
+  for (const [a, b, r] of L) { const A = P[a], B = P[b], st = Math.min(1, Math.max(0, (Math.hypot(B.x - A.x, B.y - A.y) / r - 1) * 2)); ctx.strokeStyle = `rgb(${200 + 55 * st},${190 - 90 * st},${150 - 80 * st})`; ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.stroke(); }
+  ctx.fillStyle = '#e0b354'; for (const p of P) if (p.pin) { ctx.beginPath(); ctx.arc(p.x, p.y, 3.5, 0, 7); ctx.fill(); }
+  $('sP').textContent = P.length; $('sL').textContent = L.length;
+});
+function cutAt(x, y) { for (let k = L.length - 1; k >= 0; k--) { const A = P[L[k][0]], B = P[L[k][1]]; if (Math.hypot((A.x + B.x) / 2 - x, (A.y + B.y) / 2 - y) < 10) L.splice(k, 1); } }
+cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); const [x, y] = ptr(cv, e);
+  if (mode === 'cut') { cutting = true; cutAt(x, y); return; }
+  let best = null, bd = 40; for (const p of P) { const d = Math.hypot(p.x - x, p.y - y); if (d < bd) { bd = d; best = p; } } if (best) held = {p: best, x, y}; });
+cv.addEventListener('pointermove', e => { const [x, y] = ptr(cv, e); if (held) { held.x = x; held.y = y; } if (cutting) cutAt(x, y); });
+cv.addEventListener('pointerup', () => { held = null; cutting = false; });
+seg('[data-m]', b => mode = b.dataset.m);
+$('wind').onclick = () => { wind = !wind; $('wind').textContent = 'Vent : ' + (wind ? 'oui' : 'non'); };
+$('drop').onclick = () => P.forEach(p => p.pin = false);
+$('reset').onclick = reset;
+}
+</script>
+</body>
+</html>

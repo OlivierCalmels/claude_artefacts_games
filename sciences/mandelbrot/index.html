@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ensemble de Mandelbrot</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>L'ensemble de Mandelbrot</h1>
+  <p class="sub">Une seule formule, z → z² + c, répétée. Zoomez où vous voulez : les détails ne s'arrêtent jamais.</p>
+  <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <p class="hint">Touchez un point pour zoomer ×3 dessus.</p>
+  <div class="ctl"><button id="out">Dézoomer</button><button class="ghost" id="home">Vue d'ensemble</button></div>
+  <div class="ctl"><button class="ghost" data-z="0">Vallée des hippocampes</button><button class="ghost" data-z="1">Spirale</button><button class="ghost" data-z="2">Mini-Mandelbrot</button><button class="ghost" data-z="3">Éclair</button></div>
+  <div class="stats">
+    <div class="st"><b id="sZ">×1</b><span>grossissement</span></div>
+    <div class="st"><b id="sI">–</b><span>itérations par point</span></div>
+  </div>
+  <h2>Comment on le dessine</h2>
+  <p>Chaque point de l'image est un nombre complexe c. On part de z = 0 et on calcule z² + c, puis on recommence avec le résultat, encore et encore. Soit les nombres restent petits pour toujours : le point est dans l'ensemble (en noir). Soit ils s'envolent vers l'infini : la couleur dit à quelle vitesse.</p>
+  <p>La frontière entre les deux est infiniment détaillée. En zoomant, on retrouve des spirales, des hippocampes, des éclairs… et des copies miniatures de l'ensemble entier, cachées partout. Benoît Mandelbrot l'a révélé en 1980 grâce aux premiers ordinateurs.</p>
+  <p class="hint">Au-delà d'un grossissement d'environ 10¹³, les nombres de l'ordinateur ne sont plus assez précis et l'image devient floue.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, cx = -0.6, cy = 0, sc = 3.2, row = 0, res = 4, img = null, iters = 200, job = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; start(); });
+const SPOTS = [[-0.745, 0.113, 0.02], [-0.7746806, 0.1374168, 0.00022], [-1.7685, 0.0018, 0.008], [-0.1011, 0.9563, 0.0035]];
+function col(n, zz) {
+  if (n >= iters) return [8, 6, 5];
+  const t = (n + 1 - Math.log2(Math.log2(zz) / 2)) * 0.05;
+  return [128 + 127 * Math.sin(t * 2.2 + 0.4), 110 + 110 * Math.sin(t * 2.2 + 1.6), 80 + 80 * Math.sin(t * 2.2 + 3.2)];
+}
+function start() { if (!W) return; iters = Math.round(160 + 90 * Math.log2(3.2 / sc)); row = 0; res = 4; job++; ctx.fillStyle = '#000'; $('sZ').textContent = '×' + fr(3.2 / sc, 3.2 / sc < 100 ? 1 : 0); $('sI').textContent = fr(iters); }
+function renderRows(t0) {
+  const d = res, w = Math.ceil(W / d), h = Math.ceil(H / d), s = sc / Math.min(W, H);
+  while (row < h && performance.now() - t0 < 14) {
+    for (let i = 0; i < w; i++) {
+      const x0 = cx + (i * d + d / 2 - W / 2) * s, y0 = cy + (row * d + d / 2 - H / 2) * s; let x = 0, y = 0, n = 0, x2 = 0, y2 = 0;
+      while (x2 + y2 < 256 && n < iters) { y = 2 * x * y + y0; x = x2 - y2 + x0; x2 = x * x; y2 = y * y; n++; }
+      const c = col(n, x2 + y2); ctx.fillStyle = `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`; ctx.fillRect(i * d, row * d, d, d);
+    }
+    row++;
+  }
+  if (row >= h && res > 1) { res = res === 4 ? 2 : 1; row = 0; }
+}
+loop(() => { if (W) renderRows(performance.now()); });
+cv.addEventListener('click', e => { const [x, y] = ptr(cv, e), s = sc / Math.min(W, H); cx += (x - W / 2) * s; cy += (y - H / 2) * s; sc /= 3; start(); });
+$('out').onclick = () => { sc = Math.min(4, sc * 3); start(); };
+$('home').onclick = () => { cx = -0.6; cy = 0; sc = 3.2; start(); };
+document.querySelectorAll('[data-z]').forEach(b => b.onclick = () => { [cx, cy, sc] = SPOTS[+b.dataset.z]; start(); });
+}
+</script>
+</body>
+</html>

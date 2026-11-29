@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La chaînette</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La chaînette</h1>
+  <p class="sub">Une chaîne suspendue par ses deux bouts ressemble à une parabole. Ce n'en est pas une. Déplacez les crochets pour comparer.</p>
+  <div class="board"><div class="fig" style="--ar:1.2"><canvas id="cv"></canvas></div></div>
+  <p class="hint">Faites glisser les deux crochets. La chaîne est simulée maillon par maillon.</p>
+  <div class="ctl"><label class="row">Longueur <input type="range" id="len" min="105" max="220" value="150"><b id="lv"></b></label></div>
+  <div class="ctl"><button class="ghost on" id="sp">Parabole : visible</button><button class="ghost on" id="sc">Chaînette calculée : visible</button></div>
+  <p class="hint"><span class="key" style="background:#e0b354"></span>chaîne simulée &nbsp; <span class="key" style="background:#6cc3e0"></span>chaînette (cosinus hyperbolique) &nbsp; <span class="key"></span>parabole qui passe par les mêmes trois points</p>
+  <h2>Galilée s'est trompé</h2>
+  <p>Galilée pensait qu'une chaîne pendante dessinait une parabole. En 1691, Leibniz, Huygens et Jean Bernoulli montrent que c'est une autre courbe, la <strong>chaînette</strong>, qui s'écrit avec le cosinus hyperbolique : y = a cosh(x / a).</p>
+  <p>Quand la chaîne est peu creusée, les deux courbes se confondent presque. Allongez la chaîne : la parabole devient trop pointue au fond et trop évasée en haut, et la chaîne suit fidèlement la chaînette.</p>
+  <p>Retournée, la chaînette donne l'arche parfaite : chaque pierre est poussée exactement dans l'axe de la courbe, sans tendance à basculer. Gaudí concevait ses voûtes de la Sagrada Família avec des chaînes lestées pendues à l'envers, et l'arche de Saint-Louis est une chaînette.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, L0 = 1.5, P = [], hooks = null, drag = -1, showP = true, showC = true;
+const N = 60, ctx = fit(cv, (w, h) => { W = w; H = h; if (!hooks) hooks = [[W * .2, H * .2], [W * .8, H * .2]]; init(); });
+function init() { const [a, b] = hooks; P = Array.from({length: N + 1}, (_, i) => { const k = i / N, x = a[0] + (b[0] - a[0]) * k, y = a[1] + (b[1] - a[1]) * k; return {x, y, px: x, py: y}; }); }
+const seg = () => Math.hypot(hooks[1][0] - hooks[0][0], hooks[1][1] - hooks[0][1]) * L0 / N;
+function phys(dt) {
+  const g = 900 * H / 500;
+  for (const p of P) { const vx = (p.x - p.px) * .985, vy = (p.y - p.py) * .985; p.px = p.x; p.py = p.y; p.x += vx; p.y += vy + g * dt * dt; }
+  const s = Math.max(seg(), 1e-3);
+  for (let it = 0; it < 40; it++) {
+    P[0].x = hooks[0][0]; P[0].y = hooks[0][1]; P[N].x = hooks[1][0]; P[N].y = hooks[1][1];
+    for (let i = 0; i < N; i++) { const a = P[i], b = P[i + 1], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1e-6, f = (d - s) / d / 2;
+      if (i > 0) { a.x += dx * f; a.y += dy * f; } else { b.x -= dx * f; b.y -= dy * f; }
+      if (i + 1 < N) { b.x -= dx * f; b.y -= dy * f; } else { a.x += dx * f; a.y += dy * f; } }
+  }
+}
+function catenary() { // chaînette exacte entre les crochets, de longueur L
+  const [a, b] = hooks, h = b[0] - a[0], v = -(b[1] - a[1]), L = Math.hypot(b[0] - a[0], b[1] - a[1]) * L0; if (Math.abs(h) < 4) return null;
+  const target = Math.sqrt(L * L - v * v) / Math.abs(h); let lo = 1e-6, hi = 50; for (let i = 0; i < 100; i++) { const m = (lo + hi) / 2; (Math.sinh(m) / m < target) ? lo = m : hi = m; }
+  const A = Math.abs(h) / (2 * lo), x1 = Math.min(a[0], b[0]), y1 = a[0] < b[0] ? -a[1] : -b[1], y2 = a[0] < b[0] ? -b[1] : -a[1];
+  const x0 = x1 + Math.abs(h) / 2 - A * Math.atanh((y2 - y1) / L), c0 = y1 - A * Math.cosh((x1 - x0) / A);
+  return Array.from({length: 121}, (_, i) => { const x = x1 + Math.abs(h) * i / 120; return [x, -(c0 + A * Math.cosh((x - x0) / A))]; });
+}
+loop(dt => {
+  if (!W || !P.length) return; for (let k = 0; k < 2; k++) phys(1 / 120);
+  ctx.fillStyle = '#1d1712'; ctx.fillRect(0, 0, W, H);
+  const C = catenary();
+  if (C && showP) { const lowC = C.reduce((m, p) => p[1] > m[1] ? p : m), p0 = C[0], p1 = C[C.length - 1];
+    // parabole y = α(x − xm)² + β passant par le point bas et les deux crochets (ajustement aux moindres carrés sur les 3 points)
+    const xm = lowC[0], X = [p0, p1].map(p => (p[0] - xm) ** 2), Y = [p0, p1].map(p => p[1] - lowC[1]), al = (X[0] * Y[0] + X[1] * Y[1]) / (X[0] ** 2 + X[1] ** 2);
+    ctx.strokeStyle = '#ff6b57'; ctx.lineWidth = 2; ctx.setLineDash([6, 5]); ctx.beginPath(); for (let i = 0; i <= 120; i++) { const x = p0[0] + (p1[0] - p0[0]) * i / 120, y = lowC[1] + al * (x - xm) ** 2; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke(); ctx.setLineDash([]); }
+  if (C && showC) { ctx.strokeStyle = '#6cc3e0'; ctx.lineWidth = 2; ctx.beginPath(); C.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke(); }
+  ctx.fillStyle = '#e0b354'; for (const p of P) { ctx.beginPath(); ctx.arc(p.x, p.y, 3.2, 0, 7); ctx.fill(); }
+  hooks.forEach(([x, y]) => { ctx.strokeStyle = '#f3eadb'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y - 8, 8, Math.PI * .1, Math.PI * 1.4); ctx.stroke(); ctx.fillStyle = '#f3eadb'; ctx.beginPath(); ctx.arc(x, y, 5, 0, 7); ctx.fill(); });
+  ctx.lineWidth = 1;
+});
+cv.addEventListener('pointerdown', e => { const [x, y] = ptr(cv, e); hooks.forEach((h, i) => { if (Math.hypot(h[0] - x, h[1] - y) < 36) drag = i; }); if (drag >= 0) cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointermove', e => { if (drag < 0) return; const [x, y] = ptr(cv, e); hooks[drag] = [Math.max(8, Math.min(W - 8, x)), Math.max(16, Math.min(H * .7, y))]; });
+cv.addEventListener('pointerup', () => drag = -1);
+$('len').oninput = () => { L0 = $('len').value / 100; $('lv').textContent = '×' + fr(L0, 2) + ' l\'écart'; };
+$('sp').onclick = () => { showP = !showP; $('sp').classList.toggle('on', showP); $('sp').textContent = 'Parabole : ' + (showP ? 'visible' : 'cachée'); };
+$('sc').onclick = () => { showC = !showC; $('sc').classList.toggle('on', showC); $('sc').textContent = 'Chaînette calculée : ' + (showC ? 'visible' : 'cachée'); };
+$('lv').textContent = '×1,50 l\'écart';
+}
+</script>
+</body>
+</html>

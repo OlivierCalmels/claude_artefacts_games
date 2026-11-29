@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Diagramme de Voronoï</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le diagramme de Voronoï</h1>
+  <p class="sub">Chaque point possède le territoire de tout ce qui est plus près de lui que des autres. Touchez pour ajouter des points.</p>
+  <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button id="rnd">20 points au hasard</button><button class="ghost" id="clr">Effacer</button><button class="ghost" id="anim">Faire bouger</button></div>
+  <div class="ctl"><button class="ghost on" data-d="e">Distance à vol d'oiseau</button><button class="ghost" data-d="m">Distance en ville (Manhattan)</button></div>
+  <div class="stats"><div class="st"><b id="sN">0</b><span>points</span></div></div>
+  <h2>Partout dans la nature</h2>
+  <p>Chaque frontière est exactement à mi-chemin entre deux points voisins. On retrouve ces cellules sur le cou d'une girafe, les alvéoles des libellules, la boue qui sèche en craquelures, les bulles de mousse ou les colonnes de basalte de la Chaussée des Géants.</p>
+  <p>On s'en sert pour savoir quel hôpital est le plus proche, placer des antennes de téléphone ou découper une carte en zones de livraison. En 1854, John Snow a tracé ce genre de carte à Londres et découvert qu'une pompe à eau propageait le choléra.</p>
+  <p>Avec la distance « en ville » (on ne peut se déplacer qu'à l'horizontale et à la verticale, comme dans les rues de Manhattan), les frontières deviennent des escaliers à 45°.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, P = [], man = false, anim = false, dirty = true;
+const ctx = fit(cv, (w, h) => { W = w; H = h; dirty = true; });
+const D = 3; let img = null;
+function add(x, y) { const a = R.rand() * 6.28; P.push({x, y, vx: Math.cos(a) * 25, vy: Math.sin(a) * 25, h: R.int(360)}); dirty = true; $('sN').textContent = P.length; }
+function render() {
+  if (!P.length) { ctx.fillStyle = '#1a120d'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#bfae98'; ctx.font = '15px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText('Touchez pour poser des points', W / 2, H / 2); return; }
+  const w = Math.ceil(W / D), h = Math.ceil(H / D), own = new Int16Array(w * h);
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const x = i * D + D / 2, y = j * D + D / 2; let b = 0, bd = 1e18;
+    for (let k = 0; k < P.length; k++) { const dx = x - P[k].x, dy = y - P[k].y, d = man ? Math.abs(dx) + Math.abs(dy) : dx * dx + dy * dy; if (d < bd) { bd = d; b = k; } } own[j * w + i] = b; }
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const o = own[j * w + i], edge = (i < w - 1 && own[j * w + i + 1] !== o) || (j < h - 1 && own[(j + 1) * w + i] !== o);
+    ctx.fillStyle = edge ? '#1a120d' : `hsl(${P[o].h},45%,${48 + (o % 3) * 6}%)`; ctx.fillRect(i * D, j * D, D, D); }
+  ctx.fillStyle = '#1a120d'; for (const p of P) { ctx.beginPath(); ctx.arc(p.x, p.y, 3.5, 0, 7); ctx.fill(); }
+}
+loop(dt => { if (!W) return; if (anim) { for (const p of P) { p.x += p.vx * dt; p.y += p.vy * dt; if (p.x < 0 || p.x > W) p.vx *= -1; if (p.y < 0 || p.y > H) p.vy *= -1; } dirty = true; } if (dirty) { render(); dirty = false; } });
+cv.addEventListener('click', e => { if (P.length < 300) add(...ptr(cv, e)); });
+$('rnd').onclick = () => { for (let i = 0; i < 20; i++) add(R.rand() * W, R.rand() * H); };
+$('clr').onclick = () => { P = []; dirty = true; $('sN').textContent = 0; };
+$('anim').onclick = () => { anim = !anim; $('anim').textContent = anim ? 'Arrêter' : 'Faire bouger'; };
+seg('[data-d]', b => { man = b.dataset.d === 'm'; dirty = true; });
+setTimeout(() => $('rnd').onclick(), 0);
+}
+</script>
+</body>
+</html>

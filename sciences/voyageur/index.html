@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Voyageur de commerce</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le voyageur de commerce</h1>
+  <p class="sub">Passer par toutes les villes et revenir au départ, par le chemin le plus court. Facile à dire, terriblement dur à calculer.</p>
+  <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <p class="hint">Touchez la carte pour ajouter une ville.</p>
+  <div class="ctl"><button id="nn">1. Aller au plus proche</button><button id="opt">2. Démêler les croisements</button></div>
+  <div class="ctl"><button class="ghost" data-n="15">15 villes</button><button class="ghost on" data-n="50">50</button><button class="ghost" data-n="150">150</button><button class="ghost" id="rnd">Tournée au hasard</button></div>
+  <div class="stats"><div class="st"><b id="sL">–</b><span>longueur de la tournée</span></div><div class="st"><b id="sC">–</b><span>tournées possibles</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Pourquoi c'est si dur</h2>
+  <p>Avec 15 villes, il existe déjà plus de 43 milliards de tournées possibles. Avec 50, un nombre de 63 chiffres : même tous les ordinateurs du monde ne pourraient pas les essayer une par une. On ne connaît aucune méthode rapide qui garantisse la meilleure tournée ; c'est l'un des grands problèmes ouverts des mathématiques (« P = NP ? »).</p>
+  <p>Alors on ruse. <strong>Aller au plus proche</strong> : de chaque ville, filer vers la plus proche non visitée. Rapide, mais il reste de grands retours en arrière et des croisements. <strong>Démêler</strong> : dès que deux trajets se croisent, on inverse le morceau entre les deux, ce qui raccourcit toujours. Une bonne tournée ne se croise jamais. Ensemble, ces deux astuces donnent souvent une tournée à quelques pour cent de la meilleure.</p>
+  <p class="hint">Villes tirées avec <code>crypto.getRandomValues</code>. Le démêlage utilise la méthode « 2-opt ».</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, C = [], tour = [], N = 50, opt = false, i0 = 0, imp = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; if (!C.length) cities(N); });
+const d = (a, b) => Math.hypot(C[a][0] - C[b][0], C[a][1] - C[b][1]);
+function cities(n) { C = Array.from({length: n}, () => [.05 + .9 * R.rand(), .05 + .9 * R.rand()]); randomTour(); }
+function randomTour() { tour = C.map((_, i) => i); for (let i = tour.length - 1; i > 0; i--) { const j = R.int(i + 1); [tour[i], tour[j]] = [tour[j], tour[i]]; } opt = false; $('msg').textContent = 'Tournée au hasard : un plat de spaghettis.'; info(); }
+function nearest() { const left = new Set(C.map((_, i) => i)); let c = 0; tour = [0]; left.delete(0);
+  while (left.size) { let b = -1, bd = 1e9; for (const j of left) { const v = d(c, j); if (v < bd) { bd = v; b = j; } } tour.push(b); left.delete(b); c = b; } opt = false; $('msg').textContent = 'Plus proche voisin : bien mieux, mais il reste des croisements et des retours.'; info(); }
+const len = () => tour.reduce((s, c, i) => s + d(c, tour[(i + 1) % tour.length]), 0);
+function twoOptPass(budget) { const n = tour.length; let changed = false;
+  for (let k = 0; k < budget; k++) { const i = i0 % (n - 1); for (let j = i + 2; j < n - (i === 0 ? 1 : 0); j++) { const a = tour[i], b = tour[i + 1], c = tour[j], e = tour[(j + 1) % n];
+      if (d(a, c) + d(b, e) < d(a, b) + d(c, e) - 1e-12) { let l = i + 1, r = j; while (l < r) { [tour[l], tour[r]] = [tour[r], tour[l]]; l++; r--; } changed = true; imp++; } }
+    i0++; if (i0 % (n - 1) === 0) { if (!changed && imp === 0) { opt = false; $('msg').textContent = 'Plus aucun croisement à démêler : tournée « 2-optimale ».'; return; } imp = 0; changed = false; } } }
+function info() { $('sL').textContent = fr(len() * 100, 1); const n = C.length; let lg = 0; for (let k = 2; k < n; k++) lg += Math.log10(k); lg -= Math.log10(2);
+  $('sC').textContent = n < 4 ? '1' : lg < 9 ? fr(Math.round(10 ** lg)) : '≈ 10^' + Math.floor(lg); }
+loop(() => {
+  if (!W) return; if (opt) { twoOptPass(Math.max(1, Math.round(300 / C.length))); info(); }
+  ctx.fillStyle = '#efe6d2'; ctx.fillRect(0, 0, W, H); const s = Math.min(W, H), ox = (W - s) / 2, oy = (H - s) / 2, P = i => [ox + C[i][0] * s, oy + C[i][1] * s];
+  ctx.strokeStyle = '#b23a2a'; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.beginPath(); tour.forEach((c, i) => i ? ctx.lineTo(...P(c)) : ctx.moveTo(...P(c))); ctx.closePath(); ctx.stroke();
+  C.forEach((_, i) => { const [x, y] = P(i); ctx.fillStyle = i === tour[0] ? '#2a6f3a' : '#2a1a08'; ctx.beginPath(); ctx.arc(x, y, i === tour[0] ? 6 : 4, 0, 7); ctx.fill(); }); ctx.lineWidth = 1;
+});
+cv.addEventListener('click', e => { const [x, y] = ptr(cv, e), s = Math.min(W, H); C.push([(x - (W - s) / 2) / s, (y - (H - s) / 2) / s]); tour.push(C.length - 1); info(); });
+$('nn').onclick = nearest;
+$('opt').onclick = () => { opt = true; i0 = 0; imp = 0; $('msg').textContent = 'Démêlage en cours : chaque croisement est remplacé par deux trajets plus courts.'; };
+$('rnd').onclick = randomTour;
+seg('[data-n]', b => { N = +b.dataset.n; cities(N); });
+}
+</script>
+</body>
+</html>

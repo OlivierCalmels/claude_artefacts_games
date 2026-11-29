@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ensembles de Julia</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Les ensembles de Julia</h1>
+  <p class="sub">La même formule que Mandelbrot, mais c est fixé. Promenez le doigt sur la petite carte : chaque position donne une fractale différente.</p>
+  <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas><canvas id="map" style="inset:auto;right:8px;bottom:8px;width:34%;height:34%;border-radius:10px;border:2px solid #e0b354;position:absolute"></canvas></div></div>
+  <p class="hint">Glissez le doigt sur la petite carte (l'ensemble de Mandelbrot) pour choisir c.</p>
+  <div class="ctl"><button class="ghost on" data-c="0">Lapin de Douady</button><button class="ghost" data-c="1">Dendrite</button><button class="ghost" data-c="2">San Marco</button><button class="ghost" data-c="3">Spirales</button><button class="ghost" data-c="4">Poussière</button></div>
+  <div class="note" id="msg"></div>
+  <h2>Mandelbrot, la carte de tous les Julia</h2>
+  <p>Pour un ensemble de Julia, on fixe c une fois pour toutes, et chaque point de l'image sert de point de départ z. Il y a donc un ensemble de Julia différent pour chaque nombre c.</p>
+  <p>L'ensemble de Mandelbrot en est le catalogue : si c est <strong>dans</strong> Mandelbrot, la Julia correspondante est d'un seul tenant. Si c est <strong>dehors</strong>, elle explose en une poussière de points (une « poussière de Cantor »). Les plus belles Julia se trouvent tout près de la frontière. Gaston Julia les a étudiées en 1918, sans pouvoir jamais les voir.</p>
+</div>
+<script>
+{
+const cv = $('cv'), mp = $('map'); let W, H, mw, mh, c = [-0.123, 0.745], dirty = true, fine = false, drag = false;
+const P = [[-0.123, 0.745, 'Lapin de Douady'], [0, 1, 'Dendrite'], [-0.75, 0, 'San Marco'], [-0.7269, 0.1889, 'Spirales'], [-0.8, 0.3, 'Poussière (c hors de Mandelbrot)']];
+const ctx = fit(cv, (w, h) => { W = w; H = h; dirty = true; });
+const mx = fit(mp, (w, h) => { mw = w; mh = h; drawMap(); });
+function drawMap() {
+  const d = 2; for (let y = 0; y < mh; y += d) for (let x = 0; x < mw; x += d) {
+    const x0 = -2.2 + x / mw * 3, y0 = -1.5 + y / mh * 3; let a = 0, b = 0, n = 0; while (a * a + b * b < 4 && n < 60) { [a, b] = [a * a - b * b + x0, 2 * a * b + y0]; n++; }
+    mx.fillStyle = n >= 60 ? '#1a120d' : `hsl(${30 + n * 3},70%,${20 + n}%)`; mx.fillRect(x, y, d, d); }
+  const px = (c[0] + 2.2) / 3 * mw, py = (c[1] + 1.5) / 3 * mh; mx.strokeStyle = '#ff6b57'; mx.lineWidth = 2; mx.beginPath(); mx.arc(px, py, 5, 0, 7); mx.stroke();
+}
+function render(d) {
+  const s = 3.2 / Math.min(W, H), it = d > 1 ? 80 : 220;
+  for (let y = 0; y < H; y += d) for (let x = 0; x < W; x += d) {
+    let a = (x - W / 2) * s, b = (y - H / 2) * s, n = 0, a2 = a * a, b2 = b * b;
+    while (a2 + b2 < 64 && n < it) { b = 2 * a * b + c[1]; a = a2 - b2 + c[0]; a2 = a * a; b2 = b * b; n++; }
+    if (n >= it) ctx.fillStyle = '#0c0806'; else { const t = (n + 1 - Math.log2(Math.log2(a2 + b2) / 2)) / it; ctx.fillStyle = `hsl(${30 + 200 * t},${70 + 20 * t}%,${12 + 70 * Math.sqrt(t)}%)`; }
+    ctx.fillRect(x, y, d, d);
+  }
+}
+function msg(name) {
+  let a = 0, b = 0, n = 0; while (a * a + b * b < 4 && n < 200) { [a, b] = [a * a - b * b + c[0], 2 * a * b + c[1]]; n++; }
+  $('msg').innerHTML = `c = <em>${fr(c[0], 3)} ${c[1] < 0 ? '−' : '+'} ${fr(Math.abs(c[1]), 3)} i</em>${name ? ' · ' + name : ''} · ${n >= 200 ? 'c est dans Mandelbrot : un seul morceau.' : 'c est hors de Mandelbrot : de la poussière.'}`;
+}
+loop(() => { if (!W) return; if (dirty) { render(drag ? 4 : 3); dirty = false; fine = !drag; } else if (fine) { render(1); fine = false; } });
+function pick(e) { const r = mp.getBoundingClientRect(); c = [-2.2 + (e.clientX - r.left) / r.width * 3, -1.5 + (e.clientY - r.top) / r.height * 3]; dirty = true; drawMap(); msg(); document.querySelectorAll('[data-c]').forEach(b => b.classList.remove('on')); }
+mp.addEventListener('pointerdown', e => { drag = true; mp.setPointerCapture(e.pointerId); pick(e); });
+mp.addEventListener('pointermove', e => { if (drag) pick(e); });
+mp.addEventListener('pointerup', () => { drag = false; dirty = true; });
+seg('[data-c]', b => { const p = P[+b.dataset.c]; c = [p[0], p[1]]; dirty = true; drawMap(); msg(p[2]); });
+msg(P[0][2]);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Marche de l'ivrogne</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La marche de l'ivrogne</h1>
+  <p class="sub">À chaque pas, un pas à gauche ou à droite, au hasard. Où sera-t-on après 400 pas ?</p>
+  <div class="board"><div class="fig" style="--ar:0.95"><canvas id="cv"></canvas></div></div>
+  <div class="ctl">
+    <button class="ghost" data-n="1">1 marcheur</button><button class="ghost" data-n="10">10</button><button class="ghost on" data-n="100">100</button><button class="ghost" data-n="2000">2000</button>
+  </div>
+  <div class="ctl"><button id="go">Relancer</button><button class="ghost" id="spd">Vitesse ×1</button></div>
+  <p class="hint"><span class="key bar"></span>chemins (le temps descend) &nbsp; <span class="key"></span>± √t, la distance typique &nbsp; en bas : où sont les marcheurs maintenant</p>
+  <div class="stats">
+    <div class="st"><b id="sT">0</b><span>pas</span></div>
+    <div class="st"><b id="sM">–</b><span>position moyenne (attendu 0)</span></div>
+    <div class="st"><b id="sD">–</b><span>distance typique mesurée</span></div>
+    <div class="st"><b id="sE">–</b><span>prévue : √(nombre de pas)</span></div>
+  </div>
+  <h2>Ni loin, ni sur place</h2>
+  <p>En moyenne, l'ivrogne ne va nulle part : il a autant de chances d'aller à gauche qu'à droite. Pourtant, il s'éloigne. Les pas ne se compensent qu'en partie, et la distance typique grandit comme la <strong>racine carrée</strong> du nombre de pas : 10 après 100 pas, 20 après 400.</p>
+  <p>Regardez le bas : les positions finales forment une cloche de Gauss. C'est exactement la planche de Galton couchée sur le côté, et le même mécanisme que la goutte d'encre qui diffuse.</p>
+  <p class="hint">Hasard : <code>crypto.getRandomValues</code>, un bit par pas.</p>
+</div>
+<script>
+{
+const T = 400, cv = $('cv'); let W, H, N = 100, pos, paths, t = 0, sp = 1, acc = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+function reset() { pos = new Int16Array(N); paths = N <= 100 ? Array.from({length: N}, () => [0]) : null; t = 0; }
+function step() { if (t >= T) return; for (let i = 0; i < N; i++) { pos[i] += R.bit() ? 1 : -1; if (paths) paths[i].push(pos[i]); } t++; }
+function draw() {
+  if (!W) return; ctx.clearRect(0, 0, W, H);
+  const top = 8, ph = H * 0.62, hb = H - ph - 30, X = v => W / 2 + v / 60 * (W / 2 - 6), Y = s => top + s / T * ph;
+  ctx.strokeStyle = '#3d2e23'; ctx.beginPath(); ctx.moveTo(W / 2, top); ctx.lineTo(W / 2, top + ph); ctx.stroke();
+  ctx.strokeStyle = '#ff6b57'; ctx.lineWidth = 2; [1, -1].forEach(sg => { ctx.beginPath(); for (let s = 0; s <= T; s += 4) { const x = X(sg * Math.sqrt(s)); s ? ctx.lineTo(x, Y(s)) : ctx.moveTo(x, Y(s)); } ctx.stroke(); });
+  if (paths) { ctx.lineWidth = N === 1 ? 2.5 : 1; ctx.globalAlpha = N === 1 ? 1 : N <= 10 ? .8 : .3;
+    paths.forEach((p, i) => { ctx.strokeStyle = N <= 10 ? `hsl(${i * 36 + 30},80%,62%)` : '#e0b354'; ctx.beginPath(); p.forEach((v, s) => s ? ctx.lineTo(X(v), Y(s)) : ctx.moveTo(X(v), Y(s))); ctx.stroke(); }); ctx.globalAlpha = 1; }
+  else { ctx.fillStyle = '#e0b35466'; for (let i = 0; i < N; i++) ctx.fillRect(X(pos[i]) - 1, Y(t) - 1, 2, 2); }
+  ctx.lineWidth = 1;
+  // histogramme des positions actuelles (positions de même parité : cases de 2)
+  const base = H - 22, cnt = {}; let mx = 1; for (let i = 0; i < N; i++) { cnt[pos[i]] = (cnt[pos[i]] || 0) + 1; mx = Math.max(mx, cnt[pos[i]]); }
+  const g = t ? N * 2 / Math.sqrt(2 * Math.PI * t) : N; mx = Math.max(mx, g) * 1.1; const bw = Math.max(1.5, X(2) - X(0) - 1);
+  ctx.fillStyle = '#e0b354'; for (const k in cnt) { const h = cnt[k] / mx * hb; ctx.fillRect(X(+k) - bw / 2, base - h, bw, h); }
+  if (t > 4) { ctx.strokeStyle = '#ff6b57'; ctx.lineWidth = 2; ctx.beginPath(); for (let v = -60; v <= 60; v++) { const y = base - g * Math.exp(-v * v / (2 * t)) / mx * hb; v > -60 ? ctx.lineTo(X(v), y) : ctx.moveTo(X(v), y); } ctx.stroke(); ctx.lineWidth = 1; }
+  ctx.fillStyle = '#bfae98'; ctx.font = '13px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText('départ', W / 2, H - 5); ctx.textAlign = 'left'; ctx.fillText('← gauche', 4, H - 5); ctx.textAlign = 'right'; ctx.fillText('droite →', W - 4, H - 5);
+}
+loop(dt => {
+  acc += dt * 40 * sp; let k = Math.floor(acc); acc -= k; while (k-- > 0) step(); draw();
+  let s = 0, s2 = 0; for (let i = 0; i < N; i++) { s += pos[i]; s2 += pos[i] * pos[i]; }
+  $('sT').textContent = t; $('sM').textContent = fr(s / N, 2); $('sD').textContent = fr(Math.sqrt(s2 / N), 1); $('sE').textContent = fr(Math.sqrt(t), 1);
+});
+seg('[data-n]', b => { N = +b.dataset.n; reset(); });
+$('go').onclick = reset;
+$('spd').onclick = () => { sp = sp === 1 ? 4 : sp === 4 ? 0.25 : 1; $('spd').textContent = 'Vitesse ×' + (sp === 0.25 ? '¼' : sp); };
+reset();
+}
+</script>
+</body>
+</html>

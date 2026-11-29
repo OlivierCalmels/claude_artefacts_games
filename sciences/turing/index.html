@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Taches de léopard</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Les taches du léopard</h1>
+  <p class="sub">Deux produits chimiques qui réagissent et se diffusent à des vitesses différentes. De ce simple duel naissent des taches, des rayures et des labyrinthes.</p>
+  <div class="ctl"><button class="ghost on" data-p="0">Taches</button><button class="ghost" data-p="1">Rayures</button><button class="ghost" data-p="2">Labyrinthe</button><button class="ghost" data-p="3">Cellules</button><button class="ghost" data-p="4">Corail</button></div>
+  <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <p class="hint">Dessinez avec le doigt pour ajouter du produit et voir le motif repousser.</p>
+  <div class="ctl"><button id="play">Pause</button><button class="ghost" id="seed">Nouvelles graines</button><button class="ghost" id="spd">Vitesse ×1</button></div>
+  <div class="note" id="msg"></div>
+  <h2>L'idée d'Alan Turing</h2>
+  <p>En 1952, Alan Turing (le père de l'informatique) se demande comment un embryon uniforme fabrique des motifs. Sa réponse : deux substances. L'une s'active elle-même et produit l'autre ; l'autre l'inhibe et se diffuse plus vite.</p>
+  <p>Là où l'activateur gagne un peu, il crée une tache, mais l'inhibiteur, plus rapide, l'empêche de s'étendre et interdit d'autres taches juste à côté. Le résultat est un motif régulier avec un espacement naturel : taches, rayures ou labyrinthe selon les doses. On le retrouve sur le pelage des léopards et des zèbres, la peau des poissons-zèbres et les coquillages.</p>
+  <p class="hint">Modèle de Gray-Scott sur 180 × 180 cases. Les réglages « alimentation » et « destruction » changent tout le motif.</p>
+</div>
+<script>
+{
+const G = 180, N = G * G, cv = $('cv'); let W, H, A = new Float32Array(N), B = new Float32Array(N), A2 = new Float32Array(N), B2 = new Float32Array(N), play = true, sp = 1, paint = false;
+const PRE = [[.035, .065, 'Taches : des points qui se divisent et se répartissent.'], [.022, .051, 'Rayures : bandes qui ondulent, comme le zèbre.'], [.029, .057, 'Labyrinthe : des méandres comme une empreinte digitale.'], [.0367, .0649, 'Cellules : des points qui grossissent et se divisent, comme des cellules en mitose.'], [.0545, .062, 'Corail : des branches qui poussent et remplissent tout.']];
+let f = .035, kk = .065;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const off = document.createElement('canvas'); off.width = off.height = G; const oc = off.getContext('2d'), img = oc.createImageData(G, G);
+function seed() { A.fill(1); B.fill(0); for (let s = 0; s < 14; s++) { const cx = 10 + R.int(G - 20), cy = 10 + R.int(G - 20); for (let y = -4; y <= 4; y++) for (let x = -4; x <= 4; x++) B[(cy + y) * G + cx + x] = 1; } }
+function step() {
+  for (let y = 0; y < G; y++) { const yu = ((y + G - 1) % G) * G, yd = ((y + 1) % G) * G, y0 = y * G;
+    for (let x = 0; x < G; x++) { const xl = (x + G - 1) % G, xr = (x + 1) % G, i = y0 + x;
+      const la = .2 * (A[y0 + xl] + A[y0 + xr] + A[yu + x] + A[yd + x]) + .05 * (A[yu + xl] + A[yu + xr] + A[yd + xl] + A[yd + xr]) - A[i];
+      const lb = .2 * (B[y0 + xl] + B[y0 + xr] + B[yu + x] + B[yd + x]) + .05 * (B[yu + xl] + B[yu + xr] + B[yd + xl] + B[yd + xr]) - B[i];
+      const abb = A[i] * B[i] * B[i];
+      A2[i] = A[i] + (1.0 * la - abb + f * (1 - A[i])); B2[i] = B[i] + (.5 * lb + abb - (kk + f) * B[i]); } }
+  [A, A2] = [A2, A]; [B, B2] = [B2, B];
+}
+function render() {
+  for (let i = 0; i < N; i++) { const v = Math.max(0, Math.min(1, (A[i] - B[i]) * 1.4 - .1)), o = i * 4;
+    img.data[o] = 40 + 205 * v; img.data[o + 1] = 26 + 160 * v * v; img.data[o + 2] = 18 + 60 * v * v * v; img.data[o + 3] = 255; }
+  oc.putImageData(img, 0, 0); ctx.imageSmoothingEnabled = true; const s = Math.min(W, H); ctx.drawImage(off, (W - s) / 2, (H - s) / 2, s, s);
+}
+loop(() => { if (!W) return; if (play) for (let k = 0; k < 8 * sp; k++) step(); render(); });
+function brush(e) { const [x, y] = ptr(cv, e), s = Math.min(W, H), gx = Math.floor((x - (W - s) / 2) / s * G), gy = Math.floor((y - (H - s) / 2) / s * G);
+  for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) { const X = (gx + dx + G) % G, Y = (gy + dy + G) % G; B[Y * G + X] = 1; } }
+cv.addEventListener('pointerdown', e => { paint = true; cv.setPointerCapture(e.pointerId); brush(e); });
+cv.addEventListener('pointermove', e => { if (paint) brush(e); });
+cv.addEventListener('pointerup', () => paint = false);
+seg('[data-p]', b => { [f, kk] = PRE[+b.dataset.p]; $('msg').textContent = PRE[+b.dataset.p][2] + ` (alimentation ${fr(f, 4)}, destruction ${fr(kk, 4)})`; seed(); });
+$('play').onclick = () => { play = !play; $('play').textContent = play ? 'Pause' : 'Reprendre'; };
+$('seed').onclick = seed;
+$('spd').onclick = () => { sp = sp === 1 ? 3 : 1; $('spd').textContent = 'Vitesse ×' + sp; };
+$('msg').textContent = PRE[0][2] + ' (alimentation 0,0350, destruction 0,0650)'; seed();
+}
+</script>
+</body>
+</html>

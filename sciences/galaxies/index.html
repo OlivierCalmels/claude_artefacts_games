@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Collision de galaxies</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La collision de galaxies</h1>
+  <p class="sub">Deux galaxies de milliers d'étoiles se frôlent. La gravité arrache de longues queues d'étoiles, comme sur les photos des télescopes.</p>
+  <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="ghost on" data-m="d">Même sens de rotation</button><button class="ghost" data-m="r">Sens opposés</button><button class="ghost" data-m="h">Choc de face</button></div>
+  <div class="ctl"><button id="go">Recommencer</button><button class="ghost" id="spd">Vitesse ×1</button></div>
+  <div class="stats"><div class="st"><b id="sT">0</b><span>temps écoulé (unités du modèle)</span></div></div>
+  <h2>Les queues de marée</h2>
+  <p>Quand deux galaxies passent près l'une de l'autre, les étoiles du côté proche sont plus attirées que celles du côté opposé. Cette différence d'attraction (la même qui crée les marées sur Terre) étire chaque galaxie en deux longs bras : un pont vers l'autre galaxie et une queue à l'opposé.</p>
+  <p>Les frères Toomre ont reproduit ainsi en 1972, avec un ordinateur de l'époque, la forme des « Antennes » et des « Souris », deux paires de galaxies en collision. Les étoiles elles-mêmes ne se percutent presque jamais : elles sont si éloignées les unes des autres que les galaxies se traversent comme deux nuages.</p>
+  <p>Comparez les sens de rotation : quand une galaxie tourne dans le même sens que son passage, ses étoiles restent longtemps « au contact » de l'autre et les queues sont spectaculaires. La Voie lactée et Andromède devraient se rencontrer ainsi dans environ 4,5 milliards d'années.</p>
+  <p class="hint">Modèle simplifié : chaque galaxie est une masse centrale, les étoiles n'ont pas de masse. Positions de départ : <code>crypto.getRandomValues</code>.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, mode = 'd', C = [], S, n = 3000, sp = 1, time = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+function init() {
+  const head = mode === 'h'; C = [{x: -6, y: head ? -0.6 : -2.2, vx: head ? .55 : .42, vy: head ? 0 : .12, m: 1}, {x: 6, y: head ? .6 : 2.2, vx: head ? -.55 : -.42, vy: head ? 0 : -.12, m: 1}];
+  S = new Float32Array(n * 5); // x, y, vx, vy, galaxie
+  for (let i = 0; i < n; i++) { const g = i < n / 2 ? 0 : 1, c = C[g], r = .6 + 2.4 * Math.sqrt(R.rand()), a = R.rand() * 6.2832, v = Math.sqrt(c.m / r), dir = g === 1 && mode === 'r' ? -1 : 1;
+    S.set([c.x + r * Math.cos(a), c.y + r * Math.sin(a), c.vx - dir * v * Math.sin(a), c.vy + dir * v * Math.cos(a), g], i * 5); }
+  time = 0;
+}
+function step(h) {
+  const [a, b] = C, dx = b.x - a.x, dy = b.y - a.y, d2 = dx * dx + dy * dy + .3, f = 1 / (d2 * Math.sqrt(d2));
+  a.vx += dx * f * b.m * h; a.vy += dy * f * b.m * h; b.vx -= dx * f * a.m * h; b.vy -= dy * f * a.m * h;
+  for (const c of C) { c.x += c.vx * h; c.y += c.vy * h; }
+  for (let i = 0; i < n; i++) { const o = i * 5; let ax = 0, ay = 0;
+    for (const c of C) { const ex = c.x - S[o], ey = c.y - S[o + 1], e2 = ex * ex + ey * ey + .05, g = c.m / (e2 * Math.sqrt(e2)); ax += ex * g; ay += ey * g; }
+    S[o + 2] += ax * h; S[o + 3] += ay * h; S[o] += S[o + 2] * h; S[o + 1] += S[o + 3] * h; }
+  time += h;
+}
+loop(() => {
+  if (!W || !S) return; for (let k = 0; k < 6 * sp; k++) step(.01);
+  const cx = (C[0].x + C[1].x) / 2, cy = (C[0].y + C[1].y) / 2, s = Math.min(W, H) / 22;
+  ctx.fillStyle = 'rgba(5,4,10,.5)'; ctx.fillRect(0, 0, W, H);
+  for (let i = 0; i < n; i++) { const o = i * 5, x = W / 2 + (S[o] - cx) * s, y = H / 2 + (S[o + 1] - cy) * s; if (x < 0 || y < 0 || x > W || y > H) continue; ctx.fillStyle = S[o + 4] ? '#9fd6ff' : '#ffd8a0'; ctx.fillRect(x, y, 1.4, 1.4); }
+  for (const c of C) { const x = W / 2 + (c.x - cx) * s, y = H / 2 + (c.y - cy) * s, g = ctx.createRadialGradient(x, y, 0, x, y, 12); g.addColorStop(0, '#fff'); g.addColorStop(1, 'transparent'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 12, 0, 7); ctx.fill(); }
+  $('sT').textContent = fr(time, 1);
+});
+seg('[data-m]', b => { mode = b.dataset.m; init(); });
+$('go').onclick = init;
+$('spd').onclick = () => { sp = sp === 1 ? 3 : 1; $('spd').textContent = 'Vitesse ×' + sp; };
+init();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fourmis et phéromones</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Les fourmis et le plus court chemin</h1>
+  <p class="sub">Deux chemins vont du nid à la nourriture. Aucune fourmi ne mesure rien, et pourtant la colonie choisit le plus court.</p>
+  <div class="board"><div class="fig" style="--ar:1.2"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="ghost on" data-m="diff">Chemins inégaux</button><button class="ghost" data-m="eq">Chemins égaux</button></div>
+  <div class="ctl"><button id="restart">Recommencer</button><button class="ghost" id="block">Couper le chemin du haut</button><button class="ghost" id="spd">Vitesse ×1</button></div>
+  <div class="stats">
+    <div class="st"><b id="sA">–</b><span>fourmis sur le chemin du haut</span></div>
+    <div class="st"><b id="sB">–</b><span>fourmis sur le chemin du bas</span></div>
+    <div class="st"><b id="sF">0</b><span>bouchées rapportées au nid</span></div>
+  </div>
+  <h2>L'expérience du double pont</h2>
+  <p>Chaque fourmi laisse une trace odorante, la <strong>phéromone</strong>, et préfère suivre le chemin qui sent le plus fort. Au début, elles se répartissent au hasard. Mais sur le chemin court, l'aller-retour est plus rapide : il est parcouru plus souvent, donc reçoit plus de phéromone, donc attire plus de fourmis… La boucle s'emballe et le court l'emporte.</p>
+  <p>Avec deux chemins égaux, la colonie en choisit quand même un seul : un petit avantage dû au hasard est amplifié jusqu'à devenir une autoroute. Coupez le chemin choisi : la phéromone s'évapore, et la colonie se réorganise.</p>
+  <p>Jean-Louis Deneubourg l'a montré en 1990 avec de vraies fourmis d'Argentine. L'idée sert aujourd'hui à calculer des tournées de livraison et des routes sur Internet (algorithmes de colonies de fourmis).</p>
+  <p class="hint">Hasard : <code>crypto.getRandomValues</code>. Épaisseur des chemins : quantité de phéromone.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, mode = 'diff', ants = [], tau = [1, 1], blocked = false, food = 0, sp = 1;
+const ctx = fit(cv, (w, h) => { W = w; H = h; build(); });
+let paths = [];
+function build() {
+  if (!W) return; const A = [W * .1, H * .5], Bp = [W * .9, H * .5], up = mode === 'eq' ? .42 : .12, down = .42;
+  paths = [[A, [W * .5, H * .5 - H * up * 2], Bp], [A, [W * .5, H * .5 + H * down * 2], Bp]].map(([a, c, b]) => {
+    const pts = []; for (let i = 0; i <= 100; i++) { const t = i / 100; pts.push([(1 - t) ** 2 * a[0] + 2 * t * (1 - t) * c[0] + t * t * b[0], (1 - t) ** 2 * a[1] + 2 * t * (1 - t) * c[1] + t * t * b[1]]); }
+    let L = 0; for (let i = 1; i <= 100; i++) L += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); return {pts, L};
+  });
+}
+function choose() {
+  if (blocked) return 1; const a = (5 + tau[0]) ** 2, b = (5 + tau[1]) ** 2; return R.rand() < a / (a + b) ? 0 : 1;
+}
+function restart() { tau = [0, 0]; food = 0; blocked = false; $('block').textContent = 'Couper le chemin du haut'; build(); ants = Array.from({length: 120}, (_, i) => ({b: choose(), s: 0, dir: 1, wait: i * 0.12, v: 0.85 + 0.3 * R.rand()})); }
+function at(p, s) { const f = Math.max(0, Math.min(1, s / p.L)) * 100, i = Math.min(99, Math.floor(f)), k = f - i; return [p.pts[i][0] + (p.pts[i + 1][0] - p.pts[i][0]) * k, p.pts[i][1] + (p.pts[i + 1][1] - p.pts[i][1]) * k]; }
+loop(dt0 => {
+  if (!W || !paths.length) return; const dt = dt0 * sp, speed = Math.min(W, H) * 0.35;
+  tau = tau.map(t => t * (1 - 0.04 * dt));
+  for (const a of ants) {
+    if (a.wait > 0) { a.wait -= dt; continue; }
+    a.s += a.dir * speed * a.v * dt; const L = paths[a.b].L;
+    if (a.dir > 0 && a.s >= L) { tau[a.b] += 1; a.dir = -1; a.b = choose(); a.s = paths[a.b].L; }
+    else if (a.dir < 0 && a.s <= 0) { tau[a.b] += 1; food++; a.dir = 1; a.b = choose(); a.s = 0; }
+  }
+  ctx.fillStyle = '#2b2418'; ctx.fillRect(0, 0, W, H);
+  const tot = tau[0] + tau[1] + 1e-9;
+  paths.forEach((p, i) => {
+    ctx.strokeStyle = blocked && i === 0 ? '#5a3a30' : '#4a3f2d'; ctx.lineWidth = 14; ctx.lineCap = 'round'; ctx.beginPath(); p.pts.forEach(([x, y], j) => j ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke();
+    if (!(blocked && i === 0)) { ctx.strokeStyle = `rgba(143,209,138,${0.25 + 0.7 * tau[i] / tot})`; ctx.lineWidth = 2 + 10 * tau[i] / tot; ctx.beginPath(); p.pts.forEach(([x, y], j) => j ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke(); }
+  });
+  if (blocked) { const [x, y] = at(paths[0], paths[0].L / 2); ctx.strokeStyle = '#ff6b57'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x - 12, y - 12); ctx.lineTo(x + 12, y + 12); ctx.moveTo(x + 12, y - 12); ctx.lineTo(x - 12, y + 12); ctx.stroke(); }
+  ctx.lineWidth = 1; let n0 = 0, n1 = 0;
+  for (const a of ants) { if (a.wait > 0) continue; a.b ? n1++ : n0++; const [x, y] = at(paths[a.b], a.s); ctx.fillStyle = a.dir < 0 ? '#e0b354' : '#f3eadb'; ctx.beginPath(); ctx.arc(x, y, 2.6, 0, 7); ctx.fill(); }
+  const nest = paths[0].pts[0], fd = paths[0].pts[100];
+  ctx.fillStyle = '#7a5a3a'; ctx.beginPath(); ctx.arc(nest[0], nest[1], 16, 0, 7); ctx.fill(); ctx.fillStyle = '#e0b354'; ctx.beginPath(); ctx.arc(fd[0], fd[1], 14, 0, 7); ctx.fill();
+  ctx.fillStyle = '#f3eadb'; ctx.font = '600 13px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText('nid', nest[0], nest[1] + 34); ctx.fillText('sucre', fd[0], fd[1] + 34);
+  const n = n0 + n1 || 1; $('sA').textContent = Math.round(n0 / n * 100) + ' %'; $('sB').textContent = Math.round(n1 / n * 100) + ' %'; $('sF').textContent = fr(food);
+});
+seg('[data-m]', b => { mode = b.dataset.m; restart(); });
+$('restart').onclick = restart;
+$('block').onclick = () => { blocked = !blocked; $('block').textContent = blocked ? 'Rouvrir le chemin du haut' : 'Couper le chemin du haut'; if (blocked) ants.forEach(a => { if (a.b === 0 && a.wait <= 0) { const f = a.s / paths[0].L; a.b = 1; a.s = f * paths[1].L; } }); };
+$('spd').onclick = () => { sp = sp === 1 ? 3 : 1; $('spd').textContent = 'Vitesse ×' + sp; };
+restart();
+}
+</script>
+</body>
+</html>

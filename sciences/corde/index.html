@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Corde de guitare</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La corde de guitare</h1>
+  <p class="sub">Pincez la corde à différents endroits : la note reste la même, mais le son change. La raison se voit dans les harmoniques.</p>
+  <div class="board"><div class="fig" style="--ar:1.6"><canvas id="cv"></canvas></div></div>
+  <p class="hint">Touchez la corde pour la pincer à cet endroit.</p>
+  <div class="ctl"><button class="ghost" data-p="0.5">Au milieu</button><button class="ghost on" data-p="0.2">Près du chevalet (1/5)</button><button class="ghost" data-p="0.06">Tout au bord</button><button id="snd">Son : non</button></div>
+  <div class="ctl"><button class="ghost" id="modes">Montrer les harmoniques : non</button><button class="ghost" id="slow">Ralenti : oui</button></div>
+  <h2>Les harmoniques de ce pincement</h2>
+  <div class="board"><div class="fig" style="--ar:2.4"><canvas id="hc"></canvas></div></div>
+  <p class="hint">Hauteur de chaque barre : force de l'harmonique n (fréquence n × la note).</p>
+  <h2>Une note, plusieurs fréquences</h2>
+  <p>Une corde fixée aux deux bouts ne peut vibrer qu'en formes très précises : une seule bosse (la note fondamentale), deux bosses (l'octave, fréquence double), trois bosses (triple)… Ce sont les <strong>harmoniques</strong>. Tout pincement est un mélange de ces formes, et ce mélange fait le timbre.</p>
+  <p>Pincée en plein milieu, la corde ne peut pas contenir les harmoniques 2, 4, 6… : elles auraient un point immobile exactement là où on tire. Le son est rond et doux. Pincée près du bord, elle contient beaucoup d'harmoniques aiguës : le son est brillant, presque métallique. C'est pour ça que les guitaristes déplacent la main droite pour changer de couleur de son.</p>
+  <p>Les aiguës s'amortissent plus vite : écoutez le son s'adoucir pendant qu'il s'éteint.</p>
+</div>
+<script>
+{
+const cv = $('cv'), hc = $('hc'); let W, H, hw, hh, p = .2, t = 0, b = [], showModes = false, slow = true, sound = false, audio = null;
+const NH = 24, ctx = fit(cv, (w, h) => { W = w; H = h; }), hx = fit(hc, (w, h) => { hw = w; hh = h; });
+function pluck(q) { p = Math.max(.03, Math.min(.97, q)); b = []; for (let n = 1; n <= NH; n++) b.push(2 / (n * n * Math.PI * Math.PI * p * (1 - p)) * Math.sin(n * Math.PI * p)); t = 0; if (sound) play(); bars(); }
+function play() { try { if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)(); audio.resume();
+  const re = new Float32Array(NH + 1), im = new Float32Array(NH + 1); b.forEach((v, i) => im[i + 1] = v); const o = audio.createOscillator(), g = audio.createGain();
+  o.setPeriodicWave(audio.createPeriodicWave(re, im)); o.frequency.value = 196; g.gain.setValueAtTime(.25, audio.currentTime); g.gain.exponentialRampToValueAtTime(.001, audio.currentTime + 2.5);
+  const lp = audio.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(8000, audio.currentTime); lp.frequency.exponentialRampToValueAtTime(400, audio.currentTime + 2);
+  o.connect(lp).connect(g).connect(audio.destination); o.start(); o.stop(audio.currentTime + 2.6); } catch (e) {} }
+function bars() { if (!hw) return; hx.clearRect(0, 0, hw, hh); const l = 8, bw = (hw - 16) / NH, h = hh - 26, mx = Math.max(...b.map(Math.abs));
+  b.forEach((v, i) => { const y = Math.abs(v) / mx * h; hx.fillStyle = i % 2 ? '#6cc3e0' : '#e0b354'; hx.fillRect(l + i * bw + 1, 6 + h - y, bw - 2, y); });
+  hx.fillStyle = '#bfae98'; hx.font = '13px Inter,sans-serif'; hx.textAlign = 'center'; [1, 2, 4, 8, 16].forEach(n => hx.fillText(n, l + (n - .5) * bw, hh - 5)); }
+loop(dt => {
+  if (!W || !b.length) return; t += dt * (slow ? .02 : .25); ctx.fillStyle = '#1d1712'; ctx.fillRect(0, 0, W, H);
+  const x0 = W * .06, x1 = W * .94, cy = H / 2, A = H * .32, y = x => { let s = 0; b.forEach((v, i) => { const n = i + 1; s += v * Math.sin(n * Math.PI * x) * Math.cos(n * 2 * Math.PI * t * 6) * Math.exp(-n * .15 * t * 6); }); return s; };
+  ctx.fillStyle = '#5a3f28'; ctx.fillRect(x0 - 8, cy - A * 1.1, 8, A * 2.2); ctx.fillRect(x1, cy - A * 1.1, 8, A * 2.2);
+  if (showModes) b.slice(0, 6).forEach((v, i) => { const n = i + 1; ctx.strokeStyle = `hsla(${n * 50},70%,60%,.5)`; ctx.beginPath(); for (let k = 0; k <= 200; k++) { const x = k / 200, yy = cy - v * Math.sin(n * Math.PI * x) * Math.cos(n * 2 * Math.PI * t * 6) * Math.exp(-n * .15 * t * 6) * A; k ? ctx.lineTo(x0 + x * (x1 - x0), yy) : ctx.moveTo(x0 + x * (x1 - x0), yy); } ctx.stroke(); });
+  ctx.strokeStyle = '#f0e0b8'; ctx.lineWidth = 2.5; ctx.beginPath(); for (let k = 0; k <= 300; k++) { const x = k / 300, yy = cy - y(x) * A; k ? ctx.lineTo(x0 + x * (x1 - x0), yy) : ctx.moveTo(x0 + x * (x1 - x0), yy); } ctx.stroke(); ctx.lineWidth = 1;
+  ctx.fillStyle = '#ff6b57'; ctx.beginPath(); ctx.arc(x0 + p * (x1 - x0), cy + A * 1.15, 5, 0, 7); ctx.fill(); ctx.fillStyle = '#bfae98'; ctx.font = '13px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText('pincée ici', x0 + p * (x1 - x0), cy + A * 1.15 + 20);
+});
+cv.addEventListener('click', e => { const [x] = ptr(cv, e); document.querySelectorAll('[data-p]').forEach(z => z.classList.remove('on')); pluck((x - W * .06) / (W * .88)); });
+seg('[data-p]', z => pluck(+z.dataset.p));
+$('snd').onclick = () => { sound = !sound; $('snd').textContent = 'Son : ' + (sound ? 'oui' : 'non'); if (sound) play(); };
+$('modes').onclick = () => { showModes = !showModes; $('modes').textContent = 'Montrer les harmoniques : ' + (showModes ? 'oui' : 'non'); };
+$('slow').onclick = () => { slow = !slow; $('slow').textContent = 'Ralenti : ' + (slow ? 'oui' : 'non'); };
+setTimeout(() => pluck(.2), 0);
+}
+</script>
+</body>
+</html>

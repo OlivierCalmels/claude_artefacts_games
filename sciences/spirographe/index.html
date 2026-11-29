@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spirographe</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le spirographe</h1>
+  <p class="sub">Une roue dentée tourne à l'intérieur d'un anneau. Un crayon planté dans la roue dessine une rosace. Le nombre de dents décide de tout.</p>
+  <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Anneau <input type="range" id="R" min="40" max="150" value="105"><b id="Rv"></b></label></div>
+  <div class="ctl"><label class="row">Roue <input type="range" id="r" min="10" max="100" value="63"><b id="rv"></b></label></div>
+  <div class="ctl"><label class="row">Crayon <input type="range" id="d" min="10" max="100" value="80"><b id="dv"></b></label></div>
+  <div class="ctl"><button id="go">Dessiner</button><button class="ghost" id="fast">Tout de suite</button><button class="ghost" id="clr">Effacer</button><button class="ghost" id="rnd">Au hasard</button></div>
+  <div class="note" id="msg"></div>
+  <h2>Combien de pétales ?</h2>
+  <p>La roue doit faire un nombre entier de tours de l'anneau avant que le crayon revienne à son point de départ. Pour un anneau de 105 dents et une roue de 63 dents, leur plus grand diviseur commun est 21 : la roue fait 63 ÷ 21 = 3 tours d'anneau, et la figure a 105 ÷ 21 = 5 boucles.</p>
+  <p>Deux nombres sans diviseur commun (comme 96 et 61) donnent le nombre maximal de boucles et une rosace très dense. Les courbes s'appellent des hypotrochoïdes ; Denys Fisher a inventé le jouet en 1965. Plusieurs dessins se superposent : changez les réglages et redessinez par-dessus.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, Rg = 105, rw = 63, pd = .8, t = 0, tEnd = 0, run = false, hue = 0, last = null;
+const ctx = fit(cv, (w, h) => { W = w; H = h; clear(); });
+const gcd = (a, b) => b ? gcd(b, a % b) : a;
+function clear() { if (!W) return; ctx.fillStyle = '#fbf6ec'; ctx.fillRect(0, 0, W, H); }
+function P(t, s) { const k = rw / Rg, R0 = s, r0 = s * k, d = r0 * pd; return [W / 2 + (R0 - r0) * Math.cos(t) + d * Math.cos((R0 - r0) / r0 * t), H / 2 + (R0 - r0) * Math.sin(t) - d * Math.sin((R0 - r0) / r0 * t)]; }
+function scale() { return Math.min(W, H) * .47 / (1 - rw / Rg + rw / Rg * pd); }
+function info() { const g = gcd(Rg, rw); $('Rv').textContent = Rg + ' dents'; $('rv').textContent = rw + ' dents'; $('dv').textContent = Math.round(pd * 100) + ' %';
+  $('msg').innerHTML = rw >= Rg ? 'La roue doit être plus petite que l\'anneau.' : `Plus grand diviseur commun : ${g}. La roue fait <em>${rw / g} tour${rw / g > 1 ? 's' : ''}</em> d'anneau et dessine <em>${Rg / g} boucles</em>.`; }
+function start(inst) { if (rw >= Rg) return; t = 0; tEnd = 2 * Math.PI * rw / gcd(Rg, rw); hue = R.int(360); last = P(0, scale()); run = true; if (inst) { while (run) step(1e9); } }
+function step(budget) { const s = scale(); ctx.lineWidth = 1.2; ctx.strokeStyle = `hsl(${hue},70%,45%)`; ctx.beginPath(); ctx.moveTo(...last);
+  let n = 0; while (t < tEnd && n < budget) { t += 0.01; const p = P(Math.min(t, tEnd), s); ctx.lineTo(...p); last = p; n++; } ctx.stroke(); if (t >= tEnd) run = false; }
+function wheel() { if (!run) return; const s = scale(), k = rw / Rg, cx = W / 2 + (s - s * k) * Math.cos(t), cy = H / 2 + (s - s * k) * Math.sin(t);
+  ctx.save(); ctx.strokeStyle = '#8a6a3c55'; ctx.beginPath(); ctx.arc(cx, cy, s * k, 0, 7); ctx.stroke(); ctx.restore(); }
+loop(() => { if (W && run) step(Math.max(60, tEnd / 0.01 / 360)); });
+['R', 'r', 'd'].forEach(id => $(id).oninput = () => { Rg = +$('R').value; rw = +$('r').value; pd = $('d').value / 100; info(); });
+$('go').onclick = () => start(false); $('fast').onclick = () => start(true); $('clr').onclick = () => { run = false; clear(); };
+$('rnd').onclick = () => { Rg = 60 + R.int(90); rw = 15 + R.int(Rg - 20); pd = .3 + R.rand() * .7; $('R').value = Rg; $('r').value = rw; $('d').value = pd * 100; info(); start(false); };
+info(); setTimeout(() => start(false), 0);
+}
+</script>
+</body>
+</html>

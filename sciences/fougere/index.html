@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fougère de Barnsley</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La fougère de Barnsley</h1>
+  <p class="sub">Quatre règles de déplacement, tirées au hasard des milliers de fois. Une fougère réaliste apparaît, jusqu'au bout de chaque foliole.</p>
+  <div class="board"><div class="fig" style="--ar:0.8"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button data-n="1000">+1 000</button><button data-n="20000">+20 000</button><button id="cont">Continu</button><button class="ghost" id="reset">Effacer</button></div>
+  <div class="ctl"><button class="ghost" id="col">Colorer chaque règle</button><button class="ghost" data-f="0">Fougère</button><button class="ghost" data-f="1">Mutante</button></div>
+  <div class="stats"><div class="st"><b id="sN">0</b><span>points</span></div></div>
+  <h2>Les quatre règles</h2>
+  <div class="scroll"><table>
+    <tr><th>Règle</th><th>Chance</th><th>Ce qu'elle fait</th></tr>
+    <tr><td style="text-align:left">1</td><td>1 %</td><td style="text-align:left;white-space:normal">écrase tout sur la tige</td></tr>
+    <tr><td style="text-align:left">2</td><td>85 %</td><td style="text-align:left;white-space:normal">copie la fougère un peu plus petite et tournée : monte d'une foliole</td></tr>
+    <tr><td style="text-align:left">3</td><td>7 %</td><td style="text-align:left;white-space:normal">copie la fougère en petit vers la gauche : la première feuille</td></tr>
+    <tr><td style="text-align:left">4</td><td>7 %</td><td style="text-align:left;white-space:normal">copie la fougère en petit vers la droite, en miroir</td></tr>
+  </table></div>
+  <p>Chaque règle transforme la fougère entière en un de ses morceaux. La forme est donc faite de copies d'elle-même, à l'infini : chaque feuille est une petite fougère, dont chaque foliole est une fougère plus petite encore. Michael Barnsley l'a présentée en 1988 pour montrer qu'on peut compresser une image naturelle en quelques nombres.</p>
+  <p>Le hasard ne décide pas de la forme, seulement de l'ordre dans lequel on la visite. Cliquez « Colorer chaque règle » pour voir qui dessine quoi.</p>
+  <p class="hint">Hasard : <code>crypto.getRandomValues</code>.</p>
+</div>
+<script>
+{
+const F = [[[0, 0, 0, .16, 0, 0, .01], [.85, .04, -.04, .85, 0, 1.6, .85], [.2, -.26, .23, .22, 0, 1.6, .07], [-.15, .28, .26, .24, 0, .44, .07]],
+           [[0, 0, 0, .25, 0, -.4, .02], [.95, .005, -.005, .93, -.002, .5, .84], [.035, -.2, .16, .04, -.09, .02, .07], [-.04, .2, .16, .04, .083, .12, .07]]];
+const BOX = [[-2.3, 2.8, 0, 10.1], [-1.2, 1.2, -0.5, 7.2]];
+const COL = ['#ff6b57', '#8fd18a', '#e0b354', '#6cc3e0'];
+const cv = $('cv'); let W, H, fz = 0, x = 0, y = 0, n = 0, queue = 0, cont = false, colored = false, pts = [];
+const ctx = fit(cv, (w, h) => { W = w; H = h; repaint(); });
+function step() { const r = R.rand(); let acc = 0, k = 0; for (; k < 3; k++) { acc += F[fz][k][6]; if (r < acc) break; } const [a, b, c, d, e, f] = F[fz][k]; [x, y] = [a * x + b * y + e, c * x + d * y + f]; n++; return k; }
+function plot(px, py, k) { const [x0, x1, y0, y1] = BOX[fz], s = Math.min(W / (x1 - x0), H / (y1 - y0)) * .95, ox = W / 2 - (x0 + x1) / 2 * s, oy = H - (H - (y1 - y0) * s) / 2;
+  ctx.fillStyle = colored ? COL[k] : `rgb(${60 + 40 * (py / y1)},${150 + 60 * (py / y1)},${70})`; ctx.fillRect(ox + px * s, oy - py * s, 1.2, 1.2); }
+function repaint() { if (!W) return; ctx.fillStyle = '#120d09'; ctx.fillRect(0, 0, W, H); for (let i = 0; i < pts.length; i += 3) plot(pts[i], pts[i + 1], pts[i + 2]); }
+function run(k) { while (k-- > 0) { const r = step(); if (n > 20) { if (pts.length < 900000) pts.push(x, y, r); plot(x, y, r); } } $('sN').textContent = fr(n); }
+loop(() => { if (!W) return; if (queue > 0) { const k = Math.min(queue, 4000); queue -= k; run(k); } else if (cont) run(3000); });
+document.querySelectorAll('[data-n]').forEach(b => b.onclick = () => queue += +b.dataset.n);
+$('cont').onclick = () => { cont = !cont; $('cont').textContent = cont ? 'Pause' : 'Continu'; };
+function reset() { n = 0; x = y = 0; pts = []; queue = 0; repaint(); $('sN').textContent = 0; }
+$('reset').onclick = reset;
+$('col').onclick = () => { colored = !colored; $('col').classList.toggle('on', colored); repaint(); };
+document.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { fz = +b.dataset.f; reset(); queue = 20000; });
+queue = 20000;
+}
+</script>
+</body>
+</html>

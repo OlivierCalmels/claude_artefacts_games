@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Problème à trois corps</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le problème à trois corps</h1>
+  <p class="sub">Deux étoiles qui s'attirent, c'est une ellipse parfaite pour toujours. Ajoutez-en une troisième, et plus personne ne peut prédire la suite.</p>
+  <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="ghost on" data-p="huit">Le huit</button><button class="ghost" data-p="lag">Triangle de Lagrange</button><button class="ghost" data-p="chaos">Chaos</button><button class="ghost" data-p="deux">Deux étoiles seules</button></div>
+  <div class="ctl"><button id="rnd">Nouveau chaos au hasard</button><button class="ghost" id="nudge">Pousser une étoile</button><button class="ghost" id="spd">Vitesse ×1</button></div>
+  <div class="note" id="msg"></div>
+  <h2>Un problème sans formule</h2>
+  <p>Newton a résolu le cas de deux corps : ellipses, paraboles ou hyperboles, pour toujours. Pour trois corps, Henri Poincaré a montré en 1890 qu'aucune formule générale n'existe : les trajectoires sont chaotiques. Le moindre écart grandit jusqu'à tout changer, et le plus souvent une étoile finit éjectée.</p>
+  <p>Il existe pourtant des danses parfaites. Lagrange a trouvé en 1772 le triangle équilatéral qui tourne d'un bloc. Et en 1993, Cris Moore a découvert par ordinateur le <strong>huit</strong> : trois étoiles identiques qui se poursuivent sur la même boucle (prouvé en 2000 par Chenciner et Montgomery). Appuyez sur « Pousser une étoile » : le triangle de Lagrange est instable et s'effondre, le huit résiste un peu mieux.</p>
+  <p class="hint">Gravité de Newton, masses égales sauf pour « Deux étoiles seules ». Intégration saute-mouton à petits pas. « Au hasard » utilise <code>crypto.getRandomValues</code>.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, B = [], trails = [], sp = 1, scale = 1, preset = 'huit';
+const COL = ['#ff6b57', '#e0b354', '#6cc3e0'];
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const MSG = {huit: 'Le <em>huit</em> : trois étoiles identiques sur une seule boucle.', lag: 'Le <em>triangle de Lagrange</em> : il tourne d\'un bloc… tant que rien ne le dérange.', chaos: 'Trois étoiles lâchées presque au repos : un <em>chaos</em> imprévisible.', deux: 'Deux étoiles seules : une <em>ellipse</em> parfaite, répétée à l\'infini.'};
+function set(p) {
+  preset = p; scale = 1;
+  if (p === 'huit') { const x = [.97000436, -.24308753], v = [-.93240737, -.86473146]; B = [{x: x[0], y: x[1], vx: -v[0] / 2, vy: -v[1] / 2, m: 1}, {x: -x[0], y: -x[1], vx: -v[0] / 2, vy: -v[1] / 2, m: 1}, {x: 0, y: 0, vx: v[0], vy: v[1], m: 1}]; scale = .8; }
+  if (p === 'lag') { const r = 1, w = Math.sqrt(1 / (Math.sqrt(3) * r ** 3)); B = [0, 1, 2].map(i => { const a = i * 2 * Math.PI / 3; return {x: r * Math.cos(a), y: r * Math.sin(a), vx: -w * r * Math.sin(a), vy: w * r * Math.cos(a), m: 1}; }); scale = .85; }
+  if (p === 'chaos') { B = [{x: -1, y: -.3, vx: 0, vy: 0, m: 1}, {x: 1, y: -.1, vx: 0, vy: 0, m: 1}, {x: .1, y: .9, vx: 0, vy: 0, m: 1}]; scale = .7; }
+  if (p === 'deux') { B = [{x: -.2, y: 0, vx: 0, vy: -.18, m: 1}, {x: .8, y: 0, vx: 0, vy: .72, m: .25}]; scale = .9; }
+  trails = B.map(() => []); $('msg').innerHTML = MSG[p];
+}
+function acc() { const a = B.map(() => [0, 0]); for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) { const dx = B[j].x - B[i].x, dy = B[j].y - B[i].y, d2 = dx * dx + dy * dy + 1e-4, f = 1 / (d2 * Math.sqrt(d2)); a[i][0] += dx * f * B[j].m; a[i][1] += dy * f * B[j].m; a[j][0] -= dx * f * B[i].m; a[j][1] -= dy * f * B[i].m; } return a; }
+function step(h) { let a = acc(); B.forEach((b, i) => { b.vx += a[i][0] * h / 2; b.vy += a[i][1] * h / 2; b.x += b.vx * h; b.y += b.vy * h; }); a = acc(); B.forEach((b, i) => { b.vx += a[i][0] * h / 2; b.vy += a[i][1] * h / 2; }); }
+loop(dt => {
+  if (!W) return; for (let k = 0; k < 60 * sp; k++) step(.0004);
+  B.forEach((b, i) => { trails[i].push([b.x, b.y]); if (trails[i].length > 700) trails[i].shift(); });
+  const mx = B.reduce((s, b) => s + b.x * b.m, 0) / B.reduce((s, b) => s + b.m, 0), my = B.reduce((s, b) => s + b.y * b.m, 0) / B.reduce((s, b) => s + b.m, 0);
+  const s = Math.min(W, H) / 2.6 * scale, X = x => W / 2 + (x - mx) * s, Y = y => H / 2 + (y - my) * s;
+  ctx.fillStyle = '#07060a'; ctx.fillRect(0, 0, W, H);
+  trails.forEach((tr, i) => { ctx.strokeStyle = COL[i]; ctx.lineWidth = 1.5; ctx.globalAlpha = .6; ctx.beginPath(); tr.forEach(([x, y], j) => j ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y))); ctx.stroke(); });
+  ctx.globalAlpha = 1; B.forEach((b, i) => { const r = 5 + 4 * b.m, g = ctx.createRadialGradient(X(b.x), Y(b.y), 0, X(b.x), Y(b.y), r * 2.5); g.addColorStop(0, '#fff'); g.addColorStop(.3, COL[i]); g.addColorStop(1, 'transparent'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(X(b.x), Y(b.y), r * 2.5, 0, 7); ctx.fill(); });
+  ctx.lineWidth = 1;
+});
+seg('[data-p]', b => set(b.dataset.p));
+$('rnd').onclick = () => { document.querySelectorAll('[data-p]').forEach(b => b.classList.remove('on')); B = [0, 1, 2].map(() => ({x: R.rand() * 2 - 1, y: R.rand() * 2 - 1, vx: (R.rand() - .5) * .6, vy: (R.rand() - .5) * .6, m: 1}));
+  const vx = B.reduce((s, b) => s + b.vx, 0) / 3, vy = B.reduce((s, b) => s + b.vy, 0) / 3; B.forEach(b => { b.vx -= vx; b.vy -= vy; }); trails = B.map(() => []); scale = .7; $('msg').innerHTML = 'Trois étoiles au hasard : à vous de voir combien de temps elles restent ensemble.'; };
+$('nudge').onclick = () => { B[0].vx += .02; B[0].vy -= .015; $('msg').innerHTML += ' <em>Poussée !</em>'; };
+$('spd').onclick = () => { sp = sp === 1 ? 3 : sp === 3 ? .3 : 1; $('spd').textContent = 'Vitesse ×' + fr(sp, sp < 1 ? 1 : 0); };
+set('huit');
+}
+</script>
+</body>
+</html>

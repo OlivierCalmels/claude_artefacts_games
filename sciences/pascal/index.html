@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Triangle de Pascal</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le triangle de Pascal en couleurs</h1>
+  <p class="sub">Chaque nombre est la somme des deux au-dessus. Coloriez selon le reste de la division par 2 : le triangle de Sierpiński apparaît.</p>
+  <div class="ctl"><button class="ghost on" data-m="2">Pair / impair</button><button class="ghost" data-m="3">Reste par 3</button><button class="ghost" data-m="4">par 4</button><button class="ghost" data-m="5">par 5</button><button class="ghost" data-m="7">par 7</button></div>
+  <div class="board"><div class="fig" style="--ar:1.15"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="ghost" data-r="8">8 lignes</button><button class="ghost" data-r="16">16</button><button class="ghost on" data-r="64">64</button><button class="ghost" data-r="256">256</button></div>
+  <div class="note" id="msg">Touchez une case pour voir son nombre.</div>
+  <h2>D'où vient la fractale ?</h2>
+  <p>Le triangle de Pascal contient les nombres de chemins de la planche de Galton : 1, 10, 45, 120… Pour savoir si un nombre est pair, pas besoin de le connaître : pair + pair = pair, impair + impair = pair, pair + impair = impair. La couleur de chaque case ne dépend que des deux cases au-dessus.</p>
+  <p>Cette règle locale recopie le motif des lignes 0 à 3 dans les lignes 4 à 7, deux fois, puis ce bloc dans les lignes 8 à 15, et ainsi de suite : c'est le triangle de Sierpiński, le même que dans le jeu du chaos. Avec le reste par 3 ou par 5, on obtient d'autres fractales, faites de 6 ou 15 copies au lieu de 3.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, m = 2, rows = 64, T = [], sel = null;
+const ctx = fit(cv, (w, h) => { W = w; H = h; draw(); });
+function build() { T = []; for (let n = 0; n < rows; n++) { const r = [1]; for (let k = 1; k < n; k++) r.push((T[n - 1][k - 1] + T[n - 1][k]) % m); if (n) r.push(1); T.push(r); } }
+const big = (n, k) => { let v = 1n; for (let i = 0; i < k; i++) v = v * BigInt(n - i) / BigInt(i + 1); return v; };
+const COL = r => r === 0 ? '#2b2019' : `hsl(${40 + (r - 1) * (300 / Math.max(1, m - 1))},80%,${m === 2 ? 62 : 58}%)`;
+function geo() { const c = Math.min(W / rows, H / (rows * .87)); return [c, (W - rows * c) / 2, (H - rows * c * .87) / 2]; }
+function draw() {
+  if (!W) return; ctx.clearRect(0, 0, W, H); const [c, ox, oy] = geo();
+  for (let n = 0; n < rows; n++) for (let k = 0; k <= n; k++) {
+    const x = ox + (rows - n - 1) * c / 2 + k * c, y = oy + n * c * .87, r = T[n][k];
+    ctx.fillStyle = COL(r); if (c > 6) { ctx.beginPath(); ctx.arc(x + c / 2, y + c / 2, c * .46, 0, 7); ctx.fill(); } else ctx.fillRect(x, y, c + .3, c * .87 + .3);
+    if (sel && sel[0] === n && sel[1] === k) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.strokeRect(x, y, c, c); ctx.lineWidth = 1; }
+    if (c > 22) { ctx.fillStyle = r ? '#1b1410' : '#bfae98'; ctx.font = `600 ${Math.min(13, c / 3)}px Inter,sans-serif`; ctx.textAlign = 'center'; ctx.fillText(String(big(n, k)), x + c / 2, y + c / 2 + 4); }
+  }
+}
+cv.addEventListener('click', e => {
+  const [x, y] = ptr(cv, e), [c, ox, oy] = geo(), n = Math.floor((y - oy) / (c * .87)); if (n < 0 || n >= rows) return;
+  const k = Math.floor((x - ox - (rows - n - 1) * c / 2) / c); if (k < 0 || k > n) return; sel = [n, k];
+  const v = big(n, k); $('msg').innerHTML = `Ligne ${n}, position ${k} : <em>${v.toLocaleString('fr-FR')}</em>, reste ${T[n][k]} dans la division par ${m}.`; draw();
+});
+seg('[data-m]', b => { m = +b.dataset.m; build(); draw(); });
+seg('[data-r]', b => { rows = +b.dataset.r; sel = null; build(); draw(); });
+build();
+}
+</script>
+</body>
+</html>

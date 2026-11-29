@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Figures de Chladni</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Les figures de Chladni</h1>
+  <p class="sub">Du sable sur une plaque de métal qu'on fait vibrer. Le sable fuit les zones qui bougent et se range sur les lignes immobiles. Chaque note dessine sa figure.</p>
+  <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl" id="notes"></div>
+  <div class="ctl"><button id="snd">Écouter</button><button class="ghost" id="shake">Remettre le sable au hasard</button></div>
+  <div class="note" id="msg"></div>
+  <h2>Les lignes nodales</h2>
+  <p>Une plaque frappée par un archet vibre selon des <strong>modes</strong> : certaines zones montent et descendent très fort (les ventres), d'autres ne bougent pas du tout (les lignes nodales). Les grains posés sur un ventre sont projetés en tous sens ; ceux qui tombent sur une ligne immobile y restent. En quelques secondes, le sable dessine la carte des lignes immobiles.</p>
+  <p>Plus la note est aiguë, plus la plaque se découpe en petites cases, et plus la figure est fine. Ernst Chladni a présenté ces figures en 1787 ; Napoléon fut si impressionné qu'il offrit un prix à qui en donnerait la théorie (Sophie Germain le remporta en 1816).</p>
+  <p>C'est le même principe que le tube de Rubens, mais en deux dimensions : des ondes stationnaires, rendues visibles.</p>
+  <p class="hint">Modes approchés d'une plaque carrée tenue au centre : cos(nπx)·cos(mπy) ± cos(mπx)·cos(nπy). Les fréquences sont indicatives. Hasard des grains : <code>crypto.getRandomValues</code>.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, mode = 0, G = [], audio = null, osc = null, gain = null;
+const MODES = []; for (let n = 1; n <= 9; n++) for (let m = 0; m < n; m++) for (const s of [1, -1]) if ((n + m) % 2 === 0 || s === -1) MODES.push([n, m, s]);
+MODES.sort((a, b) => (a[0] ** 2 + a[1] ** 2) - (b[0] ** 2 + b[1] ** 2)); const LIST = MODES.slice(0, 12);
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const amp = (x, y) => { const [n, m, s] = LIST[mode], P = Math.PI; return Math.cos(n * P * x) * Math.cos(m * P * y) + s * Math.cos(m * P * x) * Math.cos(n * P * y); };
+const freq = i => Math.round(110 * (LIST[i][0] ** 2 + LIST[i][1] ** 2) / 2);
+function shake() { G = Array.from({length: 7000}, () => [R.rand() * 2 - 1, R.rand() * 2 - 1]); }
+function setMode(i) { mode = i; document.querySelectorAll('#notes button').forEach((b, j) => b.classList.toggle('on', j === i)); if (osc) osc.frequency.setTargetAtTime(freq(i), audio.currentTime, .03);
+  $('msg').innerHTML = `Mode (${LIST[i][0]}, ${LIST[i][1]}) · environ <em>${freq(i)} Hz</em>. Le sable migre vers les lignes où la plaque ne bouge pas.`; }
+loop(dt => {
+  if (!W) return; const k = Math.min(1, dt * 60) * .05;
+  for (const g of G) { const a = Math.abs(amp((g[0] + 1) / 2, (g[1] + 1) / 2)); g[0] += (R.rand() - .5) * a * k * 2; g[1] += (R.rand() - .5) * a * k * 2;
+    if (g[0] < -1) g[0] = -1; if (g[0] > 1) g[0] = 1; if (g[1] < -1) g[1] = -1; if (g[1] > 1) g[1] = 1; }
+  const s = Math.min(W, H) * .47, cx = W / 2, cy = H / 2, gr = ctx.createLinearGradient(cx - s, cy - s, cx + s, cy + s);
+  gr.addColorStop(0, '#3b3f46'); gr.addColorStop(.5, '#5a6069'); gr.addColorStop(1, '#2e3238'); ctx.fillStyle = '#1d1712'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = gr; ctx.fillRect(cx - s, cy - s, 2 * s, 2 * s);
+  ctx.fillStyle = '#efe3c2'; for (const g of G) ctx.fillRect(cx + g[0] * s - .8, cy + g[1] * s - .8, 1.6, 1.6);
+  ctx.fillStyle = '#1d1712'; ctx.beginPath(); ctx.arc(cx, cy, 5, 0, 7); ctx.fill();
+});
+$('notes').innerHTML = LIST.map((_, i) => { const twin = LIST.some((_, j) => j !== i && freq(j) === freq(i)); return `<button class="ghost">${freq(i)} Hz${twin ? (LIST[i][2] > 0 ? ' a' : ' b') : ''}</button>`; }).join('');
+document.querySelectorAll('#notes button').forEach((b, i) => b.onclick = () => { setMode(i); });
+$('shake').onclick = shake;
+$('snd').onclick = () => { try { if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)(); audio.resume();
+  if (osc) { gain.gain.setTargetAtTime(0, audio.currentTime, .03); const o = osc; setTimeout(() => o.stop(), 200); osc = null; $('snd').textContent = 'Écouter'; return; }
+  osc = audio.createOscillator(); gain = audio.createGain(); osc.type = 'triangle'; osc.frequency.value = freq(mode); gain.gain.value = 0; gain.gain.setTargetAtTime(.08, audio.currentTime, .05); osc.connect(gain).connect(audio.destination); osc.start(); $('snd').textContent = 'Couper le son'; } catch (e) { $('snd').textContent = 'Son indisponible'; } };
+shake(); setMode(3);
+}
+</script>
+</body>
+</html>

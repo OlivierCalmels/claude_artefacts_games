@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cristal qui pousse</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le cristal qui pousse</h1>
+  <p class="sub">Des particules errent au hasard et se collent dès qu'elles touchent le cristal. Il pousse des branches, comme le givre ou un éclair.</p>
+  <div class="ctl"><button class="ghost on" data-m="c">Germe au centre</button><button class="ghost" data-m="s">Givre sur le sol</button></div>
+  <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button id="play">Pause</button><button class="ghost" id="reset">Recommencer</button><label class="row">Collant <input type="range" id="stick" min="5" max="100" value="100"><b id="sv"></b></label></div>
+  <div class="stats">
+    <div class="st"><b id="sN">0</b><span>particules collées</span></div>
+    <div class="st"><b id="sR">0</b><span>taille du cristal</span></div>
+  </div>
+  <h2>Pourquoi des branches ?</h2>
+  <p>Une particule qui erre au hasard a beaucoup plus de chances de heurter une pointe qui dépasse que de se faufiler au fond d'un creux. Les pointes captent tout, grandissent encore plus, et les creux restent vides : chaque petite irrégularité est amplifiée.</p>
+  <p>C'est l'<strong>agrégation limitée par la diffusion</strong>. Elle dessine les dépôts de cuivre en électrolyse, les dendrites de manganèse dans les pierres, les figures de Lichtenberg laissées par la foudre et le givre sur les vitres. Baissez « Collant » : les particules rebondissent avant de se fixer, et le cristal devient plus dense.</p>
+  <p class="hint">Couleurs : de l'ancien (jaune) au récent (bleu). Hasard : <code>crypto.getRandomValues</code>.</p>
+</div>
+<script>
+{
+const G = 241, cv = $('cv'); let W, H, grid, mode = 'c', n = 0, rmax = 2, play = true, stick = 1;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const off = document.createElement('canvas'); off.width = off.height = G; const oc = off.getContext('2d'), img = oc.createImageData(G, G);
+const c0 = G >> 1;
+function reset() {
+  grid = new Uint8Array(G * G); img.data.fill(0); for (let i = 3; i < img.data.length; i += 4) img.data[i] = 255;
+  for (let i = 0; i < G * G; i++) { img.data[i * 4] = 26; img.data[i * 4 + 1] = 18; img.data[i * 4 + 2] = 13; }
+  n = 0; rmax = 2; if (mode === 'c') set(c0, c0); else for (let x = 0; x < G; x++) set(x, G - 1);
+}
+function set(x, y) { const i = y * G + x; grid[i] = 1; n++; const k = Math.min(1, n / (mode === 'c' ? 9000 : 12000)), o = i * 4;
+  img.data[o] = 240 - 130 * k; img.data[o + 1] = 190 + 5 * k; img.data[o + 2] = 80 + 150 * k;
+  if (mode === 'c') rmax = Math.max(rmax, Math.hypot(x - c0, y - c0)); else rmax = Math.max(rmax, G - 1 - y); }
+const near = (x, y) => grid[y * G + x - 1] || grid[y * G + x + 1] || grid[(y - 1) * G + x] || grid[(y + 1) * G + x];
+function walker() {
+  let x, y;
+  if (mode === 'c') { const a = R.rand() * 6.2832, r = rmax + 5; x = Math.round(c0 + r * Math.cos(a)); y = Math.round(c0 + r * Math.sin(a)); }
+  else { x = 1 + R.int(G - 2); y = Math.max(1, G - 1 - Math.round(rmax) - 5); }
+  for (let s = 0; s < 40000; s++) {
+    const d = R.u32() & 3; x += d === 0 ? 1 : d === 1 ? -1 : 0; y += d === 2 ? 1 : d === 3 ? -1 : 0;
+    if (mode === 's') { if (x < 1) x = G - 2; if (x > G - 2) x = 1; if (y > G - 2) y = G - 2; if (y < 1 || y < G - 1 - rmax - 20) return; }
+    else { const dd = Math.hypot(x - c0, y - c0); if (dd > rmax + 20 || x < 1 || y < 1 || x > G - 2 || y > G - 2) return; }
+    if (y < G - 1 && near(x, y) && !grid[y * G + x] && (stick >= 1 || R.rand() < stick)) { set(x, y); return; }
+  }
+}
+loop(() => {
+  if (!W) return;
+  if (play && rmax < (mode === 'c' ? G / 2 - 4 : G - 8)) { const t0 = performance.now(); while (performance.now() - t0 < 12) walker(); }
+  oc.putImageData(img, 0, 0); ctx.imageSmoothingEnabled = false; const s = Math.min(W, H); ctx.drawImage(off, (W - s) / 2, (H - s) / 2, s, s);
+  $('sN').textContent = fr(n - (mode === 's' ? G : 1)); $('sR').textContent = Math.round(rmax) + ' cases';
+});
+seg('[data-m]', b => { mode = b.dataset.m; reset(); });
+$('play').onclick = () => { play = !play; $('play').textContent = play ? 'Pause' : 'Reprendre'; };
+$('reset').onclick = reset;
+$('stick').oninput = () => { stick = $('stick').value / 100; $('sv').textContent = $('stick').value + ' %'; };
+$('sv').textContent = '100 %'; reset();
+}
+</script>
+</body>
+</html>

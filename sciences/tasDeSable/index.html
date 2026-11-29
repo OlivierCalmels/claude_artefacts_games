@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tas de sable</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le tas de sable</h1>
+  <p class="sub">On pose des grains un par un. Dès qu'une case en porte 4, elle s'écroule sur ses voisines. Des avalanches de toutes tailles, et un motif inattendu.</p>
+  <div class="ctl"><button class="ghost on" data-m="c">Au centre</button><button class="ghost" data-m="r">Au hasard</button></div>
+  <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl">
+    <button class="ghost" data-s="0.2">Grain par grain</button><button class="ghost on" data-s="8">Rapide</button><button class="ghost" data-s="150">Éclair</button><button class="ghost" id="reset">Vider</button>
+  </div>
+  <p class="hint">Couleur : nombre de grains sur la case. Noir 0, puis 1, 2, 3 grains. En blanc, les cases qui viennent de s'écrouler.</p>
+  <div class="stats">
+    <div class="st"><b id="sG">0</b><span>grains posés</span></div>
+    <div class="st"><b id="sA">0</b><span>taille de la dernière avalanche</span></div>
+    <div class="st"><b id="sX">0</b><span>plus grande avalanche</span></div>
+  </div>
+  <h2>Tailles des avalanches</h2>
+  <div class="board"><div class="fig" style="--ar:2"><canvas id="hc"></canvas></div></div>
+  <p class="hint">Nombre d'avalanches selon leur taille, en échelles logarithmiques. Une droite signifie une « loi de puissance ». Plus parlant en mode « Au hasard ».</p>
+  <h2>La criticité auto-organisée</h2>
+  <p>La règle est minuscule : 4 grains sur une case, elle en donne un à chacune de ses 4 voisines. Ce qui tombe du bord est perdu. Le tas se construit tout seul jusqu'à un état critique où un seul grain peut ne rien déclencher… ou faire s'écrouler la moitié du tas.</p>
+  <p>Il n'y a pas de taille typique : les petites avalanches sont fréquentes, les énormes rares, et leur nombre suit une loi de puissance. Les séismes, les feux de forêt et les krachs boursiers ont des distributions semblables. Posé au centre, le sable dessine en plus une fractale aux symétries parfaites.</p>
+  <p class="hint">Modèle de Bak, Tang et Wiesenfeld (1987). Hasard : <code>crypto.getRandomValues</code>.</p>
+</div>
+<script>
+{
+const G = 121, cv = $('cv'), hc = $('hc'); let W, H, hw, hh, g, hot, mode = 'c', speed = 8, grains = 0, lastA = 0, maxA = 0, sizes, acc = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const hx = fit(hc, (w, h) => { hw = w; hh = h; hist(); });
+const off = document.createElement('canvas'); off.width = off.height = G; const oc = off.getContext('2d'), img = oc.createImageData(G, G);
+const PAL = [[26, 18, 13], [108, 195, 224], [224, 179, 84], [255, 107, 87]];
+const stack = new Int32Array(G * G * 4);
+function reset() { g = new Uint8Array(G * G); hot = new Float32Array(G * G); grains = lastA = maxA = 0; sizes = new Float64Array(20); }
+function add() {
+  const i = mode === 'c' ? (G >> 1) * G + (G >> 1) : R.int(G * G); g[i]++; grains++;
+  let sp = 0, a = 0; if (g[i] >= 4) stack[sp++] = i;
+  while (sp) {
+    const j = stack[--sp]; if (g[j] < 4) continue;
+    g[j] -= 4; a++; hot[j] = 1; const x = j % G, y = (j / G) | 0;
+    if (g[j] >= 4) stack[sp++] = j;
+    if (x > 0 && ++g[j - 1] === 4) stack[sp++] = j - 1;
+    if (x < G - 1 && ++g[j + 1] === 4) stack[sp++] = j + 1;
+    if (y > 0 && ++g[j - G] === 4) stack[sp++] = j - G;
+    if (y < G - 1 && ++g[j + G] === 4) stack[sp++] = j + G;
+  }
+  if (a) { lastA = a; maxA = Math.max(maxA, a); sizes[Math.min(19, Math.floor(Math.log2(a)))]++; }
+}
+function draw() {
+  for (let i = 0; i < G * G; i++) { const c = PAL[Math.min(3, g[i])], h = hot[i] * .55, o = i * 4; img.data[o] = c[0] + (255 - c[0]) * h; img.data[o + 1] = c[1] + (255 - c[1]) * h; img.data[o + 2] = c[2] + (255 - c[2]) * h; img.data[o + 3] = 255; hot[i] *= 0.7; }
+  oc.putImageData(img, 0, 0); ctx.imageSmoothingEnabled = false; const s = Math.min(W, H); ctx.drawImage(off, (W - s) / 2, (H - s) / 2, s, s);
+}
+function hist() {
+  if (!hw || !sizes) return; hx.clearRect(0, 0, hw, hh); const l = 34, b = 24, t = 8, w = hw - l - 8, h = hh - b - t; let mx = 1; for (const v of sizes) mx = Math.max(mx, v);
+  const lm = Math.log10(mx) + 0.2; hx.fillStyle = '#e0b354';
+  for (let k = 0; k < 16; k++) if (sizes[k]) { const hg = (Math.log10(sizes[k]) + 0.2) / lm * h; hx.beginPath(); hx.arc(l + (k + .5) / 16 * w, t + h - hg, 5, 0, 7); hx.fill(); }
+  hx.fillStyle = '#bfae98'; hx.font = '13px Inter,sans-serif'; hx.textAlign = 'center'; [0, 4, 8, 12].forEach(k => hx.fillText(fr(2 ** k), l + (k + .5) / 16 * w, hh - 6));
+  hx.textAlign = 'right'; hx.fillText('nombre', l - 4, t + 10); hx.textAlign = 'left'; hx.fillText('taille de l\'avalanche →', l + 4, hh - 20 > t + 20 ? t + 12 : t + 12);
+}
+loop(dt => {
+  if (!W) return; acc += speed * dt * 30; let k = Math.min(6000, Math.floor(acc)); acc -= k; 
+  while (k-- > 0) add(); draw(); hist();
+  $('sG').textContent = fr(grains); $('sA').textContent = fr(lastA); $('sX').textContent = fr(maxA);
+});
+seg('[data-m]', b => { mode = b.dataset.m; reset(); });
+seg('[data-s]', b => { speed = +b.dataset.s; acc = 0; });
+$('reset').onclick = reset;
+reset();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Course de billes</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La course de billes</h1>
+  <p class="sub">Quatre billes partent du même point vers la même arrivée, par des pistes différentes. La ligne droite est la plus courte… mais pas la plus rapide.</p>
+  <div class="board"><div class="fig" style="--ar:1.3"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button id="go">Lâcher les billes</button><button class="ghost" id="draw">Dessiner ma piste</button></div>
+  <p class="hint" id="hint">Pistes : droite, cercle, cycloïde, et la vôtre si vous la dessinez (du point de départ jusqu'à l'arrivée).</p>
+  <div class="bars" id="res"></div>
+  <h2>La brachistochrone</h2>
+  <p>En 1696, Jean Bernoulli lance un défi aux savants d'Europe : quelle piste mène une bille d'un point à un autre, plus bas, en un temps minimal ? Newton résout le problème en une nuit.</p>
+  <p>Galilée pensait que l'arc de cercle était le plus rapide ; il bat bien la ligne droite, mais pas l'optimum. La réponse est la <strong>cycloïde</strong>, la courbe que trace un point d'une roue qui roule. Elle plonge d'abord presque à la verticale : la bille prend tout de suite beaucoup de vitesse, et rattrape largement le chemin plus long. La ligne droite est la plus courte, mais la bille y accélère trop lentement.</p>
+  <p>La cycloïde a une autre propriété magique : lâchée de n'importe quelle hauteur sur une cycloïde, une bille met toujours le même temps pour arriver en bas (la tautochrone).</p>
+  <p class="hint">Billes sans frottement, échelle : la piste fait environ 1 mètre de large. Le temps est calculé à partir de la conservation de l'énergie, v = √(2 g h).</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, A, B, tracks = [], t = 0, running = false, drawing = false, user = null;
+const COL = ['#6cc3e0', '#8fd18a', '#ff6b57', '#e0b354'], NAMES = ['Ligne droite', 'Arc de cercle', 'Cycloïde', 'Votre piste'];
+const ctx = fit(cv, (w, h) => { W = w; H = h; build(); });
+function cycloid() { const dx = B[0] - A[0], dy = B[1] - A[1]; let lo = .01, hi = 2 * Math.PI - .01;
+  for (let i = 0; i < 80; i++) { const m = (lo + hi) / 2; ((m - Math.sin(m)) / (1 - Math.cos(m)) < dx / dy) ? lo = m : hi = m; }
+  const th = (lo + hi) / 2, r = dy / (1 - Math.cos(th)); return Array.from({length: 201}, (_, i) => { const a = i / 200 * th; return [A[0] + r * (a - Math.sin(a)), A[1] + r * (1 - Math.cos(a))]; }); }
+function circle() { // arc de cercle qui part à la verticale du point de départ (celui de Galilée)
+  const dx = B[0] - A[0], dy = B[1] - A[1], r = (dx * dx + dy * dy) / (2 * dx), cx = A[0] + r, cy = A[1], a1 = Math.atan2(B[1] - cy, B[0] - cx);
+  return Array.from({length: 201}, (_, i) => { const a = Math.PI + (a1 - Math.PI) * i / 200; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; }); }
+function prep(pts) { // temps cumulé le long de la piste ; null si la bille reste coincée
+  const m = W * 0.85, g = 9.81, T = [0]; let stuck = false;
+  for (let i = 1; i < pts.length; i++) { const h0 = (pts[i - 1][1] - A[1]) / m, h1 = (pts[i][1] - A[1]) / m, v0 = Math.sqrt(2 * g * Math.max(0, h0)), v1 = Math.sqrt(2 * g * Math.max(0, h1)), ds = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]) / m;
+    if (v0 + v1 < 1e-6 && i > 1) { stuck = true; break; } T.push(T[i - 1] + (v0 + v1 > 1e-9 ? 2 * ds / (v0 + v1) : 0)); }
+  return {pts, T, stuck, total: stuck ? Infinity : T[T.length - 1]};
+}
+function build() { if (!W) return; A = [W * .08, H * .1]; B = [W * .92, H * .62];
+  tracks = [prep([A, B].length && Array.from({length: 101}, (_, i) => [A[0] + (B[0] - A[0]) * i / 100, A[1] + (B[1] - A[1]) * i / 100])), prep(circle()), prep(cycloid())];
+  if (user) tracks.push(prep(user)); t = 0; running = false; results(); }
+function posAt(tr, tt) { const T = tr.T; if (tt >= T[T.length - 1]) return tr.pts[T.length - 1]; let i = 1; while (T[i] < tt) i++; const k = (tt - T[i - 1]) / (T[i] - T[i - 1] || 1); const a = tr.pts[i - 1], b = tr.pts[i]; return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; }
+function results() { const best = Math.min(...tracks.map(x => x.total));
+  $('res').innerHTML = tracks.map((tr, i) => `<div class="bar"><span style="color:${COL[i]}">${NAMES[i]}</span><i style="width:${tr.stuck ? 0 : best / tr.total * 100}%;background:${COL[i]}"></i><b>${tr.stuck ? 'bloquée' : fr(tr.total, 3) + ' s'}</b></div>`).join(''); }
+loop(dt => {
+  if (!W) return; if (running) t += dt * 0.5;
+  ctx.fillStyle = '#1d1712'; ctx.fillRect(0, 0, W, H);
+  tracks.forEach((tr, i) => { ctx.strokeStyle = COL[i]; ctx.lineWidth = 3; ctx.globalAlpha = .55; ctx.beginPath(); tr.pts.forEach(([x, y], j) => j ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke(); ctx.globalAlpha = 1; });
+  if (drawing && user) { ctx.strokeStyle = COL[3]; ctx.lineWidth = 3; ctx.beginPath(); user.forEach(([x, y], j) => j ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke(); }
+  tracks.forEach((tr, i) => { const [x, y] = posAt(tr, t); ctx.fillStyle = COL[i]; ctx.beginPath(); ctx.arc(x, y - 7, 7, 0, 7); ctx.fill(); ctx.strokeStyle = '#0008'; ctx.lineWidth = 1; ctx.stroke(); });
+  ctx.fillStyle = '#f3eadb'; ctx.font = '600 13px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText('départ', A[0] - 4, A[1] - 14); ctx.textAlign = 'right'; ctx.fillText('arrivée', B[0] + 6, B[1] + 24);
+  ctx.fillStyle = '#bfae98'; ctx.textAlign = 'right'; ctx.fillText(fr(t, 2) + ' s', W - 8, 18);
+  ctx.lineWidth = 1;
+});
+$('go').onclick = () => { t = 0; running = true; };
+$('draw').onclick = () => { drawing = true; user = null; running = false; $('hint').textContent = 'Dessinez une piste en partant du point de départ (en haut à gauche) jusqu\'à l\'arrivée.'; };
+cv.addEventListener('pointerdown', e => { if (!drawing) return; cv.setPointerCapture(e.pointerId); user = [A.slice(), ptr(cv, e)]; });
+cv.addEventListener('pointermove', e => { if (drawing && user) { const p = ptr(cv, e), q = user[user.length - 1]; if (Math.hypot(p[0] - q[0], p[1] - q[1]) > 3) user.push(p); } });
+cv.addEventListener('pointerup', () => { if (!drawing || !user) return; drawing = false;
+  user = user.filter(p => p[0] >= A[0] - 1); user.push(B.slice()); const fine = [user[0]]; for (let i = 1; i < user.length; i++) { const a = user[i - 1], b = user[i], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 3)); for (let k = 1; k <= n; k++) fine.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); }
+  user = fine; build(); $('hint').textContent = 'Votre piste est en jaune. Lâchez les billes ! Une piste qui remonte plus haut que le départ bloque la bille.'; });
+}
+</script>
+</body>
+</html>

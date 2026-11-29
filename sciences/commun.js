@@ -33,3 +33,20 @@ window.fit = (cv, cb) => {
 
 window.$ = id => document.getElementById(id);
 window.fr = (v, d = 0) => v.toLocaleString('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d });
+
+// Boucle d'animation : fn(dt en secondes), dt plafonné pour éviter les sauts
+window.loop = fn => { let last = performance.now(); const f = now => { const dt = Math.min(now - last, 60) / 1000; last = now; fn(dt); requestAnimationFrame(f); }; requestAnimationFrame(f); };
+// Groupe de boutons dont un seul est actif (classe .on)
+window.seg = (sel, cb) => { const bs = [...document.querySelectorAll(sel)]; bs.forEach(b => b.addEventListener('click', () => { bs.forEach(x => x.classList.toggle('on', x === b)); cb(b); })); };
+// Position du doigt ou de la souris dans un canvas
+window.ptr = (cv, e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+
+// Mémorise les expériences ouvertes, pour la section « Jamais vu » de l'accueil Sciences
+try {
+  const parts = location.pathname.split('/').filter(Boolean); if (/\.html$/.test(parts[parts.length - 1] || '')) parts.pop();
+  const id = parts[parts.length - 1];
+  if (id && id !== 'sciences' && parts[parts.length - 2] === 'sciences') {
+    const vus = JSON.parse(localStorage.getItem('sciences-vus') || '[]');
+    if (!vus.includes(id)) { vus.push(id); localStorage.setItem('sciences-vus', JSON.stringify(vus)); }
+  }
+} catch (e) {}

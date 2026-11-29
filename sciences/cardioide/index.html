@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tables de multiplication sur un cercle</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Les tables de multiplication sur un cercle</h1>
+  <p class="sub">On place des points autour d'un cercle et on relie chaque point n au point k × n. Des cœurs, des fleurs et des étoiles apparaissent.</p>
+  <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Table de <input type="range" id="k" min="2" max="100" step="0.01" value="2"><b id="kv"></b></label></div>
+  <div class="ctl"><label class="row">Points <input type="range" id="n" min="10" max="500" value="200"><b id="nv"></b></label></div>
+  <div class="ctl"><button id="play">Défiler</button><button class="ghost" data-k="2">×2</button><button class="ghost" data-k="3">×3</button><button class="ghost" data-k="21">×21</button><button class="ghost" data-k="34">×34</button><button class="ghost" data-k="99">×99</button></div>
+  <div class="note" id="msg"></div>
+  <h2>D'où viennent ces courbes ?</h2>
+  <p>Avec la table de 2 et 200 points, on relie 1 à 2, 2 à 4, 3 à 6… en faisant le tour du cercle quand on dépasse 200. Les fils s'accumulent et dessinent leur enveloppe : une <strong>cardioïde</strong>, en forme de cœur. C'est la même courbe que la lumière dessine au fond d'une tasse de café.</p>
+  <p>La table de 3 donne une néphroïde (deux lobes), la table de k donne une fleur à k − 1 pétales. Quand le multiplicateur est proche d'une fraction du nombre de points, les fils se regroupent en étoiles régulières.</p>
+  <p class="hint">Inspiré de la vidéo de Mathologer « Times Tables, Mandelbrot and the Heart of Mathematics ».</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, k = 2, n = 200, play = false;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+function draw() {
+  if (!W) return; ctx.fillStyle = '#0f0b08'; ctx.fillRect(0, 0, W, H);
+  const r = Math.min(W, H) / 2 - 10, cx = W / 2, cy = H / 2, P = i => { const a = Math.PI + i / n * 2 * Math.PI; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; };
+  ctx.strokeStyle = '#3d2e23'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.stroke();
+  ctx.lineWidth = n > 300 ? .5 : .8; ctx.strokeStyle = `hsla(${(k * 37) % 360},80%,65%,.75)`; ctx.beginPath();
+  for (let i = 0; i < n; i++) { const [x1, y1] = P(i), [x2, y2] = P(i * k % n); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); }
+  ctx.stroke(); ctx.lineWidth = 1;
+}
+function info() { $('kv').textContent = fr(k, 2); $('nv').textContent = n; $('k').value = k; const K = Math.round(k);
+  $('msg').innerHTML = Math.abs(k - K) < 0.005 ? (K === 2 ? 'Table de 2 : la <em>cardioïde</em>.' : K === 3 ? 'Table de 3 : la <em>néphroïde</em>.' : `Table de ${K} : une fleur à <em>${K - 1} pétales</em>.`) : `Table de ${fr(k, 2)} : les fils glissent d'une figure à la suivante.`; }
+loop(dt => { if (play) { k += dt * 0.15; if (k > 100) k = 2; info(); } draw(); });
+$('k').oninput = () => { k = +$('k').value; info(); };
+$('n').oninput = () => { n = +$('n').value; info(); };
+$('play').onclick = () => { play = !play; $('play').textContent = play ? 'Pause' : 'Défiler'; };
+document.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { k = +b.dataset.k; info(); });
+info();
+}
+</script>
+</body>
+</html>

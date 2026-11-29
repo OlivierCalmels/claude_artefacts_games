@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Papillon de Lorenz</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le papillon de Lorenz</h1>
+  <p class="sub">Trois équations simples, un modèle jouet de l'atmosphère. Deux trajectoires parties presque du même point finissent sur des ailes opposées.</p>
+  <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <p class="hint">Faites glisser pour tourner autour du papillon.</p>
+  <div class="ctl"><button id="restart">Relancer</button><button class="ghost" id="two">Deux trajectoires : oui</button><button class="ghost" id="spd">Vitesse ×1</button></div>
+  <div class="stats">
+    <div class="st"><b id="sT">0</b><span>temps écoulé</span></div>
+    <div class="st"><b id="sD">–</b><span>distance entre les deux trajectoires</span></div>
+  </div>
+  <h2>L'effet papillon</h2>
+  <p>En 1961, le météorologue Edward Lorenz relance une simulation en recopiant un nombre arrondi : 0,506 au lieu de 0,506127. Quelques semaines de météo simulée plus tard, les deux prévisions n'ont plus rien à voir.</p>
+  <p>Les deux trajectoires ici partent avec un écart d'un millionième. Elles restent collées un moment, puis l'écart grandit exponentiellement et elles se séparent sur des ailes différentes. Pourtant, chacune reste sur la même forme : le papillon, un <strong>attracteur étrange</strong>. Le système est imprévisible dans le détail, mais très structuré dans son ensemble.</p>
+  <p>D'où le titre de la conférence de Lorenz en 1972 : « Le battement d'ailes d'un papillon au Brésil peut-il provoquer une tornade au Texas ? »</p>
+  <p class="hint">σ = 10, ρ = 28, β = 8/3. Intégration Runge-Kutta d'ordre 4.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, rotY = .6, rotX = .25, drag = null, two = true, sp = 1, time = 0, S = [], trails = [[], []];
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const f = ([x, y, z]) => [10 * (y - x), x * (28 - z) - y, x * y - 8 / 3 * z];
+function rk(s, h) { const a = f(s), b = f(s.map((v, i) => v + a[i] * h / 2)), c = f(s.map((v, i) => v + b[i] * h / 2)), d = f(s.map((v, i) => v + c[i] * h)); return s.map((v, i) => v + h / 6 * (a[i] + 2 * b[i] + 2 * c[i] + d[i])); }
+function restart() { S = [[1, 1, 20], [1 + 1e-6, 1, 20]]; trails = [[], []]; time = 0; }
+function proj([x, y, z]) { z -= 25; const cy = Math.cos(rotY), sy = Math.sin(rotY), cx = Math.cos(rotX), sx = Math.sin(rotX);
+  const X = x * cy - y * sy, Y0 = x * sy + y * cy, Y = z * cx - Y0 * sx, s = Math.min(W, H) / 58; return [W / 2 + X * s, H / 2 - Y * s]; }
+loop(dt => {
+  if (!W) return; const steps = Math.round(4 * sp);
+  for (let k = 0; k < steps; k++) { S = S.map(s => rk(s, .005)); time += .005; S.forEach((s, i) => { trails[i].push(s); if (trails[i].length > 3000) trails[i].shift(); }); }
+  if (!drag) rotY += dt * .12;
+  ctx.fillStyle = '#0e0b09'; ctx.fillRect(0, 0, W, H);
+  [0, 1].forEach(i => { if (i && !two) return; const tr = trails[i]; ctx.lineWidth = 1.2;
+    for (let j = 1; j < tr.length; j += 1) { if (j % 40 === 1) { ctx.stroke(); ctx.strokeStyle = i ? `rgba(108,195,224,${.15 + .85 * j / tr.length})` : `rgba(240,190,90,${.15 + .85 * j / tr.length})`; ctx.beginPath(); ctx.moveTo(...proj(tr[j - 1])); } ctx.lineTo(...proj(tr[j])); }
+    ctx.stroke(); const p = proj(S[i]); ctx.fillStyle = i ? '#6cc3e0' : '#ff6b57'; ctx.beginPath(); ctx.arc(p[0], p[1], 5, 0, 7); ctx.fill(); });
+  const d = Math.hypot(...S[0].map((v, i) => v - S[1][i]));
+  $('sT').textContent = fr(time, 1); $('sD').textContent = d < 1e-3 ? d.toExponential(1).replace('.', ',') : fr(d, 2);
+});
+cv.addEventListener('pointerdown', e => { drag = ptr(cv, e); cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointermove', e => { if (!drag) return; const p = ptr(cv, e); rotY += (p[0] - drag[0]) * .01; rotX = Math.max(-1.4, Math.min(1.4, rotX + (p[1] - drag[1]) * .01)); drag = p; });
+cv.addEventListener('pointerup', () => drag = null);
+$('restart').onclick = restart;
+$('two').onclick = () => { two = !two; $('two').textContent = 'Deux trajectoires : ' + (two ? 'oui' : 'non'); };
+$('spd').onclick = () => { sp = sp === 1 ? 3 : sp === 3 ? .3 : 1; $('spd').textContent = 'Vitesse ×' + fr(sp, sp < 1 ? 1 : 0); };
+restart();
+}
+</script>
+</body>
+</html>

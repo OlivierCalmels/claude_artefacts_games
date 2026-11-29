@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Labyrinthe</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le labyrinthe</h1>
+  <p class="sub">Un labyrinthe se creuse sous vos yeux, puis un algorithme cherche la sortie en explorant toutes les directions à la fois.</p>
+  <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button id="gen">Creuser</button><button class="ghost" id="solve">Chercher la sortie</button><button class="ghost" id="spd">Vitesse ×1</button></div>
+  <div class="ctl"><button class="ghost" data-n="12">Petit</button><button class="ghost on" data-n="22">Moyen</button><button class="ghost" data-n="40">Grand</button></div>
+  <div class="stats"><div class="st"><b id="sV">0</b><span>cases explorées</span></div><div class="st"><b id="sL">–</b><span>longueur du chemin</span></div></div>
+  <h2>Creuser, puis chercher</h2>
+  <p><strong>Pour creuser</strong>, un explorateur avance au hasard en abattant les murs, sans jamais revenir sur une case déjà visitée. Quand il est coincé, il recule jusqu'à la dernière case qui a encore un voisin inexploré. Résultat : un labyrinthe « parfait », où il existe exactement un chemin entre deux cases quelconques.</p>
+  <p><strong>Pour chercher la sortie</strong>, on fait comme une inondation : depuis l'entrée, on explore toutes les cases à 1 pas, puis à 2 pas, puis à 3… (le « parcours en largeur »). La première fois que l'eau touche la sortie, on a forcément trouvé le chemin le plus court. Les GPS utilisent des variantes de cette idée.</p>
+  <p class="hint">Couleur de l'inondation : du plus proche de l'entrée (jaune) au plus loin (bleu). Hasard : <code>crypto.getRandomValues</code>.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, N = 22, walls, phase = 'idle', stack = [], seen, dist, queue = [], path = [], sp = 1, cur = null, visited = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+// murs : bit 1 haut, 2 droite, 4 bas, 8 gauche
+const D = [[0, -1, 1, 4], [1, 0, 2, 8], [0, 1, 4, 1], [-1, 0, 8, 2]];
+function gen() { walls = new Uint8Array(N * N).fill(15); seen = new Uint8Array(N * N); dist = new Int32Array(N * N).fill(-1); stack = [0]; seen[0] = 1; phase = 'gen'; path = []; visited = 0; $('sL').textContent = '–'; }
+function genStep() { if (!stack.length) { phase = 'ready'; cur = null; return; } const c = stack[stack.length - 1], x = c % N, y = (c / N) | 0; cur = c;
+  const nb = D.filter(([dx, dy]) => { const X = x + dx, Y = y + dy; return X >= 0 && Y >= 0 && X < N && Y < N && !seen[Y * N + X]; });
+  if (!nb.length) { stack.pop(); return; } const [dx, dy, w, ow] = nb[R.int(nb.length)], n = (y + dy) * N + x + dx; walls[c] &= ~w; walls[n] &= ~ow; seen[n] = 1; stack.push(n); }
+function solve() { if (phase === 'gen') while (phase === 'gen') genStep(); dist.fill(-1); dist[0] = 0; queue = [0]; path = []; visited = 1; phase = 'solve'; }
+function solveStep() { const nq = []; for (const c of queue) { const x = c % N, y = (c / N) | 0; if (c === N * N - 1) { phase = 'done'; trace(); return; }
+  D.forEach(([dx, dy, w]) => { if (walls[c] & w) return; const n = (y + dy) * N + x + dx; if (dist[n] < 0) { dist[n] = dist[c] + 1; nq.push(n); visited++; } }); } queue = nq; if (!nq.length) phase = 'done'; }
+function trace() { let c = N * N - 1; path = [c]; while (c) { const x = c % N, y = (c / N) | 0; for (const [dx, dy, w] of D) { if (walls[c] & w) continue; const n = (y + dy) * N + x + dx; if (dist[n] === dist[c] - 1) { c = n; break; } } path.push(c); } $('sL').textContent = (path.length - 1) + ' pas'; }
+let acc = 0;
+loop(dt => {
+  if (!W || !walls) return; acc += dt * sp * (phase === 'gen' ? N * N / 4 : N * 1.2); let k = Math.floor(acc); acc -= k;
+  while (k-- > 0) { if (phase === 'gen') genStep(); else if (phase === 'solve') solveStep(); }
+  const s = Math.min(W, H) / (N + .5), ox = (W - s * N) / 2, oy = (H - s * N) / 2, maxd = Math.max(1, ...Array.from(dist).filter(v => v >= 0).slice(-1));
+  ctx.fillStyle = '#1a140f'; ctx.fillRect(0, 0, W, H);
+  for (let c = 0; c < N * N; c++) { const x = c % N, y = (c / N) | 0; if (seen[c]) { ctx.fillStyle = dist[c] >= 0 ? `hsl(${45 + dist[c] / (N * N / 3) * 160},70%,${55 - Math.min(20, dist[c] / N * 2)}%)` : '#3a2d22'; ctx.fillRect(ox + x * s, oy + y * s, s + .5, s + .5); } }
+  if (cur !== null && phase === 'gen') { ctx.fillStyle = '#ff6b57'; ctx.fillRect(ox + (cur % N) * s, oy + ((cur / N) | 0) * s, s, s); }
+  ctx.strokeStyle = '#f3eadb'; ctx.lineWidth = Math.max(1.5, s * .12); ctx.lineCap = 'round'; ctx.beginPath();
+  for (let c = 0; c < N * N; c++) { const x = ox + (c % N) * s, y = oy + ((c / N) | 0) * s, w = walls[c];
+    if (w & 1) { ctx.moveTo(x, y); ctx.lineTo(x + s, y); } if (w & 8) { ctx.moveTo(x, y); ctx.lineTo(x, y + s); }
+    if ((w & 2) && c % N === N - 1) { ctx.moveTo(x + s, y); ctx.lineTo(x + s, y + s); } if ((w & 4) && ((c / N) | 0) === N - 1) { ctx.moveTo(x, y + s); ctx.lineTo(x + s, y + s); } }
+  ctx.stroke();
+  if (path.length) { ctx.strokeStyle = '#ff6b57'; ctx.lineWidth = Math.max(2, s * .3); ctx.beginPath(); path.forEach((c, i) => { const x = ox + (c % N + .5) * s, y = oy + (((c / N) | 0) + .5) * s; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke(); }
+  ctx.fillStyle = '#8fd18a'; ctx.fillRect(ox + s * .25, oy + s * .25, s * .5, s * .5); ctx.fillStyle = '#ff6b57'; ctx.fillRect(ox + (N - .75) * s, oy + (N - .75) * s, s * .5, s * .5);
+  ctx.lineWidth = 1; $('sV').textContent = fr(visited);
+});
+$('gen').onclick = gen; $('solve').onclick = () => { if (walls) solve(); };
+seg('[data-n]', b => { N = +b.dataset.n; gen(); });
+$('spd').onclick = () => { sp = sp === 1 ? 4 : sp === 4 ? .3 : 1; $('spd').textContent = 'Vitesse ×' + fr(sp, sp < 1 ? 1 : 0); };
+gen();
+}
+</script>
+</body>
+</html>

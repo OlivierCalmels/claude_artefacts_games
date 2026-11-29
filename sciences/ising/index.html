@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aimant d'Ising</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>L'aimant qui s'aimante tout seul</h1>
+  <p class="sub">Des milliers de petites boussoles, chacune tentée de s'aligner sur ses voisines, bousculées par la chaleur. Sous une température critique, l'ordre gagne.</p>
+  <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Température <input type="range" id="T" min="50" max="500" value="227"><b id="tv"></b></label></div>
+  <div class="ctl"><button class="ghost" data-t="100">Froid 1,0</button><button class="ghost on" data-t="227">Critique 2,27</button><button class="ghost" data-t="400">Chaud 4,0</button></div>
+  <div class="ctl"><button id="rnd">Tout mélanger</button><button class="ghost" id="up">Tout aligner</button></div>
+  <p class="hint">Jaune : boussole vers le haut. Bleu : vers le bas. Touchez le dessin pour peindre une zone en jaune.</p>
+  <div class="stats">
+    <div class="st"><b id="sM">–</b><span>aimantation (part alignée)</span></div>
+    <div class="st"><b id="sP">–</b><span>état</span></div>
+  </div>
+  <h2>Une transition de phase</h2>
+  <p>Chaque petite boussole (un « spin ») préfère pointer dans le même sens que ses quatre voisines : cela baisse l'énergie. Mais la chaleur la fait parfois basculer au hasard, d'autant plus souvent qu'il fait chaud.</p>
+  <p><strong>Chaud</strong> : la chaleur gagne, c'est un bruit sans ordre, l'aimantation est nulle. <strong>Froid</strong> : l'alignement gagne, de grands domaines se forment, grossissent et finissent par tout envahir. <strong>Juste à la température critique</strong> (2,27 dans ces unités), des îlots de toutes tailles s'emboîtent les uns dans les autres, comme une fractale.</p>
+  <p>C'est exactement ce qui arrive au fer au point de Curie (770 °C) : au-dessus, il n'est plus aimantable. Le modèle d'Ising sert aussi pour l'eau qui gèle, les alliages ou les opinions qui se propagent.</p>
+  <p class="hint">Algorithme de Metropolis sur 160 × 160 boussoles. Hasard : <code>crypto.getRandomValues</code>.</p>
+</div>
+<script>
+{
+const G = 160, N = G * G, cv = $('cv'); let W, H, s = new Int8Array(N), T = 2.27, pr = [], paint = false;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const off = document.createElement('canvas'); off.width = off.height = G; const oc = off.getContext('2d'), img = oc.createImageData(G, G);
+function setT(v) { T = v / 100; $('T').value = v; $('tv').textContent = fr(T, 2); pr = [1, Math.exp(-4 / T), Math.exp(-8 / T)]; }
+function rnd() { for (let i = 0; i < N; i++) s[i] = R.bit() ? 1 : -1; }
+function sweep() {
+  for (let k = 0; k < N; k++) {
+    const u = R.u32(), i = u % N, x = i % G, y = (i / G) | 0;
+    const nb = s[y * G + (x + 1) % G] + s[y * G + (x + G - 1) % G] + s[((y + 1) % G) * G + x] + s[((y + G - 1) % G) * G + x];
+    const dE = 2 * s[i] * nb; // 0, ±4, ±8
+    if (dE <= 0 || R.rand() < pr[dE / 4]) s[i] = -s[i];
+  }
+}
+loop(() => {
+  if (!W) return; for (let k = 0; k < 3; k++) sweep();
+  let m = 0; for (let i = 0; i < N; i++) { m += s[i]; const o = i * 4; if (s[i] > 0) { img.data[o] = 240; img.data[o + 1] = 196; img.data[o + 2] = 90; } else { img.data[o] = 40; img.data[o + 1] = 70; img.data[o + 2] = 120; } img.data[o + 3] = 255; }
+  oc.putImageData(img, 0, 0); ctx.imageSmoothingEnabled = false; const z = Math.min(W, H); ctx.drawImage(off, (W - z) / 2, (H - z) / 2, z, z);
+  const a = Math.abs(m) / N; $('sM').textContent = fr(a * 100, 0) + ' %';
+  $('sP').textContent = T < 2.1 ? 'ordonné (aimanté)' : T > 2.5 ? 'désordonné' : 'critique';
+});
+function brush(e) { const [x, y] = ptr(cv, e), z = Math.min(W, H), gx = Math.floor((x - (W - z) / 2) / z * G), gy = Math.floor((y - (H - z) / 2) / z * G);
+  for (let dy = -8; dy <= 8; dy++) for (let dx = -8; dx <= 8; dx++) if (dx * dx + dy * dy < 64) { const X = (gx + dx + G) % G, Y = (gy + dy + G) % G; s[Y * G + X] = 1; } }
+cv.addEventListener('pointerdown', e => { paint = true; cv.setPointerCapture(e.pointerId); brush(e); });
+cv.addEventListener('pointermove', e => { if (paint) brush(e); });
+cv.addEventListener('pointerup', () => paint = false);
+$('T').oninput = () => { setT(+$('T').value); document.querySelectorAll('[data-t]').forEach(b => b.classList.remove('on')); };
+seg('[data-t]', b => setT(+b.dataset.t));
+$('rnd').onclick = rnd; $('up').onclick = () => s.fill(1);
+setT(227); rnd();
+}
+</script>
+</body>
+</html>

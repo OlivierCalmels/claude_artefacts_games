@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tournesol et nombre d'or</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le tournesol et le nombre d'or</h1>
+  <p class="sub">Chaque graine pousse en tournant d'un angle fixe par rapport à la précédente. Un seul angle remplit parfaitement le disque.</p>
+  <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Angle <input type="range" id="ang" min="120" max="150" step="0.01" value="137.51"><b id="av"></b></label></div>
+  <div class="ctl">
+    <button class="ghost" data-a="90">90°</button><button class="ghost" data-a="120">120°</button><button class="ghost" data-a="137">137°</button><button class="ghost on" data-a="137.5078">137,51° (or)</button><button class="ghost" data-a="138">138°</button>
+  </div>
+  <div class="ctl"><button id="grow">Faire pousser</button><label class="row">Graines <input type="range" id="nb" min="50" max="2000" value="800"><b id="nv"></b></label></div>
+  <div class="note" id="msg"></div>
+  <h2>Pourquoi 137,5° ?</h2>
+  <p>Avec 90°, les graines s'alignent sur 4 rayons et laissent des vides. Avec 120°, sur 3 rayons. Tout angle qui est une fraction simple du tour finit par refaire les mêmes alignements.</p>
+  <p>L'angle d'or, 360° ÷ φ² ≈ 137,508° (φ = 1,618…, le nombre d'or), est le plus « irrationnel » de tous : il n'est proche d'aucune fraction simple. Les graines ne s'alignent jamais et remplissent le disque sans trou. Les plantes l'ont trouvé par sélection : plus de graines dans la même fleur.</p>
+  <p>Comptez les spirales visibles : on en trouve 21, 34, 55 ou 89 dans un sens et dans l'autre. Ce sont des nombres de Fibonacci, chacun étant la somme des deux précédents.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, A = 137.5078, N = 800, shown = 800, growing = false;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+function draw() {
+  if (!W) return; ctx.fillStyle = '#1a120d'; ctx.fillRect(0, 0, W, H);
+  const R0 = Math.min(W, H) / 2 - 8, c = R0 / Math.sqrt(N), rad = A * Math.PI / 180, r = Math.max(1.5, c * 0.48);
+  for (let i = 1; i <= shown; i++) {
+    const a = i * rad, d = c * Math.sqrt(i), x = W / 2 + d * Math.cos(a), y = H / 2 + d * Math.sin(a);
+    ctx.fillStyle = `hsl(${30 + (i / N) * 20},${60 + 30 * (i / N)}%,${35 + 30 * (1 - i / N)}%)`;
+    ctx.beginPath(); ctx.arc(x, y, r * (0.6 + 0.4 * Math.min(1, (shown - i) / 30)), 0, 7); ctx.fill();
+  }
+}
+function info() {
+  $('av').textContent = fr(A, 2) + '°'; $('nv').textContent = N; $('ang').value = A;
+  const t = A / 360; let best = null; for (let q = 1; q <= 12; q++) { const p = Math.round(t * q); if (Math.abs(t - p / q) < 0.004 / q) { best = [p, q]; break; } }
+  $('msg').innerHTML = Math.abs(A - 137.5078) < 0.01 ? '<em>Angle d\'or</em> : les graines remplissent le disque sans jamais s\'aligner.' : best ? `${fr(A, 2)}° ≈ ${best[0]}/${best[1]} de tour : les graines s'alignent sur <em>${best[1]} rayons</em>.` : `${fr(A, 2)}° : regardez les spirales s'ouvrir ou se resserrer, et les trous apparaître.`;
+}
+loop(dt => { if (growing) { shown = Math.min(N, shown + Math.max(1, N * dt / 4)); if (shown >= N) { growing = false; $('grow').textContent = 'Faire pousser'; } } draw(); });
+$('ang').oninput = () => { A = +$('ang').value; document.querySelectorAll('[data-a]').forEach(b => b.classList.remove('on')); info(); };
+seg('[data-a]', b => { A = +b.dataset.a; info(); });
+$('nb').oninput = () => { N = +$('nb').value; shown = N; info(); };
+$('grow').onclick = () => { shown = 1; growing = true; $('grow').textContent = 'Ça pousse…'; };
+info();
+}
+</script>
+</body>
+</html>

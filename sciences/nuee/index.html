@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nuée d'oiseaux</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La nuée d'oiseaux</h1>
+  <p class="sub">Aucun chef, trois règles : ne pas se cogner, aller dans le même sens que ses voisins, rester près d'eux. La nuée se forme toute seule.</p>
+  <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <p class="hint">Posez le doigt sur le ciel : c'est un faucon, les oiseaux le fuient.</p>
+  <div class="ctl"><label class="row">Séparation <input type="range" id="sep" min="0" max="100" value="50"></label></div>
+  <div class="ctl"><label class="row">Alignement <input type="range" id="ali" min="0" max="100" value="50"></label></div>
+  <div class="ctl"><label class="row">Cohésion <input type="range" id="coh" min="0" max="100" value="50"></label></div>
+  <div class="ctl"><button class="ghost" data-n="80">80 oiseaux</button><button class="ghost on" data-n="250">250</button><button class="ghost" data-n="500">500</button><button class="ghost" id="scatter">Disperser</button></div>
+  <h2>Les trois règles de Reynolds</h2>
+  <p>En 1986, Craig Reynolds a animé des « boids » avec trois règles locales : chaque oiseau ne voit que ses voisins proches. <strong>Séparation</strong> : s'écarter de ceux qui sont trop près. <strong>Alignement</strong> : prendre la direction moyenne des voisins. <strong>Cohésion</strong> : se rapprocher du centre du groupe voisin.</p>
+  <p>Jouez avec les curseurs : sans alignement, c'est un essaim de moucherons ; sans cohésion, le groupe se disperse ; sans séparation, tous s'écrasent en un point. Les vrais étourneaux suivent des règles très proches : chacun ne surveille que ses 6 ou 7 plus proches voisins.</p>
+  <p class="hint">Positions et directions de départ tirées avec <code>crypto.getRandomValues</code>.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, N = 250, B = [], hawk = null;
+const ctx = fit(cv, (w, h) => { W = w; H = h; if (!B.length) init(); });
+function init() { B = Array.from({length: N}, () => { const a = R.rand() * 6.28; return {x: R.rand() * W, y: R.rand() * H, vx: Math.cos(a) * 60, vy: Math.sin(a) * 60}; }); }
+const k = id => $(id).value / 50;
+loop(dt => {
+  if (!W) return; const S = Math.min(W, H) / 400, VIEW = 40 * S, CLOSE = 14 * S, MAXV = 130 * S, MINV = 60 * S, ks = k('sep'), ka = k('ali'), kc = k('coh');
+  const cs = VIEW, gw = Math.ceil(W / cs) + 1, cells = new Map();
+  B.forEach((b, i) => { const key = Math.floor(b.x / cs) + Math.floor(b.y / cs) * gw; (cells.get(key) || cells.set(key, []).get(key)).push(i); });
+  for (const b of B) {
+    let sx = 0, sy = 0, ax = 0, ay = 0, cx = 0, cy = 0, n = 0; const gx = Math.floor(b.x / cs), gy = Math.floor(b.y / cs);
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) for (const j of cells.get(gx + dx + (gy + dy) * gw) || []) {
+      const o = B[j]; if (o === b) continue; const ex = o.x - b.x, ey = o.y - b.y, d = Math.hypot(ex, ey); if (d > VIEW) continue;
+      n++; ax += o.vx; ay += o.vy; cx += o.x; cy += o.y; if (d < CLOSE && d > 0) { sx -= ex / d * (CLOSE - d); sy -= ey / d * (CLOSE - d); }
+    }
+    if (n) { b.vx += (sx * 6 * ks + (ax / n - b.vx) * 1.2 * ka + (cx / n - b.x) * 0.9 * kc) * dt; b.vy += (sy * 6 * ks + (ay / n - b.vy) * 1.2 * ka + (cy / n - b.y) * 0.9 * kc) * dt; }
+    if (hawk) { const ex = b.x - hawk[0], ey = b.y - hawk[1], d = Math.hypot(ex, ey); if (d < 90 * S) { b.vx += ex / d * 900 * S * dt; b.vy += ey / d * 900 * S * dt; } }
+    const m = 30 * S; if (b.x < m) b.vx += 200 * S * dt; if (b.x > W - m) b.vx -= 200 * S * dt; if (b.y < m) b.vy += 200 * S * dt; if (b.y > H - m) b.vy -= 200 * S * dt;
+    const v = Math.hypot(b.vx, b.vy) || 1, c = v > MAXV ? MAXV / v : v < MINV ? MINV / v : 1; b.vx *= c; b.vy *= c;
+  }
+  for (const b of B) { b.x += b.vx * dt; b.y += b.vy * dt; }
+  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#2a3f5f'); g.addColorStop(1, '#e29a6b'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#16100c';
+  for (const b of B) { const a = Math.atan2(b.vy, b.vx), s = 4.5 * Math.max(.8, S); ctx.beginPath(); ctx.moveTo(b.x + Math.cos(a) * s * 1.6, b.y + Math.sin(a) * s * 1.6); ctx.lineTo(b.x + Math.cos(a + 2.5) * s, b.y + Math.sin(a + 2.5) * s); ctx.lineTo(b.x + Math.cos(a - 2.5) * s, b.y + Math.sin(a - 2.5) * s); ctx.fill(); }
+  if (hawk) { ctx.strokeStyle = '#ff6b57'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(hawk[0] - 14, hawk[1] - 6); ctx.lineTo(hawk[0], hawk[1] + 4); ctx.lineTo(hawk[0] + 14, hawk[1] - 6); ctx.stroke(); ctx.lineWidth = 1; }
+});
+cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); hawk = ptr(cv, e); });
+cv.addEventListener('pointermove', e => { if (hawk) hawk = ptr(cv, e); });
+cv.addEventListener('pointerup', () => hawk = null); cv.addEventListener('pointercancel', () => hawk = null);
+seg('[data-n]', b => { N = +b.dataset.n; init(); });
+$('scatter').onclick = init;
+}
+</script>
+</body>
+</html>

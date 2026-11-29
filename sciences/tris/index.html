@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Algorithmes de tri</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Les algorithmes de tri</h1>
+  <p class="sub">Quatre façons de ranger des barres de la plus petite à la plus grande. Toutes y arrivent, certaines cent fois plus vite que d'autres.</p>
+  <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button id="go">Mélanger et trier</button><button class="ghost" id="snd">Son : non</button><button class="ghost" id="spd">Vitesse ×1</button></div>
+  <div class="ctl"><button class="ghost" data-n="30">30 barres</button><button class="ghost on" data-n="80">80</button><button class="ghost" data-n="200">200</button></div>
+  <div class="stats" id="st"></div>
+  <h2>Quatre stratégies</h2>
+  <p><strong>Tri à bulles</strong> : on compare les voisins deux à deux et on échange s'ils sont dans le mauvais ordre ; les grands « remontent » comme des bulles. Simple, mais très lent : pour n barres, environ n²/2 comparaisons.</p>
+  <p><strong>Tri par insertion</strong> : on prend les barres une par une et on glisse chacune à sa place parmi celles déjà rangées, comme on trie des cartes en main. Rapide si c'est presque trié.</p>
+  <p><strong>Tri rapide</strong> : on choisit une barre « pivot », on met les plus petites à gauche, les plus grandes à droite, et on recommence dans chaque moitié. <strong>Tri fusion</strong> : on coupe en deux, on trie chaque moitié, puis on fusionne deux paquets rangés. Ces deux-là font environ n × log₂(n) comparaisons : pour 1 million d'éléments, 20 millions au lieu de 500 milliards.</p>
+  <p class="hint">Le son monte avec la hauteur de la barre touchée. Mélange : <code>crypto.getRandomValues</code>.</p>
+</div>
+<script>
+{
+const ALGOS = [['Bulles', bubble], ['Insertion', insertion], ['Rapide', quick], ['Fusion', merge]], COL = ['#6cc3e0', '#8fd18a', '#ff6b57', '#e0b354'];
+const cv = $('cv'); let W, H, N = 80, runs = [], sound = false, sp = 1, audio = null, lastBeep = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+function* bubble(a) { for (let i = a.length - 1; i > 0; i--) for (let j = 0; j < i; j++) { yield ['c', j, j + 1]; if (a[j] > a[j + 1]) { [a[j], a[j + 1]] = [a[j + 1], a[j]]; yield ['s', j, j + 1]; } } }
+function* insertion(a) { for (let i = 1; i < a.length; i++) for (let j = i; j > 0; j--) { yield ['c', j - 1, j]; if (a[j - 1] > a[j]) { [a[j - 1], a[j]] = [a[j], a[j - 1]]; yield ['s', j - 1, j]; } else break; } }
+function* quick(a, lo = 0, hi = a.length - 1) { if (lo >= hi) return; const p = a[hi]; let i = lo;
+  for (let j = lo; j < hi; j++) { yield ['c', j, hi]; if (a[j] < p) { [a[i], a[j]] = [a[j], a[i]]; yield ['s', i, j]; i++; } }
+  [a[i], a[hi]] = [a[hi], a[i]]; yield ['s', i, hi]; yield* quick(a, lo, i - 1); yield* quick(a, i + 1, hi); }
+function* merge(a, lo = 0, hi = a.length) { if (hi - lo < 2) return; const m = (lo + hi) >> 1; yield* merge(a, lo, m); yield* merge(a, m, hi);
+  const L = a.slice(lo, m), Rr = a.slice(m, hi); let i = 0, j = 0, k = lo;
+  while (i < L.length && j < Rr.length) { yield ['c', lo + i, m + j]; a[k++] = L[i] <= Rr[j] ? L[i++] : Rr[j++]; yield ['s', k - 1, k - 1]; }
+  while (i < L.length) { a[k++] = L[i++]; yield ['s', k - 1, k - 1]; } while (j < Rr.length) { a[k++] = Rr[j++]; yield ['s', k - 1, k - 1]; } }
+function start() {
+  const base = Array.from({length: N}, (_, i) => i + 1); for (let i = N - 1; i > 0; i--) { const j = R.int(i + 1); [base[i], base[j]] = [base[j], base[i]]; }
+  runs = ALGOS.map(([name, f]) => { const a = base.slice(); return {name, a, g: f(a), hl: [], cmp: 0, done: false}; });
+}
+function beep(v) { if (!sound) return; const now = performance.now(); if (now - lastBeep < 25) return; lastBeep = now;
+  try { if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)(); const o = audio.createOscillator(), g = audio.createGain(); o.type = 'triangle'; o.frequency.value = 200 + v / N * 900; g.gain.setValueAtTime(.05, audio.currentTime); g.gain.exponentialRampToValueAtTime(.001, audio.currentTime + .06); o.connect(g).connect(audio.destination); o.start(); o.stop(audio.currentTime + .07); } catch (e) {} }
+loop(() => {
+  if (!W || !runs.length) return; const per = Math.max(1, Math.round(N * N / 1800 * sp));
+  runs.forEach((r, k) => { if (r.done) return; for (let s = 0; s < per; s++) { const x = r.g.next(); if (x.done) { r.done = true; r.hl = []; break; } r.hl = x.value.slice(1); if (x.value[0] === 'c') r.cmp++; } if (k === 2 && r.hl.length) beep(r.a[r.hl[0]]); });
+  ctx.fillStyle = '#16110d'; ctx.fillRect(0, 0, W, H);
+  const pw = W / 2, ph = H / 2;
+  runs.forEach((r, k) => { const ox = (k % 2) * pw, oy = Math.floor(k / 2) * ph, bw = (pw - 12) / N, hh = ph - 34;
+    ctx.fillStyle = '#f3eadb'; ctx.font = '600 13px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText(r.name + (r.done ? ' ✓' : ''), ox + 8, oy + 18);
+    r.a.forEach((v, i) => { ctx.fillStyle = r.hl.includes(i) ? '#ffffff' : r.done ? COL[k] : COL[k] + 'aa'; const h = v / N * hh; ctx.fillRect(ox + 6 + i * bw, oy + ph - 6 - h, Math.max(1, bw - (bw > 3 ? 1 : 0)), h); }); });
+  $('st').innerHTML = runs.map((r, k) => `<div class="st"><b style="color:${COL[k]}">${fr(r.cmp)}</b><span>comparaisons · ${r.name}${r.done ? ' (fini)' : ''}</span></div>`).join('');
+});
+$('go').onclick = start;
+seg('[data-n]', b => { N = +b.dataset.n; start(); });
+$('snd').onclick = () => { sound = !sound; $('snd').textContent = 'Son : ' + (sound ? 'oui' : 'non'); };
+$('spd').onclick = () => { sp = sp === 1 ? 4 : sp === 4 ? .25 : 1; $('spd').textContent = 'Vitesse ×' + (sp === .25 ? '¼' : sp); };
+start();
+}
+</script>
+</body>
+</html>
