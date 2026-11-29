@@ -7,6 +7,15 @@
 <link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../commun.css">
 <script src="../commun.js"></script>
+<style>
+.tbl{max-height:380px;overflow:auto;border:1px solid var(--edge);border-radius:12px;margin-bottom:8px}
+.tbl table{width:100%}
+.tbl td,.tbl th{padding:6px 7px}
+.tbl th{position:sticky;top:0;background:var(--panel);text-align:right}
+.tbl th:first-child,.tbl td:first-child{text-align:left;color:var(--mute)}
+.tbl tr{cursor:pointer}
+.tbl tr.sel td{background:#ff6b5733}
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -27,14 +36,28 @@
   <div class="ctl"><button id="pause">Pause</button><button class="ghost" id="slow">Plus lent</button><button class="ghost" id="fast">Plus vite</button></div>
   <div class="note" id="msg"></div>
 
+  <h2>Les cercles un par un</h2>
+  <p class="hint">Du plus grand au plus petit. Touchez une ligne pour repérer le cercle en rouge sur le dessin.</p>
+  <div class="tbl"><table id="tb"></table></div>
+  <p class="hint">↻ sens des aiguilles d'une montre, ↺ sens inverse. Fréquence : nombre de tours pendant que le dessin fait un tour. Diamètre : en % de la taille du dessin. Départ : angle du bras au début du tracé (0° = vers la droite, compté dans le sens des aiguilles d'une montre).</p>
+
+  <h2>Qu'est-ce qui distingue deux dessins ?</h2>
+  <p>Vous avez presque tout vu : chaque cercle a <strong>trois</strong> réglages, pas deux.</p>
+  <p><strong>1. La fréquence</strong> : combien de tours il fait par tour de dessin. C'est toujours un nombre entier, sinon le dessin ne se refermerait pas. Son <strong>signe</strong> donne le sens : positif dans le sens des aiguilles d'une montre, négatif dans l'autre sens. Un cercle à +3 et un cercle à −3 sont deux cercles différents.</p>
+  <p><strong>2. Le diamètre</strong> : son poids dans la forme. Les gros cercles donnent l'allure générale, les petits ajoutent les détails (les angles, les caps, les oreilles du chat).</p>
+  <p><strong>3. L'angle de départ</strong> (la « phase ») : où pointe son bras quand le tracé commence. Avec les mêmes fréquences et les mêmes diamètres mais d'autres angles de départ, on obtient un dessin complètement différent. Gardez les fréquences et les diamètres du carré, changez seulement les départs : la forme obtenue ne ressemble plus du tout à un carré. Seule exception : si on tourne <em>tous</em> les départs du même angle, le dessin entier tourne de cet angle, sans se déformer.</p>
+  <p><strong>Le cas particulier de la fréquence 0</strong> : ce « cercle » ne tourne pas. C'est un bras fixe qui place le centre de la forme. Il ne change pas le dessin, seulement sa position.</p>
+  <p>Ce qui <strong>ne compte pas</strong> : l'ordre dans lequel on accroche les cercles. On les range du plus gros au plus petit pour que ce soit joli, mais une addition donne le même résultat dans n'importe quel ordre : la pointe du dernier bras passe exactement au même endroit. Et la vitesse de lecture ne change que le temps mis à dessiner, pas la forme.</p>
+  <p>Avec autant de cercles, deux dessins diffèrent donc par <strong>quelles fréquences</strong> on garde (ici, celles des plus gros cercles), et pour chacune par son diamètre et son angle de départ.</p>
+
   <h2>Comment ça marche</h2>
   <p>Joseph Fourier a montré en 1807 qu'un signal périodique est une somme de rotations à des vitesses entières : 1 tour, 2 tours, 3 tours… par période. Chaque cercle est une de ces rotations ; son rayon dit combien elle pèse dans la forme.</p>
-  <p>Avec un seul cercle, on obtient un cercle. La carte de France, pleine de caps et de golfes, demande beaucoup de cercles ; baissez le curseur pour voir les côtes s'arrondir peu à peu. En ajoutant les suivants, du plus gros au plus petit, les angles du carré se creusent et les pointes de l'étoile apparaissent. C'est le même principe qui compresse la musique en MP3 et les photos en JPEG : on ne garde que les plus gros cercles.</p>
+  <p>Avec un seul cercle, on obtient un cercle. En ajoutant les suivants, du plus gros au plus petit, les angles du carré se creusent et les pointes de l'étoile apparaissent. La carte de France, pleine de caps et de golfes, demande beaucoup de cercles ; baissez le curseur pour voir les côtes s'arrondir peu à peu. C'est le même principe qui compresse la musique en MP3 et les photos en JPEG : on ne garde que les plus gros cercles.</p>
   <p class="hint">Calcul : transformée de Fourier discrète sur 256 points de la forme.</p>
 </div>
 <script>
 {
-const M = 256, cv = $('cv'); let W, H, shape = 'carre', coefs = [], target = [], trace = [], t = 0, speed = 1, paused = false, drawing = null;
+const M = 256, cv = $('cv'); let W, H, shape = 'carre', coefs = [], target = [], trace = [], t = 0, speed = 1, paused = false, drawing = null, ext = 2, sel = -1;
 const ctx = fit(cv, (w, h) => { W = w; H = h; trace = []; });
 function poly(pts) { // rééchantillonne un contour fermé en M points à pas constant
   const P = pts.concat([pts[0]]), L = [0]; for (let i = 1; i < P.length; i++) L.push(L[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
@@ -73,14 +96,27 @@ function dft(pts) {
   }
   return c.sort((a, b) => b.r - a.r);
 }
-function load(pts) { target = pts; coefs = dft(pts); trace = []; t = 0; }
+function load(pts) {
+  target = pts; coefs = dft(pts); trace = []; t = 0; sel = -1;
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]); ext = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) || 1;
+}
+function table() {
+  const n = Math.min(+$('nc').value, coefs.length);
+  if (!n) { $('tb').innerHTML = '<tr><td>Aucun cercle : choisissez ou dessinez une forme.</td></tr>'; return; }
+  const pct = v => v >= 10 ? fr(v, 0) : v >= 1 ? fr(v, 1) : fr(v, 2);
+  $('tb').innerHTML = '<tr><th>N°</th><th>Fréq.</th><th>Sens</th><th>Diam.</th><th>Départ</th></tr>' + coefs.slice(0, n).map((c, i) => {
+    const ang = Math.round((Math.atan2(c.im, c.re) * 180 / Math.PI + 360) % 360);
+    return `<tr data-i="${i}"${i === sel ? ' class="sel"' : ''}><td>${i + 1}</td><td>${c.k > 0 ? '+' + c.k : c.k === 0 ? '0' : '−' + -c.k}</td><td>${c.k > 0 ? '↻' : c.k < 0 ? '↺' : 'fixe'}</td><td>${c.k === 0 ? 'bras ' + pct(c.r / ext * 100) : pct(2 * c.r / ext * 100)} %</td><td>${ang}°</td></tr>`;
+  }).join('');
+}
+$('tb').onclick = e => { const r = e.target.closest('tr[data-i]'); if (!r) return; sel = +r.dataset.i === sel ? -1 : +r.dataset.i; table(); };
 function setShape(s) {
   shape = s; document.querySelectorAll('[data-s]').forEach(b => b.classList.toggle('on', b.dataset.s === s));
-  if (s === 'dessin') { target = []; coefs = []; trace = []; $('msg').textContent = 'Dessinez une forme d\'un seul trait dans le cadre, puis levez le doigt.'; return; }
+  if (s === 'dessin') { target = []; coefs = []; trace = []; table(); $('msg').textContent = 'Dessinez une forme d\'un seul trait dans le cadre, puis levez le doigt.'; return; }
   if (CIRCLES[s]) { $('nc').value = CIRCLES[s]; $('ncv').textContent = CIRCLES[s]; }
   load(SHAPES[s]()); msg();
 }
-function msg() { const n = +$('nc').value; $('msg').innerHTML = `<em>${n}</em> cercle${n > 1 ? 's' : ''} sur ${M} possibles. Le plus gros tourne ${coefs[0] ? Math.abs(coefs[0].k) : 0} fois par tour ; le premier « tourne » 0 fois si c'est le centre de la forme.`; }
+function msg() { table(); const n = +$('nc').value; $('msg').innerHTML = `<em>${n}</em> cercle${n > 1 ? 's' : ''} sur ${M} possibles. Le plus gros fait ${coefs[0] ? Math.abs(coefs[0].k) : 0} tour${coefs[0] && Math.abs(coefs[0].k) > 1 ? 's' : ''} pendant que le dessin en fait un.`; }
 const sc = () => Math.min(W, H) * 0.36;
 function frame() {
   ctx.clearRect(0, 0, W, H); const s = sc(), cx = W / 2, cy = H / 2, n = +$('nc').value;
@@ -91,6 +127,7 @@ function frame() {
     for (let i = 0; i < Math.min(n, coefs.length); i++) {
       const c = coefs[i], a = 2 * Math.PI * c.k * t, px = x, py = y;
       x += (c.re * Math.cos(a) - c.im * Math.sin(a)) * s; y += (c.re * Math.sin(a) + c.im * Math.cos(a)) * s;
+      if (i === sel) { ctx.strokeStyle = '#ff6b57'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(px, py, Math.max(c.r * s, 3), 0, 7); ctx.stroke(); ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(x, y); ctx.stroke(); ctx.lineWidth = 1; continue; }
       if (c.r * s > 1.5) { ctx.strokeStyle = '#e0b35455'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(px, py, c.r * s, 0, 7); ctx.stroke(); }
       ctx.strokeStyle = '#f3cd73cc'; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(x, y); ctx.stroke();
     }
@@ -101,7 +138,7 @@ function frame() {
   }
   requestAnimationFrame(frame);
 }
-cv.addEventListener('pointerdown', e => { if (shape !== 'dessin') setShape('dessin'); cv.setPointerCapture(e.pointerId); coefs = []; target = []; trace = []; drawing = [pt(e)]; });
+cv.addEventListener('pointerdown', e => { if (shape !== 'dessin') setShape('dessin'); cv.setPointerCapture(e.pointerId); coefs = []; target = []; trace = []; sel = -1; table(); drawing = [pt(e)]; });
 cv.addEventListener('pointermove', e => { if (drawing) drawing.push(pt(e)); });
 cv.addEventListener('pointerup', () => {
   if (!drawing) return; const d = drawing; drawing = null;
