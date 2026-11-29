@@ -17,6 +17,9 @@
   <div class="ctl">
     <button class="ghost on" data-s="carre">Carré</button><button class="ghost" data-s="etoile">Étoile</button><button class="ghost" data-s="coeur">Cœur</button><button class="ghost" data-s="dessin">Dessiner</button>
   </div>
+  <div class="ctl">
+    <button class="ghost" data-s="france">France</button><button class="ghost" data-s="maison">Maison</button><button class="ghost" data-s="chat">Chat</button><button class="ghost" data-s="sapin">Sapin</button><button class="ghost" data-s="poisson">Poisson</button>
+  </div>
   <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
   <div class="ctl">
     <label class="row">Cercles <input type="range" id="nc" min="1" max="128" value="12"><b id="ncv"></b></label>
@@ -26,7 +29,7 @@
 
   <h2>Comment ça marche</h2>
   <p>Joseph Fourier a montré en 1807 qu'un signal périodique est une somme de rotations à des vitesses entières : 1 tour, 2 tours, 3 tours… par période. Chaque cercle est une de ces rotations ; son rayon dit combien elle pèse dans la forme.</p>
-  <p>Avec un seul cercle, on obtient un cercle. En ajoutant les suivants, du plus gros au plus petit, les angles du carré se creusent et les pointes de l'étoile apparaissent. C'est le même principe qui compresse la musique en MP3 et les photos en JPEG : on ne garde que les plus gros cercles.</p>
+  <p>Avec un seul cercle, on obtient un cercle. La carte de France, pleine de caps et de golfes, demande beaucoup de cercles ; baissez le curseur pour voir les côtes s'arrondir peu à peu. En ajoutant les suivants, du plus gros au plus petit, les angles du carré se creusent et les pointes de l'étoile apparaissent. C'est le même principe qui compresse la musique en MP3 et les photos en JPEG : on ne garde que les plus gros cercles.</p>
   <p class="hint">Calcul : transformée de Fourier discrète sur 256 points de la forme.</p>
 </div>
 <script>
@@ -39,10 +42,27 @@ function poly(pts) { // rééchantillonne un contour fermé en M points à pas c
   for (let k = 0; k < M; k++) { const d = k / M * tot; while (L[j + 1] < d) j++; const f = (d - L[j]) / (L[j + 1] - L[j] || 1); out.push([P[j][0] + (P[j + 1][0] - P[j][0]) * f, P[j][1] + (P[j + 1][1] - P[j][1]) * f]); }
   return out;
 }
+// Contour de la France métropolitaine (longitude, latitude), sans la Corse
+const FRANCE = [[2.37,51.05],[1.85,50.95],[1.6,50.7],[1.55,50.2],[1.08,49.93],[0.1,49.5],[-0.4,49.33],[-1.25,49.6],[-1.6,49.65],[-1.94,49.72],[-1.6,49.2],[-1.5,48.63],[-2,48.65],[-2.76,48.52],[-3,48.78],[-3.45,48.82],[-4,48.72],[-4.77,48.4],[-4.5,48.2],[-4.35,48.08],[-4.73,48.03],[-4.37,47.8],[-3.9,47.87],[-3.35,47.72],[-3.12,47.48],[-2.75,47.5],[-2.2,47.27],[-2.1,47.1],[-1.95,46.75],[-1.15,46.15],[-1.05,45.62],[-1.2,44.65],[-1.4,43.9],[-1.55,43.48],[-1.78,43.37],[-1.4,43.05],[-0.7,42.85],[0,42.7],[0.7,42.85],[1.45,42.6],[2,42.45],[3.17,42.43],[3.05,42.8],[3.2,43.15],[3.5,43.3],[3.95,43.55],[4.6,43.4],[5.37,43.3],[5.93,43.1],[6.65,43.25],[7,43.55],[7.27,43.7],[7.5,43.78],[7,44.2],[6.85,44.5],[7.05,45],[6.8,45.5],[6.95,46],[6.8,46.4],[6.15,46.3],[6.1,46.6],[6.45,46.95],[7,47.4],[7.58,47.58],[7.55,48.1],[7.8,48.6],[8.2,48.97],[7.6,49.08],[6.75,49.17],[6.35,49.47],[5.8,49.55],[5,49.8],[4.85,50.15],[4.2,49.97],[3.7,50.3],[3.3,50.5],[2.6,50.8]];
+function fit1(pts) { // centre la forme et la met à l'échelle du cadre
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+  const k = 2.2 / Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+  return pts.map(([x, y]) => [(x - cx) * k, (y - cy) * k]);
+}
+function kid(pts) { // trait tremblé, comme dessiné à la main par un enfant
+  const P = poly(pts);
+  return fit1(P.map(([x, y], i) => { const a = P[(i + 1) % M], b = P[(i + M - 1) % M], tx = a[0] - b[0], ty = a[1] - b[1], l = Math.hypot(tx, ty) || 1, w = 0.022 * Math.sin(i * 0.37) + 0.016 * Math.sin(i * 1.13 + 2) + 0.01 * Math.sin(i * 2.9); return [x - ty / l * w, y + tx / l * w]; }));
+}
+const CIRCLES = {carre: 12, etoile: 20, coeur: 12, france: 90, maison: 40, chat: 40, sapin: 50, poisson: 40};
 const SHAPES = {
   carre: () => poly([[-1, -1], [1, -1], [1, 1], [-1, 1]]),
   etoile: () => poly(Array.from({length: 10}, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 0.42 : 1.1; return [r * Math.cos(a), r * Math.sin(a) + 0.08]; })),
-  coeur: () => poly(Array.from({length: 400}, (_, i) => { const s = i / 400 * 2 * Math.PI; return [16 * Math.sin(s) ** 3 / 16, -(13 * Math.cos(s) - 5 * Math.cos(2 * s) - 2 * Math.cos(3 * s) - Math.cos(4 * s)) / 16 - 0.1]; }))
+  coeur: () => poly(Array.from({length: 400}, (_, i) => { const s = i / 400 * 2 * Math.PI; return [16 * Math.sin(s) ** 3 / 16, -(13 * Math.cos(s) - 5 * Math.cos(2 * s) - 2 * Math.cos(3 * s) - Math.cos(4 * s)) / 16 - 0.1]; })),
+  france: () => fit1(poly(FRANCE.map(([lo, la]) => [lo * 0.688, -la]))),
+  maison: () => kid([[-0.8, 0.9], [-0.8, -0.1], [0, -0.85], [0.35, -0.52], [0.35, -0.78], [0.55, -0.78], [0.55, -0.33], [0.8, -0.1], [0.8, 0.9], [0.25, 0.9], [0.25, 0.3], [-0.15, 0.3], [-0.15, 0.9]]),
+  chat: () => kid([[-0.8, 0.15], [-0.85, -0.35], [-0.72, -0.95], [-0.32, -0.55], [0.32, -0.55], [0.72, -0.95], [0.85, -0.35], [0.8, 0.15], [0.62, 0.55], [0.22, 0.78], [-0.22, 0.78], [-0.62, 0.55]]),
+  sapin: () => kid([[0, -1], [0.35, -0.55], [0.17, -0.55], [0.55, -0.1], [0.3, -0.1], [0.78, 0.42], [0.13, 0.42], [0.13, 0.88], [-0.13, 0.88], [-0.13, 0.42], [-0.78, 0.42], [-0.3, -0.1], [-0.55, -0.1], [-0.17, -0.55], [-0.35, -0.55]]),
+  poisson: () => kid([...Array.from({length: 13}, (_, i) => { const t = i / 12 * Math.PI; return [0.15 + 0.75 * Math.cos(t), -0.48 * Math.sin(t)]; }), [-0.98, -0.42], [-0.86, 0], [-0.98, 0.42], ...Array.from({length: 13}, (_, i) => { const t = Math.PI - i / 12 * Math.PI; return [0.15 + 0.75 * Math.cos(t), 0.48 * Math.sin(t)]; })])
 };
 function dft(pts) {
   const c = [];
@@ -57,6 +77,7 @@ function load(pts) { target = pts; coefs = dft(pts); trace = []; t = 0; }
 function setShape(s) {
   shape = s; document.querySelectorAll('[data-s]').forEach(b => b.classList.toggle('on', b.dataset.s === s));
   if (s === 'dessin') { target = []; coefs = []; trace = []; $('msg').textContent = 'Dessinez une forme d\'un seul trait dans le cadre, puis levez le doigt.'; return; }
+  if (CIRCLES[s]) { $('nc').value = CIRCLES[s]; $('ncv').textContent = CIRCLES[s]; }
   load(SHAPES[s]()); msg();
 }
 function msg() { const n = +$('nc').value; $('msg').innerHTML = `<em>${n}</em> cercle${n > 1 ? 's' : ''} sur ${M} possibles. Le plus gros tourne ${coefs[0] ? Math.abs(coefs[0].k) : 0} fois par tour ; le premier « tourne » 0 fois si c'est le centre de la forme.`; }
