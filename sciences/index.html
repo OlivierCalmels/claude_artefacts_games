@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sciences</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="commun.css">
+<style>
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px;margin:10px 0 8px}
+.card{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;align-items:center;padding:12px;border-radius:14px;background:var(--panel);border:1px solid var(--edge);color:var(--ink);text-decoration:none;min-height:88px}
+.card:hover,.card:focus-visible{border-color:var(--brass);outline:none}
+.card svg{width:72px;height:56px;border-radius:10px;background:#1a120d}
+.card b{display:block;font:700 19px/1.15 Spectral,serif}
+.card span{color:var(--mute);font-size:14px;line-height:1.35;display:block;margin-top:3px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Accueil</a>
+  <h1>Sciences</h1>
+  <p class="sub">Des lois des maths et de la physique qu'on voit apparaître en direct, en jouant.</p>
+  <div id="root"></div>
+  <p class="hint">Toutes les expériences qui utilisent le hasard tirent leurs nombres de <code>crypto.getRandomValues</code>, le générateur cryptographique du navigateur.</p>
+</div>
+<script>
+{
+const G = '#e0b354', C = '#ff6b57', B = '#6cc3e0', V = '#8fd18a', I = '#f3eadb';
+const ICON = {
+  galton: `<g fill="${G}">${[[36,10],[30,18],[42,18],[24,26],[36,26],[48,26]].map(([x,y]) => `<circle cx="${x}" cy="${y}" r="2"/>`).join('')}</g><path d="M8 50C20 50 24 32 36 32S52 50 64 50" stroke="${C}" stroke-width="2.5" fill="none"/>`,
+  buffon: `<path d="M0 14h72M0 28h72M0 42h72" stroke="#5a4426" stroke-width="2"/><path d="M10 8l12 12M30 34l14-6M50 18l6 14M20 44l14 4" stroke="${C}" stroke-width="2.5" stroke-linecap="round"/><path d="M56 40l10 8" stroke="${G}" stroke-width="2.5" stroke-linecap="round"/>`,
+  montecarlo: `<rect x="16" y="4" width="48" height="48" fill="none" stroke="#8a6a3c"/><path d="M16 4a48 48 0 0 1 48 48H16z" fill="#2f2219" stroke="#8a6a3c"/><g fill="${C}"><circle cx="24" cy="40" r="2"/><circle cx="34" cy="22" r="2"/><circle cx="44" cy="44" r="2"/><circle cx="22" cy="16" r="2"/></g><g fill="${B}"><circle cx="58" cy="10" r="2"/><circle cx="52" cy="16" r="2"/></g>`,
+  montyhall: `${[8,28,48].map((x, i) => `<rect x="${x}" y="10" width="16" height="36" rx="3" fill="${i === 1 ? '#1a120d' : '#8b5530'}" stroke="${G}"/>`).join('')}<text x="36" y="34" fill="${G}" font-size="14" text-anchor="middle" font-family="Spectral">?</text>`,
+  anniversaires: `${Array.from({length: 24}, (_, i) => `<rect x="${8 + (i % 8) * 7}" y="${12 + Math.floor(i / 8) * 11}" width="5" height="8" fill="${i === 5 || i === 13 ? C : i % 3 ? G : '#33261d'}"/>`).join('')}`,
+  benford: `${[30,18,12,10,8,7,6,5,4].map((h, i) => `<rect x="${8 + i * 6.5}" y="${50 - h * 1.4}" width="5" height="${h * 1.4}" fill="${G}"/>`).join('')}<path d="M10 8L18 24L26 32L34 36L66 42" stroke="${C}" stroke-width="2" fill="none"/>`,
+  chaos: `<path d="M36 6L10 50h52z" fill="none" stroke="#5a4426"/><path d="M36 6l-13 22h26zM23 28L10 50h26zM49 28L36 50h26z" fill="${G}" opacity=".85"/><path d="M36 50l-6.5-11h13z M29.5 39L23 28h13z" fill="#1a120d"/>`,
+  ulam: `${Array.from({length: 49}, (_, i) => { const x = i % 7, y = Math.floor(i / 7); return (x + y) % 2 === 0 && (x * 3 + y * 5) % 4 !== 1 ? `<rect x="${15 + x * 6}" y="${7 + y * 6}" width="5" height="5" fill="${G}"/>` : ''; }).join('')}`,
+  crible: `${Array.from({length: 20}, (_, i) => `<rect x="${8 + (i % 5) * 12}" y="${6 + Math.floor(i / 5) * 12}" width="10" height="10" rx="2" fill="${[1,2,4,6,10,12,16,18].includes(i) ? G : '#33261d'}"/>`).join('')}`,
+  fourier: `<circle cx="26" cy="28" r="16" fill="none" stroke="${G}" opacity=".6"/><circle cx="38" cy="20" r="7" fill="none" stroke="${G}" opacity=".6"/><path d="M26 28L38 20L42 26" stroke="${I}" stroke-width="1.5"/><path d="M48 12h14v28H48z" fill="none" stroke="${C}" stroke-width="2.5"/>`,
+  syracuse: `<path d="M6 44L12 30L18 38L26 14L32 26L40 8L46 30L54 40L60 46L66 48" stroke="${G}" stroke-width="2.5" fill="none" stroke-linejoin="round"/><circle cx="66" cy="48" r="3" fill="${C}"/>`,
+  fourmi: `<path d="M20 8h16v8h8v8h-8v8h8v8h8v8h-8" stroke="#33261d" stroke-width="7" fill="none"/><path d="M44 40l6 6 6-6 6 6" stroke="${G}" stroke-width="5" fill="none"/><rect x="14" y="10" width="8" height="8" fill="${C}"/>`,
+  penduleDouble: `<circle cx="36" cy="10" r="3" fill="${I}"/><path d="M36 10L24 28L40 44" stroke="${G}" stroke-width="2.5"/><path d="M36 10L48 26L34 44" stroke="${B}" stroke-width="2.5"/><circle cx="40" cy="44" r="5" fill="${G}"/><circle cx="34" cy="44" r="5" fill="${B}"/>`,
+  murPendules: `${Array.from({length: 9}, (_, i) => `<circle cx="${10 + i * 6.5}" cy="${28 + Math.sin(i * 0.8) * 16}" r="3.5" fill="${G}"/>`).join('')}`,
+  gaz: `<rect x="8" y="6" width="56" height="44" fill="none" stroke="#8a6a3c" stroke-width="2"/>${[[18,16,B],[30,34,C],[44,20,G],[54,40,B],[24,42,G],[50,12,C],[38,30,B]].map(([x,y,c]) => `<circle cx="${x}" cy="${y}" r="3.5" fill="${c}"/>`).join('')}`,
+  diffusion: `<rect x="4" y="4" width="64" height="48" rx="6" fill="#e9eef0"/>${Array.from({length: 40}, (_, i) => { const a = i * 2.4, r = 3 + (i * 7 % 17); return `<circle cx="${36 + Math.cos(a) * r}" cy="${28 + Math.sin(a) * r * 0.9}" r="1.6" fill="#24468c" opacity=".7"/>`; }).join('')}`,
+  rubens: `<rect x="8" y="40" width="58" height="8" rx="2" fill="#8f877b"/>${Array.from({length: 11}, (_, i) => { const h = 6 + 18 * Math.abs(Math.cos(i * 0.62)); return `<path d="M${11 + i * 5} 40q-2.5 ${-h / 2} 0 ${-h}q2.5 ${h / 2} 0 ${h}z" fill="#ff8a3c"/>`; }).join('')}`
+};
+const GROUPS = [
+  ['Hasard et probabilités', [
+    ['galton', 'Planche de Galton', 'Des pièces tombent sur des picots : la courbe de Gauss apparaît.'],
+    ['buffon', 'Aiguille de Buffon', 'Des aiguilles sur un parquet donnent π.'],
+    ['montecarlo', 'Pluie sur un carré', 'Des gouttes au hasard calculent π (Monte-Carlo).'],
+    ['montyhall', 'Monty Hall', 'Garder ou changer de porte ? Changer gagne 2 fois sur 3.'],
+    ['anniversaires', 'Paradoxe des anniversaires', '23 personnes suffisent pour avoir une chance sur deux.'],
+    ['benford', 'Loi de Benford', 'Le premier chiffre est un 1 près d\'une fois sur trois.']]],
+  ['Nombres et motifs', [
+    ['chaos', 'Jeu du chaos', 'Des sauts au hasard dessinent un triangle de Sierpiński.'],
+    ['ulam', 'Spirale d\'Ulam', 'Les nombres premiers en spirale forment des diagonales.'],
+    ['crible', 'Crible d\'Ératosthène', 'On barre les multiples : restent les nombres premiers.'],
+    ['fourier', 'Cercles de Fourier', 'Des cercles qui tournent redessinent n\'importe quelle forme.'],
+    ['syracuse', 'Conjecture de Syracuse', '3n + 1 ou n / 2 : on retombe toujours sur 1.'],
+    ['fourmi', 'Fourmi de Langton', '10 000 pas de chaos, puis une autoroute.']]],
+  ['Physique', [
+    ['penduleDouble', 'Pendule double', 'Un millième de degré d\'écart, et tout diverge.'],
+    ['murPendules', 'Mur de pendules', 'Vagues, serpents, désordre, puis réalignement.'],
+    ['gaz', 'Gaz parfait', 'Température, pression et loi de Maxwell-Boltzmann.'],
+    ['diffusion', 'Goutte d\'encre', 'La diffusion s\'étale comme la racine du temps.']]],
+  ['Ondes et son', [
+    ['rubens', 'Tube de Rubens', 'Des flammes dessinent l\'onde sonore dans un tube.']]]
+];
+document.getElementById('root').innerHTML = GROUPS.map(([g, items]) => `<h2>${g}</h2><div class="list">${items.map(([id, t, d]) =>
+  `<a class="card" href="${id}/"><svg viewBox="0 0 72 56" aria-hidden="true">${ICON[id]}</svg><div><b>${t}</b><span>${d}</span></div></a>`).join('')}</div>`).join('');
+}
+</script>
+</body>
+</html>

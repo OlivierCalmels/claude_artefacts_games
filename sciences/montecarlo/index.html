@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pluie sur un carré</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Pluie sur un carré</h1>
+  <p class="sub">Des gouttes tombent au hasard sur un carré. La part qui tombe dans le quart de cercle donne π.</p>
+
+  <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+
+  <div class="ctl">
+    <button data-n="1">1</button><button data-n="10">10</button><button data-n="100">100</button><button data-n="1000">1000</button><button data-n="10000">10 000</button><button data-n="100000">100 000</button>
+    <button class="ghost" id="reset">Effacer</button>
+  </div>
+
+  <div class="stats">
+    <div class="st"><b id="sN">0</b><span>gouttes</span></div>
+    <div class="st"><b id="sI">0</b><span>dans le quart de cercle</span></div>
+    <div class="st"><b id="sP">–</b><span>estimation de π</span></div>
+    <div class="st"><b id="sE">–</b><span>écart avec π</span></div>
+  </div>
+
+  <h2>L'estimation se stabilise</h2>
+  <div class="board"><div class="fig" style="--ar:2"><canvas id="ch"></canvas></div></div>
+  <p class="hint"><span class="key"></span>estimation après chaque lancer (échelle logarithmique) &nbsp; ligne pointillée : π</p>
+
+  <h2>Pourquoi ça marche</h2>
+  <p>Le quart de cercle de rayon 1 a une aire de π/4, le carré une aire de 1. Une goutte au hasard tombe donc dedans avec une probabilité π/4 : il suffit de multiplier par 4 la part des gouttes « dedans ».</p>
+  <p>C'est la méthode de Monte-Carlo, du nom du casino. L'erreur diminue comme 1/√N : pour gagner une décimale de précision, il faut 100 fois plus de gouttes.</p>
+  <p class="hint">Hasard : <code>crypto.getRandomValues</code>, 53 bits par coordonnée.</p>
+</div>
+<script>
+{
+const cv = $('cv'), ch = $('ch'); let W = 0, H = 0, cw = 0, chh = 0;
+const MAX = 400000, px = new Float32Array(MAX), py = new Float32Array(MAX);
+let n = 0, inside = 0, queue = 0, rate = 0, acc = 0, drawn = 0, hist = [];
+const ctx = fit(cv, (w, h) => { W = w; H = h; drawn = 0; bg(); });
+const cx = fit(ch, (w, h) => { cw = w; chh = h; chart(); });
+const S = () => Math.min(W, H) - 16, O = () => [(W - S()) / 2, (H + S()) / 2];
+function bg() {
+  ctx.clearRect(0, 0, W, H); const s = S(), [ox, oy] = O();
+  ctx.fillStyle = '#241a14'; ctx.fillRect(ox, oy - s, s, s);
+  ctx.fillStyle = '#2f2219'; ctx.beginPath(); ctx.moveTo(ox, oy); ctx.arc(ox, oy, s, -Math.PI / 2, 0); ctx.fill();
+  ctx.strokeStyle = '#8a6a3c'; ctx.lineWidth = 2; ctx.strokeRect(ox, oy - s, s, s);
+  ctx.beginPath(); ctx.arc(ox, oy, s, -Math.PI / 2, 0); ctx.stroke();
+}
+function drop() { if (n >= MAX) return; const x = R.rand(), y = R.rand(); px[n] = x; py[n] = y; n++; if (x * x + y * y <= 1) inside++; }
+function paint(a, b) {
+  const s = S(), [ox, oy] = O(), r = n > 20000 ? 0.9 : n > 2000 ? 1.4 : b - a === 1 && n < 50 ? 4 : 2.2;
+  for (let i = a; i < b; i++) {
+    ctx.fillStyle = px[i] * px[i] + py[i] * py[i] <= 1 ? '#ff6b57' : '#6cc3e0';
+    ctx.beginPath(); ctx.arc(ox + px[i] * s, oy - py[i] * s, r, 0, 7); ctx.fill();
+  }
+}
+function chart() {
+  cx.clearRect(0, 0, cw, chh); const l = 34, r = 8, t = 8, b = 22, w = cw - l - r, h = chh - t - b;
+  const lo = 2.6, hi = 3.7, Y = v => t + (hi - Math.min(hi, Math.max(lo, v))) / (hi - lo) * h;
+  const maxN = Math.max(10, n), X = k => l + Math.log10(k) / Math.log10(maxN) * w;
+  cx.fillStyle = '#bfae98'; cx.font = '13px Inter,sans-serif'; cx.textAlign = 'right';
+  [2.8, 3.2, 3.6].forEach(v => cx.fillText(fr(v, 1), l - 6, Y(v) + 4));
+  cx.textAlign = 'center'; for (let p = 0; 10 ** p <= maxN; p++) cx.fillText(p < 3 ? 10 ** p : '10' + '⁰¹²³⁴⁵⁶'[p], X(10 ** p), chh - 5);
+  cx.setLineDash([5, 5]); cx.strokeStyle = '#e0b354'; cx.beginPath(); cx.moveTo(l, Y(Math.PI)); cx.lineTo(cw - r, Y(Math.PI)); cx.stroke(); cx.setLineDash([]);
+  if (hist.length) { cx.strokeStyle = '#ff6b57'; cx.lineWidth = 2; cx.beginPath(); hist.forEach(([k, v], i) => i ? cx.lineTo(X(k), Y(v)) : cx.moveTo(X(k), Y(v))); cx.stroke(); }
+}
+function launch(k) { queue += k; rate = k === 1 ? 1e9 : k / ({10:900,100:1500,1000:2000,10000:2500,100000:3500}[k]); if (k === 1) acc = 1; }
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(now - last, 60); last = now;
+  if (queue > 0) {
+    acc += dt * rate; let k = Math.min(queue, Math.floor(acc)); acc -= k; queue -= k; if (!queue) acc = 0;
+    while (k--) { drop(); if (n < 200 || n % Math.ceil(n / 200) === 0) hist.push([n, 4 * inside / n]); }
+  }
+  if (drawn < n) { paint(drawn, n); drawn = n; stats(); chart(); }
+  requestAnimationFrame(frame);
+}
+function stats() {
+  $('sN').textContent = fr(n); $('sI').textContent = fr(inside);
+  if (n) { const p = 4 * inside / n; $('sP').textContent = fr(p, 4); $('sE').textContent = (p >= Math.PI ? '+' : '−') + fr(Math.abs(p - Math.PI), 4); }
+  else { $('sP').textContent = $('sE').textContent = '–'; }
+}
+document.querySelectorAll('[data-n]').forEach(b => b.onclick = () => launch(+b.dataset.n));
+$('reset').onclick = () => { n = inside = queue = drawn = 0; hist = []; bg(); stats(); chart(); };
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aiguille de Buffon</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>L'aiguille de Buffon</h1>
+  <p class="sub">On jette des aiguilles sur un parquet. Celles qui touchent une rainure finissent par donner π.</p>
+
+  <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+
+  <div class="ctl">
+    <button data-n="1">1</button><button data-n="10">10</button><button data-n="100">100</button><button data-n="1000">1000</button><button data-n="10000">10 000</button>
+    <button class="ghost" id="reset">Effacer</button>
+  </div>
+  <p class="hint"><span class="key"></span>touche une rainure &nbsp; <span class="key bar"></span>ne touche pas</p>
+
+  <div class="stats">
+    <div class="st"><b id="sN">0</b><span>aiguilles lancées</span></div>
+    <div class="st"><b id="sT">0</b><span>touchent une rainure</span></div>
+    <div class="st"><b id="sP">–</b><span>estimation de π</span></div>
+    <div class="st"><b id="sE">–</b><span>écart avec π = 3,14159…</span></div>
+  </div>
+
+  <h2>Pourquoi π ?</h2>
+  <p>Les aiguilles mesurent exactement l'écart entre deux rainures. Georges-Louis Leclerc de Buffon a montré en 1777 qu'une aiguille touche alors une rainure avec une probabilité de <strong>2/π</strong>, soit environ 63,7 %.</p>
+  <p>En retournant le calcul, π ≈ 2 × (aiguilles lancées) ÷ (aiguilles qui touchent). Le cercle se cache dans l'angle : une aiguille couchée presque à plat touche facilement, une aiguille presque parallèle aux rainures rarement.</p>
+  <p class="hint">Hasard : <code>crypto.getRandomValues</code>. L'angle de chaque aiguille est tiré sans utiliser π (point au hasard dans un disque), pour ne pas tricher.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W = 0, H = 0, D = 1;
+const MAX = 200000; const nd = new Float32Array(MAX * 4); const hit = new Uint8Array(MAX);
+let n = 0, touch = 0, queue = 0, rate = 0, acc = 0, drawn = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; D = W / 5; drawn = 0; floor(); });
+
+function floor() {
+  ctx.fillStyle = '#3a2a1e'; ctx.fillRect(0, 0, W, H);
+  for (let k = 0; k * D < H + D; k++) {
+    ctx.fillStyle = k % 2 ? '#3f2e21' : '#35271c'; ctx.fillRect(0, k * D, W, D);
+    ctx.fillStyle = '#120c08'; ctx.fillRect(0, k * D - 1, W, 2);
+  }
+}
+function throwOne() {
+  if (n >= MAX) return;
+  let u, v, q; do { u = R.rand() * 2 - 1; v = R.rand() * 2 - 1; q = u * u + v * v; } while (q > 1 || q === 0);
+  const m = Math.sqrt(q), c = u / m, s = v / m; // direction au hasard, sans π
+  const x = R.rand() * 5, y = R.rand() * (H / D); // en unités d'écart entre rainures
+  const y1 = y - s / 2, y2 = y + s / 2;
+  const t = Math.floor(y1) !== Math.floor(y2) ? 1 : 0;
+  nd.set([x, y, c, s], n * 4); hit[n] = t; n++; touch += t;
+}
+function paint(from, to, bold) {
+  ctx.lineCap = 'round';
+  for (let i = from; i < to; i++) {
+    const x = nd[i*4] * D, y = nd[i*4+1] * D, c = nd[i*4+2] * D / 2, s = nd[i*4+3] * D / 2;
+    ctx.strokeStyle = hit[i] ? '#ff6b57' : '#f0c96b';
+    ctx.globalAlpha = n > 3000 ? 0.45 : 0.9; ctx.lineWidth = bold ? 3 : (n > 3000 ? 1 : 1.6);
+    ctx.beginPath(); ctx.moveTo(x - c, y - s); ctx.lineTo(x + c, y + s); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+}
+function launch(k) { queue += k; rate = k === 1 ? 1e9 : Math.max(k / ({10:900,100:1500,1000:2000,10000:3000}[k]), 0.001); if (k === 1) acc = 1; }
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(now - last, 60); last = now;
+  if (queue > 0) { acc += dt * rate; let k = Math.min(queue, Math.floor(acc)); acc -= k; queue -= k; while (k--) throwOne(); if (!queue) acc = 0; }
+  if (drawn < n) { if (drawn === 0 && n > 0) floor(); paint(drawn, n, n - drawn === 1 && n < 30); drawn = n; stats(); }
+  requestAnimationFrame(frame);
+}
+function stats() {
+  $('sN').textContent = fr(n); $('sT').textContent = fr(touch);
+  if (touch) { const p = 2 * n / touch; $('sP').textContent = fr(p, 4); $('sE').textContent = (p >= Math.PI ? '+' : '−') + fr(Math.abs(p - Math.PI), 4); }
+  else { $('sP').textContent = '–'; $('sE').textContent = '–'; }
+}
+document.querySelectorAll('[data-n]').forEach(b => b.onclick = () => launch(+b.dataset.n));
+$('reset').onclick = () => { n = touch = queue = drawn = 0; floor(); stats(); };
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

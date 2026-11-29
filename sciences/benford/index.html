@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Loi de Benford</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+<style>
+.tick{font:600 18px/1.3 Inter,sans-serif;text-align:center;padding:10px 6px 2px;min-height:58px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.tick em{font-style:normal;color:#ff6b57;font-size:26px}
+.tick small{display:block;color:var(--mute);font-weight:400;font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La loi de Benford</h1>
+  <p class="sub">Dans beaucoup de séries de nombres, le premier chiffre est un 1 près d'une fois sur trois, et un 9 moins d'une fois sur vingt.</p>
+
+  <div class="ctl">
+    <select id="set" aria-label="Série de nombres">
+      <option value="p2">Puissances de 2 (2¹ à 2¹⁰⁰⁰)</option>
+      <option value="fib">Suite de Fibonacci (1 000 termes)</option>
+      <option value="fact">Factorielles (1! à 500!)</option>
+      <option value="prod">Produits de 6 nombres au hasard</option>
+      <option value="unif">Contre-exemple : nombres au hasard de 1 à 999</option>
+    </select>
+  </div>
+  <div class="board">
+    <div class="tick" id="tick"><small>Choisissez une série puis lancez.</small></div>
+    <div class="fig" style="--ar:1.6"><canvas id="cv"></canvas></div>
+  </div>
+  <div class="ctl"><button id="go">Lancer</button><button class="ghost" id="all">Tout d'un coup</button></div>
+  <p class="hint"><span class="key bar"></span>premiers chiffres comptés &nbsp; <span class="key"></span>loi de Benford : log₁₀(1 + 1/d)</p>
+
+  <div class="stats">
+    <div class="st"><b id="sN">0</b><span>nombres lus</span></div>
+    <div class="st"><b id="s1">–</b><span>commencent par 1 (Benford : 30,1 %)</span></div>
+    <div class="st"><b id="s9">–</b><span>commencent par 9 (Benford : 4,6 %)</span></div>
+  </div>
+
+  <h2>Pourquoi le 1 domine</h2>
+  <p>Pour passer d'un nombre qui commence par 1 à un nombre qui commence par 2, il faut grandir de 100 %. De 9 à 10, seulement de 11 %. Une quantité qui grandit par multiplications passe donc beaucoup plus de temps sur les « 1 » que sur les « 9 ».</p>
+  <p>Ce qui compte, c'est la position sur une échelle logarithmique : le premier chiffre d vaut avec la probabilité log₁₀(1 + 1/d). Les populations des villes, les longueurs des fleuves ou les montants des factures suivent cette loi, et les contrôleurs fiscaux s'en servent pour repérer des comptes inventés.</p>
+  <p>Le contre-exemple montre la limite : des nombres tirés uniformément entre 1 et 999 ne grandissent pas par multiplications, et chaque premier chiffre sort une fois sur neuf.</p>
+  <p class="hint">Les grands nombres sont calculés exactement (<code>BigInt</code>). Hasard : <code>crypto.getRandomValues</code>.</p>
+</div>
+<script>
+{
+const BEN = [0, ...Array.from({length: 9}, (_, i) => Math.log10(1 + 1 / (i + 1)))];
+function make(k) {
+  const out = [];
+  if (k === 'p2') { let v = 1n; for (let i = 1; i <= 1000; i++) { v *= 2n; out.push(v.toString()); } }
+  if (k === 'fib') { let a = 1n, b = 1n; for (let i = 0; i < 1000; i++) { out.push(a.toString()); [a, b] = [b, a + b]; } }
+  if (k === 'fact') { let v = 1n; for (let i = 1; i <= 500; i++) { v *= BigInt(i); out.push(v.toString()); } }
+  if (k === 'prod') for (let i = 0; i < 1000; i++) { let v = 1; for (let j = 0; j < 6; j++) v *= 1 + R.rand() * 99; out.push(Math.round(v).toString()); }
+  if (k === 'unif') for (let i = 0; i < 1000; i++) out.push(String(1 + R.int(999)));
+  return out;
+}
+const cv = $('cv'); let W, H, data = [], i = 0, cnt = new Array(10).fill(0), run = false, acc = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; draw(); });
+function draw() {
+  if (!W) return;
+  ctx.clearRect(0, 0, W, H); const l = 34, r = 8, t = 18, b = 24, w = W - l - r, h = H - t - b, bw = w / 9;
+  const tot = Math.max(1, i), mx = 0.36, Y = p => t + (1 - p / mx) * h;
+  ctx.font = '13px Inter,sans-serif'; ctx.fillStyle = '#bfae98'; ctx.textAlign = 'right';
+  [0, .1, .2, .3].forEach(p => { ctx.fillText(p * 100 + '%', l - 4, Y(p) + 4); ctx.strokeStyle = '#3d2e23'; ctx.beginPath(); ctx.moveTo(l, Y(p)); ctx.lineTo(W - r, Y(p)); ctx.stroke(); });
+  ctx.textAlign = 'center';
+  for (let d = 1; d <= 9; d++) {
+    const x = l + (d - 1) * bw, p = cnt[d] / tot, y = Y(Math.min(p, mx));
+    const g = ctx.createLinearGradient(0, y, 0, Y(0)); g.addColorStop(0, '#f3cd73'); g.addColorStop(1, '#a8792c');
+    ctx.fillStyle = g; ctx.fillRect(x + bw * .14, y, bw * .72, Y(0) - y);
+    ctx.fillStyle = '#bfae98'; ctx.fillText(d, x + bw / 2, H - 6);
+    if (i && bw > 30) { ctx.fillStyle = '#f3eadb'; ctx.font = '600 12px Inter,sans-serif'; ctx.fillText(Math.round(p * 100) + '%', x + bw / 2, y - 5); ctx.font = '13px Inter,sans-serif'; }
+  }
+  ctx.strokeStyle = '#ff6b57'; ctx.lineWidth = 2.5; ctx.beginPath();
+  for (let d = 1; d <= 9; d++) { const x = l + (d - .5) * bw, y = Y(BEN[d]); d > 1 ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+  ctx.stroke(); ctx.fillStyle = '#ff6b57';
+  for (let d = 1; d <= 9; d++) { ctx.beginPath(); ctx.arc(l + (d - .5) * bw, Y(BEN[d]), 4, 0, 7); ctx.fill(); }
+  ctx.lineWidth = 1;
+}
+function read() { const s = data[i++]; cnt[+s[0]]++; return s; }
+function showTick(s) {
+  const short = s.length > 22 ? s.slice(0, 18) + '…' : s;
+  $('tick').innerHTML = `<em>${short[0]}</em>${short.slice(1)}<small>${s.length > 22 ? s.length + ' chiffres · ' : ''}nombre ${i} sur ${data.length}</small>`;
+}
+function stats() {
+  $('sN').textContent = fr(i);
+  $('s1').textContent = i ? fr(cnt[1] / i * 100, 1) + ' %' : '–'; $('s9').textContent = i ? fr(cnt[9] / i * 100, 1) + ' %' : '–';
+}
+function reset() { data = make($('set').value); i = 0; cnt.fill(0); run = false; $('go').textContent = 'Lancer'; $('tick').innerHTML = '<small>Prêt : ' + data.length + ' nombres.</small>'; draw(); stats(); }
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(now - last, 60); last = now;
+  if (run && i < data.length) {
+    const speed = 2 + i * 0.12; acc += dt / 1000 * speed; let k = Math.floor(acc); acc -= k; let s = null;
+    while (k-- > 0 && i < data.length) s = read();
+    if (s) { showTick(s); draw(); stats(); }
+    if (i >= data.length) { run = false; $('go').textContent = 'Relancer'; }
+  }
+  requestAnimationFrame(frame);
+}
+$('go').onclick = () => { if (i >= data.length) reset(); run = !run; $('go').textContent = run ? 'Pause' : 'Reprendre'; };
+$('all').onclick = () => { let s; while (i < data.length) s = read(); if (s) showTick(s); run = false; $('go').textContent = 'Relancer'; draw(); stats(); };
+$('set').onchange = reset;
+reset(); requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

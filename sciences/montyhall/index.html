@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Problème de Monty Hall</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+<style>
+.doors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:14px 10px 10px}
+.door{position:relative;aspect-ratio:3/5;border-radius:12px 12px 4px 4px;border:2px solid #8a6a3c;background:#1a120d;padding:0;overflow:hidden;cursor:pointer;min-height:0}
+.door .leaf{position:absolute;inset:0;background:linear-gradient(90deg,#6b3f22,#8b5530 50%,#6b3f22);display:grid;place-items:center;transform-origin:left;transition:transform .6s;font:700 34px Spectral,serif;color:#f3cd73;border-radius:10px 10px 2px 2px}
+.door .leaf::after{content:"";position:absolute;right:12%;top:52%;width:9px;height:9px;border-radius:50%;background:#f3cd73}
+.door.open .leaf{transform:perspective(500px) rotateY(-80deg)}
+.door .prize{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:4px;font:600 15px Inter,sans-serif;color:var(--ink)}
+.door.pick{border-color:#ff6b57;box-shadow:0 0 0 3px #ff6b5766}
+.door svg{width:78%;height:auto}
+.msg{text-align:center;font:600 18px/1.35 Inter,sans-serif;min-height:52px;padding:4px 10px 12px;text-wrap:balance}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le problème de Monty Hall</h1>
+  <p class="sub">Une voiture derrière une porte, des chèvres derrière les deux autres. Faut-il changer d'avis ?</p>
+
+  <div class="board">
+    <div class="doors" id="doors"></div>
+    <div class="msg" id="msg"></div>
+  </div>
+  <div class="ctl" id="choice" hidden>
+    <button id="keep">Garder ma porte</button><button id="swap">Changer de porte</button>
+  </div>
+  <div class="ctl" id="again" hidden><button id="replay">Rejouer</button></div>
+
+  <div class="stats">
+    <div class="st"><b id="kS">–</b><span>vos victoires en gardant</span></div>
+    <div class="st"><b id="sS">–</b><span>vos victoires en changeant</span></div>
+  </div>
+
+  <h2>Simuler des milliers de parties</h2>
+  <div class="ctl">
+    <button data-n="100">100</button><button data-n="1000">1000</button><button data-n="10000">10 000</button><button data-n="100000">100 000</button>
+    <button class="ghost" id="reset">Effacer</button>
+  </div>
+  <div class="bars">
+    <div class="bar"><span>Garder</span><i id="bk"></i><b id="pk">–</b></div>
+    <div class="bar"><span>Changer</span><i id="bs"></i><b id="ps">–</b></div>
+  </div>
+  <p class="hint" id="simN">Aucune partie simulée. Chaque partie est jouée deux fois : une fois en gardant, une fois en changeant.</p>
+
+  <h2>Pourquoi changer gagne 2 fois sur 3</h2>
+  <p>Au premier choix, vous avez 1 chance sur 3 de tomber sur la voiture. Garder sa porte, c'est rester sur ce 1/3, quoi que fasse le présentateur.</p>
+  <p>Dans les 2 autres cas sur 3, vous avez choisi une chèvre. Le présentateur, qui sait tout, est alors <strong>obligé</strong> d'ouvrir l'autre chèvre : la porte restante cache forcément la voiture. Changer gagne donc exactement quand le premier choix était mauvais, soit 2 fois sur 3.</p>
+  <p>Imaginez 100 portes : vous en choisissez une, le présentateur en ouvre 98 avec des chèvres. Garderiez-vous la vôtre ?</p>
+</div>
+<script>
+{
+const CAR = '<svg viewBox="0 0 64 36"><path d="M6 26v-7l8-2 8-8h18l10 8 8 2v7z" fill="#e0b354"/><path d="M24 11h7v7h-12zM34 11h5l7 7H34z" fill="#9fd6ea"/><circle cx="17" cy="27" r="5" fill="#1a120d" stroke="#bfae98" stroke-width="2"/><circle cx="47" cy="27" r="5" fill="#1a120d" stroke="#bfae98" stroke-width="2"/></svg>';
+const GOAT = '<svg viewBox="0 0 64 40"><ellipse cx="30" cy="22" rx="16" ry="8" fill="#d9d2c5"/><path d="M18 26v10M24 27v9M36 27v9M42 26v10" stroke="#d9d2c5" stroke-width="3"/><ellipse cx="50" cy="13" rx="7" ry="5" fill="#d9d2c5"/><path d="M47 9q-3-7 3-8M52 9q1-7 6-6" stroke="#8a7a66" stroke-width="2" fill="none"/><path d="M53 18l2 6" stroke="#d9d2c5" stroke-width="2"/><circle cx="52" cy="12" r="1.2" fill="#1a120d"/></svg>';
+let car, pick, opened, phase, mine = {k:[0,0], s:[0,0]}, sim = {n:0, k:0, s:0}, simQ = 0;
+const doors = $('doors');
+function newGame() {
+  car = R.int(3); pick = -1; opened = -1; phase = 'pick';
+  doors.innerHTML = [0,1,2].map(i => `<button class="door" data-d="${i}" aria-label="Porte ${i+1}"><div class="prize">${i === car ? CAR + 'Voiture' : GOAT + 'Chèvre'}</div><div class="leaf">${i+1}</div></button>`).join('');
+  $('msg').textContent = 'Choisissez une porte.'; $('choice').hidden = true; $('again').hidden = true;
+}
+doors.onclick = e => {
+  const b = e.target.closest('.door'); if (!b || phase !== 'pick') return;
+  pick = +b.dataset.d; b.classList.add('pick'); phase = 'wait';
+  const goats = [0,1,2].filter(i => i !== pick && i !== car);
+  opened = goats[R.int(goats.length)];
+  $('msg').textContent = 'Le présentateur ouvre une porte…';
+  setTimeout(() => {
+    doors.children[opened].classList.add('open');
+    $('msg').textContent = `Porte ${opened+1} : une chèvre. Gardez-vous la porte ${pick+1} ou changez-vous ?`;
+    $('choice').hidden = false; phase = 'decide';
+  }, 700);
+};
+function finish(swap) {
+  if (phase !== 'decide') return; phase = 'end';
+  const old = pick; if (swap) pick = [0,1,2].find(i => i !== pick && i !== opened);
+  [...doors.children].forEach((d, i) => { d.classList.toggle('pick', i === pick); d.classList.add('open'); });
+  const win = pick === car, m = swap ? mine.s : mine.k; m[0]++; if (win) m[1]++;
+  $('msg').textContent = (win ? 'Gagné, la voiture !' : 'Perdu, une chèvre.') + (swap ? ` Vous aviez quitté la porte ${old+1}.` : ' Vous avez gardé votre porte.');
+  $('choice').hidden = true; $('again').hidden = false; mineStats();
+}
+function mineStats() {
+  const f = m => m[0] ? `${m[1]} / ${m[0]}` : '–'; $('kS').textContent = f(mine.k); $('sS').textContent = f(mine.s);
+}
+$('keep').onclick = () => finish(false); $('swap').onclick = () => finish(true); $('replay').onclick = newGame;
+
+function simOne() {
+  const c = R.int(3), p = R.int(3), goats = [0,1,2].filter(i => i !== p && i !== c), o = goats[R.int(goats.length)];
+  const sw = [0,1,2].find(i => i !== p && i !== o);
+  sim.n++; if (p === c) sim.k++; if (sw === c) sim.s++;
+}
+let per = 0;
+function tick() {
+  if (simQ > 0) { let k = Math.min(simQ, per); simQ -= k; while (k--) simOne(); simShow(); }
+  requestAnimationFrame(tick);
+}
+function simShow() {
+  const pk = sim.n ? sim.k / sim.n * 100 : 0, ps = sim.n ? sim.s / sim.n * 100 : 0;
+  $('bk').style.width = pk + '%'; $('bs').style.width = ps + '%';
+  $('pk').textContent = sim.n ? fr(pk, 1) + ' %' : '–'; $('ps').textContent = sim.n ? fr(ps, 1) + ' %' : '–';
+  $('simN').textContent = sim.n ? `${fr(sim.n)} parties simulées. Attendu : 33,3 % en gardant, 66,7 % en changeant.` : 'Aucune partie simulée.';
+}
+document.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { const n = +b.dataset.n; simQ += n; per = Math.max(1, Math.ceil(n / 90)); });
+$('reset').onclick = () => { sim = {n:0, k:0, s:0}; simQ = 0; simShow(); };
+newGame(); requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>

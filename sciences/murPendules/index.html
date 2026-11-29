@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mur de pendules</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le mur de pendules</h1>
+  <p class="sub">15 pendules de longueurs légèrement différentes. Lâchés ensemble, ils dessinent des vagues, des serpents, du désordre, puis se réalignent.</p>
+
+  <div class="ctl">
+    <button class="ghost on" data-v="side">Vue de face</button><button class="ghost" data-v="top">Vue de dessus</button>
+  </div>
+  <div class="board"><div class="fig" style="--ar:1.15"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Temps <input type="range" id="tm" min="0" max="600" value="0"><b id="tv"></b></label></div>
+  <div class="ctl">
+    <button id="play">Pause</button><button class="ghost" data-s="0.5">×½</button><button class="ghost on" data-s="1">×1</button><button class="ghost" data-s="3">×3</button><button class="ghost" id="zero">Relâcher</button>
+  </div>
+  <div class="note" id="msg"></div>
+
+  <h2>Le secret des longueurs</h2>
+  <p>Les longueurs sont choisies pour que, en 60 secondes, le premier pendule fasse exactement 51 allers-retours, le suivant 52, puis 53… jusqu'à 65. Le plus court va un peu plus vite que son voisin.</p>
+  <p>Au fil du temps, les décalages s'accumulent régulièrement : d'où les vagues. À 30 secondes, chaque pendule a une demi-oscillation d'avance sur le précédent et ils forment deux rangées qui se croisent. À 60 secondes, tous ont fait un nombre entier d'oscillations : ils se retrouvent alignés comme au départ.</p>
+  <p class="hint">La période d'un pendule ne dépend que de sa longueur : T = 2π √(L / g). Pour 51 oscillations par minute, il faut une longueur d'environ 34 cm ; pour 65, environ 21 cm.</p>
+</div>
+<script>
+{
+const N = 15, cv = $('cv'); let W, H, t = 0, speed = 1, play = true, view = 'side';
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const f = k => (51 + k) / 60, Lm = k => 9.81 / (2 * Math.PI * f(k)) ** 2; // longueur en mètres
+const A = 0.35; // amplitude en radians
+function draw() {
+  if (!W) return;
+  ctx.clearRect(0, 0, W, H);
+  if (view === 'side') {
+    const ox = W / 2, oy = 16, scale = (H - 50) / Lm(0);
+    ctx.fillStyle = '#8a6a3c'; ctx.fillRect(ox - W * .35, oy - 6, W * .7, 6);
+    for (let k = N - 1; k >= 0; k--) { // vue de face, en perspective : les derniers sont plus loin
+      const th = A * Math.cos(2 * Math.PI * f(k) * t), L = Lm(k) * scale, depth = 1 - k * 0.025;
+      const x = ox + Math.sin(th) * L * depth, y = oy + Math.cos(th) * L;
+      ctx.strokeStyle = `rgba(243,234,219,${0.25 + 0.03 * (N - k)})`; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(x, y); ctx.stroke();
+      ball(x, y, 7 + (N - k) * 0.35, k);
+    }
+  } else {
+    const ox = W * 0.1, gap = W * 0.8 / (N - 1), cy = H / 2, amp = H * 0.4;
+    ctx.strokeStyle = '#8a6a3c'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(ox - 10, cy); ctx.lineTo(ox + gap * (N - 1) + 10, cy); ctx.stroke(); ctx.lineWidth = 1;
+    const pts = [];
+    for (let k = 0; k < N; k++) { const th = A * Math.cos(2 * Math.PI * f(k) * t), x = ox + k * gap, y = cy + Math.sin(th) / Math.sin(A) * amp; pts.push([x, y]); ctx.strokeStyle = '#f3eadb33'; ctx.beginPath(); ctx.moveTo(x, cy); ctx.lineTo(x, y); ctx.stroke(); }
+    ctx.strokeStyle = '#ff6b5788'; ctx.lineWidth = 2; ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke(); ctx.lineWidth = 1;
+    pts.forEach(([x, y], k) => ball(x, y, Math.min(11, gap * 0.38), k));
+  }
+}
+function ball(x, y, r, k) {
+  const gr = ctx.createRadialGradient(x - r * .35, y - r * .35, 0, x, y, r);
+  gr.addColorStop(0, '#fff6d0'); gr.addColorStop(.5, `hsl(${40 - k * 1.5},75%,58%)`); gr.addColorStop(1, '#6e4f1f');
+  ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+}
+function label() {
+  const s = t % 60;
+  $('tv').textContent = fr(s, 1) + ' s';
+  const phase = s < 1 || s > 59 ? 'tous alignés' : Math.abs(s - 30) < 1 ? 'deux rangées qui se croisent' : Math.abs(s - 20) < 1 || Math.abs(s - 40) < 1 ? 'trois rangées' : Math.abs(s - 15) < 1 || Math.abs(s - 45) < 1 ? 'quatre rangées' : s < 8 || s > 52 ? 'une vague, un serpent' : 'des motifs qui se font et se défont';
+  $('msg').innerHTML = `À <em>${fr(s, 1)} s</em> : ${phase}. Le cycle complet dure 60 s.`;
+}
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(now - last, 60) / 1000; last = now;
+  if (play) { t = (t + dt * speed) % 60; $('tm').value = Math.round(t * 10); }
+  draw(); label(); requestAnimationFrame(frame);
+}
+$('tm').oninput = () => { t = $('tm').value / 10; };
+$('play').onclick = () => { play = !play; $('play').textContent = play ? 'Pause' : 'Lecture'; };
+$('zero').onclick = () => { t = 0; play = true; $('play').textContent = 'Pause'; };
+document.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { speed = +b.dataset.s; document.querySelectorAll('[data-s]').forEach(x => x.classList.toggle('on', x === b)); });
+document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { view = b.dataset.v; document.querySelectorAll('[data-v]').forEach(x => x.classList.toggle('on', x === b)); });
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

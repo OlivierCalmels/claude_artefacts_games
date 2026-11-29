@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tube de Rubens</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+<style>
+.keys{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px;margin:14px 0 6px}
+.keys button{padding:0;min-height:56px;font-size:15px;flex:none;display:grid;place-items:center;line-height:1.1}
+.keys button small{display:block;font-weight:400;font-size:12px;opacity:.75}
+.keys button.on{background:var(--curve);border-color:var(--curve);color:#1b1410}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le tube de Rubens</h1>
+  <p class="sub">Un tube de gaz percé de trous, un son à un bout. Les flammes dessinent l'onde sonore enfermée dans le tube.</p>
+
+  <div class="board"><div class="fig" style="--ar:1.6"><canvas id="cv"></canvas></div></div>
+
+  <div class="keys" id="keys"></div>
+  <div class="ctl">
+    <button class="ghost on" data-o="1">Octave 4</button><button class="ghost" data-o="2">Octave 5</button><button class="ghost" data-o="4">Octave 6</button>
+  </div>
+  <div class="ctl"><label class="row">Fréquence <input type="range" id="fq" min="80" max="1600" step="1" value="440"><b id="fv"></b></label></div>
+  <div class="ctl">
+    <button class="ghost" id="res">Résonance la plus proche</button><button class="ghost" id="tim">Son pur</button><button id="snd">Écouter</button>
+  </div>
+  <div class="ctl">
+    <button class="ghost on" data-g="propane">Gaz : propane</button><button class="ghost" data-g="air">Air (comparaison)</button>
+  </div>
+
+  <div class="stats">
+    <div class="st"><b id="sL">–</b><span>longueur d'onde λ = c / f</span></div>
+    <div class="st"><b id="sH">–</b><span>entre deux grandes flammes (λ / 2)</span></div>
+    <div class="st"><b id="sR">–</b><span>résonance du tube</span></div>
+  </div>
+
+  <h2>L'onde dans le tube, au ralenti</h2>
+  <div class="board"><div class="fig" style="--ar:2"><canvas id="wv"></canvas></div></div>
+  <p class="hint"><span class="key" style="background:#6cc3e0"></span>onde qui part du haut-parleur &nbsp; <span class="key" style="background:#8fd18a"></span>onde renvoyée par le fond &nbsp; <span class="key"></span>leur somme : la pression réelle</p>
+
+  <h2>Comment ça marche</h2>
+  <p><strong>Le son est une onde de pression.</strong> Le haut-parleur (ou la trompette) pousse et tire l'air des centaines de fois par seconde. Ces compressions avancent dans le tube, rebondissent sur le fond fermé et repartent en sens inverse.</p>
+  <p><strong>Aller et retour se superposent.</strong> Regardez la courbe rouge : à certains endroits, les deux ondes s'additionnent toujours (les <em>ventres</em>, où la pression varie énormément) ; à d'autres, elles s'annulent toujours (les <em>nœuds</em>). Le motif ne se déplace plus : c'est une <strong>onde stationnaire</strong>.</p>
+  <p><strong>Les flammes rendent l'onde visible.</strong> Là où la pression oscille fort, le gaz est poussé plus vigoureusement par les trous et la flamme monte. Deux grandes flammes sont séparées d'une demi-longueur d'onde.</p>
+  <p><strong>La note change la longueur.</strong> λ = c / f : quand la fréquence double (une octave plus haut), la longueur d'onde est divisée par deux et les bosses se resserrent. Pour que l'onde « tienne » pile dans le tube, il faut un nombre entier de demi-longueurs d'onde : f = n × c / (2L). À ces fréquences de <strong>résonance</strong>, les flammes deviennent spectaculaires ; entre deux, le motif s'écrase.</p>
+  <p><strong>Pourquoi le gaz compte.</strong> Le son va moins vite dans le propane (environ 260 m/s) que dans l'air (343 m/s). Dans le vrai tube, les bosses sont donc plus serrées que ce que donnerait le calcul avec l'air.</p>
+  <p><strong>Et la trompette ?</strong> Une note de trompette n'est pas une onde pure : elle contient la fréquence de la note et ses harmoniques (×2, ×3, ×4…). Chacune dessine son propre motif, et les flammes montrent leur mélange. Essayez « Son de trompette ».</p>
+  <p class="hint">Modèle : tube fermé de 1,50 m, pression calculée pour une source à un bout et un fond rigide, avec un léger amortissement. Le son est produit par votre téléphone avec le même timbre.</p>
+</div>
+<script>
+{
+const L = 1.5, HOLES = 64, ALPHA = 0.045; // longueur (m), trous, amortissement (1/m)
+const NOTES = [['Do', 261.63], ['Ré', 293.66], ['Mi', 329.63], ['Fa', 349.23], ['Sol', 392], ['La', 440], ['Si', 493.88], ['Do', 523.25]];
+const TRUMPET = [1, 0.8, 0.65, 0.45, 0.32, 0.2, 0.12]; // poids des harmoniques
+let f = 440, oct = 1, c = 260, trumpet = false, audio = null, osc = null, gain = null, t = 0;
+const cv = $('cv'), wv = $('wv'); let W, H, ww, wh;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const wx = fit(wv, (w, h) => { ww = w; wh = h; });
+
+// amplitude de pression en x pour la fréquence fr (tube fermé, source en x = 0)
+function amp(x, fr) {
+  const k = 2 * Math.PI * fr / c, a = k * (L - x), b = ALPHA * (L - x), sh = Math.sinh(ALPHA * L);
+  return Math.sqrt(Math.cos(a) ** 2 + Math.sinh(b) ** 2) / Math.sqrt(Math.sin(k * L) ** 2 + sh * sh);
+}
+const harmonics = () => trumpet ? TRUMPET.map((w, i) => [f * (i + 1), w]) : [[f, 1]];
+function pressure(x) { let s = 0; for (const [fr, w] of harmonics()) s += (w * amp(x, fr)) ** 2; return Math.sqrt(s); }
+const PMAX = (() => 1 / Math.sinh(ALPHA * L))();
+
+const flick = new Float32Array(HOLES).map(() => R.rand() * 6.28);
+function drawTube() {
+  ctx.clearRect(0, 0, W, H);
+  const x0 = W * 0.14, x1 = W * 0.96, ty = H * 0.78, tr = Math.max(8, H * 0.05), maxH = H * 0.62;
+  // flammes
+  const P = []; let pm = 0;
+  for (let i = 0; i < HOLES; i++) { const p = pressure((i + 0.5) / HOLES * L); P.push(p); pm = Math.max(pm, p); }
+  const norm = Math.max(pm, PMAX * 0.35); // à résonance les flammes montent, hors résonance elles s'écrasent
+  for (let i = 0; i < HOLES; i++) {
+    const x = x0 + (i + 0.5) / HOLES * (x1 - x0), base = 0.1, hgt = (base + 0.9 * P[i] / norm) * maxH;
+    const fl = 1 + 0.07 * Math.sin(t * 9 + flick[i]) + 0.04 * Math.sin(t * 23 + flick[i] * 3);
+    flame(x, ty - tr, hgt * fl, (x1 - x0) / HOLES * 0.85);
+  }
+  // tube
+  const g = ctx.createLinearGradient(0, ty - tr, 0, ty + tr); g.addColorStop(0, '#d9d2c5'); g.addColorStop(.45, '#8f877b'); g.addColorStop(1, '#3a342d');
+  ctx.fillStyle = g; ctx.fillRect(x0, ty - tr, x1 - x0, 2 * tr);
+  ctx.fillStyle = '#5a5248'; ctx.fillRect(x1, ty - tr * 1.2, 6, tr * 2.4);
+  // haut-parleur
+  const pulse = Math.sin(t * 30) * 2;
+  ctx.fillStyle = '#2b2019'; ctx.beginPath(); ctx.moveTo(x0, ty - tr); ctx.lineTo(x0 - W * 0.06 + pulse, ty - tr * 2.4); ctx.lineTo(x0 - W * 0.06 + pulse, ty + tr * 2.4); ctx.lineTo(x0, ty + tr); ctx.fill();
+  ctx.strokeStyle = '#e0b354'; ctx.lineWidth = 2; ctx.stroke(); ctx.lineWidth = 1;
+  ctx.fillStyle = '#bfae98'; ctx.font = '13px Inter,sans-serif'; ctx.textAlign = 'center';
+  ctx.textAlign = 'left'; ctx.fillText('haut-parleur', 2, ty + tr * 2.4 + 16); ctx.textAlign = 'center'; ctx.fillText('fond fermé', x1 - 20, ty + tr + 18);
+  ctx.textAlign = 'left'; ctx.fillText('1,50 m', (x0 + x1) / 2 - 20, ty + tr + 18);
+}
+function flame(x, y, h, w) {
+  if (h < 2) return;
+  const g = ctx.createLinearGradient(0, y - h, 0, y);
+  g.addColorStop(0, 'rgba(255,200,80,0)'); g.addColorStop(.25, 'rgba(255,170,60,.85)'); g.addColorStop(.75, 'rgba(255,110,40,.95)'); g.addColorStop(1, 'rgba(90,140,255,.95)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x - w / 2, y);
+  ctx.quadraticCurveTo(x - w * 0.7, y - h * 0.45, x, y - h); ctx.quadraticCurveTo(x + w * 0.7, y - h * 0.45, x + w / 2, y); ctx.fill();
+}
+function drawWave() {
+  wx.clearRect(0, 0, ww, wh); const l = 10, r = 10, w = ww - l - r, cy = wh / 2, A = wh * 0.2, k = 2 * Math.PI * f / c, ph = t * 2 * Math.PI * 0.4;
+  wx.strokeStyle = '#3d2e23'; wx.beginPath(); wx.moveTo(l, cy); wx.lineTo(ww - r, cy); wx.stroke();
+  const line = (fn, col, lw, dash) => { wx.strokeStyle = col; wx.lineWidth = lw; wx.setLineDash(dash || []); wx.beginPath(); for (let i = 0; i <= 300; i++) { const x = i / 300 * L, yy = cy - fn(x) * A; i ? wx.lineTo(l + i / 300 * w, yy) : wx.moveTo(l, yy); } wx.stroke(); wx.setLineDash([]); wx.lineWidth = 1; };
+  const env = x => 2 * Math.abs(Math.cos(k * (L - x)));
+  line(env, '#ff6b5755', 1.5, [4, 4]); line(x => -env(x), '#ff6b5755', 1.5, [4, 4]);
+  line(x => Math.cos(ph - k * x), '#6cc3e0', 2); line(x => Math.cos(ph - k * (2 * L - x)), '#8fd18a', 2);
+  line(x => Math.cos(ph - k * x) + Math.cos(ph - k * (2 * L - x)), '#ff6b57', 3);
+  // nœuds
+  wx.fillStyle = '#f3eadb'; wx.font = '600 12px Inter,sans-serif'; wx.textAlign = 'center';
+  for (let n = 0; ; n++) { const x = L - (n + 0.5) * Math.PI / k; if (x < 0) break; const px = l + x / L * w; wx.beginPath(); wx.arc(px, cy, 3.5, 0, 7); wx.fill(); if (n === 0 && ww > 400) wx.fillText('nœud', px, cy + 18); }
+}
+function info() {
+  const lam = c / f, n = 2 * L * f / c, near = Math.round(n), off = Math.abs(n - near);
+  $('fv').textContent = Math.round(f) + ' Hz';
+  $('sL').textContent = lam >= 1 ? fr(lam, 2) + ' m' : fr(lam * 100, 0) + ' cm';
+  $('sH').textContent = fr(lam / 2 * 100, 0) + ' cm';
+  $('sR').textContent = near >= 1 && off < 0.08 ? `oui, mode ${near}` : `non (mode ${near} à ${Math.round(near * c / (2 * L))} Hz)`;
+  document.querySelectorAll('#keys button').forEach(b => b.classList.toggle('on', Math.abs(+b.dataset.f * oct - f) < 0.6));
+  if (osc) osc.frequency.setTargetAtTime(f, audio.currentTime, 0.02);
+}
+function setF(v) { f = Math.max(80, Math.min(1600, v)); $('fq').value = Math.round(f); info(); }
+$('keys').innerHTML = NOTES.map(([n, v], i) => `<button data-f="${v}">${n}<small>${i === 7 ? '+1' : ''}</small></button>`).join('');
+$('keys').onclick = e => { const b = e.target.closest('button'); if (b) setF(+b.dataset.f * oct); };
+document.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { oct = +b.dataset.o; document.querySelectorAll('[data-o]').forEach(z => z.classList.toggle('on', z === b)); info(); });
+document.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { c = b.dataset.g === 'air' ? 343 : 260; document.querySelectorAll('[data-g]').forEach(z => z.classList.toggle('on', z === b)); info(); });
+$('fq').oninput = () => setF(+$('fq').value);
+$('res').onclick = () => { const n = Math.max(1, Math.round(2 * L * f / c)); setF(n * c / (2 * L)); };
+function wave() { const re = new Float32Array(TRUMPET.length + 1), im = new Float32Array(TRUMPET.length + 1); (trumpet ? TRUMPET : [1]).forEach((w, i) => im[i + 1] = w); return audio.createPeriodicWave(re, im); }
+$('tim').onclick = () => { trumpet = !trumpet; $('tim').textContent = trumpet ? 'Son de trompette' : 'Son pur'; $('tim').classList.toggle('on', trumpet); if (osc) osc.setPeriodicWave(wave()); };
+$('snd').onclick = () => {
+  try {
+    if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+    if (osc) { gain.gain.setTargetAtTime(0, audio.currentTime, 0.03); const o = osc; setTimeout(() => o.stop(), 200); osc = null; $('snd').textContent = 'Écouter'; return; }
+    audio.resume(); osc = audio.createOscillator(); gain = audio.createGain(); osc.setPeriodicWave(wave()); osc.frequency.value = f;
+    gain.gain.value = 0; gain.gain.setTargetAtTime(0.12, audio.currentTime, 0.05); osc.connect(gain).connect(audio.destination); osc.start(); $('snd').textContent = 'Couper le son';
+  } catch (e) { $('snd').textContent = 'Son indisponible'; }
+};
+let last = performance.now();
+function frame(now) { t += Math.min(now - last, 60) / 1000; last = now; if (W) { drawTube(); drawWave(); } requestAnimationFrame(frame); }
+info(); requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

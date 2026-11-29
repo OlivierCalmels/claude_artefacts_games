@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Goutte d'encre</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La goutte d'encre</h1>
+  <p class="sub">Des particules qui bougent au hasard, sans aucun but, s'étalent en un nuage en forme de cloche. C'est la diffusion.</p>
+
+  <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl">
+    <button id="drop">Nouvelle goutte</button><button class="ghost" id="pause">Pause</button><button class="ghost" id="spd">Vitesse ×1</button>
+  </div>
+  <div class="ctl">
+    <button class="ghost" data-n="500">500</button><button class="ghost on" data-n="2000">2000</button><button class="ghost" data-n="6000">6000</button>
+  </div>
+
+  <h2>Répartition horizontale</h2>
+  <div class="board"><div class="fig" style="--ar:2.2"><canvas id="hc"></canvas></div></div>
+  <p class="hint"><span class="key bar"></span>particules par colonne &nbsp; <span class="key"></span>courbe de Gauss prévue, de largeur σ = pas × √temps</p>
+
+  <div class="stats">
+    <div class="st"><b id="sT">0</b><span>pas de temps</span></div>
+    <div class="st"><b id="sM">–</b><span>étalement mesuré (σ)</span></div>
+    <div class="st"><b id="sE">–</b><span>étalement prévu (√temps)</span></div>
+  </div>
+
+  <h2>La racine du temps</h2>
+  <p>Chaque particule fait des petits pas dans des directions tirées au hasard, comme une molécule d'encre bousculée par les molécules d'eau (le mouvement brownien, expliqué par Einstein en 1905).</p>
+  <p>Les pas se compensent en partie : l'étalement ne grandit pas comme le temps mais comme sa <strong>racine carrée</strong>. Pour aller deux fois plus loin, il faut attendre quatre fois plus longtemps. C'est pour ça qu'un sucre met des heures à sucrer un café qu'on ne remue pas, et que la chaleur traverse lentement un mur épais.</p>
+  <p>Et c'est encore la courbe de Gauss : la position d'une particule est une somme de nombreux petits pas indépendants, exactement comme la case d'une pièce dans la planche de Galton.</p>
+  <p class="hint">Pas tirés selon une loi normale avec <code>crypto.getRandomValues</code>.</p>
+</div>
+<script>
+{
+const cv = $('cv'), hc = $('hc'); let W, H, hw, hh, N = 2000, x, y, steps = 0, paused = false, sp = 1, S = 1;
+const ctx = fit(cv, (w, h) => { W = w; H = h; S = Math.min(W, H) / 220; });
+const hx = fit(hc, (w, h) => { hw = w; hh = h; });
+function drop() { x = new Float32Array(N); y = new Float32Array(N); for (let i = 0; i < N; i++) { x[i] = R.gauss() * 2; y[i] = R.gauss() * 2; } steps = 0; }
+function step() { for (let i = 0; i < N; i++) { x[i] += R.gauss(); y[i] += R.gauss(); } steps++; }
+function sigma() { let s = 0; for (let i = 0; i < N; i++) s += x[i] * x[i]; return Math.sqrt(s / N); }
+function draw() {
+  ctx.fillStyle = '#e9eef0'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(20,50,140,0.35)';
+  const r = N > 3000 ? 1.6 : 2.2;
+  for (let i = 0; i < N; i++) ctx.fillRect(W / 2 + x[i] * S - r / 2, H / 2 + y[i] * S - r / 2, r, r);
+  const sg = Math.sqrt(4 + steps) * S;
+  ctx.strokeStyle = '#ff6b57'; ctx.setLineDash([5, 5]); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(W / 2, H / 2, 2 * sg, 0, 7); ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = 1;
+}
+function drawHist() {
+  hx.clearRect(0, 0, hw, hh); const B = 60, b = 22, h = hh - b - 8, bw = hw / B, half = W / 2 / S, cnt = new Array(B).fill(0);
+  for (let i = 0; i < N; i++) { const k = Math.floor((x[i] + half) / (2 * half) * B); if (k >= 0 && k < B) cnt[k]++; }
+  const s2 = 4 + steps, binw = 2 * half / B, f = u => N * binw / Math.sqrt(2 * Math.PI * s2) * Math.exp(-u * u / (2 * s2));
+  const mx = Math.max(...cnt, f(0)) * 1.08;
+  hx.fillStyle = '#6c8fd8cc'; cnt.forEach((c, k) => { const hg = c / mx * h; hx.fillRect(k * bw + .5, 8 + h - hg, bw - 1, hg); });
+  hx.strokeStyle = '#ff6b57'; hx.lineWidth = 2.5; hx.beginPath();
+  for (let k = 0; k <= 200; k++) { const u = -half + k / 200 * 2 * half, yy = 8 + h - f(u) / mx * h; k ? hx.lineTo(k / 200 * hw, yy) : hx.moveTo(0, yy); }
+  hx.stroke(); hx.lineWidth = 1; hx.fillStyle = '#bfae98'; hx.font = '13px Inter,sans-serif'; hx.textAlign = 'center'; hx.fillText('centre de la goutte', hw / 2, hh - 5);
+}
+function frame() {
+  if (x && W) {
+    if (!paused) for (let k = 0; k < sp; k++) step();
+    draw(); drawHist();
+    $('sT').textContent = fr(steps); $('sM').textContent = fr(sigma(), 1); $('sE').textContent = fr(Math.sqrt(4 + steps), 1);
+  }
+  requestAnimationFrame(frame);
+}
+$('drop').onclick = drop;
+$('pause').onclick = () => { paused = !paused; $('pause').textContent = paused ? 'Reprendre' : 'Pause'; };
+$('spd').onclick = () => { sp = sp === 1 ? 4 : sp === 4 ? 12 : 1; $('spd').textContent = 'Vitesse ×' + sp; };
+document.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { N = +b.dataset.n; document.querySelectorAll('[data-n]').forEach(z => z.classList.toggle('on', z === b)); drop(); });
+drop(); requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

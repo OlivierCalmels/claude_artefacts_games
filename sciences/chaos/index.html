@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le jeu du chaos</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le jeu du chaos</h1>
+  <p class="sub">Une règle bête, appliquée au hasard des milliers de fois, dessine une figure parfaitement ordonnée.</p>
+
+  <div class="ctl">
+    <button class="ghost on" data-m="0">Triangle</button><button class="ghost" data-m="1">Carré</button><button class="ghost" data-m="2">Pentagone</button>
+  </div>
+  <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas><canvas id="ov"></canvas></div></div>
+  <div class="ctl">
+    <button data-n="1">1 point</button><button data-n="100">+100</button><button data-n="10000">+10 000</button><button id="cont">Continu</button>
+    <button class="ghost" id="reset">Effacer</button>
+  </div>
+
+  <div class="stats">
+    <div class="st"><b id="sN">0</b><span>points posés</span></div>
+  </div>
+  <div class="note" id="rule"></div>
+
+  <h2>Que se passe-t-il ?</h2>
+  <p>On part d'un point n'importe où. À chaque coup, on tire un sommet au hasard et on avance d'une fraction fixe vers lui, puis on pose un point. Malgré le hasard, les points ne tombent jamais dans les « trous » : la figure qui apparaît est le <strong>triangle de Sierpiński</strong>, une fractale faite de trois copies d'elle-même.</p>
+  <p>Chaque coup réduit la figure entière de moitié vers un sommet ; la seule forme qui reste identique à ces trois réductions réunies est la fractale. Le hasard ne sert qu'à visiter toutes les parties.</p>
+  <p class="hint">Hasard : <code>crypto.getRandomValues</code>. Les couleurs indiquent le sommet vers lequel chaque point a sauté.</p>
+</div>
+<script>
+{
+const MODES = [
+  {k: 3, f: 0.5, no: false, txt: 'Triangle : avancer à mi-chemin d\'un sommet tiré au hasard.'},
+  {k: 4, f: 0.5, no: true, txt: 'Carré : avancer à mi-chemin, sans jamais retirer le même sommet deux fois de suite.'},
+  {k: 5, f: 0.618, no: false, txt: 'Pentagone : avancer de 61,8 % (le nombre d\'or) vers un sommet tiré au hasard.'}
+];
+const COL = ['#ff6b57', '#e0b354', '#6cc3e0', '#8fd18a', '#c39bff'];
+const cv = $('cv'), ov = $('ov'); let W, H, mode = MODES[0], V = [], p = [0.5, 0.5], prev = -1, n = 0, cont = false, queue = 0;
+const MAX = 300000, pts = new Float32Array(MAX * 2), who = new Uint8Array(MAX);
+const ctx = fit(cv, (w, h) => { W = w; H = h; verts(); if (!isFinite(p[0])) p = [W * R.rand(), H * R.rand()]; repaint(); });
+const o = fit(ov, () => overlay());
+function verts() {
+  const c = W / 2, cy = H / 2 + (mode.k === 3 ? H * 0.06 : 0), r = Math.min(W, H) * (mode.k === 4 ? 0.46 : 0.47);
+  V = Array.from({length: mode.k}, (_, i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / mode.k + (mode.k === 4 ? Math.PI / 4 : 0); return [c + r * Math.cos(a), cy + r * Math.sin(a)]; });
+}
+function step() {
+  let v; do v = R.int(mode.k); while (mode.no && v === prev); prev = v;
+  const from = p.slice(); p = [p[0] + (V[v][0] - p[0]) * mode.f, p[1] + (V[v][1] - p[1]) * mode.f];
+  if (n < MAX) { pts[n * 2] = p[0] / W; pts[n * 2 + 1] = p[1] / H; who[n] = v; }
+  n++; return [from, v];
+}
+function dot(i, r) { ctx.fillStyle = COL[who[i]]; ctx.fillRect(pts[i * 2] * W - r / 2, pts[i * 2 + 1] * H - r / 2, r, r); }
+function size() { return n > 50000 ? 1 : n > 5000 ? 1.4 : n > 300 ? 2 : 3.2; }
+function repaint() { ctx.clearRect(0, 0, W, H); const r = size(); for (let i = 0; i < Math.min(n, MAX); i++) dot(i, r); overlay(); }
+let last = null;
+function overlay(line) {
+  o.clearRect(0, 0, W, H);
+  V.forEach((v, i) => { o.fillStyle = COL[i]; o.beginPath(); o.arc(v[0], v[1], 7, 0, 7); o.fill(); });
+  if (line) { const [a, vi] = line; o.strokeStyle = '#fff8'; o.setLineDash([5, 5]); o.beginPath(); o.moveTo(a[0], a[1]); o.lineTo(V[vi][0], V[vi][1]); o.stroke(); o.setLineDash([]); }
+  o.fillStyle = '#fff'; o.beginPath(); o.arc(p[0], p[1], 4, 0, 7); o.fill();
+}
+function stats() { $('sN').textContent = fr(n); }
+function run(k) {
+  const before = size();
+  let ln; for (let i = 0; i < k; i++) ln = step();
+  if (size() !== before) repaint(); else { const r = size(); for (let i = Math.max(0, n - k); i < Math.min(n, MAX); i++) dot(i, r); }
+  overlay(k === 1 ? ln : null); stats();
+}
+function frame() {
+  if (queue > 0) { const k = Math.min(queue, Math.max(1, Math.ceil(queue / 40))); queue -= k; run(k); }
+  else if (cont) run(Math.min(400, 5 + Math.floor(n / 50)));
+  requestAnimationFrame(frame);
+}
+function reset() { n = 0; prev = -1; queue = 0; p = [W * R.rand(), H * R.rand()]; repaint(); stats(); }
+document.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { const k = +b.dataset.n; if (k === 1) run(1); else queue += k; });
+$('cont').onclick = () => { cont = !cont; $('cont').textContent = cont ? 'Pause' : 'Continu'; };
+document.querySelectorAll('[data-m]').forEach(b => b.onclick = () => {
+  document.querySelectorAll('[data-m]').forEach(x => x.classList.toggle('on', x === b));
+  mode = MODES[+b.dataset.m]; $('rule').textContent = mode.txt; verts(); reset();
+});
+$('rule').textContent = mode.txt; reset(); requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

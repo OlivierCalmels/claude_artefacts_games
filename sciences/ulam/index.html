@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spirale d'Ulam</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La spirale d'Ulam</h1>
+  <p class="sub">On écrit les nombres en spirale et on allume les nombres premiers. Des diagonales apparaissent, que personne n'explique complètement.</p>
+
+  <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl">
+    <label class="row">Taille <input type="range" id="sz" min="5" max="200" value="100"><b id="szv"></b></label>
+  </div>
+  <div class="ctl">
+    <button id="go">Animer</button><button class="ghost" id="all">Tout afficher</button><button class="ghost" id="euler">Montrer n² + n + 41</button>
+  </div>
+  <div class="note" id="info">Touchez une case pour voir son nombre.</div>
+
+  <div class="stats">
+    <div class="st"><b id="sN">0</b><span>nombres placés</span></div>
+    <div class="st"><b id="sP">0</b><span>nombres premiers</span></div>
+  </div>
+
+  <h2>Ce qu'on voit</h2>
+  <p>Stanisław Ulam a griffonné cette spirale en 1963 pendant une conférence ennuyeuse. Les nombres premiers semblent répartis au hasard, mais ils s'alignent sur certaines diagonales.</p>
+  <p>Chaque diagonale correspond à un polynôme du second degré, comme 4n² + 2n + 1. Certains de ces polynômes produisent beaucoup plus de nombres premiers que la moyenne. Le plus célèbre, n² + n + 41 découvert par Euler, donne un nombre premier pour tous les n de 0 à 39.</p>
+  <p class="hint">Le 1 est au centre. Les nombres premiers sont trouvés par le crible d'Ératosthène.</p>
+</div>
+<script>
+{
+const MAXS = 401, MAXN = MAXS * MAXS;
+const comp = new Uint8Array(MAXN + 1); comp[0] = comp[1] = 1;
+for (let i = 2; i * i <= MAXN; i++) if (!comp[i]) for (let j = i * i; j <= MAXN; j += i) comp[j] = 1;
+const isP = k => !comp[k];
+const pos = new Int16Array((MAXN + 1) * 2);
+{ let x = 0, y = 0, k = 1, len = 1, dir = 0; const D = [[1,0],[0,-1],[-1,0],[0,1]];
+  pos[2] = 0; pos[3] = 0; k = 2;
+  while (k <= MAXN) { for (let r = 0; r < 2 && k <= MAXN; r++) { for (let s = 0; s < len && k <= MAXN; s++) { x += D[dir][0]; y += D[dir][1]; pos[k * 2] = x; pos[k * 2 + 1] = y; k++; } dir = (dir + 1) % 4; } len++; } }
+const euler = new Set(); for (let n = 0; n * n + n + 41 <= MAXN; n++) euler.add(n * n + n + 41);
+const cv = $('cv'); let W, H, side = 101, shown = 0, run = false, eul = false, sel = 0, primes = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; paint(); });
+const cell = () => Math.min(W, H) / side;
+function xy(k) { const c = cell(); return [W / 2 + pos[k * 2] * c - c / 2, H / 2 + pos[k * 2 + 1] * c - c / 2]; }
+function paint() {
+  ctx.fillStyle = '#1a120d'; ctx.fillRect(0, 0, W, H); primes = 0;
+  const c = cell(), g = c > 6 ? 1 : 0;
+  for (let k = 1; k <= shown; k++) {
+    const [x, y] = xy(k); const p = isP(k); if (p) primes++;
+    if (eul && euler.has(k)) ctx.fillStyle = p ? '#ff6b57' : '#7a3a30';
+    else if (k === 1) ctx.fillStyle = '#6cc3e0';
+    else if (p) ctx.fillStyle = '#f3cd73';
+    else if (c > 4) ctx.fillStyle = '#2b2019'; else continue;
+    ctx.fillRect(x + g / 2, y + g / 2, c - g, c - g);
+    if (c > 22) { ctx.fillStyle = p ? '#2a1a08' : '#8a7a66'; ctx.font = `600 ${Math.min(13, c / 2.6)}px Inter,sans-serif`; ctx.textAlign = 'center'; ctx.fillText(k, x + c / 2, y + c / 2 + 4); }
+  }
+  if (sel && sel <= shown) { const [x, y] = xy(sel); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.strokeRect(x, y, c, c); }
+  $('sN').textContent = fr(shown); $('sP').textContent = fr(primes);
+}
+function setSize() { side = 2 * +$('sz').value + 1; $('szv').textContent = side + ' × ' + side; shown = Math.min(shown, side * side); if (!run) shown = side * side; paint(); }
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(now - last, 60); last = now;
+  if (run) { const tot = side * side; shown = Math.min(tot, shown + Math.max(1, Math.ceil(shown * dt / 1500)) ); paint(); if (shown >= tot) { run = false; $('go').textContent = 'Animer'; } }
+  requestAnimationFrame(frame);
+}
+$('sz').oninput = setSize;
+$('go').onclick = () => { if (!run) { if (shown >= side * side) shown = 1; run = true; $('go').textContent = 'Pause'; } else { run = false; $('go').textContent = 'Reprendre'; } };
+$('all').onclick = () => { run = false; $('go').textContent = 'Animer'; shown = side * side; paint(); };
+$('euler').onclick = () => { eul = !eul; $('euler').classList.toggle('on', eul); paint(); };
+cv.onclick = e => {
+  const r = cv.getBoundingClientRect(), c = cell(), gx = Math.floor((e.clientX - r.left - W / 2 + c / 2) / c), gy = Math.floor((e.clientY - r.top - H / 2 + c / 2) / c);
+  const m = Math.max(Math.abs(gx), Math.abs(gy)); if (2 * m + 1 > side) return;
+  for (let k = (2 * m - 1) ** 2; k <= (2 * m + 1) ** 2; k++) if (k >= 1 && pos[k * 2] === gx && pos[k * 2 + 1] === gy) { sel = k; break; }
+  const e2 = euler.has(sel) ? ' C\'est aussi une valeur de n² + n + 41.' : '';
+  $('info').innerHTML = `<em>${fr(sel)}</em> : ${sel === 1 ? 'ni premier ni composé.' : isP(sel) ? 'nombre premier.' : 'pas premier (' + fr(smallest(sel)) + ' le divise).'}${e2}`; paint();
+};
+function smallest(k) { for (let d = 2; d * d <= k; d++) if (k % d === 0) return d; return k; }
+setSize(); shown = 1; run = true; $('go').textContent = 'Pause';
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

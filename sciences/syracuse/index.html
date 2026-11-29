@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Conjecture de Syracuse</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La conjecture de Syracuse</h1>
+  <p class="sub">Pair : on divise par 2. Impair : on fait 3n + 1. On finit toujours par tomber sur 1… mais personne n'a jamais su le prouver.</p>
+
+  <div class="ctl">
+    <input type="number" id="num" min="1" max="1000000000000" value="27" aria-label="Nombre de départ">
+    <button id="go">Lancer</button>
+  </div>
+  <div class="ctl">
+    <button class="ghost" data-v="7">7</button><button class="ghost" data-v="27">27</button><button class="ghost" data-v="97">97</button><button class="ghost" data-v="871">871</button><button class="ghost" data-v="77031">77 031</button><button class="ghost" id="rnd">Au hasard</button>
+  </div>
+  <div class="board"><div class="fig" style="--ar:1.5"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="ghost" id="log">Échelle logarithmique</button></div>
+
+  <div class="stats">
+    <div class="st"><b id="sV">–</b><span>temps de vol (étapes jusqu'à 1)</span></div>
+    <div class="st"><b id="sM">–</b><span>altitude maximale</span></div>
+    <div class="st"><b id="sA">–</b><span>étapes avant de passer sous le départ</span></div>
+  </div>
+  <div class="note" id="seq"></div>
+
+  <h2>Tous les nombres de 1 à 10 000</h2>
+  <div class="board"><div class="fig" style="--ar:1.5"><canvas id="sc"></canvas></div></div>
+  <p class="hint">Chaque point est un nombre de départ (horizontal) et son temps de vol (vertical). Le point rouge est votre nombre s'il est dans la plage.</p>
+
+  <h2>Un problème simple et indomptable</h2>
+  <p>La règle tient en une ligne, et les ordinateurs l'ont vérifiée pour tous les nombres jusqu'à plus de 2⁶⁸ (environ 3 × 10²⁰). Pourtant aucune démonstration n'existe : on ne sait pas exclure qu'un nombre géant monte à l'infini ou tourne en boucle.</p>
+  <p>Les trajectoires ressemblent à un grêlon dans un nuage : elles montent et descendent au hasard avant de s'écraser. 27 met 111 étapes et grimpe jusqu'à 9 232 alors que 28 tombe à 1 en 18 étapes. Paul Erdős disait que les mathématiques n'étaient « pas encore prêtes » pour ce problème.</p>
+</div>
+<script>
+{
+const cv = $('cv'), sc = $('sc'); let W, H, sw, sh, seq = [], shown = 0, logY = false, start = 27;
+const ctx = fit(cv, (w, h) => { W = w; H = h; draw(); });
+const sx = fit(sc, (w, h) => { sw = w; sh = h; scatter(); });
+const fv = new Uint16Array(10001);
+for (let n = 2; n <= 10000; n++) { let x = n, s = 0; while (x >= n) { x = x % 2 ? 3 * x + 1 : x / 2; s++; } fv[n] = s + fv[x]; }
+const flight = n => { let s = 0; while (n !== 1) { n = n % 2 ? 3 * n + 1 : n / 2; s++; } return s; };
+function make(n) { const a = [n]; while (n !== 1) { n = n % 2 ? 3 * n + 1 : n / 2; a.push(n); } return a; }
+function draw() {
+  ctx.clearRect(0, 0, W, H); if (!seq.length) return;
+  const l = 52, r = 10, t = 12, b = 24, w = W - l - r, h = H - t - b, mx = Math.max(...seq), len = Math.max(1, seq.length - 1);
+  const Y = v => t + h - (logY ? Math.log10(v) / Math.log10(Math.max(10, mx)) : v / mx) * h, X = i => l + i / len * w;
+  ctx.font = '13px Inter,sans-serif'; ctx.fillStyle = '#bfae98'; ctx.textAlign = 'right';
+  const ticks = logY ? Array.from({length: Math.floor(Math.log10(mx)) + 1}, (_, i) => 10 ** i) : [0, mx / 2, mx];
+  ticks.forEach(v => { const y = Y(Math.max(v, 1)); ctx.fillText(short(v), l - 6, y + 4); ctx.strokeStyle = '#3d2e23'; ctx.beginPath(); ctx.moveTo(l, y); ctx.lineTo(W - r, y); ctx.stroke(); });
+  ctx.textAlign = 'center'; [0, Math.round(len / 2), len].forEach(i => ctx.fillText(i, X(i), H - 6));
+  ctx.strokeStyle = '#8a6a3c'; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(l, Y(seq[0])); ctx.lineTo(W - r, Y(seq[0])); ctx.stroke(); ctx.setLineDash([]);
+  ctx.strokeStyle = '#e0b354'; ctx.lineWidth = 2; ctx.beginPath();
+  for (let i = 0; i < shown; i++) i ? ctx.lineTo(X(i), Y(seq[i])) : ctx.moveTo(X(i), Y(seq[i]));
+  ctx.stroke(); ctx.lineWidth = 1;
+  const k = shown - 1; if (k >= 0) { ctx.fillStyle = seq[k] % 2 ? '#ff6b57' : '#6cc3e0'; ctx.beginPath(); ctx.arc(X(k), Y(seq[k]), 5, 0, 7); ctx.fill(); }
+}
+function short(v) { return v >= 1e9 ? fr(v / 1e9, 1) + ' G' : v >= 1e6 ? fr(v / 1e6, 1) + ' M' : v >= 1e4 ? fr(v / 1e3, 0) + ' k' : fr(Math.round(v)); }
+function scatter() {
+  sx.clearRect(0, 0, sw, sh); const l = 36, r = 8, t = 10, b = 24, w = sw - l - r, h = sh - t - b, my = 270;
+  sx.font = '13px Inter,sans-serif'; sx.fillStyle = '#bfae98'; sx.textAlign = 'right';
+  [0, 100, 200].forEach(v => sx.fillText(v, l - 5, t + h - v / my * h + 4));
+  sx.textAlign = 'center'; [1, 5000, 10000].forEach(n => sx.fillText(fr(n), Math.min(sw - 24, Math.max(l + 6, l + n / 10000 * w)), sh - 6));
+  sx.fillStyle = '#e0b354aa'; for (let n = 1; n <= 10000; n++) sx.fillRect(l + n / 10000 * w, t + h - fv[n] / my * h, 1.4, 1.4);
+  if (start <= 10000) { sx.fillStyle = '#ff6b57'; sx.beginPath(); sx.arc(l + start / 10000 * w, t + h - fv[start] / my * h, 5, 0, 7); sx.fill(); }
+}
+function launch(n) {
+  n = Math.floor(n); if (!(n >= 1) || n > 1e12) { $('seq').textContent = 'Choisissez un entier entre 1 et 1 000 000 000 000.'; return; }
+  start = n; $('num').value = n; seq = make(n); shown = 1;
+  const mx = Math.max(...seq), above = seq.findIndex((v, i) => i > 0 && v < n);
+  $('sV').textContent = fr(seq.length - 1); $('sM').textContent = fr(mx); $('sA').textContent = n === 1 ? '0' : fr(above < 0 ? seq.length - 1 : above);
+  $('seq').textContent = seq.length > 40 ? seq.slice(0, 30).map(v => fr(v)).join(' → ') + ` → … (${seq.length - 31} de plus) … → ${seq.slice(-3).join(' → ')}` : seq.map(v => fr(v)).join(' → ');
+  scatter();
+}
+let last = performance.now(), acc = 0;
+function frame(now) {
+  const dt = Math.min(now - last, 60); last = now;
+  if (shown < seq.length) { acc += dt / 1000 * Math.max(8, seq.length / 4); const k = Math.floor(acc); acc -= k; shown = Math.min(seq.length, shown + k); draw(); }
+  requestAnimationFrame(frame);
+}
+$('go').onclick = () => launch(+$('num').value);
+$('num').onkeydown = e => { if (e.key === 'Enter') launch(+$('num').value); };
+document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => launch(+b.dataset.v));
+$('rnd').onclick = () => launch(1 + R.int(100000));
+$('log').onclick = () => { logY = !logY; $('log').classList.toggle('on', logY); draw(); };
+launch(27); requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

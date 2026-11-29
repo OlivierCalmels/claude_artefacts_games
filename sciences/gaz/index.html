@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gaz parfait</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le gaz parfait</h1>
+  <p class="sub">Toutes les molécules partent à la même vitesse. Après quelques chocs, leurs vitesses s'étalent toujours selon la même courbe : la loi de Maxwell-Boltzmann.</p>
+
+  <div class="board"><div class="fig" style="--ar:1.1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl">
+    <button id="restart">Tout à la même vitesse</button><button class="ghost" id="hot">Chauffer</button><button class="ghost" id="cold">Refroidir</button>
+  </div>
+  <div class="ctl">
+    <button class="ghost" data-n="150">150</button><button class="ghost on" data-n="400">400</button><button class="ghost" data-n="800">800</button><button class="ghost" id="pause">Pause</button>
+  </div>
+
+  <h2>Répartition des vitesses</h2>
+  <div class="board"><div class="fig" style="--ar:2"><canvas id="hc"></canvas></div></div>
+  <p class="hint"><span class="key bar"></span>molécules par tranche de vitesse &nbsp; <span class="key"></span>loi de Maxwell-Boltzmann pour la même énergie (gaz à 2 dimensions)</p>
+
+  <div class="stats">
+    <div class="st"><b id="sT">–</b><span>température (relative au départ)</span></div>
+    <div class="st"><b id="sV">–</b><span>vitesse moyenne</span></div>
+    <div class="st"><b id="sP">–</b><span>pression (chocs sur les parois, relative au départ)</span></div>
+    <div class="st"><b id="sC">–</b><span>chocs entre molécules par seconde</span></div>
+  </div>
+
+  <h2>Ce que montre la simulation</h2>
+  <p><strong>La température, c'est l'agitation.</strong> Elle est proportionnelle à l'énergie cinétique moyenne des molécules (½ m v²). « Chauffer » multiplie toutes les vitesses : la courbe s'aplatit et glisse vers la droite. « Refroidir » fait l'inverse.</p>
+  <p><strong>La pression, ce sont les chocs sur les parois.</strong> Elle est mesurée ici en additionnant les quantités de mouvement transmises aux murs. Chauffez : la pression monte en proportion de la température, à volume constant. C'est la loi des gaz parfaits, PV = nRT.</p>
+  <p><strong>Le désordre gagne toujours.</strong> Un départ où tout le monde a la même vitesse est très improbable. Les chocs redistribuent l'énergie au hasard, et le gaz tombe vers la répartition qui a le plus de façons d'exister : celle de Maxwell-Boltzmann. Il n'en ressort jamais. C'est le second principe de la thermodynamique.</p>
+  <p class="hint">Chocs élastiques entre disques de même masse : l'énergie totale est conservée à chaque choc. Directions de départ tirées avec <code>crypto.getRandomValues</code>.</p>
+</div>
+<script>
+{
+const cv = $('cv'), hc = $('hc'); let W, H, hw, hh, N = 400, x, y, vx, vy, r, v0, T0, paused = false;
+let wallImp = 0, wallT = 0, press = 0, coll = 0, collRate = 0, rateT = 0, hist = new Float32Array(40);
+const ctx = fit(cv, (w, h) => { const sx = W ? w / W : 1, sy = H ? h / H : 1; W = w; H = h; if (x) for (let i = 0; i < N; i++) { x[i] *= sx; y[i] *= sy; } else init(); });
+const hx = fit(hc, (w, h) => { hw = w; hh = h; });
+function init() {
+  x = new Float32Array(N); y = new Float32Array(N); vx = new Float32Array(N); vy = new Float32Array(N);
+  r = Math.max(2, Math.min(6, Math.sqrt(W * H * 0.035 / (Math.PI * N)))); v0 = Math.min(W, H) * 0.3;
+  const cols = Math.ceil(Math.sqrt(N * W / H)), rows = Math.ceil(N / cols);
+  for (let i = 0; i < N; i++) {
+    x[i] = (i % cols + 0.5) * W / cols; y[i] = (Math.floor(i / cols) + 0.5) * H / rows;
+    const a = R.rand() * 2 * Math.PI; vx[i] = v0 * Math.cos(a); vy[i] = v0 * Math.sin(a);
+  }
+  T0 = v0 * v0; hist.fill(0); press = 0; wallImp = 0; wallT = 0;
+}
+function step(dt) {
+  for (let i = 0; i < N; i++) {
+    x[i] += vx[i] * dt; y[i] += vy[i] * dt;
+    if (x[i] < r) { x[i] = r; vx[i] = Math.abs(vx[i]); wallImp += 2 * vx[i]; } else if (x[i] > W - r) { x[i] = W - r; wallImp += 2 * vx[i]; vx[i] = -Math.abs(vx[i]); }
+    if (y[i] < r) { y[i] = r; vy[i] = Math.abs(vy[i]); wallImp += 2 * vy[i]; } else if (y[i] > H - r) { y[i] = H - r; wallImp += 2 * vy[i]; vy[i] = -Math.abs(vy[i]); }
+  }
+  // grille de voisinage pour les chocs
+  const cs = 2 * r, gw = Math.ceil(W / cs) + 1, gh = Math.ceil(H / cs) + 1, head = new Int32Array(gw * gh).fill(-1), next = new Int32Array(N);
+  for (let i = 0; i < N; i++) { const c = Math.floor(x[i] / cs) + Math.floor(y[i] / cs) * gw; next[i] = head[c]; head[c] = i; }
+  for (let i = 0; i < N; i++) {
+    const cx = Math.floor(x[i] / cs), cy = Math.floor(y[i] / cs);
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const gx = cx + dx, gy = cy + dy; if (gx < 0 || gy < 0 || gx >= gw || gy >= gh) continue;
+      for (let j = head[gx + gy * gw]; j >= 0; j = next[j]) {
+        if (j <= i) continue;
+        const ex = x[j] - x[i], ey = y[j] - y[i], d2 = ex * ex + ey * ey;
+        if (d2 >= 4 * r * r || d2 === 0) continue;
+        const d = Math.sqrt(d2), nx = ex / d, ny = ey / d, rv = (vx[j] - vx[i]) * nx + (vy[j] - vy[i]) * ny;
+        const ov = (2 * r - d) / 2; x[i] -= nx * ov; y[i] -= ny * ov; x[j] += nx * ov; y[j] += ny * ov;
+        if (rv < 0) { vx[i] += rv * nx; vy[i] += rv * ny; vx[j] -= rv * nx; vy[j] -= rv * ny; coll++; }
+      }
+    }
+  }
+}
+function color(s) { const k = Math.min(1, s / (2.2 * Math.sqrt(meanV2()))); return `hsl(${200 - k * 190},85%,${55 + k * 10}%)`; }
+let mv2 = 1; const meanV2 = () => mv2;
+function draw() {
+  ctx.fillStyle = '#16100c'; ctx.fillRect(0, 0, W, H);
+  for (let i = 0; i < N; i++) { ctx.fillStyle = color(Math.hypot(vx[i], vy[i])); ctx.beginPath(); ctx.arc(x[i], y[i], r, 0, 7); ctx.fill(); }
+  ctx.strokeStyle = '#8a6a3c'; ctx.lineWidth = 3; ctx.strokeRect(1.5, 1.5, W - 3, H - 3); ctx.lineWidth = 1;
+}
+function drawHist() {
+  hx.clearRect(0, 0, hw, hh); const l = 10, rr = 10, t = 10, b = 24, w = hw - l - rr, h = hh - t - b, B = hist.length, vmax = 3 * Math.sqrt(mv2), bw = w / B;
+  let tot = 0, mx = 0; for (const c of hist) tot += c;
+  const s2 = mv2 / 2, f = v => v / s2 * Math.exp(-v * v / (2 * s2)), peak = f(Math.sqrt(s2)) * vmax / B * tot;
+  for (const c of hist) mx = Math.max(mx, c); mx = Math.max(mx, peak) * 1.1 || 1;
+  for (let k = 0; k < B; k++) { const hgt = hist[k] / mx * h; hx.fillStyle = '#e0b354cc'; hx.fillRect(l + k * bw + 1, t + h - hgt, bw - 2, hgt); }
+  hx.strokeStyle = '#ff6b57'; hx.lineWidth = 2.5; hx.beginPath();
+  for (let k = 0; k <= 120; k++) { const v = k / 120 * vmax, yy = t + h - f(v) * vmax / B * tot / mx * h; k ? hx.lineTo(l + k / 120 * w, yy) : hx.moveTo(l, yy); }
+  hx.stroke(); hx.lineWidth = 1;
+  hx.fillStyle = '#bfae98'; hx.font = '13px Inter,sans-serif'; hx.textAlign = 'left'; hx.fillText('lent', l, hh - 6); hx.textAlign = 'right'; hx.fillText('rapide', hw - rr, hh - 6);
+}
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(now - last, 40) / 1000; last = now;
+  if (!x) { requestAnimationFrame(frame); return; }
+  if (!paused) {
+    const sub = 3; for (let s = 0; s < sub; s++) step(dt / sub);
+    let e = 0, sv = 0; for (let i = 0; i < N; i++) { const q = vx[i] * vx[i] + vy[i] * vy[i]; e += q; sv += Math.sqrt(q); } mv2 = e / N;
+    const vmax = 3 * Math.sqrt(mv2), B = hist.length;
+    for (let k = 0; k < B; k++) hist[k] *= 0.93;
+    for (let i = 0; i < N; i++) { const k = Math.floor(Math.hypot(vx[i], vy[i]) / vmax * B); if (k < B) hist[k] += 1 * 0.07; }
+    wallT += dt; rateT += dt;
+    if (wallT > 0.5) { press = wallImp / (2 * (W + H)) / wallT; wallImp = 0; wallT = 0; }
+    if (rateT > 0.5) { collRate = coll / rateT; coll = 0; rateT = 0; }
+    $('sT').textContent = fr(mv2 / T0, 2); $('sV').textContent = fr(sv / N / v0, 2) + ' v₀';
+    $('sP').textContent = fr(press / (N * T0 / (2 * W * H)), 2); $('sC').textContent = fr(collRate);
+  }
+  draw(); drawHist(); requestAnimationFrame(frame);
+}
+$('restart').onclick = init;
+$('hot').onclick = () => { for (let i = 0; i < N; i++) { vx[i] *= 1.25; vy[i] *= 1.25; } };
+$('cold').onclick = () => { for (let i = 0; i < N; i++) { vx[i] *= 0.8; vy[i] *= 0.8; } };
+$('pause').onclick = () => { paused = !paused; $('pause').textContent = paused ? 'Reprendre' : 'Pause'; };
+document.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { N = +b.dataset.n; document.querySelectorAll('[data-n]').forEach(z => z.classList.toggle('on', z === b)); init(); });
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pendule double</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le pendule double</h1>
+  <p class="sub">Des pendules lâchés avec un millième de degré d'écart finissent par faire n'importe quoi chacun de leur côté. C'est le chaos.</p>
+
+  <div class="ctl">
+    <button class="ghost on" data-k="2">2 pendules</button><button class="ghost" data-k="12">12 pendules</button>
+  </div>
+  <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl">
+    <button id="chaos">Lâcher à 130°</button><button class="ghost" id="calm">Lâcher à 20°</button><button class="ghost" id="pause">Pause</button>
+  </div>
+
+  <div class="stats">
+    <div class="st"><b id="sT">0,0 s</b><span>temps écoulé</span></div>
+    <div class="st"><b id="sD">0,001°</b><span>écart entre les deux premiers bras du bas</span></div>
+  </div>
+  <div class="note" id="msg"></div>
+
+  <h2>Déterministe mais imprévisible</h2>
+  <p>Rien n'est aléatoire ici : les mêmes équations de Newton, calculées 600 fois par seconde. Pourtant, lâchés de haut, deux pendules presque identiques divergent. L'écart double à intervalle régulier, et au bout de quelques secondes un millième de degré est devenu une différence totale.</p>
+  <p>Lâchés de bas (20°), les pendules restent sages : l'écart ne grandit presque pas. Le chaos n'apparaît qu'avec assez d'énergie. C'est pour cette raison que la météo est imprévisible au-delà d'une dizaine de jours, même avec des modèles parfaits : on ne mesure jamais l'atmosphère au millième de degré près.</p>
+  <p class="hint">Calcul : intégration Runge-Kutta d'ordre 4, deux bras de même longueur et de même masse, sans frottement.</p>
+</div>
+<script>
+{
+const g = 9.81, EPS = 0.001 * Math.PI / 180, DT = 1 / 600;
+const cv = $('cv'); let W, H, P = [], K = 2, A0 = 130, time = 0, paused = false, trails = [];
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+function deriv([a1, a2, w1, w2]) {
+  const d = a1 - a2, den = 3 - Math.cos(2 * d);
+  return [w1, w2,
+    (-3 * g * Math.sin(a1) - g * Math.sin(a1 - 2 * a2) - 2 * Math.sin(d) * (w2 * w2 + w1 * w1 * Math.cos(d))) / den,
+    (2 * Math.sin(d) * (2 * w1 * w1 + 2 * g * Math.cos(a1) + w2 * w2 * Math.cos(d))) / den];
+}
+function rk4(s) {
+  const k1 = deriv(s), k2 = deriv(s.map((v, i) => v + k1[i] * DT / 2)), k3 = deriv(s.map((v, i) => v + k2[i] * DT / 2)), k4 = deriv(s.map((v, i) => v + k3[i] * DT));
+  return s.map((v, i) => v + DT / 6 * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]));
+}
+const color = i => K === 2 ? ['#e0b354', '#6cc3e0'][i] : `hsl(${i * 360 / K},80%,65%)`;
+function start() {
+  const a = A0 * Math.PI / 180; P = Array.from({length: K}, (_, i) => [a + i * EPS, a, 0, 0]); trails = P.map(() => []); time = 0;
+  $('msg').innerHTML = `${K} pendules lâchés à <em>${A0}°</em>, chacun décalé de 0,001° par rapport au précédent.`;
+}
+let last = performance.now(), acc = 0;
+function frame(now) {
+  const dt = Math.min(now - last, 50) / 1000; last = now;
+  if (!paused) { acc += dt; while (acc >= DT) { P = P.map(rk4); acc -= DT; time += DT; } }
+  ctx.clearRect(0, 0, W, H);
+  const L = Math.min(W, H) * 0.23, ox = W / 2, oy = H / 2 - L * 0.1;
+  P.forEach((s, i) => {
+    const x1 = ox + L * Math.sin(s[0]), y1 = oy + L * Math.cos(s[0]), x2 = x1 + L * Math.sin(s[1]), y2 = y1 + L * Math.cos(s[1]);
+    if (!paused && K === 2) { trails[i].push([x2, y2]); if (trails[i].length > 500) trails[i].shift(); }
+    if (K === 2) { ctx.strokeStyle = color(i); ctx.globalAlpha = .55; ctx.lineWidth = 1.5; ctx.beginPath(); trails[i].forEach(([a, b], j) => j ? ctx.lineTo(a, b) : ctx.moveTo(a, b)); ctx.stroke(); ctx.globalAlpha = 1; }
+    ctx.strokeStyle = color(i); ctx.lineWidth = K === 2 ? 3 : 2; ctx.globalAlpha = K === 2 ? 1 : .85;
+    ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    ctx.fillStyle = color(i); ctx.beginPath(); ctx.arc(x1, y1, 6, 0, 7); ctx.arc(x2, y2, 9, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+  });
+  ctx.fillStyle = '#f3eadb'; ctx.beginPath(); ctx.arc(ox, oy, 5, 0, 7); ctx.fill();
+  $('sT').textContent = fr(time, 1) + ' s';
+  if (P.length > 1) { let d = Math.abs(P[0][1] - P[1][1]) * 180 / Math.PI % 360; if (d > 180) d = 360 - d; $('sD').textContent = d < 0.01 ? fr(d, 4) + '°' : d < 10 ? fr(d, 2) + '°' : fr(d, 0) + '°'; }
+  requestAnimationFrame(frame);
+}
+document.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { K = +b.dataset.k; document.querySelectorAll('[data-k]').forEach(x => x.classList.toggle('on', x === b)); start(); });
+$('chaos').onclick = () => { A0 = 130; start(); };
+$('calm').onclick = () => { A0 = 20; start(); };
+$('pause').onclick = () => { paused = !paused; $('pause').textContent = paused ? 'Reprendre' : 'Pause'; };
+start(); requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

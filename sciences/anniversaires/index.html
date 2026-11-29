@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Paradoxe des anniversaires</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le paradoxe des anniversaires</h1>
+  <p class="sub">Combien faut-il de personnes dans une salle pour que deux aient le même anniversaire ? Bien moins qu'on ne croit.</p>
+
+  <div class="board"><div class="fig" style="--ar:1.75"><canvas id="cv"></canvas></div></div>
+  <div class="ctl">
+    <button id="p1">+1</button><button id="p10">+10</button><button id="pc">Jusqu'à la collision</button>
+    <button class="ghost" id="reset">Nouvelle salle</button>
+  </div>
+  <div class="note" id="msg">La salle est vide. Faites entrer des personnes : chacune a un anniversaire tiré au hasard.</div>
+
+  <div class="stats">
+    <div class="st"><b id="sN">0</b><span>personnes dans la salle</span></div>
+    <div class="st"><b id="sP">0 %</b><span>chance théorique d'un anniversaire commun</span></div>
+    <div class="st"><b id="sC">0</b><span>paires qui partagent leur jour</span></div>
+  </div>
+
+  <h2>La courbe de probabilité</h2>
+  <div class="board"><div class="fig" style="--ar:2"><canvas id="ch"></canvas></div></div>
+  <p class="hint"><span class="key"></span>probabilité d'au moins un anniversaire commun selon le nombre de personnes ; le point suit votre salle.</p>
+
+  <h2>Vérifier avec 1000 salles de 23</h2>
+  <div class="ctl"><button id="sim">Remplir 1000 salles de 23 personnes</button></div>
+  <div class="bars"><div class="bar"><span>Avec collision</span><i id="sb"></i><b id="sv">–</b></div></div>
+  <p class="hint" id="simT">Théorie pour 23 personnes : 50,7 %.</p>
+
+  <h2>Pourquoi si peu ?</h2>
+  <p>On ne cherche pas quelqu'un qui partage <em>votre</em> anniversaire, mais <strong>n'importe quelle paire</strong>. Avec 23 personnes, il y a déjà 253 paires possibles, et chacune a 1 chance sur 365 de coïncider.</p>
+  <p>Le calcul passe par l'inverse : la chance que tous soient différents vaut 365/365 × 364/365 × 363/365 × … Elle tombe sous 50 % à 23 personnes, et sous 1 % à 57.</p>
+  <p class="hint">Hasard : <code>crypto.getRandomValues</code>. Les 29 février sont ignorés, comme dans le calcul classique.</p>
+</div>
+<script>
+{
+const ML = [31,28,31,30,31,30,31,31,30,31,30,31], MN = 'JFMAMJJASOND';
+const start = []; ML.reduce((a, l, i) => (start[i] = a, a + l), 0);
+const cv = $('cv'), ch = $('ch'); let W, H, cw, chh;
+let days = new Array(365).fill(0), n = 0, pairs = 0, firstHit = -1, lastDay = -1, auto = null;
+const ctx = fit(cv, (w, h) => { W = w; H = h; draw(); });
+const cx = fit(ch, (w, h) => { cw = w; chh = h; chart(); });
+const P = k => { let q = 1; for (let i = 0; i < k; i++) q *= (365 - i) / 365; return 1 - q; };
+
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+  const l = 18, t = 4, cs = Math.min((W - l - 4) / 31, (H - t - 4) / 12), g = Math.max(1, cs * 0.12);
+  ctx.font = '600 12px Inter,sans-serif'; ctx.textAlign = 'center';
+  for (let m = 0; m < 12; m++) {
+    ctx.fillStyle = '#bfae98'; ctx.fillText(MN[m], l / 2, t + m * cs + cs / 2 + 4);
+    for (let d = 0; d < ML[m]; d++) {
+      const k = start[m] + d, c = days[k], x = l + d * cs, y = t + m * cs;
+      ctx.fillStyle = c >= 2 ? '#ff6b57' : c === 1 ? '#e0b354' : '#33261d';
+      ctx.fillRect(x + g / 2, y + g / 2, cs - g, cs - g);
+      if (k === lastDay) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.strokeRect(x + g / 2, y + g / 2, cs - g, cs - g); }
+      if (c >= 2 && cs > 14) { ctx.fillStyle = '#1b1410'; ctx.fillText(c, x + cs / 2, y + cs / 2 + 4); }
+    }
+  }
+}
+function chart() {
+  cx.clearRect(0, 0, cw, chh); const l = 38, r = 10, t = 10, b = 24, w = cw - l - r, h = chh - t - b, M = 80;
+  const X = k => l + k / M * w, Y = p => t + (1 - p) * h;
+  cx.font = '13px Inter,sans-serif'; cx.fillStyle = '#bfae98';
+  cx.textAlign = 'right'; [0, .5, 1].forEach(p => { cx.fillText(p * 100 + ' %', l - 5, Y(p) + 4); cx.strokeStyle = '#3d2e23'; cx.beginPath(); cx.moveTo(l, Y(p)); cx.lineTo(cw - r, Y(p)); cx.stroke(); });
+  cx.textAlign = 'center'; [0, 23, 40, 57, 80].forEach(k => cx.fillText(k, X(k), chh - 6));
+  cx.setLineDash([4, 4]); cx.strokeStyle = '#8a6a3c'; cx.beginPath(); cx.moveTo(X(23), Y(0)); cx.lineTo(X(23), Y(P(23))); cx.lineTo(l, Y(P(23))); cx.stroke(); cx.setLineDash([]);
+  cx.strokeStyle = '#ff6b57'; cx.lineWidth = 2.5; cx.beginPath(); for (let k = 0; k <= M; k++) k ? cx.lineTo(X(k), Y(P(k))) : cx.moveTo(X(k), Y(P(k))); cx.stroke(); cx.lineWidth = 1;
+  const k = Math.min(n, M); cx.fillStyle = '#e0b354'; cx.beginPath(); cx.arc(X(k), Y(P(k)), 6, 0, 7); cx.fill();
+}
+function add() {
+  const d = R.int(365); pairs += days[d]; days[d]++; n++; lastDay = d;
+  if (days[d] === 2 && firstHit < 0) firstHit = n;
+  let m = 0; while (m < 11 && start[m + 1] <= d) m++;
+  const txt = `${d - start[m] + 1} ${['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'][m]}`;
+  $('msg').innerHTML = days[d] >= 2 ? `Personne ${n} : née le <em>${txt}</em>, <strong>comme quelqu'un d'autre !</strong>` + (firstHit === n ? ` Première collision au bout de ${n} personnes.` : '') : `Personne ${n} : née le <em>${txt}</em>.` + (firstHit > 0 ? ` (Première collision : personne ${firstHit}.)` : '');
+}
+function show() {
+  draw(); chart();
+  $('sN').textContent = n; $('sP').textContent = fr(P(n) * 100, 1) + ' %'; $('sC').textContent = pairs;
+}
+function stop() { clearInterval(auto); auto = null; }
+$('p1').onclick = () => { stop(); if (n < 365 * 3) { add(); show(); } };
+$('p10').onclick = () => { stop(); for (let i = 0; i < 10 && n < 1095; i++) add(); show(); };
+$('pc').onclick = () => { stop(); if (firstHit > 0) return; auto = setInterval(() => { add(); show(); if (firstHit > 0) stop(); }, 180); };
+$('reset').onclick = () => { stop(); days.fill(0); n = pairs = 0; firstHit = lastDay = -1; $('msg').textContent = 'La salle est vide. Faites entrer des personnes : chacune a un anniversaire tiré au hasard.'; show(); };
+$('sim').onclick = () => {
+  let hit = 0; const seen = new Uint8Array(365);
+  for (let r = 0; r < 1000; r++) { seen.fill(0); let c = false; for (let i = 0; i < 23; i++) { const d = R.int(365); if (seen[d]) c = true; seen[d] = 1; } if (c) hit++; }
+  $('sb').style.width = hit / 10 + '%'; $('sv').textContent = fr(hit / 10, 1) + ' %';
+  $('simT').textContent = `${hit} salles sur 1000 avaient au moins deux personnes nées le même jour. Théorie : 50,7 %.`;
+};
+show();
+}
+</script>
+</body>
+</html>

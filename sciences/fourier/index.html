@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cercles de Fourier</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Les cercles de Fourier</h1>
+  <p class="sub">Des cercles qui tournent les uns au bout des autres peuvent redessiner n'importe quelle forme, même la vôtre.</p>
+
+  <div class="ctl">
+    <button class="ghost on" data-s="carre">Carré</button><button class="ghost" data-s="etoile">Étoile</button><button class="ghost" data-s="coeur">Cœur</button><button class="ghost" data-s="dessin">Dessiner</button>
+  </div>
+  <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl">
+    <label class="row">Cercles <input type="range" id="nc" min="1" max="128" value="12"><b id="ncv"></b></label>
+  </div>
+  <div class="ctl"><button id="pause">Pause</button><button class="ghost" id="slow">Plus lent</button><button class="ghost" id="fast">Plus vite</button></div>
+  <div class="note" id="msg"></div>
+
+  <h2>Comment ça marche</h2>
+  <p>Joseph Fourier a montré en 1807 qu'un signal périodique est une somme de rotations à des vitesses entières : 1 tour, 2 tours, 3 tours… par période. Chaque cercle est une de ces rotations ; son rayon dit combien elle pèse dans la forme.</p>
+  <p>Avec un seul cercle, on obtient un cercle. En ajoutant les suivants, du plus gros au plus petit, les angles du carré se creusent et les pointes de l'étoile apparaissent. C'est le même principe qui compresse la musique en MP3 et les photos en JPEG : on ne garde que les plus gros cercles.</p>
+  <p class="hint">Calcul : transformée de Fourier discrète sur 256 points de la forme.</p>
+</div>
+<script>
+{
+const M = 256, cv = $('cv'); let W, H, shape = 'carre', coefs = [], target = [], trace = [], t = 0, speed = 1, paused = false, drawing = null;
+const ctx = fit(cv, (w, h) => { W = w; H = h; trace = []; });
+function poly(pts) { // rééchantillonne un contour fermé en M points à pas constant
+  const P = pts.concat([pts[0]]), L = [0]; for (let i = 1; i < P.length; i++) L.push(L[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+  const tot = L[L.length - 1], out = []; let j = 0;
+  for (let k = 0; k < M; k++) { const d = k / M * tot; while (L[j + 1] < d) j++; const f = (d - L[j]) / (L[j + 1] - L[j] || 1); out.push([P[j][0] + (P[j + 1][0] - P[j][0]) * f, P[j][1] + (P[j + 1][1] - P[j][1]) * f]); }
+  return out;
+}
+const SHAPES = {
+  carre: () => poly([[-1, -1], [1, -1], [1, 1], [-1, 1]]),
+  etoile: () => poly(Array.from({length: 10}, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 0.42 : 1.1; return [r * Math.cos(a), r * Math.sin(a) + 0.08]; })),
+  coeur: () => poly(Array.from({length: 400}, (_, i) => { const s = i / 400 * 2 * Math.PI; return [16 * Math.sin(s) ** 3 / 16, -(13 * Math.cos(s) - 5 * Math.cos(2 * s) - 2 * Math.cos(3 * s) - Math.cos(4 * s)) / 16 - 0.1]; }))
+};
+function dft(pts) {
+  const c = [];
+  for (let k = -M / 2; k < M / 2; k++) {
+    let re = 0, im = 0;
+    for (let n = 0; n < M; n++) { const a = -2 * Math.PI * k * n / M; re += pts[n][0] * Math.cos(a) - pts[n][1] * Math.sin(a); im += pts[n][0] * Math.sin(a) + pts[n][1] * Math.cos(a); }
+    c.push({k, re: re / M, im: im / M, r: Math.hypot(re, im) / M});
+  }
+  return c.sort((a, b) => b.r - a.r);
+}
+function load(pts) { target = pts; coefs = dft(pts); trace = []; t = 0; }
+function setShape(s) {
+  shape = s; document.querySelectorAll('[data-s]').forEach(b => b.classList.toggle('on', b.dataset.s === s));
+  if (s === 'dessin') { target = []; coefs = []; trace = []; $('msg').textContent = 'Dessinez une forme d\'un seul trait dans le cadre, puis levez le doigt.'; return; }
+  load(SHAPES[s]()); msg();
+}
+function msg() { const n = +$('nc').value; $('msg').innerHTML = `<em>${n}</em> cercle${n > 1 ? 's' : ''} sur ${M} possibles. Le plus gros tourne ${coefs[0] ? Math.abs(coefs[0].k) : 0} fois par tour ; le premier « tourne » 0 fois si c'est le centre de la forme.`; }
+const sc = () => Math.min(W, H) * 0.36;
+function frame() {
+  ctx.clearRect(0, 0, W, H); const s = sc(), cx = W / 2, cy = H / 2, n = +$('nc').value;
+  if (target.length) { ctx.strokeStyle = '#ffffff22'; ctx.lineWidth = 1.5; ctx.beginPath(); target.forEach(([x, y], i) => i ? ctx.lineTo(cx + x * s, cy + y * s) : ctx.moveTo(cx + x * s, cy + y * s)); ctx.closePath(); ctx.stroke(); }
+  if (drawing) { ctx.strokeStyle = '#6cc3e0'; ctx.lineWidth = 2.5; ctx.beginPath(); drawing.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke(); }
+  if (coefs.length) {
+    let x = cx, y = cy;
+    for (let i = 0; i < Math.min(n, coefs.length); i++) {
+      const c = coefs[i], a = 2 * Math.PI * c.k * t, px = x, py = y;
+      x += (c.re * Math.cos(a) - c.im * Math.sin(a)) * s; y += (c.re * Math.sin(a) + c.im * Math.cos(a)) * s;
+      if (c.r * s > 1.5) { ctx.strokeStyle = '#e0b35455'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(px, py, c.r * s, 0, 7); ctx.stroke(); }
+      ctx.strokeStyle = '#f3cd73cc'; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(x, y); ctx.stroke();
+    }
+    if (!paused) { trace.push([x, y]); if (trace.length > M / (speed * 0.5)) trace.shift(); }
+    ctx.strokeStyle = '#ff6b57'; ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.beginPath(); trace.forEach(([a, b], i) => i ? ctx.lineTo(a, b) : ctx.moveTo(a, b)); ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y, 3.5, 0, 7); ctx.fill();
+    if (!paused) t = (t + speed / 600) % 1;
+  }
+  requestAnimationFrame(frame);
+}
+cv.addEventListener('pointerdown', e => { if (shape !== 'dessin') setShape('dessin'); cv.setPointerCapture(e.pointerId); coefs = []; target = []; trace = []; drawing = [pt(e)]; });
+cv.addEventListener('pointermove', e => { if (drawing) drawing.push(pt(e)); });
+cv.addEventListener('pointerup', () => {
+  if (!drawing) return; const d = drawing; drawing = null;
+  if (d.length < 8) { $('msg').textContent = 'Trait trop court : dessinez une forme plus grande.'; return; }
+  const s = sc(); load(poly(d.map(([x, y]) => [(x - W / 2) / s, (y - H / 2) / s]))); msg();
+});
+function pt(e) { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+document.querySelectorAll('[data-s]').forEach(b => b.onclick = () => setShape(b.dataset.s));
+$('nc').oninput = () => { $('ncv').textContent = $('nc').value; trace = []; if (coefs.length) msg(); };
+$('pause').onclick = () => { paused = !paused; $('pause').textContent = paused ? 'Reprendre' : 'Pause'; };
+$('slow').onclick = () => { speed = Math.max(0.25, speed / 2); trace = []; };
+$('fast').onclick = () => { speed = Math.min(8, speed * 2); trace = []; };
+$('ncv').textContent = $('nc').value; setShape('carre'); requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

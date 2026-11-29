@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Crible d'Ératosthène</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+<style>
+.grid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px;padding:6px}
+.c{aspect-ratio:1;display:grid;place-items:center;border-radius:5px;background:#33261d;font:600 clamp(11px,2.6vw,15px) Inter,sans-serif;color:var(--ink);transition:background .2s,color .2s,opacity .2s;position:relative;font-variant-numeric:tabular-nums}
+.c.x{opacity:.32;background:var(--k);color:#1b1410}
+.c.x::after{content:"";position:absolute;left:18%;right:18%;top:50%;height:2px;background:#1b1410;transform:rotate(-30deg)}
+.c.p{background:var(--k,#f3cd73);color:#1b1410;box-shadow:0 0 0 2px #fff inset}
+.c.prime{background:#f3cd73;color:#2a1a08}
+.c.one{opacity:.25}
+.c.hit{transform:scale(1.15);z-index:1}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--mute);margin:8px 0 14px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le crible d'Ératosthène</h1>
+  <p class="sub">On barre les multiples de 2, puis de 3, puis de 5… Ce qui reste, ce sont les nombres premiers.</p>
+
+  <div class="ctl">
+    <select id="max" aria-label="Jusqu'à"><option value="100">Jusqu'à 100</option><option value="200" selected>Jusqu'à 200</option><option value="400">Jusqu'à 400</option></select>
+  </div>
+  <div class="board"><div class="grid" id="grid"></div></div>
+  <div class="ctl">
+    <button id="go">Lancer</button><button class="ghost" id="step">Pas à pas</button><button class="ghost" id="reset">Recommencer</button>
+  </div>
+  <label class="row">Vitesse <input type="range" id="spd" min="1" max="10" value="5"></label>
+  <div class="legend" id="legend"></div>
+  <div class="note" id="msg">Le 1 n'est pas premier. On commence par 2.</div>
+
+  <div class="stats">
+    <div class="st"><b id="sP">0</b><span>nombres premiers trouvés</span></div>
+    <div class="st"><b id="sX">0</b><span>nombres barrés</span></div>
+  </div>
+
+  <h2>Pourquoi on s'arrête si tôt</h2>
+  <p>Tout nombre composé a un diviseur au plus égal à sa racine carrée. Pour trier jusqu'à 200, il suffit donc de barrer les multiples de 2, 3, 5, 7, 11 et 13 (car 17² = 289 dépasse 200). Tout ce qui n'est pas barré à ce moment est premier.</p>
+  <p>Autre astuce d'Ératosthène, vers 240 avant notre ère : pour un nombre premier p, on commence à barrer à p², car les multiples plus petits ont déjà été barrés par un premier plus petit.</p>
+</div>
+<script>
+{
+const COLS = ['#6cc3e0', '#8fd18a', '#ff6b57', '#c39bff', '#f09ad0', '#f0a35e', '#9fe0d0', '#d6d36a', '#a7b4ff', '#ffb3a3'];
+let N, cells, ev, ei, run = false, timer = 0, crossed, primes, colorOf = {};
+function build() {
+  N = +$('max').value; $('grid').innerHTML = Array.from({length: N}, (_, i) => `<div class="c${i === 0 ? ' one' : ''}">${i + 1}</div>`).join('');
+  cells = [...$('grid').children]; ev = []; const x = new Uint8Array(N + 1); let ci = 0; colorOf = {};
+  for (let p = 2; p * p <= N; p++) if (!x[p]) {
+    colorOf[p] = COLS[ci++ % COLS.length]; ev.push({t: 'p', p});
+    for (let m = p * p; m <= N; m += p) if (!x[m]) { x[m] = 1; ev.push({t: 'x', m, p}); }
+  }
+  ev.push({t: 'end'}); ei = 0; crossed = 0; primes = 0; run = false; $('go').textContent = 'Lancer';
+  $('legend').innerHTML = ''; $('msg').textContent = "Le 1 n'est pas premier. On commence par 2."; stats();
+}
+function apply(e) {
+  cells.forEach(c => c.classList.remove('hit'));
+  if (e.t === 'p') {
+    const c = cells[e.p - 1]; c.classList.add('p'); c.style.setProperty('--k', colorOf[e.p]); primes++;
+    $('legend').insertAdjacentHTML('beforeend', `<span><i style="background:${colorOf[e.p]}"></i>multiples de ${e.p}</span>`);
+    $('msg').innerHTML = `<em>${e.p}</em> n'est pas barré : il est premier. On barre ses multiples à partir de ${e.p}² = ${e.p * e.p}.`;
+  } else if (e.t === 'x') {
+    const c = cells[e.m - 1]; c.classList.add('x', 'hit'); c.style.setProperty('--k', colorOf[e.p]); crossed++;
+    $('msg').innerHTML = `${e.m} = ${e.p} × ${e.m / e.p} : barré.`;
+  } else {
+    let k = 0; cells.forEach((c, i) => { if (i > 0 && !c.classList.contains('x')) { c.classList.add('prime'); k++; } });
+    primes = k; const lastP = Math.max(...Object.keys(colorOf).map(Number));
+    $('msg').innerHTML = `Terminé. Le prochain premier au carré dépasse ${N} : tout ce qui reste (${k} nombres) est premier.`; run = false; $('go').textContent = 'Recommencer';
+  }
+  stats();
+}
+function stats() { $('sP').textContent = primes; $('sX').textContent = crossed; }
+function next() { if (ei < ev.length) apply(ev[ei++]); }
+function loop() {
+  if (!run) return; next();
+  const s = +$('spd').value, base = 1100 / (s * s * 0.6 + 1);
+  timer = setTimeout(loop, ev[ei - 1] && ev[ei - 1].t === 'p' ? base * 6 + 300 : base);
+}
+$('go').onclick = () => { if (ei >= ev.length) { build(); } run = !run; $('go').textContent = run ? 'Pause' : 'Reprendre'; clearTimeout(timer); if (run) loop(); };
+$('step').onclick = () => { run = false; clearTimeout(timer); $('go').textContent = 'Reprendre'; next(); };
+$('reset').onclick = () => { clearTimeout(timer); build(); };
+$('max').onchange = () => { clearTimeout(timer); build(); };
+build();
+}
+</script>
+</body>
+</html>
