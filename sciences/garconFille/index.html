@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Garçon ou fille ?</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le garçon né un mardi</h1>
+  <p class="sub">« J'ai deux enfants, dont un garçon né un mardi. » Quelle est la probabilité que j'aie deux garçons ? Le « mardi » semble inutile… et il change tout.</p>
+  <div class="ctl"><button class="ghost on" data-q="0">« Au moins un garçon »</button><button class="ghost" data-q="1">« Un garçon né un mardi »</button><button class="ghost" data-q="2">« L'aîné est un garçon »</button></div>
+  <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <div class="stats"><div class="st"><b id="sF">–</b><span>familles qui correspondent à la phrase</span></div><div class="st"><b id="sG">–</b><span>dont deux garçons</span></div><div class="st"><b id="sP">–</b><span>probabilité</span></div></div>
+  <div class="ctl"><button id="go">Nouvelles familles</button></div>
+  <h2>L'information cachée dans la question</h2>
+  <p>Pour deux enfants, il y a quatre cas aussi probables : GG, GF, FG, FF. « Au moins un garçon » élimine FF : il reste trois cas, dont un seul GG. Probabilité 1/3. « L'aîné est un garçon » ne laisse que GG et GF : 1/2.</p>
+  <p>Avec le mardi, chaque enfant a 14 « types » (garçon ou fille, 7 jours). Parmi les 196 familles possibles, 27 ont un garçon né un mardi, et 13 d'entre elles ont deux garçons : 13/27, presque 1/2. Le détail rend le garçon presque « identifié », comme si on parlait d'un enfant précis. Ce problème, posé par Gary Foshee en 2010, a divisé des mathématiciens. Il montre que la façon dont on a obtenu une information compte autant que l'information elle-même.</p>
+  <p class="hint">Chaque carré est une famille tirée au hasard (<code>crypto.getRandomValues</code>). Allumés : les familles qui correspondent à la phrase. En jaune : celles avec deux garçons.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, q = 0, F = [];
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+function gen() { F = Array.from({length: 2500}, () => [[R.bit(), R.int(7)], [R.bit(), R.int(7)]]); }
+const match = f => q === 0 ? f[0][0] || f[1][0] : q === 1 ? (f[0][0] && f[0][1] === 1) || (f[1][0] && f[1][1] === 1) : f[0][0];
+loop(() => { if (!W || !F.length) return; ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); const s = Math.min(W, H) / 50, ox = (W - 50 * s) / 2, oy = (H - 50 * s) / 2; let n = 0, gg = 0;
+  F.forEach((f, i) => { const m = match(f), both = f[0][0] && f[1][0]; if (m) { n++; if (both) gg++; } ctx.fillStyle = m ? (both ? '#e0b354' : '#6cc3e0') : '#2a2018'; ctx.fillRect(ox + (i % 50) * s, oy + Math.floor(i / 50) * s, s - .8, s - .8); });
+  $('sF').textContent = fr(n); $('sG').textContent = fr(gg); $('sP').textContent = n ? fr(gg / n * 100, 1) + ' % (théorie ' + ['33,3', '48,1', '50'][q] + ' %)' : '–'; });
+seg('[data-q]', b => q = +b.dataset.q); $('go').onclick = gen; gen();
+}
+</script>
+</body>
+</html>

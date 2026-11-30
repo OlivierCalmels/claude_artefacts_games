@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Files d'attente</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Pourquoi la file explose</h1>
+  <p class="sub">Un guichet sert en moyenne 10 clients par heure. S'il en arrive 8, tout va bien. S'il en arrive 9,5, l'attente est multipliée par cinq. La relation n'est pas du tout proportionnelle.</p>
+  <div class="board"><div class="fig" style="--ar:1.4"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Taux d'occupation du guichet <input type="range" id="u" min="10" max="99" value="80"><b id="uv"></b></label></div>
+  <div class="stats"><div class="st"><b id="sQ">0</b><span>clients dans la file</span></div><div class="st"><b id="sW">–</b><span>attente moyenne prévue</span></div><div class="st"><b id="sM">–</b><span>attente moyenne mesurée</span></div></div>
+  <h2>La courbe qui s'envole</h2>
+  <div class="board"><div class="fig" style="--ar:2"><canvas id="ch"></canvas></div></div>
+  <p>Les clients arrivent au hasard et chaque service prend un temps variable. Même si le guichet a en moyenne de la marge, il arrive que plusieurs clients se présentent coup sur coup : la file se forme, et il faut du temps pour la résorber. Plus le guichet est occupé, moins il a de temps libre pour rattraper son retard.</p>
+  <p>Pour une file simple, le temps d'attente moyen vaut <strong>occupation ÷ (1 − occupation)</strong> fois la durée d'un service : 4 services d'attente à 80 % d'occupation, 9 à 90 %, 99 à 99 %. C'est pour ça qu'un hôpital, un péage ou un serveur informatique occupé « à 100 % » est une mauvaise idée : un peu de marge supprime l'essentiel des bouchons.</p>
+  <p class="hint">Modèle M/M/1 : arrivées et durées de service aléatoires (lois exponentielles). Service moyen : 6 minutes. Hasard : <code>crypto.getRandomValues</code>.</p>
+</div>
+<script>
+{
+const cv = $('cv'), ch = $('ch'); let W, H, w2, h2, u = .8, t = 0, nextA = 0, nextS = Infinity, queue = [], waits = [], served = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; }), cx = fit(ch, (w, h) => { w2 = w; h2 = h; curve(); });
+const exp = m => -m * Math.log(1 - R.rand());
+function reset() { t = 0; nextA = exp(6 / u); nextS = Infinity; queue = []; waits = []; }
+loop(dt => {
+  if (!W) return; const end = t + dt * 20; // 1 seconde = 20 minutes
+  while (true) { const ev = Math.min(nextA, nextS); if (ev > end) break; t = ev;
+    if (ev === nextA) { queue.push(t); if (queue.length === 1) nextS = t + exp(6); nextA = t + exp(6 / u); }
+    else { const a = queue.shift(); served++; if (queue.length) { waits.push(t - queue[0]); if (waits.length > 400) waits.shift(); nextS = t + exp(6); } else nextS = Infinity; } }
+  t = end; ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); const gx = W * .82, gy = H * .5;
+  ctx.fillStyle = '#e0b354'; ctx.fillRect(gx, gy - 30, 40, 60); ctx.fillStyle = '#1b1410'; ctx.font = '600 12px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText('guichet', gx + 20, gy + 4);
+  queue.forEach((a, i) => { const x = gx - 16 - i * 14, y = gy + (i > 0 ? 0 : 0); if (x < 6) return; ctx.fillStyle = i === 0 ? '#8fd18a' : '#6cc3e0'; ctx.beginPath(); ctx.arc(x, y - 6, 5, 0, 7); ctx.fill(); ctx.fillRect(x - 4, y, 8, 12); });
+  if (queue.length > (gx - 6) / 14) { ctx.fillStyle = '#ff6b57'; ctx.textAlign = 'left'; ctx.fillText(`+ ${queue.length - Math.floor((gx - 6) / 14)} hors de l'écran`, 8, gy - 30); }
+  $('sQ').textContent = queue.length; $('sW').textContent = fr(6 * u / (1 - u), 0) + ' min'; $('sM').textContent = waits.length > 20 ? fr(waits.reduce((a, b) => a + b, 0) / waits.length, 0) + ' min' : '…';
+});
+function curve() { if (!w2) return; cx.fillStyle = '#16120e'; cx.fillRect(0, 0, w2, h2); const l = 40, X = r => l + r * (w2 - l - 10), Y = m => h2 - 20 - Math.min(m, 120) / 120 * (h2 - 30);
+  cx.fillStyle = '#bfae98'; cx.font = '12px Inter,sans-serif'; cx.textAlign = 'right'; [0, 60, 120].forEach(m => cx.fillText(m + ' min', l - 4, Y(m) + 4)); cx.textAlign = 'center'; [0, .5, .8, .9, 1].forEach(r => cx.fillText(Math.round(r * 100) + '%', X(r), h2 - 4));
+  cx.strokeStyle = '#e0b354'; cx.lineWidth = 2.5; cx.beginPath(); for (let r = 0; r < .99; r += .005) { const m = 6 * r / (1 - r); r ? cx.lineTo(X(r), Y(m)) : cx.moveTo(X(0), Y(0)); } cx.stroke(); cx.lineWidth = 1;
+  cx.fillStyle = '#ff6b57'; cx.beginPath(); cx.arc(X(u), Y(6 * u / (1 - u)), 6, 0, 7); cx.fill(); }
+$('u').oninput = () => { u = $('u').value / 100; $('uv').textContent = $('u').value + ' %'; reset(); curve(); }; $('u').oninput();
+}
+</script>
+</body>
+</html>

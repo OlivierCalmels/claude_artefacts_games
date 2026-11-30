@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le petit monde</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Six poignées de main</h1>
+  <p class="sub">Des personnes qui ne connaissent que leurs voisins : il faut des dizaines d'intermédiaires pour relier deux inconnus. Ajoutez quelques liens au hasard, et la distance s'effondre.</p>
+  <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Liens lointains <input type="range" id="p" min="0" max="30" value="0"><b id="pv"></b></label></div>
+  <div class="ctl"><button id="path">Relier deux personnes au hasard</button></div>
+  <div class="stats"><div class="st"><b id="sD">–</b><span>intermédiaires en moyenne entre deux personnes</span></div><div class="st"><b id="sC">–</b><span>amis de mes amis qui se connaissent (regroupement)</span></div></div>
+  <h2>Les réseaux « petit monde »</h2>
+  <p>En 1967, Stanley Milgram demande à des habitants du Nebraska de faire parvenir une lettre à un inconnu de Boston, uniquement en passant par des connaissances. Les lettres arrivées ont mis en moyenne environ six étapes : d'où l'idée des « six degrés de séparation ».</p>
+  <p>En 1998, Duncan Watts et Steven Strogatz ont expliqué pourquoi. Un réseau où chacun ne connaît que ses voisins est très « regroupé » (mes amis se connaissent entre eux) mais très long à traverser. Il suffit que quelques pour cent des liens soient remplacés par des liens lointains (un cousin à l'étranger, un ancien collègue) pour que la distance moyenne chute, alors que le réseau reste aussi regroupé. C'est le cas des réseaux sociaux, des neurones, des réseaux électriques… et c'est pour ça que les rumeurs et les virus voyagent si vite.</p>
+  <p class="hint">200 personnes en cercle, chacune liée à ses 4 plus proches voisins, puis une part des liens redirigée au hasard (<code>crypto.getRandomValues</code>).</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, N = 200, p = 0, adj = [], hl = null;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+function build() { adj = Array.from({length: N}, () => new Set()); for (let i = 0; i < N; i++) for (let k = 1; k <= 2; k++) { adj[i].add((i + k) % N); adj[(i + k) % N].add(i); }
+  for (let i = 0; i < N; i++) for (let k = 1; k <= 2; k++) { const j = (i + k) % N; if (R.rand() < p && adj[i].has(j)) { let t; do t = R.int(N); while (t === i || adj[i].has(t)); adj[i].delete(j); adj[j].delete(i); adj[i].add(t); adj[t].add(i); } }
+  hl = null; stats(); }
+function bfs(s) { const d = new Int32Array(N).fill(-1), par = new Int32Array(N).fill(-1); d[s] = 0; const q = [s]; while (q.length) { const u = q.shift(); for (const v of adj[u]) if (d[v] < 0) { d[v] = d[u] + 1; par[v] = u; q.push(v); } } return [d, par]; }
+function stats() { let tot = 0, c = 0; for (let s = 0; s < N; s += 5) { const [d] = bfs(s); d.forEach(x => { if (x > 0) { tot += x; c++; } }); }
+  let cl = 0; adj.forEach(s => { const a = [...s]; let l = 0, pairs = 0; for (let i = 0; i < a.length; i++) for (let j = i + 1; j < a.length; j++) { pairs++; if (adj[a[i]].has(a[j])) l++; } cl += pairs ? l / pairs : 0; });
+  $('sD').textContent = fr(tot / c - 1, 1); $('sC').textContent = Math.round(cl / N * 100) + ' %'; }
+const pos = i => { const a = i / N * 2 * Math.PI - Math.PI / 2, r = Math.min(W, H) * .44; return [W / 2 + r * Math.cos(a), H / 2 + r * Math.sin(a)]; };
+loop(() => { if (!W) return; ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H);
+  adj.forEach((s, i) => s.forEach(j => { if (j < i) return; const near = Math.min(Math.abs(i - j), N - Math.abs(i - j)) <= 2; ctx.strokeStyle = near ? '#6cc3e055' : '#e0b35499'; ctx.beginPath(); ctx.moveTo(...pos(i)); if (near) ctx.lineTo(...pos(j)); else ctx.quadraticCurveTo(W / 2, H / 2, ...pos(j)); ctx.stroke(); }));
+  if (hl) { ctx.strokeStyle = '#ff6b57'; ctx.lineWidth = 3; ctx.beginPath(); hl.forEach((i, k) => k ? ctx.lineTo(...pos(i)) : ctx.moveTo(...pos(i))); ctx.stroke(); ctx.lineWidth = 1; hl.forEach(i => { ctx.fillStyle = '#ff6b57'; ctx.beginPath(); ctx.arc(...pos(i), 4, 0, 7); ctx.fill(); }); }
+  for (let i = 0; i < N; i++) { ctx.fillStyle = '#f3eadb'; ctx.fillRect(pos(i)[0] - 1.5, pos(i)[1] - 1.5, 3, 3); } });
+$('p').oninput = () => { p = $('p').value / 100; $('pv').textContent = $('p').value + ' %'; build(); };
+$('path').onclick = () => { const a = R.int(N); let b = (a + N / 2 + R.int(20) - 10 + N) % N; const [, par] = bfs(a); const P = [b]; while (P[P.length - 1] !== a && par[P[P.length - 1]] >= 0) P.push(par[P[P.length - 1]]); hl = P; };
+$('p').oninput();
+}
+</script>
+</body>
+</html>

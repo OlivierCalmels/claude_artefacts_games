@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jeu de Penney</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le jeu de Penney</h1>
+  <p class="sub">Chacun choisit une suite de trois pile ou face, et on lance une pièce jusqu'à ce qu'une des deux suites apparaisse. Toutes les suites ont la même probabilité… et pourtant le second joueur gagne presque toujours.</p>
+  <div class="board" style="padding:14px">
+    <p style="margin:0 0 8px">Votre suite :</p><div class="ctl" id="mine"></div>
+    <p style="margin:8px 0">La réponse de la machine : <b id="resp" style="font-size:22px;color:#ff6b57"></b></p>
+  </div>
+  <div class="ctl"><button id="one">Jouer une partie</button><button class="ghost" id="many">Jouer 10 000 parties</button></div>
+  <div class="note" id="seq">Choisissez une suite, puis jouez.</div>
+  <div class="bars"><div class="bar"><span>Vous</span><i id="b1"></i><b id="v1">–</b></div><div class="bar"><span>La machine</span><i id="b2" style="background:linear-gradient(90deg,#a03a2a,#ff6b57)"></i><b id="v2">–</b></div></div>
+  <h2>Pourquoi le second gagne</h2>
+  <p>Prise isolément, chaque suite de 3 lancers a une chance sur 8. Mais ici, les suites sont en course, et elles se chevauchent. La règle pour gagner (trouvée par Walter Penney en 1969) : prendre le <strong>contraire du 2e symbole</strong> de l'adversaire, puis ses <strong>deux premiers</strong> symboles. Contre PPP, jouez FPP : dès qu'un F apparaît, PPP ne peut plus arriver sans que FPP arrive avant.</p>
+  <p>Selon la suite choisie, le second joueur gagne 2 fois sur 3, 3 fois sur 4, voire 7 fois sur 8. Comme pour les dés d'Efron, aucune suite n'est la meilleure : chacune est battue par une autre. Belle arnaque de comptoir… à ne pas reproduire.</p>
+  <p class="hint">P = pile, F = face. Hasard : <code>crypto.getRandomValues</code>.</p>
+</div>
+<script>
+{
+const ALL = ['PPP', 'PPF', 'PFP', 'PFF', 'FPP', 'FPF', 'FFP', 'FFF']; let mine = 'PPP', w = [0, 0];
+const reply = s => (s[1] === 'P' ? 'F' : 'P') + s[0] + s[1];
+function game() { let s = ''; const r = reply(mine); while (true) { s += R.bit() ? 'P' : 'F'; if (s.endsWith(mine)) return [0, s]; if (s.endsWith(r)) return [1, s]; } }
+function show() { const t = w[0] + w[1] || 1; $('b1').style.width = w[0] / t * 100 + '%'; $('b2').style.width = w[1] / t * 100 + '%'; $('v1').textContent = fr(w[0]); $('v2').textContent = fr(w[1]); }
+$('mine').innerHTML = ALL.map(s => `<button class="ghost${s === mine ? ' on' : ''}" data-s="${s}">${s}</button>`).join('');
+seg('[data-s]', b => { mine = b.dataset.s; $('resp').textContent = reply(mine); w = [0, 0]; show(); $('seq').textContent = 'Choisissez une suite, puis jouez.'; });
+$('one').onclick = () => { const [k, s] = game(); w[k]++; show(); $('seq').innerHTML = `Lancers : <em>${s}</em> → ${k ? 'la machine gagne' : 'vous gagnez'} (${s.length} lancers).`; };
+$('many').onclick = () => { for (let i = 0; i < 10000; i++) w[game()[0]]++; show(); };
+$('resp').textContent = reply(mine);
+}
+</script>
+</body>
+</html>

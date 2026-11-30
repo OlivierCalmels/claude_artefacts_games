@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Problème du secrétaire</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Quand s'arrêter de chercher ?</h1>
+  <p class="sub">Vous visitez 100 appartements, un par un. Après chaque visite, il faut dire oui ou non tout de suite, sans retour possible. Comment maximiser vos chances de prendre le meilleur ?</p>
+  <div class="board"><div class="fig" style="--ar:1.5"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Observer sans choisir <input type="range" id="k" min="0" max="99" value="37"><b id="kv"></b></label></div>
+  <div class="ctl"><button id="one">Une recherche</button><button class="ghost" id="many">10 000 recherches</button></div>
+  <div class="stats"><div class="st"><b id="sW">–</b><span>des recherches trouvent le meilleur</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>La règle des 37 %</h2>
+  <p>La stratégie optimale est étonnamment simple : <strong>regarder sans rien choisir les 37 premiers</strong> (37 % des candidats), pour se faire une idée du niveau. Puis prendre le premier qui est meilleur que tous ceux vus jusque-là. On trouve alors le meilleur environ 37 % du temps, quel que soit le nombre de candidats, même un million. Ce 37 % vient de 1/e, avec e = 2,718…</p>
+  <p>Déplacez le curseur pour vérifier : en observant trop peu, on se décide trop tôt ; trop, on laisse passer le meilleur. La règle sert de guide pour un recrutement, une recherche de logement… et, plus sérieusement, en informatique pour décider quand arrêter de chercher. Elle suppose qu'on ne peut pas revenir en arrière.</p>
+  <p class="hint">Candidats dans un ordre aléatoire (<code>crypto.getRandomValues</code>).</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, k = 37, last = null, curve = null;
+const ctx = fit(cv, (w, h) => { W = w; H = h; draw(); });
+function search(kk) { const v = Array.from({length: 100}, (_, i) => i); for (let i = 99; i > 0; i--) { const j = R.int(i + 1); [v[i], v[j]] = [v[j], v[i]]; } let best = -1; for (let i = 0; i < kk; i++) best = Math.max(best, v[i]); for (let i = kk; i < 100; i++) if (v[i] > best) return {v, pick: i}; return {v, pick: 99}; }
+function draw() { if (!W) return; ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); const bw = W / 100, h = H * .55;
+  if (last) last.v.forEach((x, i) => { ctx.fillStyle = i === last.pick ? (x === 99 ? '#8fd18a' : '#ff6b57') : x === 99 ? '#e0b354' : i < k ? '#5a4a3a' : '#6cc3e0'; const y = (x + 1) / 100 * h; ctx.fillRect(i * bw + .5, h + 6 - y, bw - 1, y); });
+  ctx.strokeStyle = '#fff8'; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(k * bw, 0); ctx.lineTo(k * bw, h + 6); ctx.stroke(); ctx.setLineDash([]);
+  if (!curve) { curve = []; for (let kk = 0; kk < 100; kk += 3) { let w = 0; for (let t = 0; t < 600; t++) { const r = search(kk); if (r.v[r.pick] === 99) w++; } curve.push([kk, w / 600]); } }
+  const gy = h + 20, gh = H - gy - 8; ctx.strokeStyle = '#e0b354'; ctx.lineWidth = 2; ctx.beginPath(); curve.forEach(([kk, p], i) => { const x = kk * bw, y = gy + gh - p / .45 * gh; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke(); ctx.lineWidth = 1;
+  ctx.fillStyle = '#bfae98'; ctx.font = '12px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText('chance de trouver le meilleur selon le nombre observé', 4, gy + 10); }
+$('k').oninput = () => { k = +$('k').value; $('kv').textContent = k; draw(); }; $('k').oninput();
+$('one').onclick = () => { last = search(k); draw(); const ok = last.v[last.pick] === 99; $('msg').innerHTML = ok ? `Choisi le n° ${last.pick + 1} : <em>c'est le meilleur !</em>` : `Choisi le n° ${last.pick + 1}, classé ${100 - last.v[last.pick]}e. Le meilleur (en jaune) était le n° ${last.v.indexOf(99) + 1}${last.v.indexOf(99) < k ? ', pendant la phase d\'observation' : ''}.`; };
+$('many').onclick = () => { let w = 0; for (let t = 0; t < 10000; t++) { const r = search(k); if (r.v[r.pick] === 99) w++; } $('sW').textContent = fr(w / 100, 1) + ' %'; };
+$('one').onclick();
+}
+</script>
+</body>
+</html>

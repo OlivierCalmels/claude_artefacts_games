@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La martingale</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La martingale qui ne peut pas perdre</h1>
+  <p class="sub">Au rouge et noir, misez 1 €. Si vous perdez, doublez la mise : le prochain gain efface toutes les pertes et rapporte 1 €. Infaillible ? Lancez 100 joueurs et regardez.</p>
+  <div class="board"><div class="fig" style="--ar:1.4"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button id="go">Faire jouer 100 joueurs (500 mises)</button></div>
+  <div class="stats"><div class="st"><b id="sW">–</b><span>joueurs gagnants à la fin</span></div><div class="st"><b id="sL">–</b><span>joueurs ruinés</span></div><div class="st"><b id="sT">–</b><span>gain total de tous les joueurs</span></div></div>
+  <h2>Beaucoup de petits gains, une énorme perte</h2>
+  <p>La martingale gagne presque toujours… 1 € à la fois. Mais une série de 7 rouges d'affilée (moins d'1 chance sur 100 à chaque série) oblige à miser 128 €, puis 256, puis 512. Avec 200 € en poche, une mauvaise série finit par arriver, et elle emporte tout le capital d'un coup. La plupart des courbes montent doucement… puis chutent à zéro.</p>
+  <p>Au final, le gain total des joueurs est négatif : la martingale ne change pas l'espérance, elle échange une perte régulière contre une perte rare et brutale. Au casino, le zéro de la roulette (ici, 18 chances sur 37 de gagner) et les mises maximales achèvent le travail. Le même piège guette certaines stratégies financières qui « gagnent tout le temps ».</p>
+  <p class="hint">Capital de départ 200 €, mise de base 1 €, roulette européenne (18/37). Hasard : <code>crypto.getRandomValues</code>.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, P = null;
+const ctx = fit(cv, (w, h) => { W = w; H = h; draw(); });
+function run() { P = []; let win = 0, ruin = 0, tot = 0; for (let p = 0; p < 100; p++) { let c = 200, bet = 1; const h = [c]; for (let t = 0; t < 500; t++) { if (c <= 0) { h.push(0); continue; } const b = Math.min(bet, c); if (R.rand() < 18 / 37) { c += b; bet = 1; } else { c -= b; bet *= 2; } h.push(c); }
+  P.push(h); if (c > 200) win++; if (c <= 0) ruin++; tot += c - 200; }
+  $('sW').textContent = win; $('sL').textContent = ruin; $('sT').textContent = (tot >= 0 ? '+' : '−') + fr(Math.abs(tot)) + ' €'; draw(); }
+function draw() { if (!W || !P) return; ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); const mx = Math.max(500, ...P.map(h => Math.max(...h))), X = t => 30 + t / 500 * (W - 36), Y = c => H - 10 - c / mx * (H - 20);
+  ctx.strokeStyle = '#fff4'; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(30, Y(200)); ctx.lineTo(W, Y(200)); ctx.stroke(); ctx.setLineDash([]);
+  P.forEach(h => { const end = h[h.length - 1]; ctx.strokeStyle = end <= 0 ? 'rgba(255,107,87,.5)' : 'rgba(143,209,138,.45)'; ctx.beginPath(); h.forEach((c, t) => t ? ctx.lineTo(X(t), Y(c)) : ctx.moveTo(X(0), Y(c))); ctx.stroke(); });
+  ctx.fillStyle = '#bfae98'; ctx.font = '12px Inter,sans-serif'; ctx.textAlign = 'right'; ctx.fillText('200 €', 28, Y(200) + 4); ctx.fillText('0 €', 28, Y(0)); }
+$('go').onclick = run; run();
+}
+</script>
+</body>
+</html>

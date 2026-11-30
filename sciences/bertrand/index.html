@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Paradoxe de Bertrand</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le paradoxe de Bertrand</h1>
+  <p class="sub">On trace une corde « au hasard » dans un cercle. Quelle est la probabilité qu'elle soit plus longue que le côté du triangle inscrit ? Trois méthodes raisonnables, trois réponses : 1/3, 1/2 et 1/4.</p>
+  <div class="ctl"><button class="ghost on" data-m="0">Deux points du bord</button><button class="ghost" data-m="1">Un rayon et un point</button><button class="ghost" data-m="2">Un milieu au hasard</button></div>
+  <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button id="go">Tracer 500 cordes</button><button class="ghost" id="clr">Effacer</button></div>
+  <div class="stats"><div class="st"><b id="sP">–</b><span>cordes plus longues que le côté du triangle</span></div><div class="st"><b id="sT">–</b><span>valeur théorique</span></div></div>
+  <h2>Qu'est-ce que « au hasard » ?</h2>
+  <p><strong>Deux points du bord</strong> : on choisit deux points sur le cercle. La corde est longue si le second tombe dans le tiers du cercle opposé au premier : 1/3. <strong>Un rayon et un point</strong> : on choisit un rayon, puis un point sur ce rayon, et la corde perpendiculaire. Elle est longue si le point est dans la moitié intérieure : 1/2. <strong>Un milieu au hasard</strong> : on choisit le milieu de la corde n'importe où dans le disque. Elle est longue s'il tombe dans le petit disque de rayon moitié, qui a un quart de la surface : 1/4.</p>
+  <p>Joseph Bertrand l'a publié en 1889 pour montrer que « au hasard » ne veut rien dire tant qu'on n'a pas précisé comment on tire. Regardez les dessins : les trois méthodes ne remplissent pas le disque de la même façon. Toute probabilité repose sur une façon de tirer, et deux façons « naturelles » peuvent être en désaccord.</p>
+  <p class="hint">Hasard : <code>crypto.getRandomValues</code>. En rouge, les cordes longues.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, m = 0, ch = [];
+const ctx = fit(cv, (w, h) => { W = w; H = h; draw(); });
+function chord() { let a, b; if (m === 0) { a = R.rand() * 6.2832; b = R.rand() * 6.2832; return [Math.cos(a), Math.sin(a), Math.cos(b), Math.sin(b)]; }
+  if (m === 1) { const t = R.rand() * 6.2832, d = R.rand(), h = Math.sqrt(1 - d * d); return [d * Math.cos(t) - h * Math.sin(t), d * Math.sin(t) + h * Math.cos(t), d * Math.cos(t) + h * Math.sin(t), d * Math.sin(t) - h * Math.cos(t)]; }
+  let x, y; do { x = R.rand() * 2 - 1; y = R.rand() * 2 - 1; } while (x * x + y * y > 1); const d = Math.hypot(x, y), h = Math.sqrt(1 - d * d), ux = -y / (d || 1), uy = x / (d || 1); return [x + ux * h, y + uy * h, x - ux * h, y - uy * h]; }
+function draw() { if (!W) return; ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); const r = Math.min(W, H) * .45, cx = W / 2, cy = H / 2;
+  ctx.lineWidth = .6; ch.forEach(([a, b, c, d]) => { const long = Math.hypot(c - a, d - b) > Math.sqrt(3); ctx.strokeStyle = long ? 'rgba(255,107,87,.35)' : 'rgba(108,195,224,.25)'; ctx.beginPath(); ctx.moveTo(cx + a * r, cy + b * r); ctx.lineTo(cx + c * r, cy + d * r); ctx.stroke(); });
+  ctx.lineWidth = 2; ctx.strokeStyle = '#f3eadb'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.stroke(); ctx.strokeStyle = '#e0b354'; ctx.beginPath(); for (let k = 0; k <= 3; k++) { const a = -Math.PI / 2 + k * 2 * Math.PI / 3; k ? ctx.lineTo(cx + r * Math.cos(a), cy + r * Math.sin(a)) : ctx.moveTo(cx + r * Math.cos(a), cy + r * Math.sin(a)); } ctx.stroke(); ctx.lineWidth = 1;
+  const L = ch.filter(([a, b, c, d]) => Math.hypot(c - a, d - b) > Math.sqrt(3)).length; $('sP').textContent = ch.length ? fr(L / ch.length * 100, 1) + ' %' : '–'; $('sT').textContent = ['1/3 ≈ 33,3 %', '1/2 = 50 %', '1/4 = 25 %'][m]; }
+$('go').onclick = () => { for (let i = 0; i < 500; i++) ch.push(chord()); draw(); };
+$('clr').onclick = () => { ch = []; draw(); };
+seg('[data-m]', b => { m = +b.dataset.m; ch = []; $('go').onclick(); });
+$('go').onclick();
+}
+</script>
+</body>
+</html>

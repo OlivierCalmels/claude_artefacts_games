@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Paradoxe de l'ascenseur</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le paradoxe de l'ascenseur</h1>
+  <p class="sub">Vous travaillez au 2e étage d'un immeuble de 12. Quand l'ascenseur passe, il descend presque toujours, alors qu'il monte et descend autant. Pourquoi ?</p>
+  <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Votre étage <input type="range" id="f" min="0" max="12" value="2"><b id="fv"></b></label></div>
+  <div class="stats"><div class="st"><b id="sU">–</b><span>des passages vont vers le haut</span></div><div class="st"><b id="sN">0</b><span>passages observés</span></div></div>
+  <h2>Gamow et Stern</h2>
+  <p>Le physicien George Gamow avait son bureau au 2e étage d'un immeuble de 7, et son collègue Marvin Stern au 6e. Gamow se plaignait que le premier ascenseur qui passait descendait presque toujours ; Stern, qu'il montait presque toujours. Ils ont publié l'énigme en 1958.</p>
+  <p>L'explication : vu du 2e étage, l'ascenseur passe l'essentiel de son temps <strong>au-dessus</strong> de vous (10 étages sur 12). À un instant pris au hasard, il est donc le plus souvent plus haut, et quand il arrive à votre niveau, c'est qu'il redescend. La probabilité qu'il monte vaut à peu près votre étage divisé par le nombre d'étages : 2/12, soit environ 17 %. Au 10e, c'est l'inverse. Rien n'est truqué : c'est encore un biais d'échantillonnage, comme le paradoxe de l'autobus.</p>
+  <p class="hint">Un ascenseur qui monte et descend sans arrêt entre le rez-de-chaussée et le 12e. On note le sens de passage au moment où vous appelez, à un instant au hasard.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, floor = 2, pos = 0, dir = 1, up = 0, n = 0, t = 0, waiting = R.rand() * 4;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+loop(dt => {
+  if (!W) return; const sp = 6; // étages par seconde
+  for (let k = 0; k < 10; k++) { const prev = pos; pos += dir * sp * dt / 10; if (pos > 12) { pos = 24 - pos; dir = -1; } if (pos < 0) { pos = -pos; dir = 1; }
+    if (waiting <= 0 && ((prev - floor) * (pos - floor) <= 0)) { n++; if (dir > 0) up++; waiting = R.rand() * 4; } }
+  waiting -= dt;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); const top = 14, fh = (H - 28) / 12, sx = W * .45;
+  for (let f = 0; f <= 12; f++) { const y = H - 14 - f * fh; ctx.strokeStyle = f === floor ? '#e0b354' : '#3d2e23'; ctx.lineWidth = f === floor ? 2 : 1; ctx.beginPath(); ctx.moveTo(sx - 60, y); ctx.lineTo(sx + 60, y); ctx.stroke(); ctx.fillStyle = f === floor ? '#e0b354' : '#bfae98'; ctx.font = '12px Inter,sans-serif'; ctx.textAlign = 'right'; ctx.fillText(f === 0 ? 'RDC' : f, sx - 66, y + 4); }
+  ctx.lineWidth = 1; const ey = H - 14 - pos * fh; ctx.fillStyle = '#6cc3e0'; ctx.fillRect(sx - 20, ey - fh * .9, 40, fh * .9); ctx.fillStyle = '#1b1410'; ctx.textAlign = 'center'; ctx.fillText(dir > 0 ? '▲' : '▼', sx, ey - fh * .3);
+  ctx.fillStyle = '#e0b354'; ctx.beginPath(); ctx.arc(sx + 80, H - 14 - floor * fh - 8, 7, 0, 7); ctx.fill(); ctx.fillText('vous', sx + 80, H - 14 - floor * fh - 20);
+  const gx = W * .78, gh = H * .7, gy = H * .15; ctx.fillStyle = '#2a1f18'; ctx.fillRect(gx, gy, 28, gh); if (n) { ctx.fillStyle = '#8fd18a'; ctx.fillRect(gx, gy + gh * (1 - up / n), 28, gh * up / n); }
+  ctx.fillStyle = '#bfae98'; ctx.fillText('monte', gx + 14, gy - 6);
+  $('sU').textContent = n ? Math.round(up / n * 100) + ' %' : '–'; $('sN').textContent = n;
+});
+$('f').oninput = () => { floor = +$('f').value; $('fv').textContent = floor === 0 ? 'RDC' : floor + 'e'; up = n = 0; }; $('f').oninput();
+}
+</script>
+</body>
+</html>
