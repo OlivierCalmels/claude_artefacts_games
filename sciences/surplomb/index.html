@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La pile de livres</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La pile de livres qui dépasse</h1>
+  <p class="sub">Empilez des livres au bord d'une table, chacun dépassant un peu celui du dessous. Le livre du haut peut dépasser de la table autant que vous voulez, sans que rien ne tombe.</p>
+  <div class="board"><div class="fig" style="--ar:1.1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button id="add">Ajouter un livre</button><button class="ghost" id="rm">Retirer</button><button class="ghost" data-n="4">4 livres</button><button class="ghost" data-n="31">31 livres</button></div>
+  <div class="stats"><div class="st"><b id="sN">1</b><span>livres</span></div><div class="st"><b id="sO">–</b><span>dépassement du livre du haut (en longueurs de livre)</span></div></div>
+  <h2>La série harmonique</h2>
+  <p>Le secret : construire la pile par le haut. Le livre du haut dépasse de 1/2 longueur du deuxième, le deuxième de 1/4 du troisième, le troisième de 1/6… Le n-ième dépasse de 1/(2n). Chaque fois, le centre de gravité de tous les livres du dessus tombe pile au bord du livre en dessous : la pile tient, tout juste.</p>
+  <p>Le dépassement total vaut ½ × (1 + 1/2 + 1/3 + 1/4 + …), la <strong>série harmonique</strong>, qui grandit sans limite. Avec 4 livres, le livre du haut est déjà entièrement au-dessus du vide. Mais il faut 31 livres pour dépasser de 2 longueurs, 227 pour 3, et plus de 12 000 pour 5 : ça grandit comme le logarithme. C'est la même série que dans le collectionneur d'images.</p>
+  <p class="hint">En pointillés : le centre de gravité des livres situés au-dessus de chaque livre. Livres identiques et parfaitement rigides.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, n = 4;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+loop(() => { if (!W) return; ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); let tot = 0; for (let k = 1; k <= n; k++) tot += 1 / (2 * k);
+  const L = Math.min(W * .9 / (1 + tot + .3), W * .38), bh = Math.min(22, (H * .8) / n), edge = W * .1 + L * (1 + .1), base = H * .86;
+  ctx.fillStyle = '#6b4a2f'; ctx.fillRect(0, base, edge, H - base); ctx.fillStyle = '#8a6a4a'; ctx.fillRect(0, base, edge, 6);
+  // position du livre k (1 = haut) : bord droit = edge + somme des 1/(2j) pour j >= k
+  for (let k = n; k >= 1; k--) { let off = 0; for (let j = k; j <= n; j++) off += 1 / (2 * j); const right = edge + off * L, y = base - (n - k + 1) * bh;
+    ctx.fillStyle = `hsl(${(k * 53) % 360},45%,${42 + (k % 3) * 6}%)`; ctx.fillRect(right - L, y + 1, L, bh - 2); ctx.fillStyle = '#ffffff22'; ctx.fillRect(right - L, y + 1, L, 3);
+    if (bh > 8) { let cg = 0; for (let j = 1; j <= k; j++) { let o = 0; for (let i = j; i <= n; i++) o += 1 / (2 * i); cg += edge + o * L - L / 2; } cg /= k; ctx.strokeStyle = '#fff6'; ctx.setLineDash([2, 3]); ctx.beginPath(); ctx.moveTo(cg, y + bh); ctx.lineTo(cg, y + bh + 6); ctx.stroke(); ctx.setLineDash([]); } }
+  ctx.strokeStyle = '#ff6b57'; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(edge, 0); ctx.lineTo(edge, base); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = '#ff6b57'; ctx.font = '12px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText('bord de la table', edge + 4, base + 18);
+  $('sN').textContent = n; $('sO').textContent = fr(tot, 2); });
+$('add').onclick = () => { if (n < 60) n++; }; $('rm').onclick = () => { if (n > 1) n--; };
+document.querySelectorAll('[data-n]').forEach(b => b.onclick = () => n = +b.dataset.n);
+}
+</script>
+</body>
+</html>

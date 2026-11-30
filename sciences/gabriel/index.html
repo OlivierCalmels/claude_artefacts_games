@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trompette de Gabriel</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La trompette de Gabriel</h1>
+  <p class="sub">Une trompette infiniment longue. On peut la remplir avec un seau de peinture… mais jamais en peindre l'intérieur : sa surface est infinie.</p>
+  <div class="board"><div class="fig" style="--ar:1.5"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Longueur <input type="range" id="L" min="1" max="1000" value="10"><b id="Lv"></b></label></div>
+  <div class="stats"><div class="st"><b id="sV">–</b><span>volume (tend vers π ≈ 3,14)</span></div><div class="st"><b id="sA">–</b><span>surface (grandit sans fin)</span></div></div>
+  <h2>Un paradoxe de peintre</h2>
+  <p>On fait tourner la courbe y = 1/x autour de l'axe, à partir de x = 1. Le volume intérieur vaut π × (1 − 1/L) : il ne dépasse jamais π, même pour une longueur infinie. La surface, elle, grandit comme le logarithme de la longueur : lentement, mais sans limite.</p>
+  <p>D'où le paradoxe d'Evangelista Torricelli (1643) : on peut remplir la trompette avec une quantité finie de peinture, ce qui devrait en peindre l'intérieur… alors que sa surface est infinie. La résolution : une couche de peinture a une épaisseur, et la trompette devient vite plus fine que n'importe quelle couche. En mathématiques, une surface n'a pas d'épaisseur, et l'intuition du peintre ne s'applique plus.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, L = 10;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const area = L => { let s = 0, n = 4000; for (let i = 0; i < n; i++) { const x = 1 * Math.pow(L, (i + .5) / n), dx = Math.pow(L, (i + 1) / n) - Math.pow(L, i / n); s += 2 * Math.PI / x * Math.sqrt(1 + 1 / x ** 4) * dx; } return s; };
+loop(() => { if (!W) return; ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); const cy = H / 2, x0 = 20, sc = (W - 30) / Math.log10(Math.max(10, L) + 1) / 1, X = x => x0 + Math.log10(x) / Math.log10(L) * (W - 40), R0 = H * .4;
+  const g = ctx.createLinearGradient(0, cy - R0, 0, cy + R0); g.addColorStop(0, '#f3cd73'); g.addColorStop(.5, '#a8792c'); g.addColorStop(1, '#f3cd73'); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(X(1), cy - R0);
+  for (let i = 0; i <= 200; i++) { const x = Math.pow(L, i / 200); ctx.lineTo(X(x), cy - R0 / x); } for (let i = 200; i >= 0; i--) { const x = Math.pow(L, i / 200); ctx.lineTo(X(x), cy + R0 / x); } ctx.fill();
+  ctx.strokeStyle = '#6a4a1c'; ctx.beginPath(); ctx.ellipse(X(1), cy, 10, R0, 0, 0, 7); ctx.stroke();
+  ctx.fillStyle = '#bfae98'; ctx.font = '12px Inter,sans-serif'; ctx.textAlign = 'right'; ctx.fillText('échelle logarithmique en longueur', W - 8, H - 8);
+  $('sV').textContent = fr(Math.PI * (1 - 1 / L), 4); $('sA').textContent = fr(area(L), 2); });
+$('L').oninput = () => { L = Math.pow(10, ($('L').value / 1000) * 12); L = Math.max(1.01, L); $('Lv').textContent = L < 1e4 ? fr(L, 0) : '10^' + Math.round(Math.log10(L)); }; $('L').value = 83; $('L').oninput();
+}
+</script>
+</body>
+</html>

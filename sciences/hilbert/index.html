@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hôtel de Hilbert</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>L'hôtel de Hilbert</h1>
+  <p class="sub">Un hôtel avec une infinité de chambres, toutes occupées. Un nouveau client arrive. Puis un car infini. Puis une infinité de cars infinis. Et il y a toujours de la place.</p>
+  <div class="board"><div class="fig" style="--ar:1.5"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button id="one">Un nouveau client</button><button id="bus">Un car infini</button><button id="buses">Une infinité de cars</button><button class="ghost" id="reset">Recommencer</button></div>
+  <div class="note" id="msg">L'hôtel affiche complet : chaque chambre 1, 2, 3… est occupée.</div>
+  <h2>L'infini ne se comporte pas comme un grand nombre</h2>
+  <p>David Hilbert imaginait cet hôtel dans les années 1920 pour montrer à quel point l'infini défie l'intuition. <strong>Un client</strong> : chacun se décale d'une chambre (n va en n + 1), la chambre 1 est libre. <strong>Une infinité de nouveaux clients</strong> : chacun va dans la chambre double de la sienne (n va en 2n), et toutes les chambres impaires se libèrent.</p>
+  <p><strong>Une infinité de cars infinis</strong> : on loge le client k du car c dans la chambre (2c + 1) × 2ᵏ, ou on utilise les nombres premiers. Tout tient. Un ensemble infini peut être mis en correspondance avec une partie de lui-même : c'est même la définition de l'infini selon Richard Dedekind. Mais tous les infinis ne sont pas égaux (voir la diagonale de Cantor).</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, rooms = [], anim = 0, step = 'init';
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+function reset() { rooms = Array.from({length: 40}, (_, i) => ({g: 'o' + (i + 1), from: i, to: i, c: '#6cc3e0'})); anim = 1; step = 'init'; $('msg').textContent = 'L\'hôtel affiche complet : chaque chambre 1, 2, 3… est occupée.'; }
+loop(dt => { if (!W) return; anim = Math.min(1, anim + dt * .8); ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); const cols = 10, cw = W / cols, rh = H / 4.3;
+  for (let i = 0; i < 40; i++) { const x = (i % cols) * cw, y = Math.floor(i / cols) * rh + 6; ctx.fillStyle = '#2a1f18'; ctx.fillRect(x + 3, y, cw - 6, rh - 10); ctx.fillStyle = '#bfae98'; ctx.font = '11px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText(i + 1, x + cw / 2, y + 12); }
+  const e = anim < 1 ? .5 - .5 * Math.cos(anim * Math.PI) : 1;
+  rooms.forEach(r => { const p = r.from + (r.to - r.from) * e; if (r.to >= 40 && e >= 1) return; const i = Math.min(39.999, p), x = (Math.floor(i) % cols) * cw + (i % 1) * cw, y = Math.floor(Math.floor(i) / cols) * rh + rh / 2 + 6; ctx.fillStyle = r.c; ctx.beginPath(); ctx.arc(x + cw / 2, y, Math.min(cw, rh) * .22, 0, 7); ctx.fill(); });
+  ctx.fillStyle = '#bfae98'; ctx.textAlign = 'right'; ctx.fillText('… et ainsi de suite à l\'infini', W - 6, H - 4); });
+$('one').onclick = () => { rooms.forEach(r => { r.from = r.to; r.to = r.to + 1; }); rooms.push({from: -1, to: 0, c: '#ff6b57'}); anim = 0; $('msg').innerHTML = 'Chaque client passe de la chambre n à la chambre <em>n + 1</em>. La chambre 1 se libère pour le nouveau venu.'; };
+$('bus').onclick = () => { rooms.forEach(r => { r.from = r.to; r.to = 2 * r.to + 1; }); for (let k = 0; k < 20; k++) rooms.push({from: -1 - k, to: 2 * k, c: '#e0b354'}); anim = 0; $('msg').innerHTML = 'Chaque client passe de la chambre n à la chambre <em>2n</em> : toutes les chambres impaires se libèrent pour l\'infinité de passagers.'; };
+$('buses').onclick = () => { rooms = []; for (let n = 1; n <= 40; n++) { let k = 0, m = n; while (m % 2 === 0) { m /= 2; k++; } const c = (m - 1) / 2; rooms.push({from: n - 1, to: n - 1, c: `hsl(${c * 47 % 360},70%,60%)`}); } anim = 1; $('msg').innerHTML = 'Chaque couleur est un car. Le passager k du car c va en chambre <em>(2c + 1) × 2ᵏ</em> : chaque chambre reçoit exactement un client, et il n\'en reste aucun sans chambre.'; };
+$('reset').onclick = reset; reset();
+}
+</script>
+</body>
+</html>

@@ -25,7 +25,7 @@ html{scroll-padding-top:16px}
 <div class="wrap">
   <a class="back" href="../">← Accueil</a>
   <h1>Sciences</h1>
-  <p class="sub">102 expériences où une loi des maths ou de la physique apparaît en direct, en jouant.</p>
+  <p class="sub">110 expériences où une loi des maths ou de la physique apparaît en direct, en jouant.</p>
   <div id="root"></div>
   <p class="hint">Toutes les expériences qui utilisent le hasard tirent leurs nombres de <code>crypto.getRandomValues</code>, le générateur cryptographique du navigateur.</p>
 </div>
@@ -134,7 +134,15 @@ const ICON = {
   martingale: `<path d='M4 30L14 28L22 26L30 24L38 22L44 20L50 18L54 50' stroke='${C}' stroke-width='2.5' fill='none'/><path d='M4 30L66 14' stroke='${V}' stroke-width='1.5' opacity='.6'/>`,
   fileAttente: `<path d='M6 50Q40 48 50 30T60 4' stroke='${G}' stroke-width='2.5' fill='none'/>${[10,18,26,34].map(x => `<circle cx='${x}' cy='40' r='3' fill='${B}'/>`).join('')}`,
   ascenseur: `<rect x='24' y='4' width='24' height='48' fill='none' stroke='#5a4030'/><rect x='28' y='10' width='16' height='12' fill='${B}'/><path d='M36 26v10M32 32l4 4l4 -4' stroke='${C}' stroke-width='2' fill='none'/><circle cx='56' cy='40' r='4' fill='${G}'/>`,
-  petitMonde: `<circle cx='36' cy='28' r='22' fill='none' stroke='${B}' stroke-dasharray='2 3'/><path d='M36 6Q36 28 58 34M16 16Q36 28 22 46' stroke='${G}' fill='none'/>`
+  petitMonde: `<circle cx='36' cy='28' r='22' fill='none' stroke='${B}' stroke-dasharray='2 3'/><path d='M36 6Q36 28 58 34M16 16Q36 28 22 46' stroke='${G}' fill='none'/>`,
+  hilbert: `${Array.from({length: 12}, (_, i) => `<rect x='${6 + (i % 6) * 10}' y='${10 + Math.floor(i / 6) * 20}' width='8' height='16' fill='#2a1f18' stroke='#5a4030'/><circle cx='${10 + (i % 6) * 10}' cy='${18 + Math.floor(i / 6) * 20}' r='2.5' fill='${i === 0 ? C : B}'/>`).join('')}<text x='64' y='34' fill='${I}' font-size='12'>∞</text>`,
+  cantor: `${Array.from({length: 5}, (_, i) => `<text x='8' y='${12 + i * 9}' font-size='8' fill='${I}' font-family='monospace'>0,${'31415'.split('').map((d, j) => j === i ? '■' : d).join('')}</text>`).join('')}<path d='M22 6L56 50' stroke='${G}' stroke-width='2'/>`,
+  zenon: `<path d='M4 40H68' stroke='#8a7a5a' stroke-width='2'/><circle cx='16' cy='30' r='7' fill='${G}'/><ellipse cx='52' cy='36' rx='8' ry='4' fill='#6a9a4a'/><path d='M24 26Q38 14 50 26' stroke='${I}' stroke-dasharray='2 2' fill='none'/>`,
+  surplomb: `<rect x='0' y='46' width='30' height='10' fill='#6b4a2f'/>${[0,1,2,3].map(i => `<rect x='${4 + [0,7,13,19][i]}' y='${38 - i * 8}' width='30' height='7' fill='hsl(${i * 70},45%,48%)'/>`).join('')}`,
+  fourmiElastique: `<path d='M4 30H68' stroke='#c0392b' stroke-width='4'/><ellipse cx='26' cy='24' rx='5' ry='3' fill='#1b1410' stroke='${G}'/><path d='M56 22l8 8l-8 8' stroke='${I}' fill='none'/>`,
+  gabriel: `<path d='M6 6Q14 26 66 27V29Q14 30 6 50Z' fill='${G}'/>`,
+  hilbertCourbe: `<path d='M10 46V34H22V46H34V34M34 34V22H22V10H10V22M34 22H46M46 22V10H58V22H46V34H58V46H46' stroke='${B}' stroke-width='2.5' fill='none'/>`,
+  coteBretagne: `<rect width='72' height='56' fill='#2c5a7a'/><path d='M0 56L4 40L10 44L14 30L20 34L26 20L32 26L38 14L46 22L52 16L60 30L66 26L72 40V56Z' fill='#7a9a5a'/><path d='M4 40L26 20L52 16L72 40' stroke='${C}' stroke-width='2' fill='none'/>`
 };
 const GROUPS = [
   ['Chaleur et froid', [
@@ -189,6 +197,15 @@ const GROUPS = [
     ['fileAttente', 'Pourquoi la file explose', 'À 99 % d\'occupation, l\'attente s\'envole.'],
     ['ascenseur', 'Paradoxe de l\'ascenseur', 'Il descend toujours quand vous l\'attendez.'],
     ['petitMonde', 'Six poignées de main', 'Quelques liens lointains rapetissent le monde.']]],
+  ['L\'infini et ses vertiges', [
+    ['hilbert', 'Hôtel de Hilbert', 'Complet, et pourtant toujours de la place.'],
+    ['cantor', 'La diagonale de Cantor', 'Il y a plusieurs infinis.'],
+    ['zenon', 'Achille et la tortue', 'Une infinité d\'étapes en un temps fini.'],
+    ['surplomb', 'La pile de livres', 'Dépasser de la table aussi loin qu\'on veut.'],
+    ['fourmiElastique', 'La fourmi sur l\'élastique', 'Elle finit par arriver au bout.'],
+    ['gabriel', 'Trompette de Gabriel', 'Volume fini, surface infinie.'],
+    ['hilbertCourbe', 'Une ligne qui remplit un carré', 'La courbe de Hilbert.'],
+    ['coteBretagne', 'La côte de Bretagne', 'Plus la règle est petite, plus la côte est longue.']]],
   ['Émergence : l\'ordre qui naît tout seul', [
     ['nuee', 'Nuée d\'oiseaux', 'Trois règles, aucun chef : une nuée d\'étourneaux.'],
     ['pheromones', 'Fourmis et phéromones', 'La colonie trouve le plus court chemin sans rien mesurer.'],

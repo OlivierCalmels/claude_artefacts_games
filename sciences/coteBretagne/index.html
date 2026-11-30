@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La côte de Bretagne</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Quelle est la longueur de la côte ?</h1>
+  <p class="sub">Mesurez une côte avec une règle de 100 km, puis de 10 km, puis de 1 km. À chaque fois, vous trouvez plus long. La longueur d'une côte dépend de la règle.</p>
+  <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Longueur de la règle <input type="range" id="r" min="0" max="100" value="20"><b id="rv"></b></label></div>
+  <div class="ctl"><button class="ghost" id="new">Une autre côte</button></div>
+  <div class="stats"><div class="st"><b id="sN">–</b><span>coups de règle</span></div><div class="st"><b id="sL">–</b><span>longueur mesurée</span></div></div>
+  <h2>Le paradoxe du littoral</h2>
+  <p>Une règle longue saute par-dessus les baies et les caps. Une règle plus courte suit les petites criques, puis les rochers, puis les grains de sable : la longueur mesurée augmente sans arrêt. Lewis Fry Richardson l'a remarqué vers 1950 en comparant les longueurs officielles des frontières : l'Espagne et le Portugal ne donnaient pas la même longueur pour leur frontière commune.</p>
+  <p>En 1967, Benoît Mandelbrot publie « Combien mesure la côte de la Bretagne ? » : une côte est une <strong>fractale</strong>, avec des détails à toutes les échelles. On ne peut pas parler de sa longueur, seulement de sa <strong>dimension</strong> (environ 1,25 pour la côte ouest de la Grande-Bretagne) : la façon dont la longueur grandit quand la règle rapetisse.</p>
+  <p class="hint">Côte fractale générée au hasard par déplacements successifs du milieu (<code>crypto.getRandomValues</code>). Échelle : le cadre mesure 500 km de large.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, P = [], r = 50;
+const ctx = fit(cv, (w, h) => { W = w; H = h; gen(); });
+function gen() { if (!W) return; let pts = [[.05, .85], [.3, .2], [.75, .25], [.95, .8]]; for (let it = 0; it < 9; it++) { const q = []; for (let i = 0; i < pts.length - 1; i++) { const [a, b] = pts[i], [c, d] = pts[i + 1], l = Math.hypot(c - a, d - b), off = R.gauss() * l * .25; q.push([a, b], [(a + c) / 2 - (d - b) / l * off, (b + d) / 2 + (c - a) / l * off]); } q.push(pts[pts.length - 1]); pts = q; } P = pts.map(([x, y]) => [x * W, y * H]); }
+function measure(step) { const out = [P[0]]; let cur = P[0], i = 0; while (i < P.length - 1) { let j = i + 1; while (j < P.length && Math.hypot(P[j][0] - cur[0], P[j][1] - cur[1]) < step) j++; if (j >= P.length) { out.push(P[P.length - 1]); break; }
+  const a = P[j - 1], b = P[j]; let lo = 0, hi = 1; for (let k = 0; k < 30; k++) { const m = (lo + hi) / 2, x = a[0] + (b[0] - a[0]) * m, y = a[1] + (b[1] - a[1]) * m; Math.hypot(x - cur[0], y - cur[1]) < step ? lo = m : hi = m; } cur = [a[0] + (b[0] - a[0]) * lo, a[1] + (b[1] - a[1]) * lo]; out.push(cur); i = j - 1; } return out; }
+loop(() => { if (!W || !P.length) return; const km = W / 500, step = r * km; ctx.fillStyle = '#2c5a7a'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#7a9a5a'; ctx.beginPath(); ctx.moveTo(0, H); P.forEach(([x, y]) => ctx.lineTo(x, y)); ctx.lineTo(W, H); ctx.fill(); ctx.strokeStyle = '#f3eadb'; ctx.beginPath(); P.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke();
+  const M = measure(step); ctx.strokeStyle = '#ff6b57'; ctx.lineWidth = 2.5; ctx.beginPath(); M.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke(); ctx.lineWidth = 1; ctx.fillStyle = '#ff6b57'; M.forEach(([x, y]) => { ctx.beginPath(); ctx.arc(x, y, 3, 0, 7); ctx.fill(); });
+  let len = 0; for (let i = 1; i < M.length; i++) len += Math.hypot(M[i][0] - M[i - 1][0], M[i][1] - M[i - 1][1]); $('sN').textContent = M.length - 1; $('sL').textContent = fr(len / km, 0) + ' km'; });
+$('r').oninput = () => { r = 200 * Math.pow(.01, $('r').value / 100); $('rv').textContent = fr(r, r < 10 ? 1 : 0) + ' km'; }; $('r').oninput();
+$('new').onclick = gen;
+}
+</script>
+</body>
+</html>

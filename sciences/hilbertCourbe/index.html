@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Courbe de Hilbert</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Une ligne qui remplit un carré</h1>
+  <p class="sub">Une seule ligne, sans jamais se croiser, qui passe aussi près qu'on veut de chaque point d'un carré. À la limite, une ligne (dimension 1) remplit une surface (dimension 2).</p>
+  <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="ghost" id="m">−</button><button id="p">Ordre suivant +</button><button class="ghost" id="anim">Tracer lentement</button></div>
+  <div class="stats"><div class="st"><b id="sO">3</b><span>ordre</span></div><div class="st"><b id="sL">–</b><span>longueur de la ligne (le côté vaut 1)</span></div></div>
+  <h2>Remplir l'espace</h2>
+  <p>À chaque ordre, la courbe est remplacée par quatre copies d'elle-même, réduites et tournées, une dans chaque quart du carré. Sa longueur double presque à chaque fois, et elle passe toujours plus près de chaque point. David Hilbert l'a décrite en 1891, juste après Giuseppe Peano qui avait choqué les mathématiciens avec la première « courbe qui remplit le plan ».</p>
+  <p>Elle a une propriété précieuse : deux points proches sur la ligne sont proches dans le carré. On s'en sert pour ranger des données géographiques en mémoire, pour imprimer ou découper au laser en limitant les déplacements, et pour convertir une image en une seule suite de pixels.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, ord = 3, prog = 1;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+function d2xy(n, d) { let x = 0, y = 0, t = d; for (let s = 1; s < n; s *= 2) { const rx = 1 & (t / 2), ry = 1 & (t ^ rx); if (ry === 0) { if (rx === 1) { x = s - 1 - x; y = s - 1 - y; } [x, y] = [y, x]; } x += s * rx; y += s * ry; t = Math.floor(t / 4); } return [x, y]; }
+loop(dt => { if (!W) return; prog = Math.min(1, prog + dt * .15); ctx.fillStyle = '#0f1420'; ctx.fillRect(0, 0, W, H); const n = 2 ** ord, N = n * n, s = Math.min(W, H) - 20, ox = (W - s) / 2, oy = (H - s) / 2, c = s / n, upto = Math.max(2, Math.floor(N * prog));
+  ctx.lineWidth = Math.max(1, c * .35); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  for (let i = 1; i < upto; i++) { const [a, b] = d2xy(n, i - 1), [x, y] = d2xy(n, i); ctx.strokeStyle = `hsl(${i / N * 300},75%,60%)`; ctx.beginPath(); ctx.moveTo(ox + (a + .5) * c, oy + (b + .5) * c); ctx.lineTo(ox + (x + .5) * c, oy + (y + .5) * c); ctx.stroke(); }
+  ctx.lineWidth = 1; $('sO').textContent = ord; $('sL').textContent = fr((N - 1) / n, 1); });
+$('p').onclick = () => { if (ord < 8) ord++; prog = 1; }; $('m').onclick = () => { if (ord > 1) ord--; prog = 1; }; $('anim').onclick = () => prog = 0;
+}
+</script>
+</body>
+</html>

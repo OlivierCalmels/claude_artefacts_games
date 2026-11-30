@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Achille et la tortue</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Achille et la tortue</h1>
+  <p class="sub">Achille court dix fois plus vite que la tortue, qui part avec 100 m d'avance. Quand il arrive où était la tortue, elle a avancé. Et ainsi de suite, à l'infini. Achille ne la rattrape jamais… vraiment ?</p>
+  <div class="board"><div class="fig" style="--ar:1.6"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button id="next">Étape suivante</button><button class="ghost" id="run">Voir la vraie course</button><button class="ghost" id="reset">Recommencer</button></div>
+  <div class="scroll"><table id="tb"></table></div>
+  <h2>Une infinité d'étapes en un temps fini</h2>
+  <p>Le philosophe grec Zénon d'Élée (vers 450 av. J.-C.) découpait la course en une infinité d'étapes : 100 m, puis 10 m, puis 1 m, puis 10 cm… Une infinité d'étapes, donc Achille n'arrive jamais, concluait-il.</p>
+  <p>Mais une infinité de distances de plus en plus petites peut avoir une somme finie : 100 + 10 + 1 + 0,1 + … = 111,111… m. Comme chaque étape prend aussi de moins en moins de temps, l'infinité d'étapes tient en un temps fini (11,11 secondes ici). Achille rattrape la tortue à 111,1 m, exactement. Il a fallu attendre le XVIIe siècle et la notion de limite pour l'expliquer rigoureusement : c'est l'idée même de série convergente.</p>
+  <p class="hint">Achille à 10 m/s, tortue à 1 m/s.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, k = 0, run = false, t = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const posA = n => { let s = 0; for (let i = 0; i < n; i++) s += 100 / 10 ** i; return s; };
+function table() { let rows = '', d = 0, tt = 0; for (let i = 0; i < Math.min(k, 9); i++) { d += 100 / 10 ** i; tt += 10 / 10 ** i; rows += `<tr><td style="text-align:left">Étape ${i + 1}</td><td>${fr(100 / 10 ** i, Math.max(0, i - 2))} m</td><td>${fr(d, i)} m</td><td>${fr(tt, i + 1)} s</td></tr>`; }
+  $('tb').innerHTML = '<tr><th></th><th>Achille parcourt</th><th>Il est à</th><th>Temps total</th></tr>' + rows + (k ? `<tr><td style="text-align:left">Limite</td><td></td><td><b>111,111… m</b></td><td><b>11,111… s</b></td></tr>` : ''); }
+loop(dt => { if (!W) return; if (run) t = Math.min(14, t + dt * 2);
+  const a = run ? Math.min(10 * t, 300) : posA(k), tor = run ? 100 + t : 100 + posA(k) / 10, zoom = !run && k > 2 ? 3 : 1, c0 = run ? 0 : 111.11 - 140 / zoom ** (k - 1 > 0 ? Math.min(k - 1, 4) : 0), span = run ? 160 : 140 / zoom ** (k > 1 ? Math.min(k - 1, 4) : 0), X = x => 20 + (x - (run ? 0 : Math.max(0, 111.11 - span))) / span * (W - 40);
+  ctx.fillStyle = '#1d241a'; ctx.fillRect(0, 0, W, H); const y = H * .62; ctx.strokeStyle = '#8a7a5a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); ctx.lineWidth = 1;
+  ctx.fillStyle = '#ff6b57'; ctx.setLineDash([3, 3]); ctx.strokeStyle = '#ff6b57'; ctx.beginPath(); ctx.moveTo(X(111.11), 10); ctx.lineTo(X(111.11), y); ctx.stroke(); ctx.setLineDash([]); ctx.font = '12px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText('111,1 m', X(111.11), 22);
+  ctx.fillStyle = '#e0b354'; ctx.beginPath(); ctx.arc(X(a), y - 22, 12, 0, 7); ctx.fill(); ctx.fillStyle = '#1b1410'; ctx.font = '600 12px Inter,sans-serif'; ctx.fillText('A', X(a), y - 18);
+  ctx.fillStyle = '#6a9a4a'; ctx.beginPath(); ctx.ellipse(X(tor), y - 8, 12, 7, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#f3eadb'; ctx.fillText('tortue', X(tor), y + 18);
+  ctx.fillStyle = '#bfae98'; ctx.fillText(run ? `t = ${fr(t, 1)} s` : `zoom ×${fr(140 / span, 0)}`, W / 2, H - 8); });
+$('next').onclick = () => { run = false; if (k < 9) k++; table(); };
+$('run').onclick = () => { run = true; t = 0; };
+$('reset').onclick = () => { run = false; k = 0; table(); }; table();
+}
+</script>
+</body>
+</html>

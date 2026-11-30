@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La diagonale de Cantor</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Il y a plusieurs infinis</h1>
+  <p class="sub">Essayez de faire la liste de tous les nombres entre 0 et 1. Quelle que soit votre liste, la diagonale fabrique un nombre qui n'y figure pas.</p>
+  <div class="board" style="padding:10px"><div class="scroll"><table id="tb" style="font-family:ui-monospace,monospace;font-size:15px"></table></div></div>
+  <div class="ctl"><button id="new">Une autre liste</button><button id="diag">Construire le nombre diagonal</button></div>
+  <div class="note" id="msg">Voici le début d'une liste infinie de nombres entre 0 et 1, numérotés 1, 2, 3…</div>
+  <h2>L'argument diagonal</h2>
+  <p>Supposons qu'on ait une liste numérotée de tous les nombres entre 0 et 1. Fabriquons un nouveau nombre : sa 1re décimale diffère de la 1re décimale du 1er nombre, sa 2e de la 2e décimale du 2e nombre, et ainsi de suite (ici, on ajoute 1 à chaque chiffre de la diagonale). Ce nombre diffère de chaque nombre de la liste au moins par un chiffre : il n'y est pas. La liste était donc incomplète, quelle qu'elle soit.</p>
+  <p>Georg Cantor l'a démontré en 1891 : on ne peut pas numéroter les nombres réels. Il y a « plus » de nombres réels que d'entiers, alors que les deux ensembles sont infinis. Les fractions, en revanche, peuvent être numérotées (il y en a « autant » que d'entiers). L'hôtel de Hilbert ne pourrait pas accueillir un client par nombre réel. Cantor a ouvert une hiérarchie d'infinis de plus en plus grands, une idée qui a choqué beaucoup de ses contemporains.</p>
+  <p class="hint">Listes tirées au hasard (<code>crypto.getRandomValues</code>). La démonstration marche pour n'importe quelle liste.</p>
+</div>
+<script>
+{
+let L = [], shown = 0, run = null;
+function gen() { L = Array.from({length: 10}, () => Array.from({length: 12}, () => R.int(10))); shown = 0; render(); $('msg').textContent = 'Voici le début d\'une liste infinie de nombres entre 0 et 1, numérotés 1, 2, 3…'; }
+function render() { $('tb').innerHTML = L.map((d, i) => `<tr><td style="color:#bfae98;text-align:right">${i + 1}</td><td style="text-align:left">0,${d.map((x, j) => j === i && i < shown ? `<b style="background:#e0b354;color:#1b1410;padding:0 2px">${x}</b>` : x).join('')}…</td></tr>`).join('') + `<tr><td style="color:#ff6b57">?</td><td style="text-align:left;color:#ff6b57;font-weight:700">0,${L.slice(0, shown).map((d, i) => (d[i] + 1) % 10).join('')}${shown < 10 ? '_'.repeat(10 - shown) : '…'}</td></tr>`; }
+$('diag').onclick = () => { clearInterval(run); shown = 0; run = setInterval(() => { shown++; render(); if (shown >= 10) { clearInterval(run); $('msg').innerHTML = 'Le nombre en rouge diffère du 1er nombre par sa 1re décimale, du 2e par sa 2e… Il n\'est <em>nulle part</em> dans la liste, même en la prolongeant à l\'infini.'; } }, 450); };
+$('new').onclick = () => { clearInterval(run); gen(); }; gen();
+}
+</script>
+</body>
+</html>

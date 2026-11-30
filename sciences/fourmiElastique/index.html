@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La fourmi sur l'élastique</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La fourmi sur l'élastique</h1>
+  <p class="sub">Une fourmi avance de 1 cm par seconde sur un élastique de 1 km. Mais chaque seconde, on étire l'élastique de 1 km de plus. Elle n'arrivera jamais au bout ? Si, elle arrive.</p>
+  <div class="board"><div class="fig" style="--ar:1.6"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="ghost on" data-v="0">Version douce (vitesse 1/4 de la longueur)</button><button class="ghost" data-v="1">Version de l'énoncé</button></div>
+  <div class="ctl"><button id="go">Lancer</button></div>
+  <div class="stats"><div class="st"><b id="sT">0</b><span>secondes</span></div><div class="st"><b id="sF">0 %</b><span>du chemin parcouru</span></div><div class="st"><b id="sL">–</b><span>longueur de l'élastique</span></div></div>
+  <h2>Ce qui compte, c'est la fraction</h2>
+  <p>Quand l'élastique s'étire, il emporte la fourmi avec lui : la part du chemin qu'elle a déjà faite ne diminue pas. Chaque seconde, elle ajoute une petite fraction : 1/L de la longueur du moment. La fraction parcourue est donc 1/L₀ × (1 + 1/2 + 1/3 + … + 1/t). C'est encore la série harmonique, qui finit par dépasser n'importe quel nombre.</p>
+  <p>Dans la version de l'énoncé (1 cm/s sur 1 km qui s'allonge de 1 km par seconde), il lui faut environ e¹⁰⁰⁰⁰⁰ secondes, un nombre de plus de 43 000 chiffres, infiniment plus que l'âge de l'Univers. Mais elle arrive. La version douce montre le même mécanisme en quelques secondes. Ce problème sert d'image pour la lumière des galaxies lointaines dans un univers en expansion.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, v = 0, t = 0, f = 0, run = false;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+loop(dt => { if (!W) return; if (run) { for (let k = 0; k < 20 && run; k++) { t++; const L = t; f += (v === 0 ? .25 : 1e-5) / L; if (f >= 1) { f = 1; run = false; } if (v === 1 && t > 2e5) run = false; } }
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); const y = H * .5, x0 = 20, x1 = W - 20;
+  ctx.strokeStyle = '#c0392b'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke(); ctx.lineWidth = 1;
+  for (let k = 0; k <= 10; k++) { const x = x0 + k / 10 * (x1 - x0); ctx.fillStyle = '#f3eadb55'; ctx.fillRect(x - 1, y - 10, 2, 20); }
+  const ax = x0 + f * (x1 - x0); ctx.fillStyle = '#1b1410'; ctx.beginPath(); ctx.ellipse(ax, y - 9, 6, 4, 0, 0, 7); ctx.ellipse(ax - 8, y - 9, 4, 3, 0, 0, 7); ctx.fill(); ctx.strokeStyle = '#1b1410'; for (let k = -1; k <= 1; k++) { ctx.beginPath(); ctx.moveTo(ax - 2 + k * 4, y - 9); ctx.lineTo(ax - 4 + k * 4, y - 2); ctx.stroke(); }
+  ctx.fillStyle = '#e0b354'; ctx.beginPath(); ctx.arc(ax, y - 9, 3, 0, 7); ctx.fill();
+  ctx.fillStyle = '#bfae98'; ctx.font = '12px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText('les graduations s\'éloignent à mesure que l\'élastique s\'étire', W / 2, y + 34);
+  $('sT').textContent = fr(t); $('sF').textContent = fr(f * 100, v ? 4 : 1) + ' %'; $('sL').textContent = v ? fr(t + 1) + ' km' : fr(t + 1) + ' unités';
+  if (v === 1 && !run && t > 0) $('sF').textContent = fr(f * 100, 4) + ' % (il faudrait e^100000 s)'; });
+$('go').onclick = () => { t = 0; f = 0; run = true; };
+seg('[data-v]', b => { v = +b.dataset.v; t = 0; f = 0; run = false; });
+}
+</script>
+</body>
+</html>
