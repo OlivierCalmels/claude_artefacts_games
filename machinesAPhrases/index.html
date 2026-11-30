@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Machines à phrases</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,500;0,700;1,500&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: fête foraine des mots, ironique mais instructive
+   IDEA: une machine à sous dont les rouleaux portent des morceaux de phrases
+   PICTURE: les rouleaux qui tournent, puis la phrase assemblée et son décryptage
+   COLOUR and TYPE: une couleur par machine sur fond nuit ; Spectral + Inter
+   LAYOUT: onglets des machines, rouleaux, phrase, décryptage, explication */
+:root{color-scheme:dark;--bg:#15111a;--panel:#211a28;--edge:#3a2f45;--ink:#f4eee8;--mute:#b8aec2;--c:#e0b354}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:760px;margin:0 auto;padding:clamp(14px,4vw,36px) max(4vw,14px) 40px}
+.back{display:inline-flex;align-items:center;min-height:44px;color:var(--c);text-decoration:none;font-weight:600;font-size:15px}
+h1{font:700 clamp(28px,6vw,44px)/1.05 Spectral,Georgia,serif;margin:2px 0 6px}
+.sub{color:var(--mute);margin:0 0 14px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+button{font:600 16px Inter,sans-serif;min-height:46px;padding:0 14px;border-radius:12px;border:1px solid var(--edge);background:var(--panel);color:var(--ink);cursor:pointer;flex:1 1 auto;white-space:nowrap}
+button.on{background:var(--c);border-color:var(--c);color:#1a1020}
+button.big{background:linear-gradient(var(--c),color-mix(in srgb,var(--c) 70%,#000));border-color:var(--c);color:#1a1020;font-size:18px;min-height:56px}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.machine{background:linear-gradient(#2c2236,#1c1622);border:2px solid var(--c);border-radius:20px;padding:12px;box-shadow:0 18px 40px #0009,inset 0 1px 0 #ffffff18}
+.reel{background:#0e0b12;border:1px solid var(--edge);border-radius:10px;margin:6px 0;padding:10px 12px;min-height:46px;display:flex;align-items:center;gap:10px;overflow:hidden}
+.reel i{font-style:normal;flex:none;width:22px;height:22px;border-radius:50%;background:var(--c);color:#1a1020;font:700 13px/22px Inter,sans-serif;text-align:center}
+.reel span{transition:opacity .08s}
+.reel.spin span{filter:blur(1px);opacity:.75}
+.phrase{font:500 clamp(21px,4.6vw,28px)/1.35 Spectral,Georgia,serif;font-style:italic;margin:18px 4px 8px;text-wrap:pretty;min-height:3em}
+.phrase b{font-weight:500;border-bottom:2px solid var(--c)}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.chips{display:grid;gap:8px;margin:10px 0 18px}
+.chip{background:var(--panel);border:1px solid var(--edge);border-left:4px solid var(--c);border-radius:10px;padding:8px 12px;font-size:15px}
+.chip b{color:var(--c)}
+.count{color:var(--mute);font-size:14px}
+h2{font:700 23px/1.15 Spectral,serif;margin:24px 0 8px}
+p{max-width:68ch}
+.hist{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.hist li{background:var(--panel);border-radius:10px;padding:8px 12px;font:italic 500 16px/1.4 Spectral,serif;color:var(--mute)}
+.hint{color:var(--mute);font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Accueil</a>
+  <h1>Machines à phrases</h1>
+  <p class="sub">Tirez le levier : la machine assemble une phrase qui sonne juste… et qui ne dit presque rien. Puis le décryptage vous montre les ficelles.</p>
+  <div class="tabs" id="tabs"></div>
+  <div class="machine">
+    <div id="reels"></div>
+    <div class="phrase" id="phrase"></div>
+  </div>
+  <div class="ctl"><button class="big" id="pull">Tirer le levier</button><button id="copy">Copier</button><button id="say">Lire à voix haute</button></div>
+  <p class="count" id="count"></p>
+  <h2>Le décryptage</h2>
+  <div class="chips" id="chips"></div>
+  <h2 id="aboutT"></h2>
+  <div id="about"></div>
+  <h2>Vos dernières phrases</h2>
+  <ul class="hist" id="hist"></ul>
+</div>
+<script>
+{
+const $ = id => document.getElementById(id);
+const pool = new Uint32Array(64); let pi = 64;
+const rnd = n => { if (pi >= 64) { crypto.getRandomValues(pool); pi = 0; } return pool[pi++] % n; };
+const M = {
+  pnl: {name: 'PNL', color: '#e0b354', slots: [
+    {t: 'Synchronisation', d: 'On commence par « valider » l\'autre avec un verbe de perception (voir, entendre, sentir) pour créer le rapport, la fameuse confiance.', w: ['Je vois bien que', 'J\'entends que', 'Je sens que', 'Si je comprends bien ce que tu vis,', 'Tu as sans doute déjà remarqué que', 'Imagine un instant que', 'Il est tout à fait normal que']},
+    {t: 'Nominalisation', d: 'Un verbe transformé en nom vague (« ce blocage », « cette hésitation ») : chacun y met ce qu\'il veut, donc chacun s\'y reconnaît.', w: ['ce blocage', 'cette hésitation', 'ce petit doute', 'cette ancienne croyance', 'cette émotion', 'cette résistance', 'cette peur']},
+    {t: 'Recadrage', d: 'On change le sens de la chose plutôt que la chose elle-même : le problème devient une ressource, un signal, un allié.', w: ['est en réalité une ressource', 'te protège depuis longtemps', 'contient déjà la solution', 'te montre précisément ce qui compte pour toi', 'n\'est qu\'une information', 'peut devenir ton meilleur allié', 'a une intention positive pour toi']},
+    {t: 'Présupposition', d: 'La fin suppose que le changement a déjà lieu (« tu remarques déjà… ») : la question n\'est plus « si », mais « quand ».', w: ['et dès maintenant, tu peux choisir autrement.', 'et ton prochain pas devient évident.', 'pendant que tu découvres ce que tu veux vraiment.', 'et tu remarques déjà ce qui change.', 'quand tu t\'autorises à voir les choses autrement.', 'et une part de toi le sait déjà.']}],
+    about: ['La PNL en deux mots', '<p>La programmation neuro-linguistique est née dans les années 1970 en Californie (Richard Bandler et John Grinder), en modélisant la façon de parler de thérapeutes réputés. Elle est très répandue en coaching, en vente et en management.</p><p>Ses phrases-types sont efficaces pour créer une impression de compréhension : elles sont flatteuses, vagues et orientées vers une action. En revanche, les études scientifiques n\'ont pas confirmé ses grandes théories (comme l\'idée que les mouvements des yeux révèlent si l\'on ment ou si l\'on pense en images). Bon à savoir pour reconnaître ces formules quand on vous les sert.</p>']},
+  hyp: {name: 'Hypnose', color: '#9f8bff', slots: [
+    {t: 'Permission', d: 'On n\'ordonne rien, on autorise : « vous pouvez », « peut-être ». Impossible de résister à une simple possibilité.', w: ['Et vous pouvez', 'Et peut-être que vous allez', 'Je ne sais pas si vous allez', 'Et il n\'est pas nécessaire de', 'Et tôt ou tard, vous pourrez', 'Et sans effort, vous pouvez', 'Et chacun peut']},
+    {t: 'Verbe sensoriel vague', d: 'Remarquer, sentir, laisser venir… sans dire quoi exactement : votre cerveau remplit le vide avec ce qu\'il ressent vraiment.', w: ['remarquer', 'sentir', 'laisser venir', 'découvrir', 'apprécier', 'observer avec curiosité', 'percevoir']},
+    {t: 'Focalisation', d: 'On attire l\'attention sur une sensation qui existe déjà (la respiration, le poids du corps) : en y pensant, on la ressent plus.', w: ['à quel point votre respiration', 'combien votre corps', 'comment votre nuque', 'que votre esprit', 'comment votre souffle', 'que le poids de votre corps', 'combien votre visage']},
+    {t: 'Suggestion intégrée', d: 'L\'ordre est caché dans la phrase (« se relâche ») et présenté comme une observation, pas comme une consigne.', w: ['s\'apaise à son propre rythme', 'se relâche un peu plus', 'se dépose, tout doucement', 'peut vagabonder tranquillement', 'vous emmène un peu plus loin', 's\'enfonce doucement', 'se fait de plus en plus calme']},
+    {t: 'Lien causal', d: 'On relie la suggestion à quelque chose d\'inévitable (« à chaque inspiration », « plus vous écoutez ») : comme on respire de toute façon, la suggestion semble se réaliser.', w: ['… maintenant.', ', et c\'est très bien ainsi.', ', à chaque inspiration.', ', plus vous écoutez ma voix.', ', sans même y penser.', ', tout naturellement.', ', à mesure que le temps passe.']}],
+    about: ['Le langage hypnotique', '<p>Ces formules imitent le style de Milton Erickson, psychiatre américain qui a renouvelé l\'hypnose dans les années 1950 à 1970. Plutôt que des ordres (« dormez ! »), il utilisait un langage permissif, vague et indirect, qui laisse la personne compléter elle-même.</p><p>L\'hypnose est aujourd\'hui utilisée à l\'hôpital, notamment pour réduire la douleur et l\'anxiété pendant certains soins, avec des résultats mesurés. Elle ne fait faire à personne ce qu\'il refuse. Essayez de lire une phrase lentement, à voix basse : le rythme compte autant que les mots.</p>']},
+  pol: {name: 'Politique', color: '#6cc3e0', slots: [
+    {t: 'Posture', d: 'On annonce la fermeté, la conviction ou la clarté… juste avant de dire quelque chose de très vague.', w: ['Je reste profondément convaincu que', 'Soyons clairs :', 'Je le dis avec force :', 'Au-delà des clivages, chacun mesure que', 'Il est de notre responsabilité collective de rappeler que', 'Je l\'affirme sans détour :', 'Les Français l\'ont bien compris :']},
+    {t: 'Nom d\'action sans action', d: 'Modernisation, refondation, transformation : des noms qui évoquent le mouvement sans dire qui fait quoi, ni quand.', w: ['la modernisation', 'la mobilisation de toutes les énergies', 'la refondation', 'la transformation en profondeur', 'une réforme ambitieuse', 'la simplification', 'le renforcement']},
+    {t: 'Complément abstrait', d: 'Un objet si large qu\'il englobe tout : « nos territoires », « notre modèle ». Personne n\'est contre, personne n\'est visé.', w: ['de nos territoires', 'de notre modèle', 'des politiques publiques', 'de l\'action collective', 'de nos institutions', 'de notre économie', 'du lien social']},
+    {t: 'Verbe de liaison', d: 'Le verbe relie deux abstractions entre elles, sans mesure ni échéance : impossible de vérifier plus tard si c\'est fait.', w: ['doit s\'inscrire dans', 'passe nécessairement par', 'constitue le socle de', 'ouvre la voie à', 's\'inscrit pleinement dans', 'est la condition de', 'doit permettre']},
+    {t: 'Promesse consensuelle', d: 'Un but que tout le monde approuve (juste, durable, concret) : la phrase se termine sur un applaudissement plutôt que sur un engagement.', w: ['une dynamique de progrès partagée.', 'un avenir plus juste et plus durable.', 'une ambition à la hauteur des enjeux.', 'une méthode fondée sur l\'écoute et l\'action.', 'la confiance retrouvée de nos concitoyens.', 'des solutions concrètes, efficaces et responsables.', 'un nouveau souffle pour notre pays.']}],
+    about: ['La langue de bois', '<p>La « langue de bois » désigne un discours qui donne l\'impression de parler sans rien engager. L\'expression viendrait du russe et a d\'abord visé la propagande soviétique, mais le procédé est universel : partis de tous bords, administrations et entreprises.</p><p>Le test pour la repérer : peut-on vérifier la phrase dans un an ? « La refondation de nos territoires ouvre la voie à un avenir plus juste » ne peut être ni vraie ni fausse. Une phrase qui engage contient un chiffre, un responsable ou une date. Ces générateurs circulent depuis des décennies, souvent sous forme de tableaux à quatre colonnes à combiner au hasard.</p>']},
+  biz: {name: 'Start-up', color: '#ff7a8a', slots: [
+    {t: 'Cadre vague', d: 'Une justification qui sonne stratégique mais pourrait précéder n\'importe quelle décision.', w: ['Pour scaler notre impact,', 'Dans une logique agile,', 'Afin de créer de la valeur,', 'Pour rester disruptifs,', 'En mode test and learn,', 'Pour aligner toutes les parties prenantes,', 'Dans une démarche d\'amélioration continue,']},
+    {t: 'Verbe anglicisé', d: 'Challenger, adresser, onboarder : un verbe anglais francisé paraît plus moderne et plus précis qu\'il ne l\'est.', w: ['nous devons challenger', 'il faut adresser', 'on va onboarder', 'nous allons pivoter vers', 'il est clé de prioriser', 'nous devons booster', 'on doit itérer sur']},
+    {t: 'Mot-valise', d: 'Synergies, écosystème, roadmap : des mots qui recouvrent tout et rien, faciles à placer dans n\'importe quelle réunion.', w: ['les synergies', 'notre roadmap', 'l\'expérience client', 'les quick wins', 'notre écosystème', 'les KPI', 'le mindset de l\'équipe']},
+    {t: 'Manière à la mode', d: 'Data-driven, user-centric, à 360° : une étiquette de méthode, sans méthode réelle derrière.', w: ['de manière data-driven', 'en full remote', 'dans une approche user-centric', 'à 360°', 'en mode lean', 'de façon scalable', 'en co-construction']},
+    {t: 'Échéance floue', d: 'Une urgence sans date (« ASAP », « fin du sprint ») qui donne une impression d\'action rapide.', w: ['d\'ici la fin du sprint.', 'avant le prochain all-hands.', 'pour délivrer de la valeur ASAP.', 'afin de faire bouger les lignes.', 'dans une logique win-win.', 'pour embarquer tout le monde.', 'avant la fin du Q3.']}],
+    about: ['Le jargon d\'entreprise', '<p>Le « bullshit corporate » mélange anglicismes, mots-valises et méthodes à la mode. Il sert parfois à aller vite entre initiés, mais souvent à donner une impression de compétence et d\'action sans prendre d\'engagement précis.</p><p>En 2026, le psychologue Shane Littrell (université Cornell) a même construit une échelle de réceptivité au jargon d\'entreprise, avec un générateur de phrases vides proche de celui-ci. Sur plus de 1 000 salariés, ceux qui trouvaient ces phrases les plus brillantes s\'en sortaient moins bien aux tests de prise de décision. Traduisez chaque phrase en français simple : s\'il ne reste rien, c\'était du vent.</p>']}
+};
+let cur = 'pnl', picks = [], spinning = false, hist = [];
+try { hist = JSON.parse(localStorage.getItem('phrases-hist') || '[]'); } catch (e) {}
+function setMachine(k) {
+  cur = k; const m = M[k]; document.documentElement.style.setProperty('--c', m.color);
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.k === k));
+  $('reels').innerHTML = m.slots.map((s, i) => `<div class="reel" id="r${i}"><i>${i + 1}</i><span></span></div>`).join('');
+  const n = m.slots.reduce((a, s) => a * s.w.length, 1); $('count').textContent = `${n.toLocaleString('fr-FR')} phrases différentes possibles avec cette machine.`;
+  $('aboutT').textContent = m.about[0]; $('about').innerHTML = m.about[1];
+  pull(true);
+}
+function render() { const m = M[cur]; const parts = picks.map((p, i) => m.slots[i].w[p]); let s = parts.join(' ').replace(/ ([,.…:])/g, '$1').replace(/\s+/g, ' ');
+  $('phrase').innerHTML = parts.map(p => `<b>${p}</b>`).join(' ').replace(/ <b>([,…])/g, '<b>$1');
+  $('chips').innerHTML = m.slots.map((sl, i) => `<div class="chip"><b>${i + 1}. ${sl.t}</b> : « ${m.slots[i].w[picks[i]].replace(/^[,… ]+/, '')} ». ${sl.d}</div>`).join(''); return s; }
+function pull(instant) {
+  if (spinning) return; const m = M[cur]; picks = m.slots.map(s => rnd(s.w.length));
+  if (instant) { m.slots.forEach((s, i) => $('r' + i).querySelector('span').textContent = s.w[picks[i]]); render(); return; }
+  spinning = true; $('phrase').innerHTML = '&nbsp;'; $('chips').innerHTML = '';
+  m.slots.forEach((s, i) => { const el = $('r' + i), sp = el.querySelector('span'); el.classList.add('spin'); let k = 0;
+    const iv = setInterval(() => { sp.textContent = s.w[rnd(s.w.length)]; if (++k > 8 + i * 5) { clearInterval(iv); sp.textContent = s.w[picks[i]]; el.classList.remove('spin');
+      if (i === m.slots.length - 1) { spinning = false; const txt = render(); hist.unshift(`${m.name} · ${txt}`); hist = hist.slice(0, 12); try { localStorage.setItem('phrases-hist', JSON.stringify(hist)); } catch (e) {} showHist(); } } }, 70); });
+}
+function showHist() { $('hist').innerHTML = hist.length ? hist.map(h => { const li = document.createElement('li'); li.textContent = h; return li.outerHTML; }).join('') : '<li>Aucune phrase pour l\'instant.</li>'; }
+$('tabs').innerHTML = Object.entries(M).map(([k, m]) => `<button data-k="${k}">${m.name}</button>`).join('');
+$('tabs').onclick = e => { const b = e.target.closest('button'); if (b) setMachine(b.dataset.k); };
+$('pull').onclick = () => pull(false);
+$('copy').onclick = async () => { const t = $('phrase').textContent.trim(); try { await navigator.clipboard.writeText(t); $('copy').textContent = 'Copié !'; } catch (e) { $('copy').textContent = 'Copie impossible'; } setTimeout(() => $('copy').textContent = 'Copier', 1500); };
+$('say').onclick = () => { try { const u = new SpeechSynthesisUtterance($('phrase').textContent.trim()); u.lang = 'fr-FR'; u.rate = cur === 'hyp' ? .75 : 1; u.pitch = cur === 'hyp' ? .8 : 1; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) { $('say').textContent = 'Voix indisponible'; } };
+setMachine('pnl'); showHist();
+}
+</script>
+</body>
+</html>
