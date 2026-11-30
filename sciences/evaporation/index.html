@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Refroidir par évaporation</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Refroidir en évaporant</h1>
+  <p class="sub">Pourquoi a-t-on froid en sortant de l'eau ? Pourquoi une gargoulette en terre garde l'eau fraîche ? Les molécules les plus rapides s'échappent et emportent la chaleur.</p>
+  <div class="board"><div class="fig" style="--ar:1.25"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Air <input type="range" id="t" min="10" max="45" value="32"><b id="tv"></b></label></div>
+  <div class="ctl"><label class="row">Humidité <input type="range" id="rh" min="5" max="100" value="30"><b id="rhv"></b></label></div>
+  <div class="ctl"><button id="reset">Remplir la gargoulette</button></div>
+  <div class="stats">
+    <div class="st"><b id="sA">–</b><span>thermomètre sec (l'air)</span></div>
+    <div class="st"><b id="sW">–</b><span>thermomètre mouillé (limite atteignable)</span></div>
+    <div class="st"><b id="sG">–</b><span>eau de la gargoulette</span></div>
+  </div>
+  <h2>Les fuyardes emportent la chaleur</h2>
+  <p>Dans l'eau, les molécules bougent à des vitesses très variées. Seules les plus rapides, à la surface, ont assez d'énergie pour s'échapper dans l'air. En partant, elles font baisser la vitesse moyenne de celles qui restent : l'eau refroidit. Il faut environ 2 450 joules pour évaporer un gramme d'eau, de quoi refroidir 600 grammes d'eau d'un degré.</p>
+  <p>Plus l'air est sec, plus l'évaporation est rapide et plus on descend bas. La limite s'appelle la <strong>température humide</strong> : un thermomètre entouré d'un tissu mouillé ne descend pas plus bas. Par 32 °C et 30 % d'humidité, elle est d'environ 20 °C : la gargoulette en terre poreuse, la bouteille enveloppée d'un linge mouillé ou le rafraîchisseur d'air fonctionnent très bien. À 100 % d'humidité, plus rien ne s'évapore : on transpire sans se rafraîchir, ce qui rend les canicules humides dangereuses.</p>
+  <p class="hint">Température humide selon la formule de Stull (2011), valable entre 5 et 99 % d'humidité. Vitesses des molécules au hasard (<code>crypto.getRandomValues</code>).</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, Ta = 32, RH = 30, Tw = 0, Tg = 32, mol = [], gone = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const stull = (T, r) => { r = Math.max(5, Math.min(99, r)); return T * Math.atan(.151977 * Math.sqrt(r + 8.313659)) + Math.atan(T + r) - Math.atan(r - 1.676331) + .00391838 * r ** 1.5 * Math.atan(.023101 * r) - 4.686035; };
+function upd() { Ta = +$('t').value; RH = +$('rh').value; Tw = RH >= 100 ? Ta : stull(Ta, RH); $('tv').textContent = Ta + ' °C'; $('rhv').textContent = RH + ' %'; }
+loop(dt => {
+  if (!W) return; Tg += (Tw - Tg) * dt * .25;
+  const rate = Math.max(0, (Tg - Tw) / Math.max(1, Ta - Tw)) * (1 - RH / 100) + .02 * (RH < 100 ? 1 : 0);
+  // molécules dans le bassin : énergie ~ température
+  while (mol.length < 140) mol.push({x: R.rand(), y: .55 + R.rand() * .4, a: R.rand() * 6.28, v: .4 + R.gauss() * .15, free: false});
+  const sp = .05 + .004 * Tg;
+  mol.forEach(m => { if (m.free) { m.y -= dt * .25; m.x += Math.sin(m.a) * dt * .05; return; } m.a += (R.rand() - .5) * dt * 6; m.x += Math.cos(m.a) * m.v * sp * dt; m.y += Math.sin(m.a) * m.v * sp * dt;
+    if (m.x < .02 || m.x > .98) m.a = Math.PI - m.a; if (m.y > .96) m.a = -Math.abs(m.a);
+    if (m.y < .56) { if (m.v > .58 && R.rand() < rate * 3) { m.free = true; gone++; } else m.a = Math.abs(m.a); } });
+  mol = mol.filter(m => m.y > -.05);
+  ctx.fillStyle = '#e6d2b0'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = `rgba(80,150,220,${.25 + .45 * (Ta - Tg) / Math.max(1, Ta - Tw + .01) * .8})`; ctx.fillRect(W * .02, H * .55, W * .96, H * .43);
+  ctx.strokeStyle = '#9a5a32'; ctx.lineWidth = 6; ctx.strokeRect(W * .02, H * .55, W * .96, H * .43); ctx.lineWidth = 1;
+  mol.forEach(m => { ctx.fillStyle = m.free ? '#ff6b57' : m.v > .58 ? '#e0b354' : '#1f4f80'; ctx.beginPath(); ctx.arc(m.x * W, m.y * H, m.free ? 4 : 3, 0, 7); ctx.fill(); });
+  ctx.fillStyle = '#4a3020'; ctx.font = '600 13px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText('air', 10, 22); ctx.fillText('eau', 10, H * .55 + 20);
+  ctx.textAlign = 'right'; ctx.fillStyle = '#c0392b'; ctx.fillText('en rouge : molécules qui s\'échappent', W - 10, 22); ctx.fillStyle = '#8a6a1c'; ctx.fillText('en jaune : les plus rapides', W - 10, 40);
+  $('sA').textContent = fr(Ta, 1) + ' °C'; $('sW').textContent = fr(Tw, 1) + ' °C'; $('sG').textContent = fr(Tg, 1) + ' °C';
+});
+$('t').oninput = upd; $('rh').oninput = upd; $('reset').onclick = () => { Tg = Ta; };
+upd(); Tg = Ta;
+}
+</script>
+</body>
+</html>

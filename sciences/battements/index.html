@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Battements</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Les battements</h1>
+  <p class="sub">Deux notes presque identiques jouées ensemble ne font pas une note : elles font un son qui gonfle et dégonfle. C'est comme ça qu'on accorde une guitare.</p>
+  <div class="board"><div class="fig" style="--ar:1.4"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Note 1 <input type="range" id="f1" min="200" max="600" value="440"><b id="f1v"></b></label></div>
+  <div class="ctl"><label class="row">Écart <input type="range" id="d" min="0" max="200" value="30"><b id="dv"></b></label></div>
+  <div class="ctl"><button id="snd">Écouter</button><button class="ghost" data-d="0">Accordé</button><button class="ghost" data-d="20">2 Hz d'écart</button><button class="ghost" data-d="80">8 Hz</button><button class="ghost" data-d="200">20 Hz</button></div>
+  <div class="stats"><div class="st"><b id="sB">–</b><span>battements par seconde</span></div></div>
+  <p class="hint">Dessin ralenti et simplifié : les vraies vibrations sont des centaines de fois plus rapides. Le son, lui, est réel.</p>
+  <h2>Deux ondes qui se décalent</h2>
+  <p>Deux sons de fréquences un peu différentes partent ensemble, crête contre crête : ils s'additionnent et le son est fort. Mais l'un prend peu à peu de l'avance. Une demi-période plus tard, la crête de l'un tombe sur le creux de l'autre : ils s'annulent et le son disparaît presque. Puis ils se réalignent.</p>
+  <p>Le volume pulse donc à une fréquence égale à l'<strong>écart</strong> entre les deux notes : 442 Hz et 440 Hz donnent 2 battements par seconde. Pour accorder deux cordes, on tourne la clé jusqu'à ce que les battements ralentissent et disparaissent. Au-delà d'une quinzaine de battements par seconde, l'oreille n'entend plus une pulsation mais une rugosité, puis deux notes distinctes.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, f1 = 440, d = 3, audio = null, o1 = null, o2 = null, g = null, t = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+loop(dt => {
+  if (!W) return; t += dt; const f2 = f1 + d, nb = d === 0 ? 0 : Math.max(1, Math.min(6, d / 3)), c1 = 30, ph = t * 2; // dessin ralenti : 30 oscillations dans la fenêtre
+  const rows = [[H * .18, '#e0b354', x => Math.sin(2 * Math.PI * c1 * x - ph * c1)], [H * .4, '#6cc3e0', x => Math.sin(2 * Math.PI * (c1 + nb) * x - ph * (c1 + nb))], [H * .74, '#ff6b57', x => Math.sin(2 * Math.PI * c1 * x - ph * c1) + Math.sin(2 * Math.PI * (c1 + nb) * x - ph * (c1 + nb))]];
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); const A = H * .08;
+  rows.forEach(([y, c, f], k) => { ctx.strokeStyle = c; ctx.lineWidth = 1.4; ctx.beginPath(); for (let i = 0; i <= W; i++) { const v = f(i / W) * A; i ? ctx.lineTo(i, y - v) : ctx.moveTo(i, y - v); } ctx.stroke(); });
+  if (nb > 0) { ctx.strokeStyle = '#ffffff77'; ctx.setLineDash([4, 4]); [1, -1].forEach(sg => { ctx.beginPath(); for (let i = 0; i <= W; i += 3) { const x = i / W, env = 2 * Math.abs(Math.cos(Math.PI * nb * x - ph * nb / 2)) * A; i ? ctx.lineTo(i, H * .74 - sg * env) : ctx.moveTo(i, H * .74 - sg * env); } ctx.stroke(); }); ctx.setLineDash([]); }
+  ctx.lineWidth = 1;
+  ctx.fillStyle = '#bfae98'; ctx.font = '12px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText(`note 1 : ${f1} Hz`, 6, H * .06); ctx.fillText(`note 2 : ${fr(f2, 1)} Hz`, 6, H * .29); ctx.fillText('les deux ensemble', 6, H * .55);
+  $('sB').textContent = fr(d, 1);
+});
+function sync() { $('f1v').textContent = f1 + ' Hz'; $('dv').textContent = fr(d, 1) + ' Hz'; $('d').value = d * 10; if (o1) { o1.frequency.setTargetAtTime(f1, audio.currentTime, .02); o2.frequency.setTargetAtTime(f1 + d, audio.currentTime, .02); } }
+$('f1').oninput = () => { f1 = +$('f1').value; sync(); }; $('d').oninput = () => { d = $('d').value / 10; sync(); };
+document.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { d = b.dataset.d / 10; sync(); });
+$('snd').onclick = () => { try { if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)(); audio.resume();
+  if (o1) { g.gain.setTargetAtTime(0, audio.currentTime, .03); const a = o1, b = o2; setTimeout(() => { a.stop(); b.stop(); }, 200); o1 = o2 = null; $('snd').textContent = 'Écouter'; return; }
+  g = audio.createGain(); g.gain.value = 0; g.gain.setTargetAtTime(.07, audio.currentTime, .05); g.connect(audio.destination); o1 = audio.createOscillator(); o2 = audio.createOscillator(); o1.frequency.value = f1; o2.frequency.value = f1 + d; o1.connect(g); o2.connect(g); o1.start(); o2.start(); $('snd').textContent = 'Couper le son'; } catch (e) {} };
+sync();
+}
+</script>
+</body>
+</html>

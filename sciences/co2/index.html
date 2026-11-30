@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Renouveler l'air d'une pièce</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Renouveler l'air d'une pièce</h1>
+  <p class="sub">Chaque personne expire du CO₂. Sans aération, il s'accumule en quelques dizaines de minutes. Réglez la pièce, la VMC et la fenêtre.</p>
+  <div class="board"><div class="fig" style="--ar:1.3"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Personnes <input type="range" id="n" min="0" max="30" value="4"><b id="nv"></b></label></div>
+  <div class="ctl"><label class="row">Volume de la pièce <input type="range" id="v" min="20" max="300" value="50"><b id="vv"></b></label></div>
+  <div class="ctl"><label class="row">Ventilation (VMC) <input type="range" id="q" min="0" max="300" value="30"><b id="qv"></b></label></div>
+  <div class="ctl"><button id="win">Ouvrir la fenêtre</button><button class="ghost" id="reset">Repartir d'un air neuf</button><button class="ghost" data-p="ch">Chambre</button><button class="ghost" data-p="cl">Salle de classe</button></div>
+  <div class="stats">
+    <div class="st"><b id="sC">–</b><span>CO₂ maintenant</span></div>
+    <div class="st"><b id="sE">–</b><span>palier atteint à la longue</span></div>
+    <div class="st"><b id="sR">–</b><span>renouvellements d'air par heure</span></div>
+    <div class="st"><b id="sT">0 h 00</b><span>temps simulé</span></div>
+  </div>
+  <h2>Le CO₂, témoin de l'air vicié</h2>
+  <p>L'air extérieur contient environ 420 ppm de CO₂ (parties par million). Une personne au repos en expire environ 18 litres par heure. Dans une chambre de 50 m³ fermée, deux dormeurs dépassent 2 000 ppm en fin de nuit. Le CO₂ lui-même n'est pas toxique à ces doses, mais il trahit tout ce qui s'accumule avec lui : humidité, odeurs, virus. Au-delà de 1 000 à 1 500 ppm, on se sent lourd et la concentration baisse.</p>
+  <p>Avec une ventilation de débit Q, la concentration monte puis se stabilise à un palier : <strong>420 + personnes × 18 000 ÷ Q</strong> ppm (Q en m³/h). Le temps pour l'atteindre dépend du volume divisé par le débit. Ouvrir grand la fenêtre 5 à 10 minutes renouvelle l'air presque entièrement, d'où le conseil d'aérer chaque jour, même en hiver.</p>
+  <p class="hint">Hypothèses : air bien mélangé, 18 L de CO₂ par personne et par heure, fenêtre grande ouverte ≈ 400 m³/h. Le temps simulé défile à environ 1 heure en 15 secondes.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, N = 4, V = 50, Q = 30, win = false, C = 420, t = 0, hist = [], parts = [];
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const Qt = () => Q + (win ? 400 : 0), Css = () => Qt() > 0 ? 420 + N * 18000 / Qt() : Infinity;
+loop(dt => {
+  if (!W) return; const h = dt / 15; for (let k = 0; k < 10; k++) { C += (N * 18000 - Qt() * (C - 420)) / V * h / 10; } t += h;
+  if (!hist.length || t - hist[hist.length - 1][0] > .02) { hist.push([t, C]); if (hist.length > 400) hist.shift(); }
+  const target = Math.min(300, Math.round((C - 400) / 15)); while (parts.length < target) parts.push({x: R.rand(), y: R.rand(), a: R.rand() * 6.28}); parts.length = Math.min(parts.length, target);
+  ctx.fillStyle = '#efe6d2'; ctx.fillRect(0, 0, W, H);
+  const rw = W * .92, rh = H * .45, rx = W * .04, ry = H * .04;
+  ctx.fillStyle = '#e4d8bf'; ctx.fillRect(rx, ry, rw, rh); ctx.strokeStyle = '#6b4a2f'; ctx.lineWidth = 4; ctx.strokeRect(rx, ry, rw, rh); ctx.lineWidth = 1;
+  ctx.fillStyle = win ? '#9fd6ff' : '#bcd6e6'; ctx.fillRect(rx + rw - 4, ry + rh * .2, 8, rh * .4);
+  parts.forEach(p => { p.a += (R.rand() - .5) * .5; p.x += Math.cos(p.a) * .004; p.y += Math.sin(p.a) * .004; if (win && p.x > .85) { p.x += .01; } p.x = (p.x + 1) % 1; p.y = Math.min(.98, Math.max(.02, p.y)); ctx.fillStyle = C > 1500 ? '#c0392b88' : C > 1000 ? '#e0b35488' : '#7a9a7a88'; ctx.beginPath(); ctx.arc(rx + p.x * rw, ry + p.y * rh, 2.2, 0, 7); ctx.fill(); });
+  for (let i = 0; i < Math.min(N, 30); i++) { const x = rx + rw * (.1 + (i % 10) * .075), y = ry + rh * (.35 + Math.floor(i / 10) * .25); ctx.fillStyle = '#4a3020'; ctx.beginPath(); ctx.arc(x, y - 8, 5, 0, 7); ctx.fill(); ctx.fillRect(x - 5, y - 3, 10, 14); }
+  const gt = H * .56, gh = H * .36, gl = W * .12, gw = W * .84, maxC = Math.max(2500, ...hist.map(h => h[1]) ) * 1.05, Y = c => gt + gh - (c - 0) / maxC * gh;
+  [[800, '#8fd18a', 'bon'], [1500, '#ff6b57', 'confiné']].forEach(([c, col, txt]) => { ctx.strokeStyle = col; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(gl, Y(c)); ctx.lineTo(gl + gw, Y(c)); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = col; ctx.font = '12px Inter,sans-serif'; ctx.textAlign = 'right'; ctx.fillText(c + ' ' + txt, gl + gw, Y(c) - 4); });
+  const t0 = hist.length ? hist[0][0] : 0, span = Math.max(1, t - t0);
+  ctx.strokeStyle = '#4a3020'; ctx.lineWidth = 2.5; ctx.beginPath(); hist.forEach(([ti, c], i) => i ? ctx.lineTo(gl + (ti - t0) / span * gw, Y(c)) : ctx.moveTo(gl, Y(c))); ctx.stroke(); ctx.lineWidth = 1;
+  ctx.fillStyle = '#6b5a48'; ctx.textAlign = 'right'; ctx.fillText('ppm', gl - 4, gt + 10); [1000, 2000].forEach(c => ctx.fillText(c, gl - 4, Y(c) + 4));
+  $('sC').textContent = fr(C, 0) + ' ppm'; $('sE').textContent = isFinite(Css()) ? fr(Css(), 0) + ' ppm' : 'sans limite'; $('sR').textContent = fr(Qt() / V, 1); const hh = Math.floor(t), mm = Math.floor((t - hh) * 60); $('sT').textContent = `${hh} h ${String(mm).padStart(2, '0')}`;
+});
+function upd() { N = +$('n').value; V = +$('v').value; Q = +$('q').value; $('nv').textContent = N; $('vv').textContent = V + ' m³'; $('qv').textContent = Q + ' m³/h'; }
+['n', 'v', 'q'].forEach(i => $(i).oninput = upd);
+$('win').onclick = () => { win = !win; $('win').textContent = win ? 'Fermer la fenêtre' : 'Ouvrir la fenêtre'; };
+$('reset').onclick = () => { C = 420; hist = []; t = 0; };
+document.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { const p = b.dataset.p === 'ch' ? [2, 35, 15] : [28, 180, 150]; $('n').value = p[0]; $('v').value = p[1]; $('q').value = p[2]; upd(); C = 420; hist = []; t = 0; });
+upd();
+}
+</script>
+</body>
+</html>

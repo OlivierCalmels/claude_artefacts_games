@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Isoler un mur</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Isoler un mur</h1>
+  <p class="sub">Empilez des couches de matériaux et suivez la température à travers le mur. Presque toute la chute de température se fait dans l'isolant.</p>
+  <div class="board"><div class="fig" style="--ar:1.3"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="ghost on" data-p="0">Béton nu</button><button class="ghost" data-p="1">Béton + isolant intérieur</button><button class="ghost" data-p="2">Brique ancienne</button><button class="ghost" data-p="3">Ossature bois</button></div>
+  <div class="ctl"><label class="row">Épaisseur d'isolant <input type="range" id="ins" min="0" max="30" value="0"><b id="iv"></b></label></div>
+  <div class="ctl"><label class="row">Dehors <input type="range" id="te" min="-15" max="15" value="0"><b id="tev"></b></label></div>
+  <div class="stats">
+    <div class="st"><b id="sU">–</b><span>coefficient U (W/m²·K)</span></div>
+    <div class="st"><b id="sQ">–</b><span>chaleur perdue par m² de mur</span></div>
+    <div class="st"><b id="sS">–</b><span>surface intérieure du mur</span></div>
+  </div>
+  <div class="scroll"><table id="tb"></table></div>
+  <h2>Des résistances en série</h2>
+  <p>Chaque couche oppose une <strong>résistance thermique</strong> R = épaisseur ÷ conductivité (λ). Les résistances s'additionnent, comme des résistances électriques en série, et le flux de chaleur est le même dans toutes les couches. La température chute donc surtout là où la résistance est forte : dans l'isolant, dont le λ est 50 fois plus faible que celui du béton.</p>
+  <p>20 cm de béton nu ne valent pas 1 cm de laine minérale. Sur un mur en béton, les 10 premiers centimètres d'isolant divisent les pertes par 10 ; les 10 suivants ne font plus que les diviser par deux. Un mur bien isolé a aussi une surface intérieure tiède : on n'a plus la sensation de « paroi froide » et la condensation disparaît.</p>
+  <p class="hint">Résistances de surface : 0,13 (intérieur) et 0,04 m²·K/W (extérieur). Pièce à 20 °C. Conductivités : béton 1,75 ; brique pleine 0,8 ; laine minérale 0,035 ; plâtre 0,25 ; bois (OSB) 0,13 W/m·K.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, preset = 0, ins = 0, te = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const MAT = {beton: ['Béton', 1.75, '#9a9a96'], brique: ['Brique pleine', .8, '#b5603e'], laine: ['Laine minérale', .035, '#f0d36a'], placo: ['Plaque de plâtre', .25, '#e8e4da'], osb: ['Panneau bois', .13, '#c49a5a'], enduit: ['Enduit', .87, '#cfc6b4']};
+const PRE = [[['enduit', .02], ['beton', .2]], [['enduit', .02], ['beton', .2], ['laine', 'X'], ['placo', .013]], [['enduit', .02], ['brique', .3], ['enduit', .015]], [['osb', .012], ['laine', 'X'], ['osb', .012], ['placo', .013]]];
+const DEF = [0, 10, 0, 14];
+function layers() { return PRE[preset].map(([m, e]) => ({m, e: e === 'X' ? ins / 100 : e})).filter(l => l.e > 0).reverse(); } // de l'extérieur vers l'intérieur
+loop(() => {
+  if (!W) return; const L = layers(), Ti = 20, Rse = .04, Rsi = .13;
+  const Rs = L.map(l => l.e / MAT[l.m][1]), Rt = Rse + Rsi + Rs.reduce((a, b) => a + b, 0), U = 1 / Rt, q = U * (Ti - te);
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H);
+  const tot = L.reduce((a, l) => a + l.e, 0), x0 = W * .2, x1 = W * .8, sc = (x1 - x0) / Math.max(tot, .2), Y = T => H * .08 + (1 - (T + 15) / 37) * H * .8;
+  let x = x0 + ((x1 - x0) - tot * sc) / 2; const xs = [x];
+  L.forEach(l => { ctx.fillStyle = MAT[l.m][2]; ctx.fillRect(x, H * .08, l.e * sc, H * .8); if (l.m === 'laine') { ctx.strokeStyle = '#c9a83f'; for (let k = 0; k < 30; k++) { const y = H * .08 + k * H * .8 / 30; ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + l.e * sc / 2, y + 12, x + l.e * sc, y); ctx.stroke(); } } x += l.e * sc; xs.push(x); });
+  let T = te + q * Rse; const pts = [[0, te], [xs[0], T]]; L.forEach((l, i) => { T += q * Rs[i]; pts.push([xs[i + 1], T]); }); pts.push([W, Ti]);
+  ctx.strokeStyle = '#ff6b57'; ctx.lineWidth = 3.5; ctx.beginPath(); pts.forEach(([px, T], i) => i ? ctx.lineTo(px, Y(T)) : ctx.moveTo(px, Y(T))); ctx.stroke(); ctx.lineWidth = 1;
+  ctx.fillStyle = '#fff'; pts.slice(1, -1).forEach(([px, T]) => { ctx.beginPath(); ctx.arc(px, Y(T), 4, 0, 7); ctx.fill(); });
+  ctx.font = '600 13px Inter,sans-serif'; ctx.fillStyle = '#9fd6ff'; ctx.textAlign = 'left'; ctx.fillText('dehors ' + te + ' °C', 6, Y(te) - 8); ctx.fillStyle = '#ffb08a'; ctx.textAlign = 'right'; ctx.fillText('pièce 20 °C', W - 6, Y(Ti) - 8);
+  $('sU').textContent = fr(U, 2); $('sQ').textContent = fr(q, 0) + ' W'; $('sS').textContent = fr(pts[pts.length - 2][1], 1) + ' °C';
+  $('tb').innerHTML = '<tr><th>Couche (de l\'extérieur)</th><th>Épaisseur</th><th>R</th><th>Chute</th></tr>' + L.map((l, i) => `<tr><td style="text-align:left">${MAT[l.m][0]}</td><td>${fr(l.e * 100, 1)} cm</td><td>${fr(Rs[i], 2)}</td><td>${fr(q * Rs[i], 1)} °C</td></tr>`).join('');
+});
+seg('[data-p]', b => { preset = +b.dataset.p; ins = DEF[preset]; $('ins').value = ins; $('iv').textContent = ins + ' cm'; $('ins').disabled = !(preset === 1 || preset === 3); });
+$('ins').oninput = () => { ins = +$('ins').value; $('iv').textContent = ins + ' cm'; };
+$('te').oninput = () => { te = +$('te').value; $('tev').textContent = te + ' °C'; };
+$('ins').disabled = true; $('iv').textContent = '0 cm'; $('te').oninput();
+}
+</script>
+</body>
+</html>

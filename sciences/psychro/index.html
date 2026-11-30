@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Diagramme de l'air humide</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le diagramme de l'air humide</h1>
+  <p class="sub">Chaque point est un état de l'air : sa température et la quantité d'eau qu'il contient. Chauffer, refroidir, humidifier : on suit le trajet sur le diagramme.</p>
+  <div class="board"><div class="fig" style="--ar:1.25"><canvas id="cv"></canvas></div></div>
+  <p class="hint">Touchez le diagramme pour placer l'air de départ. Lignes fines : humidité relative de 10 % à 100 %.</p>
+  <div class="ctl"><button id="heat">Chauffer de 10 °C</button><button id="cool">Passer sur la batterie froide de la clim</button><button id="hum">Humidifier (évaporation)</button></div>
+  <div class="ctl"><label class="row">Batterie froide <input type="range" id="coil" min="2" max="18" value="10"><b id="cv2"></b></label></div>
+  <div class="stats">
+    <div class="st"><b id="sT">–</b><span>température</span></div>
+    <div class="st"><b id="sH">–</b><span>humidité relative</span></div>
+    <div class="st"><b id="sW">–</b><span>eau contenue (g par kg d'air sec)</span></div>
+    <div class="st"><b id="sD">–</b><span>point de rosée</span></div>
+    <div class="st"><b id="sE">–</b><span>enthalpie (kJ/kg)</span></div>
+  </div>
+  <div class="note" id="msg">Placez un point, puis choisissez une transformation.</div>
+  <h2>Lire le diagramme</h2>
+  <p>En largeur, la température. En hauteur, la quantité d'eau réellement contenue dans l'air, en grammes par kilo d'air sec. La courbe du haut est la <strong>saturation</strong> (100 % d'humidité) : l'air chaud peut contenir beaucoup plus d'eau que l'air froid, environ 15 g/kg à 20 °C mais 4 g/kg à 0 °C.</p>
+  <p><strong>Chauffer</strong> ne change pas la quantité d'eau : on va tout droit vers la droite, et l'humidité relative baisse. C'est pour ça que l'air chauffé l'hiver est sec. <strong>Refroidir</strong> va vers la gauche jusqu'à la courbe de saturation (le point de rosée), puis l'air suit la courbe en lâchant son eau : c'est l'eau qui coule de la clim. <strong>Humidifier par évaporation</strong> (brumisateur, rafraîchisseur d'air) ajoute de l'eau mais refroidit l'air, en gardant la même énergie totale.</p>
+  <p class="hint">Calculs à la pression atmosphérique normale (1 013 hPa), pression de vapeur saturante selon la formule de Magnus.</p>
+</div>
+<script>
+{
+const P = 101.325, cv = $('cv'); let W, H, pt = [24, 9], path = [], anim = null, coil = 10;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const ps = T => .61094 * Math.exp(17.625 * T / (T + 243.04));
+const wOf = (T, rh) => 622 * rh * ps(T) / (P - rh * ps(T)); // g/kg
+const rhOf = (T, w) => { const pv = w * P / (622 + w); return pv / ps(T); };
+const dew = w => { const pv = w * P / (622 + w), a = Math.log(pv / .61094); return 243.04 * a / (17.625 - a); };
+const enth = (T, w) => 1.006 * T + w / 1000 * (2501 + 1.86 * T);
+const T0 = -10, T1 = 45, W1 = 30;
+function geo() { const l = 34, r = 40, t = 10, b = 26; return {l, t, w: W - l - r, h: H - t - b, X: T => l + (T - T0) / (T1 - T0) * (W - l - r), Y: w => t + (1 - w / W1) * (H - t - b)}; }
+function draw() {
+  if (!W) return; const g = geo(); ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); ctx.font = '12px Inter,sans-serif';
+  ctx.strokeStyle = '#2f251c'; for (let T = -10; T <= 45; T += 5) { ctx.beginPath(); ctx.moveTo(g.X(T), g.t); ctx.lineTo(g.X(T), g.t + g.h); ctx.stroke(); }
+  for (let w = 0; w <= 30; w += 5) { ctx.beginPath(); ctx.moveTo(g.l, g.Y(w)); ctx.lineTo(g.l + g.w, g.Y(w)); ctx.stroke(); }
+  for (let rh = .1; rh <= 1.001; rh += .1) { ctx.strokeStyle = rh > .99 ? '#6cc3e0' : '#6cc3e055'; ctx.lineWidth = rh > .99 ? 2.5 : 1; ctx.beginPath(); let started = false;
+    for (let T = T0; T <= T1; T += .5) { const w = wOf(T, rh); if (w > W1) break; started ? ctx.lineTo(g.X(T), g.Y(w)) : (ctx.moveTo(g.X(T), g.Y(w)), started = true); } ctx.stroke();
+    if (rh < .99 && rh > .15 && Math.round(rh * 10) % 2 === 0) { const T = 43, w = wOf(T, rh); if (w < W1 - 1) { ctx.fillStyle = '#6cc3e099'; ctx.textAlign = 'left'; ctx.fillText(Math.round(rh * 100) + ' %', g.X(T) + 2, g.Y(w) + 4); } } }
+  ctx.lineWidth = 1; ctx.fillStyle = '#bfae98'; ctx.textAlign = 'center'; for (let T = -10; T <= 45; T += 10) ctx.fillText(T + '°', g.X(T), H - 8);
+  ctx.textAlign = 'left'; for (let w = 5; w <= 30; w += 5) ctx.fillText(w, g.l + g.w + 4, g.Y(w) + 4); ctx.fillText('100 %', g.X(28) - 4, g.Y(wOf(28, 1)) - 6);
+  if (path.length > 1) { ctx.strokeStyle = '#ff6b57'; ctx.lineWidth = 3; ctx.beginPath(); path.forEach(([T, w], i) => i ? ctx.lineTo(g.X(T), g.Y(w)) : ctx.moveTo(g.X(T), g.Y(w))); ctx.stroke(); ctx.lineWidth = 1; }
+  ctx.fillStyle = '#e0b354'; ctx.beginPath(); ctx.arc(g.X(pt[0]), g.Y(pt[1]), 7, 0, 7); ctx.fill(); ctx.strokeStyle = '#1b1410'; ctx.stroke();
+}
+function stats() { const [T, w] = pt; $('sT').textContent = fr(T, 1) + ' °C'; $('sH').textContent = fr(Math.min(100, rhOf(T, w) * 100), 0) + ' %'; $('sW').textContent = fr(w, 1); $('sD').textContent = fr(dew(w), 1) + ' °C'; $('sE').textContent = fr(enth(T, w), 1); }
+function go(steps, text) { path = [pt.slice()]; anim = {steps, i: 0, text}; }
+loop(() => { if (anim) { for (let k = 0; k < 2 && anim; k++) { if (anim.i < anim.steps.length) { pt = anim.steps[anim.i++]; path.push(pt.slice()); } else { $('msg').innerHTML = anim.text; anim = null; } } stats(); } draw(); });
+cv.addEventListener('click', e => { const [x, y] = ptr(cv, e), g = geo(); let T = T0 + (x - g.l) / g.w * (T1 - T0), w = (1 - (y - g.t) / g.h) * W1; T = Math.max(-10, Math.min(45, T)); w = Math.max(.2, Math.min(wOf(T, 1), w)); pt = [T, w]; path = []; anim = null; stats(); $('msg').textContent = 'Air de départ placé. Choisissez une transformation.'; });
+$('heat').onclick = () => { const [T, w] = pt, s = []; for (let k = 1; k <= 40; k++) s.push([Math.min(45, T + k * .25), w]); go(s, `Chauffé : même quantité d'eau (${fr(w, 1)} g/kg), mais l'humidité relative tombe à <em>${fr(rhOf(Math.min(45, T + 10), w) * 100, 0)} %</em>.`); };
+$('cool').onclick = () => { const [T, w] = pt, td = dew(w), s = []; let x = T, ww = w;
+  while (x > Math.max(td, coil) + .01) { x = Math.max(Math.max(td, coil), x - .3); s.push([x, ww]); }
+  while (x > coil + .01) { x = Math.max(coil, x - .3); ww = wOf(x, 1); s.push([x, ww]); }
+  const water = w - ww; go(s, water > .05 ? `L'air a atteint son point de rosée (${fr(td, 1)} °C) puis a lâché <em>${fr(water, 1)} g d'eau par kg d'air</em> : c'est l'eau qui coule de la clim.` : `Batterie plus chaude que le point de rosée (${fr(td, 1)} °C) : l'air refroidit <em>sans perdre d'eau</em>.`); };
+$('hum').onclick = () => { const [T, w] = pt, h0 = enth(T, w), s = []; let x = T, ww = w;
+  for (let k = 0; k < 400; k++) { const nx = x - .1, nw = (h0 - 1.006 * nx) / ((2501 + 1.86 * nx) / 1000); if (nw > wOf(nx, .95)) break; x = nx; ww = nw; if (k % 2 === 0) s.push([x, ww]); }
+  go(s, `Humidifié par évaporation : l'eau qui s'évapore prend sa chaleur à l'air, qui descend à <em>${fr(x, 1)} °C</em> à énergie constante.`); };
+$('coil').oninput = () => { coil = +$('coil').value; $('cv2').textContent = coil + ' °C'; };
+$('cv2').textContent = '10 °C'; stats();
+}
+</script>
+</body>
+</html>

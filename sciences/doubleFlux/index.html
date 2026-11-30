@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VMC double flux</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La VMC double flux</h1>
+  <p class="sub">L'air vicié qui sort réchauffe l'air neuf qui entre, sans jamais se mélanger avec lui. Combien d'énergie récupère-t-on ?</p>
+  <div class="board"><div class="fig" style="--ar:1.2"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="ghost" data-e="0">Simple flux</button><button class="ghost" data-e="0.7">Échangeur ancien (70 %)</button><button class="ghost on" data-e="0.9">Échangeur récent (90 %)</button></div>
+  <div class="ctl"><label class="row">Dehors <input type="range" id="te" min="-10" max="15" value="0"><b id="tev"></b></label></div>
+  <div class="ctl"><label class="row">Débit <input type="range" id="q" min="60" max="300" value="120"><b id="qv"></b></label></div>
+  <div class="stats">
+    <div class="st"><b id="sS">–</b><span>air neuf soufflé dans le logement</span></div>
+    <div class="st"><b id="sR">–</b><span>chaleur récupérée maintenant</span></div>
+    <div class="st"><b id="sY">–</b><span>économie sur une saison de chauffe</span></div>
+  </div>
+  <h2>Un échangeur à contre-courant</h2>
+  <p>Avec une VMC simple flux, l'air chauffé à 20 °C part dehors et de l'air froid entre par les grilles des fenêtres : il faut le réchauffer. La double flux fait passer les deux courants d'air de part et d'autre de fines plaques, en sens contraires : l'air sortant cède sa chaleur à travers la paroi.</p>
+  <p>Un bon échangeur récupère 85 à 90 % de l'écart de température : par 0 °C dehors, l'air neuf arrive à environ 18 °C. Pour une maison ventilée en continu, cela représente souvent plus de 1 000 kWh par hiver. En contrepartie, il faut une maison étanche (sinon l'air passe ailleurs), deux réseaux de gaines, et changer les filtres régulièrement.</p>
+  <p class="hint">Chaleur de l'air : 0,34 Wh par m³ et par °C. Saison : 2 500 degrés-jours (environ un hiver au nord de la France), soit écart moyen × jours de chauffe.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, eff = .9, te = 0, Q = 120, t = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const col = T => { const k = Math.max(0, Math.min(1, (T + 10) / 30)); return `rgb(${Math.round(60 + 195 * k)},${Math.round(130 - 20 * k)},${Math.round(230 - 180 * k)})`; };
+loop(dt => {
+  if (!W) return; t += dt; const Ti = 20, Ts = te + eff * (Ti - te), Tx = Ti - eff * (Ti - te), P = .34 * Q * (Ts - te);
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H);
+  const cx = W / 2, cy = H / 2, s = Math.min(W, H) * .2;
+  ctx.fillStyle = '#2a2018'; ctx.fillRect(0, 0, W * .5 - s * 1.4, H); ctx.fillStyle = '#efe6d2'; ctx.font = '600 13px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText('DEHORS', (W * .5 - s * 1.4) / 2, 22); ctx.fillStyle = '#e0b354'; ctx.fillText('LOGEMENT', (W + W * .5 + s * 1.4) / 2, 22);
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(Math.PI / 4); ctx.fillStyle = '#3a3a3a'; ctx.fillRect(-s, -s, 2 * s, 2 * s); ctx.strokeStyle = '#888'; for (let k = -s; k <= s; k += 8) { ctx.beginPath(); ctx.moveTo(-s, k); ctx.lineTo(s, k); ctx.stroke(); } ctx.restore();
+  const flows = [[[0, cy - s * .8], [cx, cy - s * .8], [cx, cy + s * .8], [W, cy + s * .8], te, Ts], [[W, cy - s * .8], [cx + 1, cy - s * .8], [cx + 1, cy + s * .8], [0, cy + s * .8], Ti, Tx]];
+  flows.forEach(([a, b, c, d, T0, T1], k) => { if (eff === 0) { if (k === 0) { ctx.strokeStyle = col(te); ctx.lineWidth = 10; ctx.beginPath(); ctx.moveTo(0, H * .15); ctx.lineTo(W, H * .15); ctx.stroke(); } else { ctx.strokeStyle = col(Ti); ctx.lineWidth = 10; ctx.beginPath(); ctx.moveTo(W, H * .85); ctx.lineTo(0, H * .85); ctx.stroke(); } return; }
+    const segs = [[a, b, T0, T0], [b, c, T0, T1], [c, d, T1, T1]]; segs.forEach(([p, q, ta, tb]) => { const g = ctx.createLinearGradient(p[0], p[1], q[0], q[1]); g.addColorStop(0, col(ta)); g.addColorStop(1, col(tb)); ctx.strokeStyle = g; ctx.lineWidth = 10; ctx.globalAlpha = .9; ctx.beginPath(); ctx.moveTo(...p); ctx.lineTo(...q); ctx.stroke(); }); ctx.globalAlpha = 1;
+    ctx.fillStyle = '#fff'; for (let i = 0; i < 6; i++) { const f = (t * .25 + i / 6) % 1, L1 = Math.hypot(b[0] - a[0], b[1] - a[1]), L2 = Math.hypot(c[0] - b[0], c[1] - b[1]), L3 = Math.hypot(d[0] - c[0], d[1] - c[1]), Lt = L1 + L2 + L3; let s2 = f * Lt, p, q; if (s2 < L1) { p = a; q = b; s2 /= L1; } else if (s2 < L1 + L2) { p = b; q = c; s2 = (s2 - L1) / L2; } else { p = c; q = d; s2 = (s2 - L1 - L2) / L3; } ctx.beginPath(); ctx.arc(p[0] + (q[0] - p[0]) * s2, p[1] + (q[1] - p[1]) * s2, 3, 0, 7); ctx.fill(); } });
+  ctx.lineWidth = 1; ctx.font = '600 13px Inter,sans-serif'; ctx.fillStyle = '#f3eadb';
+  if (eff > 0) { ctx.textAlign = 'left'; ctx.fillText(`air neuf ${te} °C`, 6, cy - s * .8 - 10); ctx.fillText(`rejet ${fr(Tx, 1)} °C`, 6, cy + s * .8 + 22); ctx.textAlign = 'right'; ctx.fillText(`soufflé ${fr(Ts, 1)} °C`, W - 6, cy + s * .8 + 22); ctx.fillText('extrait 20 °C', W - 6, cy - s * .8 - 10); }
+  else { ctx.textAlign = 'center'; ctx.fillText(`air neuf ${te} °C → entre froid`, W / 2, H * .15 - 12); ctx.fillText('air à 20 °C → part dehors', W / 2, H * .85 + 24); }
+  const kwh = .34 * Q * eff * 2500 * 24 / 1000;
+  $('sS').textContent = fr(Ts, 1) + ' °C'; $('sR').textContent = fr(P, 0) + ' W'; $('sY').textContent = eff ? '≈ ' + fr(Math.round(kwh / 50) * 50) + ' kWh' : '0 kWh';
+});
+seg('[data-e]', b => eff = +b.dataset.e);
+$('te').oninput = () => { te = +$('te').value; $('tev').textContent = te + ' °C'; };
+$('q').oninput = () => { Q = +$('q').value; $('qv').textContent = Q + ' m³/h'; };
+$('te').oninput(); $('q').oninput();
+}
+</script>
+</body>
+</html>

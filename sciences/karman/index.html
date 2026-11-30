@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tourbillons de von Kármán</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Les tourbillons derrière un obstacle</h1>
+  <p class="sub">Un fluide contourne un cylindre. Au-delà d'une certaine vitesse, des tourbillons se détachent alternativement à gauche et à droite, en une allée parfaitement régulière.</p>
+  <div class="board"><div class="fig" style="--ar:2.2"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Viscosité <input type="range" id="nu" min="15" max="80" value="20"><b id="nv"></b></label></div>
+  <div class="ctl"><button class="ghost on" data-v="vort">Voir les tourbillons</button><button class="ghost" data-v="speed">Voir la vitesse</button><button id="reset">Recommencer</button></div>
+  <div class="stats"><div class="st"><b id="sR">–</b><span>nombre de Reynolds</span></div><div class="st"><b id="sT">0</b><span>pas de calcul</span></div></div>
+  <p class="hint">Touchez la simulation pour déplacer l'obstacle.</p>
+  <h2>L'allée de tourbillons</h2>
+  <p>À faible vitesse (ou fluide très visqueux), l'écoulement se referme sagement derrière l'obstacle. Au-delà d'un nombre de Reynolds d'environ 50, la zone calme derrière le cylindre devient instable : un tourbillon se détache d'un côté, puis de l'autre, en alternance. Theodore von Kármán l'a expliqué en 1911.</p>
+  <p>On le voit dans les nuages derrière les îles volcaniques, dans les rivières derrière les piles de pont, dans la fumée d'une bougie. Le détachement alterné fait vibrer l'obstacle : c'est le chant des fils électriques dans le vent, et la raison des spirales sur les hautes cheminées d'usine, qui cassent la régularité des tourbillons.</p>
+  <p class="hint">Méthode de Boltzmann sur réseau (D2Q9), grille de 220 × 90. Rouge et bleu : tourbillons tournant dans un sens ou dans l'autre.</p>
+</div>
+<script>
+{
+const NX = 220, NY = 90, N = NX * NY, cv = $('cv'); let W, H, nu = .02, view = 'vort', steps = 0, cxo = 45, cyo = 45, rad = 8;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const ex = [0, 1, 0, -1, 0, 1, -1, -1, 1], ey = [0, 0, 1, 0, -1, 1, 1, -1, -1], wt = [4 / 9, 1 / 9, 1 / 9, 1 / 9, 1 / 9, 1 / 36, 1 / 36, 1 / 36, 1 / 36], opp = [0, 3, 4, 1, 2, 7, 8, 5, 6];
+let f = Array.from({length: 9}, () => new Float32Array(N)), f2 = Array.from({length: 9}, () => new Float32Array(N)), bar = new Uint8Array(N), rho = new Float32Array(N), ux = new Float32Array(N), uy = new Float32Array(N);
+const U0 = .1;
+const off = document.createElement('canvas'); off.width = NX; off.height = NY; const oc = off.getContext('2d'), img = oc.createImageData(NX, NY);
+function eq(k, r, u, v) { const eu = ex[k] * u + ey[k] * v, uu = u * u + v * v; return wt[k] * r * (1 + 3 * eu + 4.5 * eu * eu - 1.5 * uu); }
+function init() { bar.fill(0); for (let y = 0; y < NY; y++) for (let x = 0; x < NX; x++) { const i = y * NX + x; if ((x - cxo) ** 2 + (y - cyo) ** 2 < rad * rad) bar[i] = 1; for (let k = 0; k < 9; k++) f[k][i] = eq(k, 1, U0, (y === 46 && x < 60) ? .01 : 0); } steps = 0; }
+function step() {
+  const om = 1 / (3 * nu + .5);
+  for (let i = 0; i < N; i++) { let r = 0, u = 0, v = 0; for (let k = 0; k < 9; k++) { const q = f[k][i]; r += q; u += q * ex[k]; v += q * ey[k]; } u /= r; v /= r; rho[i] = r; ux[i] = u; uy[i] = v;
+    for (let k = 0; k < 9; k++) f[k][i] += om * (eq(k, r, u, v) - f[k][i]); }
+  for (let y = 0; y < NY; y++) for (let x = 0; x < NX; x++) { const i = y * NX + x;
+    for (let k = 0; k < 9; k++) { let xn = x + ex[k], yn = (y + ey[k] + NY) % NY; if (xn < 0 || xn >= NX) continue; const j = yn * NX + xn; if (bar[j]) f2[opp[k]][i] = f[k][i]; else f2[k][j] = f[k][i]; } }
+  for (let y = 0; y < NY; y++) { const i0 = y * NX, i1 = y * NX + NX - 1; for (let k = 0; k < 9; k++) { f2[k][i0] = eq(k, 1, U0, 0); f2[k][i1] = f2[k][i1 - 1]; } }
+  [f, f2] = [f2, f]; steps++;
+}
+loop(() => {
+  if (!W) return; for (let s = 0; s < 4; s++) step();
+  for (let y = 0; y < NY; y++) for (let x = 0; x < NX; x++) { const i = y * NX + x, o = i * 4;
+    if (bar[i]) { img.data[o] = 40; img.data[o + 1] = 30; img.data[o + 2] = 25; img.data[o + 3] = 255; continue; }
+    let r, g, b; if (view === 'vort') { const yu = ((y + 1) % NY) * NX + x, yd = ((y + NY - 1) % NY) * NX + x, w = x > 0 && x < NX - 1 ? (uy[i + 1] - uy[i - 1]) - (ux[yu] - ux[yd]) : 0, k = Math.max(-1, Math.min(1, w * 25));
+      r = 240 + (k < 0 ? k * 200 : 0); g = 235 - Math.abs(k) * 170; b = 240 - (k > 0 ? k * 200 : 0); }
+    else { const s = Math.min(1, Math.hypot(ux[i], uy[i]) / (U0 * 1.6)); r = 20 + 235 * s; g = 40 + 160 * s * s; b = 120 - 60 * s; }
+    img.data[o] = r; img.data[o + 1] = g; img.data[o + 2] = b; img.data[o + 3] = 255; }
+  oc.putImageData(img, 0, 0); ctx.imageSmoothingEnabled = true; ctx.drawImage(off, 0, 0, W, H);
+  $('sR').textContent = fr(U0 * 2 * rad / nu, 0); $('sT').textContent = fr(steps);
+});
+$('nu').oninput = () => { nu = $('nu').value / 1000; $('nv').textContent = fr(nu * 1000, 0); };
+seg('[data-v]', b => view = b.dataset.v);
+$('reset').onclick = init;
+cv.addEventListener('click', e => { const [x, y] = ptr(cv, e); cxo = Math.round(x / W * NX); cyo = Math.round(y / H * NY); init(); });
+$('nu').oninput(); init();
+}
+</script>
+</body>
+</html>

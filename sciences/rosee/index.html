@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Point de rosée</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le point de rosée</h1>
+  <p class="sub">Pourquoi les vitres se couvrent de buée l'hiver ? Réglez la pièce, l'extérieur et le vitrage : la buée apparaît exactement quand la vitre passe sous le point de rosée.</p>
+  <div class="board"><div class="fig" style="--ar:1.2"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Pièce <input type="range" id="ti" min="10" max="26" value="20"><b id="tiv"></b></label></div>
+  <div class="ctl"><label class="row">Humidité <input type="range" id="rh" min="20" max="95" value="60"><b id="rhv"></b></label></div>
+  <div class="ctl"><label class="row">Dehors <input type="range" id="te" min="-15" max="20" value="0"><b id="tev"></b></label></div>
+  <div class="ctl"><button class="ghost on" data-u="5.8">Simple vitrage</button><button class="ghost" data-u="2.8">Double vitrage ancien</button><button class="ghost" data-u="1.1">Double vitrage récent</button></div>
+  <div class="stats">
+    <div class="st"><b id="sV">–</b><span>température de la vitre côté pièce</span></div>
+    <div class="st"><b id="sD">–</b><span>point de rosée de la pièce</span></div>
+    <div class="st"><b id="sS">–</b><span>état</span></div>
+  </div>
+  <h2>Le point de rosée</h2>
+  <p>L'air contient de l'eau sous forme de vapeur invisible. Plus il est froid, moins il peut en contenir. Si on refroidit de l'air humide, il arrive une température où il est plein, à 100 % d'humidité : c'est le <strong>point de rosée</strong>. En dessous, l'eau en trop se dépose en gouttelettes sur la surface froide.</p>
+  <p>La vitre est la surface la plus froide de la pièce. Avec un simple vitrage, elle est presque aussi froide que dehors : la buée apparaît dès que l'humidité dépasse 40 à 50 %. Un double vitrage récent reste à 16-17 °C côté pièce : il faut une pièce très humide pour embuer. Cuisine, douche, linge qui sèche et respiration (environ 1 litre d'eau par nuit pour deux personnes) font monter l'humidité, d'où l'importance de la ventilation.</p>
+  <p class="hint">Température de vitre : T = T pièce − U × 0,13 × (T pièce − T dehors), avec 0,13 m²·K/W de résistance de surface intérieure. Point de rosée par la formule de Magnus.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, ti = 20, rh = 60, te = 0, U = 5.8, fog = 0, drops = [];
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const dewp = (T, r) => { const a = Math.log(r / 100) + 17.625 * T / (243.04 + T); return 243.04 * a / (17.625 - a); };
+function calc() { const tv = ti - U * .13 * (ti - te), td = dewp(ti, rh); return {tv, td, wet: tv < td, ice: tv < td && tv < 0}; }
+loop(dt => {
+  if (!W) return; const c = calc(); fog += ((c.wet ? Math.min(1, (c.td - c.tv) / 4 + .3) : 0) - fog) * Math.min(1, dt * 1.5);
+  if (c.wet && drops.length < 160 && R.rand() < dt * 30 * fog) drops.push({x: R.rand(), y: R.rand() * .8, r: 1 + R.rand() * 2.5, v: 0});
+  if (!c.wet) drops = drops.filter(d => (d.r -= dt * 2) > .5);
+  drops.forEach(d => { d.r = Math.min(5, d.r + dt * .3 * fog); if (d.r > 4) { d.v += dt * .08; d.y += d.v * dt; } }); drops = drops.filter(d => d.y < 1);
+  const g = ctx.createLinearGradient(0, 0, 0, H); const cold = te < 3; g.addColorStop(0, cold ? '#9fb8cc' : '#8fc2e6'); g.addColorStop(1, cold ? '#e8eef2' : '#cfe8c0'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = cold ? '#f4f7f9' : '#5a8a4a'; ctx.beginPath(); ctx.moveTo(0, H * .72); ctx.quadraticCurveTo(W * .5, H * .62, W, H * .74); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.fill();
+  ctx.fillStyle = '#2c3b4a'; for (let i = 0; i < 4; i++) { const x = W * (.15 + i * .22); ctx.beginPath(); ctx.moveTo(x, H * .7); ctx.lineTo(x - 18, H * .7); ctx.lineTo(x, H * .45); ctx.lineTo(x + 18, H * .7); ctx.fill(); }
+  ctx.fillStyle = `rgba(235,240,244,${fog * .72})`; ctx.fillRect(0, 0, W, H);
+  if (c.ice) { ctx.strokeStyle = `rgba(255,255,255,${fog * .7})`; for (let i = 0; i < 18; i++) { const x = (i * 97) % W, y = (i * 53) % H; ctx.beginPath(); for (let a = 0; a < 6; a++) { ctx.moveTo(x, y); ctx.lineTo(x + 14 * Math.cos(a), y + 14 * Math.sin(a)); } ctx.stroke(); } }
+  ctx.fillStyle = 'rgba(255,255,255,.55)'; drops.forEach(d => { ctx.beginPath(); ctx.arc(d.x * W, d.y * H, d.r, 0, 7); ctx.fill(); });
+  ctx.strokeStyle = '#6b4a2f'; ctx.lineWidth = 14; ctx.strokeRect(7, 7, W - 14, H - 14); ctx.beginPath(); ctx.moveTo(W / 2, 0); ctx.lineTo(W / 2, H); ctx.stroke(); ctx.lineWidth = 1;
+  $('sV').textContent = fr(c.tv, 1) + ' °C'; $('sD').textContent = fr(c.td, 1) + ' °C';
+  $('sS').textContent = c.ice ? 'givre sur la vitre' : c.wet ? 'buée' : `sèche (marge ${fr(c.tv - c.td, 1)} °C)`;
+});
+function upd() { ti = +$('ti').value; rh = +$('rh').value; te = +$('te').value; $('tiv').textContent = ti + ' °C'; $('rhv').textContent = rh + ' %'; $('tev').textContent = te + ' °C'; }
+['ti', 'rh', 'te'].forEach(i => $(i).oninput = upd);
+seg('[data-u]', b => U = +b.dataset.u);
+upd();
+}
+</script>
+</body>
+</html>

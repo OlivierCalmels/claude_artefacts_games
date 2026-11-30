@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Laminaire ou turbulent</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Laminaire ou turbulent</h1>
+  <p class="sub">Un filet d'encre dans un tuyau d'eau. Lentement, il reste une ligne parfaite. Plus vite, il se met à onduler, puis éclate en tourbillons. Un seul nombre décide.</p>
+  <div class="board"><div class="fig" style="--ar:1.3"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Vitesse de l'eau <input type="range" id="v" min="1" max="100" value="15"><b id="vv"></b></label></div>
+  <div class="stats">
+    <div class="st"><b id="sR">–</b><span>nombre de Reynolds</span></div>
+    <div class="st"><b id="sE">–</b><span>régime</span></div>
+  </div>
+  <h2>L'expérience d'Osborne Reynolds (1883)</h2>
+  <p>Reynolds injectait un filet d'encre au centre d'un tube de verre. À faible vitesse, l'eau glisse en couches parallèles sans se mélanger : l'écoulement est <strong>laminaire</strong>. Au-delà d'un seuil, le filet ondule puis se brise brutalement : l'écoulement devient <strong>turbulent</strong>, plein de tourbillons qui mélangent tout.</p>
+  <p>Le seuil ne dépend que d'un nombre sans unité, <strong>Re = vitesse × diamètre ÷ viscosité</strong>. Dans un tuyau, l'écoulement est laminaire sous environ 2 300 et turbulent au-dessus de 4 000. En bas, le profil des vitesses : parabolique en laminaire (le centre va deux fois plus vite que la moyenne), plat et écrasé contre les parois en turbulent.</p>
+  <p>La turbulence augmente les frottements (il faut plus de pression pour pousser l'eau) mais elle mélange et échange la chaleur beaucoup mieux : c'est pour ça que les échangeurs et les radiateurs cherchent souvent à la provoquer.</p>
+  <p class="hint">Eau à 20 °C (viscosité 1 mm²/s) dans un tube de 2 cm. Visualisation schématique de l'aspect du filet, pas une simulation complète de la turbulence. Agitation : <code>crypto.getRandomValues</code>.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, V = .15, t = 0, ink = [];
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const Re = () => V * .02 / 1e-6;
+loop(dt => {
+  if (!W) return; t += dt; const re = Re(), turb = Math.max(0, Math.min(1, (re - 2300) / 1700)), trans = re > 2000 && re < 4500;
+  const cy = H * .32, rr = H * .17, x0 = W * .04, x1 = W * .96;
+  for (let k = 0; k < 3; k++) ink.push({x: x0 + 6, y: cy + R.gauss() * .5, vy: 0, a: 1});
+  const burst = trans ? (Math.sin(t * 2.3) > .2 ? 1 : 0) : 1;
+  ink.forEach(p => { const r = (p.y - cy) / rr, prof = turb > .5 ? 1.15 * (1 - Math.abs(r)) ** (1 / 7) : 2 * (1 - r * r) * (1 - turb) + turb * 1.15 * Math.max(0, 1 - Math.abs(r)) ** (1 / 7);
+    p.x += prof * dt * W * .18; const amp = turb * burst * Math.min(1, (p.x - x0) / (W * .25)); p.vy += R.gauss() * amp * 900 * dt; p.vy *= .9; p.y += p.vy * dt + (re > 1800 && re < 2300 ? Math.sin(p.x * .08 - t * 6) * .3 : 0);
+    if (p.y < cy - rr) { p.y = cy - rr; p.vy *= -.5; } if (p.y > cy + rr) { p.y = cy + rr; p.vy *= -.5; } p.a -= dt * (.15 + turb * .4); });
+  ink = ink.filter(p => p.x < x1 && p.a > 0); if (ink.length > 3000) ink.splice(0, ink.length - 3000);
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#cfe6f2'; ctx.fillRect(x0, cy - rr, x1 - x0, 2 * rr);
+  ctx.strokeStyle = '#8aa8b8'; ctx.lineWidth = 3; ctx.strokeRect(x0, cy - rr, x1 - x0, 2 * rr); ctx.lineWidth = 1;
+  ink.forEach(p => { ctx.fillStyle = `rgba(30,40,140,${p.a * .5})`; ctx.fillRect(p.x, p.y, 2.2, 2.2); });
+  // profil de vitesse
+  const py = H * .62, ph = H * .3, px = W * .3, pw = W * .4; ctx.strokeStyle = '#3d2e23'; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, py + ph); ctx.stroke();
+  ctx.strokeStyle = '#e0b354'; ctx.lineWidth = 2.5; ctx.beginPath();
+  for (let i = 0; i <= 60; i++) { const r = i / 30 - 1, l = 2 * (1 - r * r), tb = 1.15 * (1 - Math.abs(r)) ** (1 / 7), u = l * (1 - turb) + tb * turb, x = px + u / 2 * pw, y = py + (r + 1) / 2 * ph; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+  ctx.stroke(); ctx.lineWidth = 1; ctx.strokeStyle = '#e0b35466'; for (let i = 2; i <= 58; i += 6) { const r = i / 30 - 1, u = (2 * (1 - r * r)) * (1 - turb) + 1.15 * (1 - Math.abs(r)) ** (1 / 7) * turb, y = py + (r + 1) / 2 * ph; ctx.beginPath(); ctx.moveTo(px, y); ctx.lineTo(px + u / 2 * pw, y); ctx.stroke(); }
+  ctx.fillStyle = '#bfae98'; ctx.font = '12px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText('profil des vitesses dans le tube', px, py - 8);
+  $('sR').textContent = fr(re, 0); $('sE').textContent = re < 2300 ? 'laminaire' : re < 4000 ? 'transition' : 'turbulent';
+});
+$('v').oninput = () => { V = $('v').value / 300; $('vv').textContent = fr(V * 100, 1) + ' cm/s'; }; $('v').oninput();
+}
+</script>
+</body>
+</html>

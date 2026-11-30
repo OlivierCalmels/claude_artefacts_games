@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chocs et collisions</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Les chocs</h1>
+  <p class="sub">Deux chariots se percutent sur un rail. Quoi qu'il arrive, la quantité de mouvement totale est conservée. L'énergie, elle, peut disparaître… en chaleur et en déformation.</p>
+  <div class="board"><div class="fig" style="--ar:1.6"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="ghost on" data-p="0">Égaux, élastique</button><button class="ghost" data-p="1">Lourd contre léger</button><button class="ghost" data-p="2">Léger contre lourd</button><button class="ghost" data-p="3">Collés (choc mou)</button></div>
+  <div class="ctl"><label class="row">Masse rouge <input type="range" id="m1" min="1" max="10" value="1"><b id="m1v"></b></label></div>
+  <div class="ctl"><label class="row">Masse bleue <input type="range" id="m2" min="1" max="10" value="1"><b id="m2v"></b></label></div>
+  <div class="ctl"><label class="row">Rebond <input type="range" id="e" min="0" max="100" value="100"><b id="ev"></b></label></div>
+  <div class="ctl"><button id="go">Relancer</button></div>
+  <div class="scroll"><table id="tb"></table></div>
+  <h2>Ce qui se conserve</h2>
+  <p>La <strong>quantité de mouvement</strong> (masse × vitesse) totale est toujours la même avant et après le choc : c'est une conséquence directe de l'action et réaction de Newton. Pendant le contact, chaque chariot pousse l'autre exactement aussi fort qu'il est poussé.</p>
+  <p>L'<strong>énergie cinétique</strong> ne se conserve que si le choc est parfaitement élastique (rebond 100 %, comme des billes d'acier). Deux masses égales échangent alors leurs vitesses : la première s'arrête net, comme au billard ou dans le pendule de Newton. Dans un choc mou, une partie de l'énergie part en chaleur, en bruit et en déformation, et les chariots peuvent repartir collés.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, m1 = 1, m2 = 1, e = 1, x1, x2, v1, v2, hit = false, before = null, after = null;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const PRE = [[1, 1, 100], [5, 1, 100], [1, 5, 100], [2, 2, 0]];
+function go() { x1 = .15; x2 = .55; v1 = .25; v2 = 0; hit = false; before = [m1 * v1 + m2 * v2, .5 * m1 * v1 * v1 + .5 * m2 * v2 * v2]; after = null; table(); }
+function table() { const row = (n, r) => r ? `<tr><td style="text-align:left">${n}</td><td>${fr(r[0], 3)}</td><td>${fr(r[1], 4)}</td></tr>` : `<tr><td style="text-align:left">${n}</td><td>…</td><td>…</td></tr>`;
+  $('tb').innerHTML = '<tr><th></th><th>Quantité de mouvement</th><th>Énergie cinétique</th></tr>' + row('Avant le choc', before) + row('Après le choc', after) + (after ? `<tr><td style="text-align:left">Énergie perdue</td><td></td><td>${fr((1 - after[1] / before[1]) * 100, 0)} %</td></tr>` : ''); }
+loop(dt => {
+  if (!W) return; const w1 = .06 + .015 * Math.sqrt(m1), w2 = .06 + .015 * Math.sqrt(m2);
+  x1 += v1 * dt; x2 += v2 * dt;
+  if (!hit && x1 + w1 >= x2) { hit = true; const u1 = (m1 * v1 + m2 * v2 + m2 * e * (v2 - v1)) / (m1 + m2), u2 = (m1 * v1 + m2 * v2 + m1 * e * (v1 - v2)) / (m1 + m2); v1 = u1; v2 = u2; x1 = x2 - w1; after = [m1 * v1 + m2 * v2, .5 * m1 * v1 * v1 + .5 * m2 * v2 * v2]; table(); }
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); const y = H * .62; ctx.fillStyle = '#5a4030'; ctx.fillRect(0, y + 20, W, 6);
+  [[x1, w1, m1, '#ff6b57', v1], [x2, w2, m2, '#6cc3e0', v2]].forEach(([x, w, m, c, v]) => { const px = x * W, pw = w * W, ph = 20 + m * 4; ctx.fillStyle = c; ctx.fillRect(px, y + 20 - ph, pw, ph); ctx.fillStyle = '#1b1410'; ctx.beginPath(); ctx.arc(px + pw * .25, y + 22, 5, 0, 7); ctx.arc(px + pw * .75, y + 22, 5, 0, 7); ctx.fill();
+    ctx.fillStyle = '#f3eadb'; ctx.font = '600 13px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText(m + ' kg', px + pw / 2, y + 14 - ph / 2 + 4);
+    if (Math.abs(v) > .005) { const L = v * W * .4; ctx.strokeStyle = c; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(px + pw / 2, y - ph - 10); ctx.lineTo(px + pw / 2 + L, y - ph - 10); ctx.stroke(); ctx.lineWidth = 1; } });
+});
+function sync() { $('m1').value = m1; $('m2').value = m2; $('e').value = e * 100; $('m1v').textContent = m1 + ' kg'; $('m2v').textContent = m2 + ' kg'; $('ev').textContent = Math.round(e * 100) + ' %'; }
+seg('[data-p]', b => { const p = PRE[+b.dataset.p]; m1 = p[0]; m2 = p[1]; e = p[2] / 100; sync(); go(); });
+['m1', 'm2', 'e'].forEach(id => $(id).oninput = () => { m1 = +$('m1').value; m2 = +$('m2').value; e = $('e').value / 100; sync(); go(); });
+$('go').onclick = go; sync(); go();
+}
+</script>
+</body>
+</html>

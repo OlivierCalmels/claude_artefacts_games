@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Force de Coriolis</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La force de Coriolis</h1>
+  <p class="sub">On lance une balle tout droit depuis le centre d'un manège qui tourne. Vue du ciel, elle va tout droit. Vue par quelqu'un assis sur le manège, elle part en courbe.</p>
+  <div class="ctl"><button class="ghost on" data-v="sky">Vue du ciel</button><button class="ghost" data-v="ride">Vue depuis le manège</button></div>
+  <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button id="throw">Lancer la balle</button><label class="row">Rotation <input type="range" id="w" min="-60" max="60" value="25"><b id="wv"></b></label></div>
+  <h2>Une force qui n'en est pas une</h2>
+  <p>Aucune force ne dévie la balle : une fois lâchée, elle file en ligne droite. Mais le manège tourne sous elle pendant son trajet. Pour la personne assise dessus, qui se croit immobile, la balle semble déviée par une mystérieuse force latérale : c'est la <strong>force de Coriolis</strong> (Gaspard-Gustave Coriolis, 1835), une force « fictive » qui n'existe que vue d'un repère qui tourne.</p>
+  <p>La Terre est un manège géant. Les vents qui convergent vers une dépression sont déviés vers la droite dans l'hémisphère Nord : ils s'enroulent dans le sens inverse des aiguilles d'une montre, d'où la forme des cyclones. Les artilleurs et les tireurs de très longue distance doivent corriger leur tir. En revanche, l'effet est bien trop faible pour décider du sens du tourbillon d'un lavabo, contrairement à la légende.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, view = 'sky', om = .25 * Math.PI, t = 0, ball = null, trail = [];
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+loop(dt => {
+  if (!W) return; t += dt; const R0 = Math.min(W, H) * .44, cx = W / 2, cy = H / 2, th = om * t;
+  if (ball) { ball.s += dt * R0 * .55; if (ball.s > R0) ball = null; else { const x = ball.dx * ball.s, y = ball.dy * ball.s; trail.push([x, y, th]); } }
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H);
+  const rot = view === 'sky' ? th : 0; ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot);
+  ctx.fillStyle = '#7a4a2a'; ctx.beginPath(); ctx.arc(0, 0, R0, 0, 7); ctx.fill(); for (let k = 0; k < 8; k++) { ctx.fillStyle = k % 2 ? '#c0392b' : '#e0b354'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, R0, k * Math.PI / 4, (k + 1) * Math.PI / 4); ctx.fill(); }
+  ctx.fillStyle = '#2a6f9a'; ctx.beginPath(); ctx.arc(R0 * .85, 0, 12, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = '600 12px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText('vous', R0 * .85, -16);
+  ctx.restore();
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); trail.forEach(([x, y, a], i) => { const r = view === 'sky' ? 0 : -a, X = cx + x * Math.cos(r) - y * Math.sin(r), Y = cy + x * Math.sin(r) + y * Math.cos(r); i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); }); ctx.stroke(); ctx.lineWidth = 1;
+  if (trail.length) { const [x, y, a] = trail[trail.length - 1], r = view === 'sky' ? 0 : -a; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(cx + x * Math.cos(r) - y * Math.sin(r), cy + x * Math.sin(r) + y * Math.cos(r), 7, 0, 7); ctx.fill(); }
+});
+$('throw').onclick = () => { const a = om * t; ball = {s: 0, dx: Math.cos(a), dy: Math.sin(a)}; trail = []; };
+seg('[data-v]', b => view = b.dataset.v);
+$('w').oninput = () => { om = $('w').value / 100 * Math.PI; $('wv').textContent = $('w').value > 0 ? 'sens horaire' : $('w').value < 0 ? 'sens inverse' : 'arrêt'; }; $('w').oninput();
+}
+</script>
+</body>
+</html>

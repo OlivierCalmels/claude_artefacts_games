@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Effet Peltier</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>L'effet Peltier</h1>
+  <p class="sub">Un courant électrique traverse des semi-conducteurs : un côté refroidit, l'autre chauffe. Pas de fluide, pas de moteur. Mais trop de courant gâche tout.</p>
+  <div class="board"><div class="fig" style="--ar:1.3"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Courant <input type="range" id="i" min="0" max="120" value="40"><b id="iv"></b></label></div>
+  <div class="ctl"><label class="row">Chaleur à évacuer côté froid <input type="range" id="q" min="0" max="40" value="10"><b id="qv"></b></label></div>
+  <div class="stats">
+    <div class="st"><b id="sC">–</b><span>face froide</span></div>
+    <div class="st"><b id="sH">–</b><span>face chaude (sur radiateur)</span></div>
+    <div class="st"><b id="sP">–</b><span>puissance électrique</span></div>
+    <div class="st"><b id="sE">–</b><span>efficacité (COP)</span></div>
+  </div>
+  <h2>Pomper la chaleur avec des électrons</h2>
+  <p>Dans certains matériaux (le tellurure de bismuth), les porteurs de charge emportent de la chaleur avec eux en se déplaçant. Le courant pompe donc de la chaleur d'une face vers l'autre : c'est l'effet découvert par Jean Peltier en 1834. Les glacières électriques, les refroidisseurs de puces et certaines caves à vin l'utilisent.</p>
+  <p>Mais le même courant chauffe le matériau par effet Joule, proportionnellement à son carré. Au début, augmenter le courant refroidit mieux. Au-delà d'un optimum, l'effet Joule l'emporte et la face « froide » se réchauffe. La courbe à droite le montre : il y a un courant idéal.</p>
+  <p>Son grand défaut : une efficacité (COP) de l'ordre de 0,3 à 1, contre 3 à 5 pour un compresseur. C'est pourquoi les vrais frigos et les clims utilisent la compression.</p>
+  <p class="hint">Module type de 40 × 40 mm : coefficient Seebeck 0,05 V/K, résistance 2 Ω, conductance 0,5 W/K, radiateur de 0,25 K/W, air à 25 °C.</p>
+</div>
+<script>
+{
+const al = .05, Rm = 2, K = .5, Rs = .25, Ta = 25, cv = $('cv'); let W, H, I = 4, Q = 10, t = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+function solve(I, Q) { let Th = 35; for (let k = 0; k < 40; k++) { const ThK = Th + 273.15, TcK = (Q + .5 * I * I * Rm + K * ThK) / (al * I + K); const P = I * I * Rm + al * I * (ThK - TcK); Th = Ta + (Q + P) * Rs; var Tc = TcK - 273.15, Pel = P; } return {Tc, Th, P: Pel, cop: Pel > 0 ? Q / Pel : 0}; }
+loop(dt => {
+  if (!W) return; t += dt; const s = solve(I, Q);
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H);
+  const mx = W * .06, mw = W * .5, top = H * .2, mh = H * .5;
+  const col = T => T < Ta ? `rgb(${Math.round(120 + (T + 20) * 3)},${Math.round(170 + (T + 20) * 1.5)},255)` : `rgb(255,${Math.max(60, Math.round(200 - (T - 25) * 4))},${Math.max(40, Math.round(140 - (T - 25) * 4))})`;
+  ctx.fillStyle = col(s.Tc); ctx.fillRect(mx, top, mw, 14); ctx.fillStyle = col(s.Th); ctx.fillRect(mx, top + mh - 14, mw, 14);
+  ctx.fillStyle = '#6b6b6b'; for (let k = 0; k < 7; k++) ctx.fillRect(mx + 6 + k * mw / 7, top + mh, mw / 7 - 10, 26);
+  for (let k = 0; k < 6; k++) { const x = mx + 8 + k * (mw - 16) / 6; ctx.fillStyle = k % 2 ? '#5a7fb0' : '#b06a5a'; ctx.fillRect(x, top + 14, (mw - 16) / 6 - 6, mh - 28); }
+  ctx.fillStyle = '#ffd45e'; for (let k = 0; k < 18; k++) { const ph = ((t * I * .3 + k / 18) % 1), col2 = k % 6, x = mx + 8 + col2 * (mw - 16) / 6 + ((mw - 16) / 6 - 6) / 2, y = top + 14 + (col2 % 2 ? 1 - ph : ph) * (mh - 28); if (I > 0) { ctx.beginPath(); ctx.arc(x, y, 2.5, 0, 7); ctx.fill(); } }
+  ctx.font = '600 13px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = '#9fd6ff'; ctx.fillText('face froide ' + fr(s.Tc, 1) + ' °C', mx, top - 8); ctx.fillStyle = '#ffb08a'; ctx.fillText('face chaude ' + fr(s.Th, 1) + ' °C', mx, top + mh + 44);
+  // courbe Tc(I)
+  const gx = W * .62, gw = W * .34, gy = H * .18, gh = H * .55; let lo = 1e9, hi = -1e9; const pts = [];
+  for (let i = 0; i <= 120; i++) { const v = solve(i / 10, Q).Tc; pts.push(v); lo = Math.min(lo, v); hi = Math.max(hi, v); }
+  const Y = v => gy + (1 - (v - lo) / (hi - lo || 1)) * gh; ctx.strokeStyle = '#3d2e23'; ctx.strokeRect(gx, gy, gw, gh);
+  ctx.strokeStyle = '#6cc3e0'; ctx.lineWidth = 2; ctx.beginPath(); pts.forEach((v, i) => i ? ctx.lineTo(gx + i / 120 * gw, Y(v)) : ctx.moveTo(gx, Y(v))); ctx.stroke(); ctx.lineWidth = 1;
+  ctx.fillStyle = '#ff6b57'; ctx.beginPath(); ctx.arc(gx + I / 12 * gw, Y(s.Tc), 5, 0, 7); ctx.fill();
+  ctx.fillStyle = '#bfae98'; ctx.font = '12px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText('T froide selon I', gx, gy - 6); ctx.textAlign = 'center'; ctx.fillText('0 A', gx, gy + gh + 16); ctx.fillText('12 A', gx + gw, gy + gh + 16);
+  $('sC').textContent = fr(s.Tc, 1) + ' °C'; $('sH').textContent = fr(s.Th, 1) + ' °C'; $('sP').textContent = fr(s.P, 0) + ' W'; $('sE').textContent = Q > 0 && s.P > 0 ? fr(s.cop, 2) : '–';
+});
+$('i').oninput = () => { I = $('i').value / 10; $('iv').textContent = fr(I, 1) + ' A'; };
+$('q').oninput = () => { Q = +$('q').value; $('qv').textContent = Q + ' W'; };
+$('i').oninput(); $('q').oninput();
+}
+</script>
+</body>
+</html>

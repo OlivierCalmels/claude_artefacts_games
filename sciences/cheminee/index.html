@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Effet cheminée</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>L'effet cheminée</h1>
+  <p class="sub">L'air chaud est plus léger que l'air froid. Dans un conduit vertical, cette différence crée une aspiration, sans aucun ventilateur. C'est le moteur de la ventilation naturelle.</p>
+  <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Hauteur du conduit <input type="range" id="h" min="1" max="30" value="8"><b id="hv"></b></label></div>
+  <div class="ctl"><label class="row">Intérieur <input type="range" id="ti" min="10" max="30" value="20"><b id="tiv"></b></label></div>
+  <div class="ctl"><label class="row">Extérieur <input type="range" id="te" min="-10" max="35" value="5"><b id="tev"></b></label></div>
+  <div class="stats">
+    <div class="st"><b id="sP">–</b><span>dépression motrice</span></div>
+    <div class="st"><b id="sV">–</b><span>vitesse dans le conduit</span></div>
+    <div class="st"><b id="sQ">–</b><span>débit (conduit de 16 cm)</span></div>
+  </div>
+  <div class="note" id="msg"></div>
+  <h2>Deux colonnes d'air qui ne pèsent pas pareil</h2>
+  <p>Imaginez une colonne d'air chaud dans le conduit et, à côté, une colonne d'air froid dehors, de même hauteur. L'air froid est plus dense : sa colonne pèse plus lourd et pousse l'air chaud vers le haut. La différence de pression vaut <strong>Δp = g × H × (ρ dehors − ρ dedans)</strong>. Elle augmente avec la hauteur et avec l'écart de température.</p>
+  <p>Les pressions sont faibles (quelques pascals, cent mille fois moins que la pression atmosphérique) mais suffisent à faire circuler beaucoup d'air. C'est le principe des cheminées, des tours à vent iraniennes, des VMC naturelles des immeubles anciens et du tirage des poêles. L'été, quand il fait plus chaud dehors que dedans, le tirage s'inverse : l'air descend dans le conduit.</p>
+  <p class="hint">Densité de l'air ρ = p ÷ (287 × T), débit Q = 0,6 × section × √(2 Δp ÷ ρ) (coefficient de décharge de 0,6, sans les pertes du conduit).</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, Hc = 8, ti = 20, te = 5, parts = [];
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const rho = T => 101325 / (287.05 * (T + 273.15));
+function calc() { const dp = 9.81 * Hc * (rho(te) - rho(ti)), v = .6 * Math.sign(dp) * Math.sqrt(2 * Math.abs(dp) / rho(ti)), A = Math.PI * .08 ** 2; return {dp, v, q: Math.abs(v) * A * 3600}; }
+loop(dt => {
+  if (!W) return; const s = calc(); ctx.fillStyle = te < 10 ? '#cfe0ee' : te > 25 ? '#f4dcb0' : '#d8e8d0'; ctx.fillRect(0, 0, W, H);
+  const gY = H * .92, ch = Math.min(H * .85, 40 + Hc * (H * .8) / 30), cx = W * .62, cw = Math.max(18, W * .07), bw = W * .5, bh = H * .3;
+  ctx.fillStyle = '#7a6a5a'; ctx.fillRect(0, gY, W, H - gY);
+  ctx.fillStyle = '#e8d2b0'; ctx.fillRect(cx - bw * .8, gY - bh, bw, bh); ctx.fillStyle = '#a04a3a'; ctx.beginPath(); ctx.moveTo(cx - bw * .85, gY - bh); ctx.lineTo(cx - bw * .3, gY - bh - bh * .45); ctx.lineTo(cx + bw * .25, gY - bh); ctx.fill();
+  ctx.fillStyle = '#8a6a5a'; ctx.fillRect(cx - cw / 2, gY - ch, cw, ch); ctx.fillStyle = '#5a4030'; ctx.fillRect(cx - cw / 2 - 3, gY - ch - 6, cw + 6, 8);
+  ctx.fillStyle = '#ffb08a55'; ctx.fillRect(cx - cw / 2 + 3, gY - ch, cw - 6, ch);
+  if (parts.length < 50) parts.push({y: R.rand(), x: R.rand()});
+  parts.forEach(p => { p.y += dt * s.v * .12; if (p.y > 1) p.y -= 1; if (p.y < 0) p.y += 1; const y = gY - p.y * ch, x = cx - cw / 2 + 4 + p.x * (cw - 8); ctx.fillStyle = s.v >= 0 ? '#ff6b57' : '#3a7bd5'; ctx.beginPath(); ctx.arc(x, y, 2.5, 0, 7); ctx.fill(); });
+  const ax = cx + cw / 2 + 14, ay = gY - ch * .5; ctx.strokeStyle = s.v >= 0 ? '#c0392b' : '#2c5aa0'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(ax, ay + 24 * Math.sign(s.v || 1)); ctx.lineTo(ax, ay - 24 * Math.sign(s.v || 1)); ctx.lineTo(ax - 7, ay - 14 * Math.sign(s.v || 1)); ctx.moveTo(ax, ay - 24 * Math.sign(s.v || 1)); ctx.lineTo(ax + 7, ay - 14 * Math.sign(s.v || 1)); ctx.stroke(); ctx.lineWidth = 1;
+  ctx.fillStyle = '#3a2a1a'; ctx.font = '600 13px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText(Hc + ' m', cx + cw / 2 + 26, gY - ch + 14); ctx.fillText(`dehors ${te} °C`, 8, 20); ctx.fillText(`dedans ${ti} °C`, cx - bw * .7, gY - bh * .4);
+  $('sP').textContent = fr(Math.abs(s.dp), 1) + ' Pa'; $('sV').textContent = fr(Math.abs(s.v), 2) + ' m/s'; $('sQ').textContent = fr(s.q, 0) + ' m³/h';
+  $('msg').innerHTML = Math.abs(ti - te) < .5 ? 'Même température dedans et dehors : <em>aucun tirage</em>.' : s.v > 0 ? 'L\'air chaud du logement <em>monte</em> dans le conduit et sort par le toit.' : 'Plus chaud dehors : le tirage <em>s\'inverse</em>, l\'air descend dans le conduit.';
+});
+function upd() { Hc = +$('h').value; ti = +$('ti').value; te = +$('te').value; $('hv').textContent = Hc + ' m'; $('tiv').textContent = ti + ' °C'; $('tev').textContent = te + ' °C'; }
+['h', 'ti', 'te'].forEach(i => $(i).oninput = upd); upd();
+}
+</script>
+</body>
+</html>

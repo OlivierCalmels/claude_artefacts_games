@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Demi-vie radioactive</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La demi-vie radioactive</h1>
+  <p class="sub">Chaque atome se désintègre au hasard, sans prévenir, sans mémoire. Pourtant, des milliers ensemble suivent une courbe parfaitement prévisible.</p>
+  <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button id="go">Lancer</button><button class="ghost" data-n="100">100 atomes</button><button class="ghost on" data-n="1600">1 600</button><button class="ghost" data-n="10000">10 000</button></div>
+  <div class="stats"><div class="st"><b id="sN">–</b><span>atomes restants</span></div><div class="st"><b id="sT">0</b><span>demi-vies écoulées</span></div><div class="st"><b id="sE">–</b><span>prévu : la moitié à chaque demi-vie</span></div></div>
+  <h2>Imprévisible un par un, prévisible ensemble</h2>
+  <p>Impossible de savoir quand un atome précis va se désintégrer : à chaque instant, il a la même petite probabilité de le faire, qu'il ait 1 seconde ou 1 milliard d'années. Mais sur des milliers d'atomes, la loi des grands nombres joue : pendant une <strong>demi-vie</strong>, la moitié disparaît. Puis la moitié du reste, puis encore la moitié…</p>
+  <p>C'est le principe de la datation au carbone 14, dont la demi-vie est d'environ 5 730 ans : un os qui ne contient plus qu'un quart de son carbone 14 a environ 11 500 ans. Avec 100 atomes, regardez la courbe zigzaguer autour de la théorie ; avec 10 000, elle la colle.</p>
+  <p class="hint">Chaque atome tire au hasard à chaque pas (<code>crypto.getRandomValues</code>), avec 1 chance sur 20 de se désintégrer.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, N = 1600, alive, live = 0, step = 0, run = false, hist = [], acc = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const p = 1 / 20, half = Math.log(.5) / Math.log(1 - p);
+function reset() { alive = new Uint8Array(N).fill(1); live = N; step = 0; hist = [[0, N]]; run = false; $('go').textContent = 'Lancer'; }
+loop(dt => {
+  if (!W) return; if (run && live > 0) { acc += dt * 12; while (acc >= 1) { acc--; for (let i = 0; i < N; i++) if (alive[i] && R.rand() < p) { alive[i] = 0; live--; } step++; hist.push([step, live]); } }
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); const gs = Math.ceil(Math.sqrt(N)), cs = Math.min(W, H * .55) / gs, ox = (W - cs * gs) / 2;
+  for (let i = 0; i < N; i++) { ctx.fillStyle = alive[i] ? '#8fd18a' : '#3a2d22'; ctx.fillRect(ox + (i % gs) * cs, 4 + Math.floor(i / gs) * cs, Math.max(1, cs - (cs > 4 ? 1 : 0)), Math.max(1, cs - (cs > 4 ? 1 : 0))); }
+  const gt = H * .6, gh = H * .34, gl = W * .08, gw = W * .88, maxS = Math.max(half * 5, step), X = s => gl + s / maxS * gw, Y = n => gt + gh - n / N * gh;
+  ctx.strokeStyle = '#3d2e23'; for (let k = 1; k * half <= maxS; k++) { ctx.beginPath(); ctx.moveTo(X(k * half), gt); ctx.lineTo(X(k * half), gt + gh); ctx.stroke(); ctx.fillStyle = '#bfae98'; ctx.font = '12px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText(k, X(k * half), gt + gh + 14); }
+  ctx.strokeStyle = '#ff6b57'; ctx.setLineDash([5, 4]); ctx.beginPath(); for (let s = 0; s <= maxS; s += .5) s ? ctx.lineTo(X(s), Y(N * (1 - p) ** s)) : ctx.moveTo(X(0), Y(N)); ctx.stroke(); ctx.setLineDash([]);
+  ctx.strokeStyle = '#8fd18a'; ctx.lineWidth = 2.5; ctx.beginPath(); hist.forEach(([s, n], i) => i ? ctx.lineTo(X(s), Y(n)) : ctx.moveTo(X(s), Y(n))); ctx.stroke(); ctx.lineWidth = 1;
+  $('sN').textContent = fr(live); $('sT').textContent = fr(step / half, 1); $('sE').textContent = fr(N * .5 ** (step / half), 0);
+});
+$('go').onclick = () => { if (live === 0) reset(); run = !run; $('go').textContent = run ? 'Pause' : 'Reprendre'; };
+seg('[data-n]', b => { N = +b.dataset.n; reset(); });
+reset();
+}
+</script>
+</body>
+</html>

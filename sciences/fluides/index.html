@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fluides frigorigènes</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Les fluides frigorigènes</h1>
+  <p class="sub">Chaque fluide a sa propre courbe pression-température. Choisissez une température d'évaporation et de condensation : les pressions et le taux de compression changent du tout au tout.</p>
+  <div class="board"><div class="fig" style="--ar:1.15"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Évaporation <input type="range" id="te" min="-30" max="15" value="0"><b id="tev"></b></label></div>
+  <div class="ctl"><label class="row">Condensation <input type="range" id="tc" min="20" max="60" value="45"><b id="tcv"></b></label></div>
+  <div class="scroll"><table id="tb"></table></div>
+  <p class="hint">PRG : pouvoir de réchauffement global sur 100 ans (1 kg de fluide équivaut à autant de kg de CO₂). Pressions absolues approchées, en bar.</p>
+  <h2>Ce que montrent les courbes</h2>
+  <p>Dans un circuit frigorifique, le fluide bout dans l'évaporateur et se condense dans le condenseur. Pour un fluide donné, la température d'ébullition est imposée par la pression : c'est sa <strong>courbe de saturation</strong>. Choisir les températures, c'est donc choisir les deux pressions du circuit, et le compresseur doit faire passer de l'une à l'autre.</p>
+  <p>Le <strong>R32</strong> et le <strong>R410A</strong> travaillent à des pressions presque deux fois plus fortes que le R134a : tuyaux plus fins, compresseurs plus petits. Le <strong>propane (R290)</strong> a une courbe proche du R134a, avec un PRG minuscule, mais il est inflammable. Le <strong>CO₂ (R744)</strong> est un cas à part : pressions énormes, et au-dessus de 31 °C il ne peut plus se condenser du tout. Le circuit devient « transcritique », avec un refroidisseur de gaz au lieu d'un condenseur.</p>
+  <p class="hint">Courbes construites à partir de points de saturation tabulés (valeurs arrondies), interpolées en échelle logarithmique. Pour un vrai dimensionnement, utilisez les tables du fabricant.</p>
+</div>
+<script>
+{
+// points de saturation approchés [°C, bar absolus], point critique, PRG
+const F = [
+  {n: 'R134a', c: '#6cc3e0', prg: 1430, pts: [[-40, .51], [-26.1, 1.013], [-10, 2.01], [0, 2.93], [10, 4.15], [20, 5.72], [30, 7.7], [40, 10.17], [50, 13.18], [60, 16.82]], crit: [101.1, 40.6]},
+  {n: 'R1234yf', c: '#c39bff', prg: 4, pts: [[-40, .62], [-29.5, 1.013], [-10, 2.22], [0, 3.16], [10, 4.4], [20, 5.92], [30, 7.83], [40, 10.2], [50, 13], [60, 16.4]], crit: [94.7, 33.8]},
+  {n: 'R290 (propane)', c: '#8fd18a', prg: 3, pts: [[-40, 1.11], [-30, 1.68], [-10, 3.45], [0, 4.74], [10, 6.36], [20, 8.36], [30, 10.8], [40, 13.7], [50, 17.1], [60, 21.2]], crit: [96.7, 42.5]},
+  {n: 'R32', c: '#e0b354', prg: 675, pts: [[-40, 1.77], [-30, 2.73], [-10, 5.82], [0, 8.13], [10, 11.07], [20, 14.75], [30, 19.28], [40, 24.78], [50, 31.4], [60, 39.3]], crit: [78.1, 57.8]},
+  {n: 'R410A', c: '#f09ad0', prg: 2088, pts: [[-40, 1.75], [-30, 2.7], [-10, 5.73], [0, 7.99], [10, 10.86], [20, 14.44], [30, 18.86], [40, 24.2], [50, 30.6], [60, 38.4]], crit: [71.3, 49]},
+  {n: 'R744 (CO₂)', c: '#ff6b57', prg: 1, pts: [[-40, 10.05], [-30, 14.28], [-20, 19.7], [-10, 26.5], [0, 34.85], [10, 45.02], [20, 57.29], [30, 72.14], [31, 73.8]], crit: [31, 73.8]}
+];
+const cv = $('cv'); let W, H, te = 0, tc = 45;
+const ctx = fit(cv, (w, h) => { W = w; H = h; draw(); });
+function p(f, T) { const a = f.pts; if (T > f.crit[0]) return null; let i = 1; while (i < a.length - 1 && a[i][0] < T) i++; const [t0, p0] = a[i - 1], [t1, p1] = a[i]; const k = (1 / (T + 273.15) - 1 / (t0 + 273.15)) / (1 / (t1 + 273.15) - 1 / (t0 + 273.15)); return Math.exp(Math.log(p0) + k * (Math.log(p1) - Math.log(p0))); }
+function draw() {
+  if (!W) return; ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H);
+  const l = 36, r = 10, t = 10, b = 26, w = W - l - r, h = H - t - b, X = T => l + (T + 40) / 100 * w, Y = P => t + (1 - Math.log10(P / .5) / Math.log10(160)) * h;
+  ctx.font = '12px Inter,sans-serif'; ctx.fillStyle = '#bfae98'; ctx.textAlign = 'right';
+  [1, 2, 5, 10, 20, 50].forEach(P => { ctx.strokeStyle = '#2f251c'; ctx.beginPath(); ctx.moveTo(l, Y(P)); ctx.lineTo(W - r, Y(P)); ctx.stroke(); ctx.fillText(P, l - 4, Y(P) + 4); });
+  ctx.textAlign = 'center'; for (let T = -40; T <= 60; T += 20) { ctx.fillText(T + '°', X(T), H - 8); }
+  [[te, '#6cc3e0'], [tc, '#ff6b57']].forEach(([T, c]) => { ctx.strokeStyle = c + '88'; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(X(T), t); ctx.lineTo(X(T), t + h); ctx.stroke(); ctx.setLineDash([]); });
+  F.forEach(f => { ctx.strokeStyle = f.c; ctx.lineWidth = 2.5; ctx.beginPath(); let st = false; for (let T = -40; T <= 60; T += .5) { const P = p(f, T); if (P === null) break; st ? ctx.lineTo(X(T), Y(P)) : (ctx.moveTo(X(T), Y(P)), st = true); } ctx.stroke(); ctx.lineWidth = 1;
+    [te, tc].forEach(T => { const P = p(f, T); if (P) { ctx.fillStyle = f.c; ctx.beginPath(); ctx.arc(X(T), Y(P), 4, 0, 7); ctx.fill(); } }); });
+  const co = F[5]; ctx.fillStyle = co.c; ctx.beginPath(); ctx.arc(X(31), Y(73.8), 6, 0, 7); ctx.fill(); ctx.textAlign = 'right'; ctx.font = '600 12px Inter,sans-serif'; ctx.fillText('point critique du CO₂', X(31) - 9, Y(73.8) + 4);
+  $('tb').innerHTML = '<tr><th>Fluide</th><th>BP</th><th>HP</th><th>Taux</th><th>PRG</th></tr>' + F.map(f => { const a = p(f, te), c = p(f, tc);
+    return `<tr><td style="text-align:left;color:${f.c}">${f.n}</td><td>${fr(a, 1)}</td><td>${c ? fr(c, 1) : 'transcritique'}</td><td>${c ? fr(c / a, 1) : '–'}</td><td>${fr(f.prg)}</td></tr>`; }).join('');
+}
+function upd() { te = +$('te').value; tc = +$('tc').value; $('tev').textContent = te + ' °C'; $('tcv').textContent = tc + ' °C'; draw(); }
+$('te').oninput = upd; $('tc').oninput = upd; upd();
+}
+</script>
+</body>
+</html>

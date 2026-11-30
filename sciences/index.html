@@ -25,7 +25,7 @@ html{scroll-padding-top:16px}
 <div class="wrap">
   <a class="back" href="../">← Accueil</a>
   <h1>Sciences</h1>
-  <p class="sub">52 expériences où une loi des maths ou de la physique apparaît en direct, en jouant.</p>
+  <p class="sub">82 expériences où une loi des maths ou de la physique apparaît en direct, en jouant.</p>
   <div id="root"></div>
   <p class="hint">Toutes les expériences qui utilisent le hasard tirent leurs nombres de <code>crypto.getRandomValues</code>, le générateur cryptographique du navigateur.</p>
 </div>
@@ -84,9 +84,59 @@ const ICON = {
   rayons: `<rect width="72" height="56" fill="#0c0b10"/><path d="M36 6Q44 28 36 50Q28 28 36 6" fill="#9fd6ea33" stroke="#9fd6ea"/><path d="M4 18L36 18L62 40M4 28H68M4 38L36 18" stroke="${C}" fill="none" stroke-width="1.2"/>`,
   tris: `${[10, 22, 16, 34, 28, 42, 38, 48].map((h, i) => `<rect x="${8 + i * 7.5}" y="${52 - h}" width="6" height="${h}" fill="${i === 3 || i === 4 ? I : G}"/>`).join('')}`,
   labyrinthe: `<path d="M8 6H64V50H8ZM8 18H40M52 6V30M20 30H64M20 30V50M32 42H52" stroke="${I}" stroke-width="2" fill="none"/><path d="M12 12H46V24H58V36H26V46" stroke="${C}" stroke-width="2.5" fill="none"/>`,
-  voyageur: `<rect width="72" height="56" fill="#efe6d2"/><path d="M12 12L30 8L50 14L62 30L54 48L32 46L14 40L20 26Z" stroke="#b23a2a" stroke-width="2" fill="none"/>${[[12,12],[30,8],[50,14],[62,30],[54,48],[32,46],[14,40],[20,26]].map(([x,y]) => `<circle cx="${x}" cy="${y}" r="2.5" fill="#2a1a08"/>`).join('')}`
+  voyageur: `<rect width="72" height="56" fill="#efe6d2"/><path d="M12 12L30 8L50 14L62 30L54 48L32 46L14 40L20 26Z" stroke="#b23a2a" stroke-width="2" fill="none"/>${[[12,12],[30,8],[50,14],[62,30],[54,48],[32,46],[14,40],[20,26]].map(([x,y]) => `<circle cx="${x}" cy="${y}" r="2.5" fill="#2a1a08"/>`).join('')}`,
+  psychro: `<path d="M8 50Q40 48 64 8" stroke="${B}" stroke-width="2.5" fill="none"/><path d="M8 50Q44 50 64 30M8 50Q48 51 64 42" stroke="${B}" stroke-width="1" fill="none" opacity=".5"/><path d="M22 40H48" stroke="${C}" stroke-width="2"/><circle cx="22" cy="40" r="3.5" fill="${G}"/>`,
+  rosee: `<rect x="10" y="6" width="52" height="44" fill="#9fb8cc"/><rect x="10" y="6" width="52" height="44" fill="#e8eef2" opacity=".6"/>${[[20,16],[30,30],[44,20],[52,38],[24,42],[40,40]].map(([x,y]) => `<circle cx="${x}" cy="${y}" r="2.5" fill="#fff"/>`).join('')}<rect x="10" y="6" width="52" height="44" fill="none" stroke="#6b4a2f" stroke-width="4"/><path d="M36 6V50" stroke="#6b4a2f" stroke-width="3"/>`,
+  echangeur: `<rect x="6" y="14" width="60" height="10" fill="url(#h)"/><rect x="6" y="28" width="60" height="10" fill="#3a7bd5"/><path d="M6 19h60" stroke="#fff" stroke-dasharray="2 4"/><rect x="6" y="14" width="30" height="10" fill="${C}"/><rect x="36" y="14" width="30" height="10" fill="#c87a5a"/><rect x="6" y="28" width="30" height="10" fill="#8a7aa0"/><path d="M60 46H12M12 46l5 -3M12 46l5 3" stroke="${B}" stroke-width="2"/><path d="M12 8H60M60 8l-5 -3M60 8l-5 3" stroke="${C}" stroke-width="2"/>`,
+  detendeur: `<path d="M8 12H62V24H10V36H62V48H8" stroke="#3a7bd5" stroke-width="6" fill="none" stroke-linejoin="round"/><path d="M40 36H62V48H8" stroke="#c88a5a" stroke-width="6" fill="none"/>${[14,22,32,46,52].map(x => `<circle cx="${x}" cy="12" r="1.6" fill="#fff"/>`).join('')}`,
+  fluides: `<path d="M8 50Q30 40 64 10" stroke="${B}" stroke-width="2" fill="none"/><path d="M8 44Q30 30 60 6" stroke="${G}" stroke-width="2" fill="none"/><path d="M8 28Q20 16 34 8" stroke="${C}" stroke-width="2" fill="none"/><circle cx="34" cy="8" r="3" fill="${C}"/>`,
+  evaporation: `<rect x="8" y="30" width="56" height="22" fill="#4a8ac4" opacity=".6"/>${[[16,40],[28,46],[40,38],[52,44],[22,34],[46,48]].map(([x,y]) => `<circle cx="${x}" cy="${y}" r="2" fill="#1f4f80"/>`).join('')}<circle cx="30" cy="18" r="3" fill="${C}"/><circle cx="46" cy="10" r="3" fill="${C}"/><path d="M30 26V22M46 18V14" stroke="${C}"/>`,
+  peltier: `<rect x="10" y="10" width="52" height="6" fill="#9fd6ff"/><rect x="10" y="40" width="52" height="6" fill="#ff8a5a"/>${[0,1,2,3,4,5].map(i => `<rect x="${13 + i * 8.4}" y="17" width="6" height="22" fill="${i % 2 ? '#5a7fb0' : '#b06a5a'}"/>`).join('')}`,
+  isolation: `<rect x="14" y="6" width="12" height="44" fill="#9a9a96"/><rect x="26" y="6" width="22" height="44" fill="#f0d36a"/><rect x="48" y="6" width="4" height="44" fill="#e8e4da"/><path d="M2 44L26 40L48 12L70 10" stroke="${C}" stroke-width="2.5" fill="none"/>`,
+  cafe: `<path d="M16 22H50L46 50H20Z" fill="#efe6d2"/><path d="M50 28q10 4 0 14" stroke="#efe6d2" stroke-width="4" fill="none"/><ellipse cx="33" cy="24" rx="16" ry="3" fill="#6a3a1a"/><path d="M26 16q-4 -6 0 -12M36 16q-4 -6 0 -12" stroke="#fff8" stroke-width="2" fill="none"/>`,
+  givre: `${[10,20,30,40,50,60].map(x => `<rect x="${x}" y="6" width="3" height="44" fill="#9aa4ae"/><rect x="${x - 3}" y="6" width="3" height="44" fill="#f0f8ff" opacity=".9"/><rect x="${x + 3}" y="6" width="3" height="44" fill="#f0f8ff" opacity=".9"/>`).join('')}`,
+  co2: `<rect x="6" y="8" width="60" height="40" fill="#e4d8bf" stroke="#6b4a2f" stroke-width="2"/>${[[18,30],[28,30],[38,30]].map(([x,y]) => `<circle cx="${x}" cy="${y - 6}" r="3" fill="#4a3020"/><rect x="${x - 3}" y="${y - 3}" width="6" height="9" fill="#4a3020"/>`).join('')}${[[14,14],[48,20],[56,36],[44,14],[22,42],[60,14]].map(([x,y]) => `<circle cx="${x}" cy="${y}" r="1.8" fill="#c0392b"/>`).join('')}`,
+  cheminee: `<rect x="8" y="34" width="36" height="18" fill="#e8d2b0"/><path d="M6 34L26 20L46 34Z" fill="#a04a3a"/><rect x="38" y="6" width="10" height="46" fill="#8a6a5a"/><path d="M43 30V10M43 10l-4 5M43 10l4 5" stroke="${C}" stroke-width="2"/>`,
+  courantAir: `<rect x="6" y="8" width="60" height="40" fill="#8a7a5a"/><path d="M6 28C20 28 26 22 36 24S56 30 66 28" stroke="#9fd6ff" stroke-width="8" fill="none"/><path d="M6 28H12M60 28H66" stroke="#fff" stroke-width="2"/>`,
+  venturi: `<path d="M4 22H20Q36 30 52 22H68V40H52Q36 32 20 40H4Z" fill="#2a5a8a"/><rect x="10" y="4" width="4" height="18" fill="#4a8ac4"/><rect x="34" y="14" width="4" height="12" fill="#4a8ac4"/><rect x="58" y="4" width="4" height="18" fill="#4a8ac4"/>`,
+  ventilateur: `<path d="M8 10Q40 14 62 48" stroke="${G}" stroke-width="2.5" fill="none"/><path d="M8 50Q30 46 62 10" stroke="${B}" stroke-width="2.5" fill="none"/><circle cx="34" cy="30" r="4" fill="${C}"/>`,
+  reynolds: `<rect x="4" y="10" width="64" height="16" fill="#cfe6f2"/><path d="M4 18H36" stroke="#1e288c" stroke-width="1.5"/><path d="M36 18Q44 12 50 20T66 16" stroke="#1e288c" stroke-width="1.5" fill="none"/><path d="M20 34V54M20 34Q34 44 20 54" stroke="${G}" stroke-width="2" fill="none"/>`,
+  karman: `<rect width="72" height="56" fill="#f0ece6"/><circle cx="12" cy="28" r="5" fill="#2a1e19"/><circle cx="26" cy="22" r="5" fill="#d84a3a" opacity=".7"/><circle cx="38" cy="34" r="5" fill="#3a5ad8" opacity=".7"/><circle cx="50" cy="22" r="5" fill="#d84a3a" opacity=".6"/><circle cx="62" cy="34" r="5" fill="#3a5ad8" opacity=".5"/>`,
+  doubleFlux: `<rect x="26" y="18" width="20" height="20" fill="#3a3a3a" transform="rotate(45 36 28)"/><path d="M4 16H36V40H68" stroke="${B}" stroke-width="4" fill="none"/><path d="M68 16H37V40H4" stroke="${C}" stroke-width="4" fill="none" opacity=".8"/>`,
+  orbites: `<rect width="72" height="56" fill="#07070d"/><ellipse cx="40" cy="28" rx="26" ry="16" fill="none" stroke="#6cc3e0" stroke-width="1.5"/><circle cx="30" cy="28" r="6" fill="#ffb030"/><circle cx="66" cy="28" r="3.5" fill="#4a9ae0"/>`,
+  foucault: `<rect width="72" height="56" fill="#d9c39a"/>${[0, 20, 40, 60, 80].map(a => `<path d="M36 28L${36 + 22 * Math.cos(a * Math.PI / 180)} ${28 + 22 * Math.sin(a * Math.PI / 180)}M36 28L${36 - 22 * Math.cos(a * Math.PI / 180)} ${28 - 22 * Math.sin(a * Math.PI / 180)}" stroke="#7a5a32" stroke-width="1" opacity=".6"/>`).join('')}<circle cx="54" cy="36" r="5" fill="#a8792c"/>`,
+  ressortsCouples: `<path d="M8 6H64" stroke="#5a4030" stroke-width="3"/><path d="M22 6L18 44M50 6L52 44" stroke="${I}"/><path d="M20 26l4 -3l4 6l4 -6l4 6l4 -6l4 6l4 -3" stroke="${V}" fill="none"/><circle cx="18" cy="44" r="6" fill="${G}"/><circle cx="52" cy="44" r="6" fill="${B}"/>`,
+  coriolis: `<circle cx="36" cy="28" r="24" fill="${G}"/><path d="M36 4A24 24 0 0 1 60 28L36 28Z M36 52A24 24 0 0 1 12 28L36 28Z" fill="#c0392b"/><path d="M36 28Q50 22 56 10" stroke="#fff" stroke-width="2.5" fill="none"/>`,
+  chocs: `<rect x="4" y="40" width="64" height="4" fill="#5a4030"/><rect x="12" y="26" width="18" height="14" fill="${C}"/><rect x="34" y="30" width="14" height="10" fill="${B}"/><path d="M14 20h12M26 20l-4 -3M26 20l-4 3" stroke="${C}" stroke-width="2"/>`,
+  cuve: `<rect width="72" height="56" fill="#3a6a9a"/>${[6, 12, 18, 24].map(r => `<circle cx="26" cy="28" r="${r}" fill="none" stroke="#bfe0ff" opacity="${1 - r / 30}"/><circle cx="46" cy="28" r="${r}" fill="none" stroke="#bfe0ff" opacity="${1 - r / 30}"/>`).join('')}`,
+  doppler: `${[4, 9, 14, 19, 24].map((r, i) => `<circle cx="${44 - i * 4}" cy="28" r="${r}" fill="none" stroke="${B}"/>`).join('')}<ellipse cx="46" cy="28" rx="6" ry="3" fill="${G}"/>`,
+  battements: `<path d="${Array.from({length: 72}, (_, x) => `${x ? 'L' : 'M'}${x} ${28 - 16 * Math.cos(Math.PI * x / 36) * Math.sin(x * 1.6)}`).join('')}" stroke="${C}" fill="none"/><path d="${Array.from({length: 72}, (_, x) => `${x ? 'L' : 'M'}${x} ${28 - 16 * Math.abs(Math.cos(Math.PI * x / 36))}`).join('')}" stroke="#fff6" fill="none" stroke-dasharray="2 2"/>`,
+  arcEnCiel: `<rect width="72" height="56" fill="#10131c"/>${['#ff3030', '#ff9020', '#ffe030', '#40e060', '#30a0ff', '#a040ff'].map((c, i) => `<path d="M${8 + i * 2.5} 52A${28 - i * 2.5} ${28 - i * 2.5} 0 0 1 ${64 - i * 2.5} 52" stroke="${c}" stroke-width="2.5" fill="none"/>`).join('')}`,
+  circuit: `<path d="M10 14H62V46H10Z" stroke="#bfae98" stroke-width="2" fill="none"/><rect x="4" y="22" width="12" height="16" fill="#e0b354"/><rect x="54" y="22" width="16" height="16" fill="#e8783a"/>${[20, 30, 40].map(x => `<circle cx="${x}" cy="14" r="2" fill="${B}"/>`).join('')}`,
+  lenz: `<rect x="22" y="4" width="5" height="50" fill="#d08a5a"/><rect x="45" y="4" width="5" height="50" fill="#d08a5a"/><ellipse cx="36" cy="18" rx="12" ry="3" fill="none" stroke="${C}" stroke-width="1.5"/><ellipse cx="36" cy="40" rx="12" ry="3" fill="none" stroke="${B}" stroke-width="1.5"/><rect x="30" y="24" width="12" height="6" fill="#b03a3a"/><rect x="30" y="30" width="12" height="6" fill="#3a5ab0"/>`,
+  demiVie: `${Array.from({length: 48}, (_, i) => `<rect x="${8 + (i % 8) * 7}" y="${6 + Math.floor(i / 8) * 7}" width="6" height="6" fill="${(i * 37) % 7 < 3 ? V : '#3a2d22'}"/>`).join('')}`
 };
 const GROUPS = [
+  ['Chaleur et froid', [
+    ['psychro', 'Diagramme de l\'air humide', 'Chauffer, refroidir, humidifier : l\'air sur le diagramme.'],
+    ['rosee', 'Point de rosée', 'Pourquoi les vitres se couvrent de buée.'],
+    ['detendeur', 'Surchauffe et détendeur', 'Où s\'arrête l\'ébullition dans l\'évaporateur.'],
+    ['fluides', 'Fluides frigorigènes', 'R32, propane, CO₂ : pressions et PRG.'],
+    ['echangeur', 'Échangeur de chaleur', 'Co-courant contre contre-courant.'],
+    ['evaporation', 'Refroidir en évaporant', 'Gargoulette et thermomètre mouillé.'],
+    ['peltier', 'Effet Peltier', 'Du froid avec un courant électrique.'],
+    ['isolation', 'Isoler un mur', 'La chute de température couche par couche.'],
+    ['givre', 'Givre et dégivrage', 'Le givre bouche l\'évaporateur.'],
+    ['cafe', 'Le café qui refroidit', 'Lait tout de suite ou à la fin ?']]],
+  ['Air et ventilation', [
+    ['co2', 'Renouveler l\'air', 'Le CO₂ monte, la VMC et la fenêtre le chassent.'],
+    ['courantAir', 'Courant d\'air', 'Où passe vraiment l\'air neuf dans une pièce.'],
+    ['doubleFlux', 'VMC double flux', 'L\'air sortant réchauffe l\'air entrant.'],
+    ['ventilateur', 'Ventilateur et réseau', 'Le point de fonctionnement.'],
+    ['cheminee', 'Effet cheminée', 'L\'air chaud monte et aspire.'],
+    ['venturi', 'Effet Venturi', 'Plus vite, moins de pression.'],
+    ['reynolds', 'Laminaire ou turbulent', 'Le filet d\'encre de Reynolds.'],
+    ['karman', 'Tourbillons de von Kármán', 'L\'allée de tourbillons derrière un obstacle.']]],
   ['Hasard et probabilités', [
     ['galton', 'Planche de Galton', 'Des pièces tombent sur des picots : la courbe de Gauss apparaît.'],
     ['des', 'Somme de dés', '1 dé : plat. 30 dés : une cloche parfaite.'],
@@ -132,17 +182,31 @@ const GROUPS = [
     ['murPendules', 'Mur de pendules', 'Vagues, serpents, désordre, puis réalignement.'],
     ['lorenz', 'Papillon de Lorenz', 'L\'effet papillon en 3D.'],
     ['troisCorps', 'Trois corps', 'Trois étoiles : le chaos, ou un huit parfait.']]],
+  ['Mécanique', [
+    ['orbites', 'Lancer une planète', 'Ellipses, évasion et lois de Kepler.'],
+    ['foucault', 'Pendule de Foucault', 'La Terre tourne sous le pendule.'],
+    ['coriolis', 'Force de Coriolis', 'Une balle droite qui semble courbe.'],
+    ['ressortsCouples', 'Pendules couplés', 'L\'énergie passe de l\'un à l\'autre.'],
+    ['chocs', 'Les chocs', 'Quantité de mouvement et énergie.']]],
   ['Physique', [
     ['gaz', 'Gaz parfait', 'Température, pression et loi de Maxwell-Boltzmann.'],
     ['diffusion', 'Goutte d\'encre', 'La diffusion s\'étale comme la racine du temps.'],
     ['tissu', 'Le tissu', 'Attrapez, secouez, déchirez un drap simulé.'],
     ['galaxies', 'Collision de galaxies', 'Des queues de marée de milliers d\'étoiles.'],
     ['lune', 'Phases de la Lune', 'Vue de dessus et vue depuis la Terre.'],
-    ['rayons', 'Rayons lumineux', 'Lentilles, loupe, prisme et arc-en-ciel.']]],
+    ['rayons', 'Rayons lumineux', 'Lentilles, loupe, prisme et arc-en-ciel.'],
+    ['arcEnCiel', 'Arc-en-ciel', 'Pourquoi 42°, et le rouge dehors.']]],
   ['Ondes et son', [
     ['rubens', 'Tube de Rubens', 'Des flammes dessinent l\'onde sonore dans un tube.'],
     ['chladni', 'Figures de Chladni', 'Le sable dessine les lignes immobiles d\'une plaque.'],
-    ['corde', 'Corde de guitare', 'Où l\'on pince change le timbre.']]],
+    ['corde', 'Corde de guitare', 'Où l\'on pince change le timbre.'],
+    ['cuve', 'Cuve à ondes', 'Interférences et fentes de Young.'],
+    ['doppler', 'Effet Doppler', 'La sirène qui passe, et le mur du son.'],
+    ['battements', 'Battements', 'Deux notes proches qui pulsent.']]],
+  ['Électricité et atomes', [
+    ['circuit', 'Circuit électrique', 'Loi d\'Ohm, série et parallèle.'],
+    ['lenz', 'Aimant dans un tube de cuivre', 'La chute au ralenti des courants de Foucault.'],
+    ['demiVie', 'Demi-vie radioactive', 'Le hasard de chaque atome, la loi de tous.']]],
   ['Algorithmes', [
     ['tris', 'Algorithmes de tri', 'Bulles contre tri rapide : 100 fois plus vite.'],
     ['labyrinthe', 'Labyrinthe', 'Creuser un labyrinthe, puis l\'inonder pour sortir.'],

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aimant dans un tube de cuivre</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>L'aimant qui tombe au ralenti</h1>
+  <p class="sub">Lâchez un aimant dans un tube en plastique : il tombe comme une pierre. Dans un tube de cuivre, il descend au ralenti. Pourtant, le cuivre n'est pas attiré par les aimants.</p>
+  <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button id="go">Lâcher les aimants</button><label class="row">Épaisseur du tube <input type="range" id="th" min="1" max="6" value="3"><b id="thv"></b></label></div>
+  <div class="stats"><div class="st"><b id="s0">–</b><span>plastique</span></div><div class="st"><b id="s1">–</b><span>aluminium</span></div><div class="st"><b id="s2">–</b><span>cuivre</span></div></div>
+  <h2>Les courants de Foucault</h2>
+  <p>Un aimant qui bouge fait varier le champ magnétique à travers le métal du tube. Ce changement y fait naître des courants électriques en boucle, les <strong>courants de Foucault</strong> (induction, Faraday 1831). Ces courants créent à leur tour un champ magnétique, et la <strong>loi de Lenz</strong> dit qu'il s'oppose toujours à la cause qui l'a créé : au-dessus de l'aimant, une boucle l'attire vers le haut ; en dessous, une autre le repousse.</p>
+  <p>Plus l'aimant tombe vite, plus les courants sont forts et plus il est freiné : il atteint très vite une vitesse limite constante. Le cuivre conduit mieux que l'aluminium et freine davantage ; le plastique ne conduit pas du tout. L'énergie de la chute finit en chaleur dans le tube. Les freins des camions, des TGV et de certaines montagnes russes fonctionnent ainsi, sans aucun contact.</p>
+  <p class="hint">Tube de 1,5 m. Vitesse limite proportionnelle à 1 ÷ (conductivité × épaisseur), calée pour un aimant néodyme de 2 cm dans un tube de cuivre de 3 mm (≈ 15 cm/s).</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, th = 3, run = false, mags = [];
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const MAT = [['Plastique', 0, '#d8d8d8'], ['Aluminium', 35, '#c0c6cc'], ['Cuivre', 59, '#d08a5a']];
+function go() { mags = MAT.map(([, s]) => ({y: 0, v: 0, k: s * th / (59 * 3) * 9.81 / .15, t: 0, done: false})); run = true; }
+loop(dt => {
+  if (!W) return; if (run) mags.forEach(m => { if (m.done) return; for (let s = 0; s < 10; s++) { const h = dt / 10; m.v += (9.81 - m.k * m.v) * h; m.y += m.v * h; m.t += h; } if (m.y >= 1.5) { m.y = 1.5; m.done = true; } });
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); const top = H * .06, bot = H * .94, sc = (bot - top) / 1.5;
+  MAT.forEach(([n, s, c], i) => { const x = W * (.2 + i * .3), tw = 20 + th * 2; ctx.fillStyle = c + (i ? 'cc' : '55'); ctx.fillRect(x - tw / 2 - th, top, th * 2, bot - top); ctx.fillRect(x + tw / 2 - th, top, th * 2, bot - top);
+    ctx.fillStyle = '#f3eadb'; ctx.font = '600 13px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText(n, x, top - 6 + 0); const m = mags[i]; if (!m) return; const y = top + m.y * sc;
+    if (i && m.v > .01 && !m.done) { const a = Math.min(1, m.v * m.k / 9.81); [[-1, '#ff6b57'], [1, '#6cc3e0']].forEach(([d, cc]) => { ctx.strokeStyle = cc; ctx.globalAlpha = a; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, y + d * 22, tw / 2 + 2, 5, 0, 0, 7); ctx.stroke(); }); ctx.globalAlpha = 1; ctx.lineWidth = 1; }
+    ctx.fillStyle = '#b03a3a'; ctx.fillRect(x - 8, y - 10, 16, 10); ctx.fillStyle = '#3a5ab0'; ctx.fillRect(x - 8, y, 16, 10); });
+  mags.forEach((m, i) => $('s' + i).textContent = m.done ? fr(m.t, 2) + ' s' : run ? fr(m.v * 100, 0) + ' cm/s' : '–');
+});
+$('go').onclick = go;
+$('th').oninput = () => { th = +$('th').value; $('thv').textContent = th + ' mm'; }; $('th').oninput();
+}
+</script>
+</body>
+</html>

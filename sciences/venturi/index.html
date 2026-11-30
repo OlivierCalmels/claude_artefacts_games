@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Venturi et Bernoulli</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>L'effet Venturi</h1>
+  <p class="sub">De l'eau passe dans un tuyau qui se rétrécit. Elle accélère dans le goulot… et, contre toute intuition, sa pression y baisse.</p>
+  <div class="board"><div class="fig" style="--ar:1.3"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Débit <input type="range" id="q" min="0" max="100" value="50"><b id="qv"></b></label></div>
+  <div class="ctl"><label class="row">Rétrécissement <input type="range" id="r" min="20" max="100" value="50"><b id="rv"></b></label></div>
+  <div class="stats">
+    <div class="st"><b id="s1">–</b><span>vitesse dans le gros tuyau</span></div>
+    <div class="st"><b id="s2">–</b><span>vitesse dans le goulot</span></div>
+    <div class="st"><b id="sP">–</b><span>chute de pression dans le goulot</span></div>
+  </div>
+  <h2>Deux lois simples</h2>
+  <p><strong>Conservation du débit</strong> : autant d'eau doit passer par seconde dans le goulot que dans le gros tuyau. Si la section est deux fois plus petite, l'eau va deux fois plus vite.</p>
+  <p><strong>Bernoulli</strong> : le long d'un écoulement, pression + ½ ρ v² reste constant. Pour accélérer, l'eau doit être poussée par une pression plus forte derrière elle que devant : la pression baisse donc là où la vitesse est grande. Les tubes verticaux (des manomètres) le montrent : la colonne d'eau descend au-dessus du goulot.</p>
+  <p>C'est le principe du carburateur et du pistolet à peinture (l'aspiration dans le goulot aspire le liquide), du débitmètre de Venturi, et l'une des raisons pour lesquelles une porte claque quand un courant d'air passe vite dans un couloir.</p>
+  <p class="hint">Eau (1 000 kg/m³), tuyau de 4 cm de diamètre, sans frottement. Hauteur des colonnes : pression ÷ (ρ × g).</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, q = .5, r = .5, parts = [];
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+loop(dt => {
+  if (!W) return; const D1 = .04, A1 = Math.PI * D1 * D1 / 4, A2 = A1 * r, Q = q * 3e-3, v1 = Q / A1, v2 = Q / A2, dp = .5 * 1000 * (v2 * v2 - v1 * v1), P1 = 30000, hcol = P => P / 9810;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H);
+  const cy = H * .74, R1 = H * .1, R2 = R1 * Math.sqrt(r), rad = x => { const u = x / W; if (u < .3 || u > .7) return R1; const k = .5 - .5 * Math.cos((u < .5 ? (u - .3) / .2 : (.7 - u) / .2) * Math.PI); return R1 + (R2 - R1) * k; };
+  ctx.fillStyle = '#2a5a8a'; ctx.beginPath(); ctx.moveTo(0, cy - R1); for (let x = 0; x <= W; x += 4) ctx.lineTo(x, cy - rad(x)); for (let x = W; x >= 0; x -= 4) ctx.lineTo(x, cy + rad(x)); ctx.fill();
+  ctx.strokeStyle = '#bfae98'; ctx.lineWidth = 3; ctx.beginPath(); for (let x = 0; x <= W; x += 4) x ? ctx.lineTo(x, cy - rad(x)) : ctx.moveTo(0, cy - rad(0)); ctx.stroke(); ctx.beginPath(); for (let x = 0; x <= W; x += 4) x ? ctx.lineTo(x, cy + rad(x)) : ctx.moveTo(0, cy + rad(0)); ctx.stroke(); ctx.lineWidth = 1;
+  if (parts.length < 120) parts.push({x: R.rand() * W, f: R.rand() * 2 - 1});
+  parts.forEach(p => { const loc = v1 * (R1 / rad(p.x)) ** 2; p.x += loc * dt * W * .25; if (p.x > W) p.x -= W; ctx.fillStyle = '#9fd6ff'; ctx.beginPath(); ctx.arc(p.x, cy + p.f * rad(p.x) * .8, 2, 0, 7); ctx.fill(); });
+  const sc = H * .5 / hcol(P1 + 2000);
+  [[W * .15, P1], [W * .5, P1 - dp], [W * .85, P1]].forEach(([x, P]) => { const top = cy - R1 - H * .55; ctx.strokeStyle = '#bfae98'; ctx.strokeRect(x - 7, top, 14, cy - rad(x) - top); const hh = Math.max(0, hcol(P) * sc); ctx.fillStyle = '#4a8ac4'; ctx.fillRect(x - 6, cy - rad(x) - hh, 12, hh);
+    ctx.fillStyle = '#f3eadb'; ctx.font = '600 12px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText(fr(P / 1000, 1) + ' kPa', x, top - 6); });
+  $('s1').textContent = fr(v1, 2) + ' m/s'; $('s2').textContent = fr(v2, 2) + ' m/s'; $('sP').textContent = fr(dp / 1000, 2) + ' kPa';
+});
+$('q').oninput = () => { q = $('q').value / 100; $('qv').textContent = fr(q * 3, 1) + ' L/s'; };
+$('r').oninput = () => { r = $('r').value / 100; $('rv').textContent = 'section ×' + fr(r, 2); };
+$('q').oninput(); $('r').oninput();
+}
+</script>
+</body>
+</html>

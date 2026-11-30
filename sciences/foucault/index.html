@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pendule de Foucault</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le pendule de Foucault</h1>
+  <p class="sub">Un pendule se balance toujours dans le même plan. Pourtant, au Panthéon, on le voit tourner lentement. C'est la Terre qui tourne sous lui.</p>
+  <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Latitude <input type="range" id="lat" min="-90" max="90" value="49"><b id="lv"></b></label></div>
+  <div class="ctl"><button class="ghost" data-l="0">Équateur</button><button class="ghost on" data-l="48.85">Paris</button><button class="ghost" data-l="90">Pôle Nord</button><button class="ghost" id="spd">Accéléré ×2 000</button></div>
+  <div class="stats"><div class="st"><b id="sR">–</b><span>rotation du plan par heure</span></div><div class="st"><b id="sT">–</b><span>pour faire un tour complet</span></div><div class="st"><b id="sC">0 h</b><span>temps écoulé</span></div></div>
+  <h2>La preuve de 1851</h2>
+  <p>Le 26 mars 1851, Léon Foucault suspend une boule de 28 kg à un fil de 67 m sous la coupole du Panthéon. Au fil des heures, le plan de balancement tourne : la première preuve directe, sans regarder le ciel, que la Terre tourne sur elle-même.</p>
+  <p>Au pôle Nord, c'est simple : le pendule garde son plan fixe par rapport aux étoiles et la Terre tourne dessous en un jour sidéral (23 h 56). À l'équateur, le sol ne tourne pas autour de la verticale : aucune rotation. Entre les deux, la vitesse vaut <strong>15° par heure × sinus de la latitude</strong>. À Paris : environ 11,3° par heure, un tour en près de 32 heures. Dans l'hémisphère Sud, le plan tourne dans l'autre sens.</p>
+  <p class="hint">Vue de dessus. Le sable sous le pendule garde la trace de ses passages. Le balancement est ralenti pour rester visible.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, lat = 48.85, t = 0, sp = 2000, trace = [];
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+loop(dt => {
+  if (!W) return; t += dt * sp; const rate = 360 / 23.934 * Math.sin(lat * Math.PI / 180), ang = rate * t / 3600 * Math.PI / 180, R0 = Math.min(W, H) * .42, s = Math.sin(performance.now() / 1000 * 2.2);
+  const x = W / 2 + Math.cos(ang) * R0 * s, y = H / 2 + Math.sin(ang) * R0 * s; trace.push([x, y]); if (trace.length > 900) trace.shift();
+  ctx.fillStyle = '#d9c39a'; ctx.fillRect(0, 0, W, H); ctx.strokeStyle = '#b89a6a'; ctx.beginPath(); ctx.arc(W / 2, H / 2, R0 + 8, 0, 7); ctx.stroke();
+  for (let a = 0; a < 360; a += 15) { const r = a * Math.PI / 180; ctx.beginPath(); ctx.moveTo(W / 2 + Math.cos(r) * (R0 + 8), H / 2 + Math.sin(r) * (R0 + 8)); ctx.lineTo(W / 2 + Math.cos(r) * (R0 + 16), H / 2 + Math.sin(r) * (R0 + 16)); ctx.stroke(); }
+  ctx.strokeStyle = 'rgba(120,90,50,.35)'; ctx.lineWidth = 1.2; ctx.beginPath(); trace.forEach(([a, b], i) => i ? ctx.lineTo(a, b) : ctx.moveTo(a, b)); ctx.stroke(); ctx.lineWidth = 1;
+  ctx.strokeStyle = '#5a4030'; ctx.beginPath(); ctx.moveTo(W / 2, H / 2); ctx.lineTo(x, y); ctx.stroke();
+  const g = ctx.createRadialGradient(x - 4, y - 4, 0, x, y, 14); g.addColorStop(0, '#fff2c4'); g.addColorStop(1, '#a8792c'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 14, 0, 7); ctx.fill();
+  $('sR').textContent = fr(Math.abs(rate), 1) + '°' + (rate < 0 ? ' (sens inverse)' : ''); $('sT').textContent = Math.abs(rate) < .01 ? 'jamais' : fr(360 / Math.abs(rate), 1) + ' h'; $('sC').textContent = fr(t / 3600, 1) + ' h';
+});
+function setLat(v) { lat = v; $('lat').value = v; $('lv').textContent = fr(Math.abs(v), 1) + '° ' + (v >= 0 ? 'N' : 'S'); trace = []; }
+$('lat').oninput = () => { setLat(+$('lat').value); document.querySelectorAll('[data-l]').forEach(b => b.classList.remove('on')); };
+seg('[data-l]', b => setLat(+b.dataset.l));
+$('spd').onclick = () => { sp = sp === 2000 ? 8000 : sp === 8000 ? 500 : 2000; $('spd').textContent = 'Accéléré ×' + fr(sp); };
+setLat(48.85);
+}
+</script>
+</body>
+</html>

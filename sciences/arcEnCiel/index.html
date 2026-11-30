@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Arc-en-ciel</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>L'arc-en-ciel</h1>
+  <p class="sub">Pourquoi un arc, toujours à 42°, avec le rouge à l'extérieur ? Suivez la lumière dans une seule goutte de pluie.</p>
+  <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Point d'entrée dans la goutte <input type="range" id="b" min="0" max="99" value="86"><b id="bv"></b></label></div>
+  <div class="ctl"><button class="ghost on" data-k="1">Arc principal (1 réflexion)</button><button class="ghost" data-k="2">Arc secondaire (2 réflexions)</button><button class="ghost" id="many">Tous les rayons : non</button></div>
+  <div class="stats"><div class="st"><b id="sD">–</b><span>angle entre le rayon et l'ombre de votre tête</span></div></div>
+  <h2>L'angle magique de Descartes</h2>
+  <p>La lumière du soleil entre dans la goutte, se réfléchit sur le fond, et ressort vers vous. L'angle de sortie dépend de l'endroit où elle est entrée : bougez le curseur. Mais il passe par un maximum d'environ 42°, et beaucoup de rayons sortent tous près de ce maximum. La lumière se concentre donc à 42° du point opposé au soleil (l'ombre de votre tête) : c'est un cône de lumière, que vous voyez comme un arc.</p>
+  <p>Le verre et l'eau dévient un peu plus le violet que le rouge. L'angle maximal vaut 42,4° pour le rouge et 40,6° pour le violet : le rouge est à l'extérieur. René Descartes l'a calculé en 1637 en suivant des milliers de rayons à la main.</p>
+  <p>Avec deux réflexions, on obtient l'<strong>arc secondaire</strong>, à environ 51°, plus pâle, avec les couleurs inversées. Entre les deux arcs, le ciel est plus sombre : la bande d'Alexandre.</p>
+  <p class="hint">Indices de l'eau : 1,331 pour le rouge (700 nm) à 1,343 pour le violet (400 nm).</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, b = .86, K = 1, many = false;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const COL = [[1.331, '#ff3030'], [1.333, '#ff9020'], [1.334, '#ffe030'], [1.336, '#40e060'], [1.338, '#30a0ff'], [1.343, '#a040ff']];
+function dev(bb, n) { const i = Math.asin(bb), r = Math.asin(bb / n); return K === 1 ? 4 * r - 2 * i : Math.PI + 2 * i - 6 * r; } // angle vers l'antisolaire
+function draw() {
+  if (!W) return; ctx.fillStyle = '#10131c'; ctx.fillRect(0, 0, W, H); const R0 = Math.min(W, H) * .26, cx = W * .55, cy = H * .34;
+  ctx.fillStyle = '#9fd6ea22'; ctx.strokeStyle = '#9fd6ea'; ctx.beginPath(); ctx.arc(cx, cy, R0, 0, 7); ctx.fill(); ctx.stroke();
+  const list = many ? Array.from({length: 22}, (_, k) => k / 22 + .02) : [b];
+  ctx.globalCompositeOperation = 'lighter';
+  list.forEach(bb => COL.forEach(([n, c], ci) => { if (!many && false) return; const i = Math.asin(bb), r = Math.asin(bb / n);
+    let a = Math.PI - i; const pts = [[cx - W, cy - bb * R0], [cx + R0 * Math.cos(a), cy - R0 * Math.sin(a)]];
+    for (let k = 0; k <= K; k++) { a = a - (Math.PI - 2 * r); pts.push([cx + R0 * Math.cos(a), cy - R0 * Math.sin(a)]); }
+    const last = pts[pts.length - 1], d = dev(bb, n), out = K === 1 ? [-Math.cos(d), Math.sin(d)] : [-Math.cos(d), -Math.sin(d)];
+    pts.push([last[0] + out[0] * W, last[1] + out[1] * W]); ctx.strokeStyle = many ? c + '55' : c; ctx.lineWidth = many ? 1 : 1.5; ctx.beginPath(); pts.forEach(([x, y], j) => j ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke(); }));
+  ctx.globalCompositeOperation = 'source-over';
+  // courbe de l'angle de sortie
+  const gx = W * .06, gy = H * .72, gw = W * .88, gh = H * .22; ctx.fillStyle = '#10131c'; ctx.fillRect(0, gy - 22, W, H - gy + 22); ctx.strokeStyle = '#3d2e23'; ctx.strokeRect(gx, gy, gw, gh);
+  const lo = K === 1 ? 0 : 45, hi = K === 1 ? 45 : 80, Y = v => gy + gh - (v - lo) / (hi - lo) * gh;
+  ctx.save(); ctx.beginPath(); ctx.rect(gx, gy, gw, gh); ctx.clip();
+  COL.forEach(([n, c]) => { ctx.strokeStyle = c; ctx.beginPath(); for (let k = 0; k <= 100; k++) { const bb = k / 100 * .999, v = dev(bb, n) * 180 / Math.PI; k ? ctx.lineTo(gx + bb * gw, Y(v)) : ctx.moveTo(gx, Y(v)); } ctx.stroke(); });
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(gx + b * gw, Y(dev(b, 1.334) * 180 / Math.PI), 4, 0, 7); ctx.fill(); ctx.restore();
+  ctx.fillStyle = '#bfae98'; ctx.font = '12px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText(`angle de sortie (${lo}° à ${hi}°) selon le point d'entrée`, gx + 4, gy - 6);
+  ctx.textAlign = 'left'; ctx.fillStyle = '#ffd45e'; ctx.fillText('soleil →', 6, 18);
+  $('sD').textContent = fr(dev(b, 1.334) * 180 / Math.PI, 1) + '°';
+}
+loop(draw);
+$('b').oninput = () => { b = $('b').value / 100; $('bv').textContent = Math.round(b * 100) + ' % du rayon'; }; $('b').oninput();
+seg('[data-k]', x => K = +x.dataset.k);
+$('many').onclick = () => { many = !many; $('many').textContent = 'Tous les rayons : ' + (many ? 'oui' : 'non'); };
+}
+</script>
+</body>
+</html>

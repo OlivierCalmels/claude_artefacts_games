@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Surchauffe et détendeur</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La surchauffe et le détendeur</h1>
+  <p class="sub">Dans l'évaporateur d'une clim ou d'un frigo, le fluide doit avoir fini de bouillir juste avant la sortie. Réglez le détendeur et regardez où se termine l'ébullition.</p>
+  <div class="board"><div class="fig" style="--ar:1.3"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Ouverture du détendeur <input type="range" id="op" min="20" max="130" value="80"><b id="ov"></b></label></div>
+  <div class="ctl"><label class="row">Air à refroidir <input type="range" id="ta" min="15" max="35" value="25"><b id="tav"></b></label></div>
+  <div class="stats">
+    <div class="st"><b id="sS">–</b><span>surchauffe à la sortie</span></div>
+    <div class="st"><b id="sL">–</b><span>longueur utile pour l'ébullition</span></div>
+    <div class="st"><b id="sP">–</b><span>puissance frigorifique</span></div>
+  </div>
+  <div class="note" id="msg"></div>
+  <h2>Ce qui se passe dans le tube</h2>
+  <p>Après le détendeur, le fluide entre dans l'évaporateur sous forme d'un mélange de liquide et de vapeur, à basse pression et très froid (ici 0 °C). Il prend la chaleur de l'air et bout le long du tube, à température constante tant qu'il reste du liquide. Une fois tout évaporé, la vapeur continue de se réchauffer : c'est la <strong>surchauffe</strong>.</p>
+  <p><strong>Détendeur trop fermé</strong> : peu de fluide, il a fini de bouillir dès le début du tube. Une grande partie de l'évaporateur ne sert qu'à réchauffer de la vapeur, la puissance chute et le compresseur chauffe. <strong>Trop ouvert</strong> : le fluide n'a pas le temps de tout évaporer et du liquide arrive au compresseur, qui ne peut pas le comprimer (le « coup de liquide » qui casse les clapets). Le bon réglage laisse environ 5 à 8 °C de surchauffe : tout le tube travaille, et la vapeur est sèche.</p>
+  <p>Le <strong>sous-refroidissement</strong>, c'est l'équivalent côté condenseur : quelques degrés sous la température de condensation, pour être sûr que seul du liquide arrive au détendeur.</p>
+  <p class="hint">Modèle simplifié : évaporation à 0 °C, 25 % de vapeur à l'entrée, échange proportionnel à l'écart de température avec l'air, quatre fois plus faible pour la vapeur sèche que pour le liquide qui bout.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, open = .8, ta = 25, t = 0, bubbles = [];
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+function model() { // m en g/s, chaleur latente 200 J/g, x entrée 0,25, cp vapeur 1 J/g/K, échange 0,12 kW/K sur tout le tube
+  const m = open * 20, UA = .12, Qmax = UA * ta * 1000, need = m * 200 * .75; // W
+  const frac = Math.min(1, need / Qmax); let sh = 0, Q;
+  if (need < Qmax) { const rest = (1 - frac) * UA * 1000 * .25; /* la vapeur sèche échange 4 fois moins bien */ sh = ta * (1 - Math.exp(-rest / (m * 1))); Q = need + m * sh; } else Q = Qmax;
+  return {m, frac, sh, Q, flood: need > Qmax * 1.001, liq: Math.max(0, 1 - Qmax / need)};
+}
+loop(dt => {
+  if (!W) return; t += dt; const s = model(), x0 = W * .06, x1 = W * .94, rows = 4, rh = (H * .62) / rows, top = H * .12;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H);
+  // tube en serpentin : 4 passes
+  const P = u => { const k = Math.min(rows - 1, Math.floor(u * rows)), f = u * rows - k, y = top + k * rh + rh / 2, x = k % 2 ? x1 - f * (x1 - x0) : x0 + f * (x1 - x0); return [x, y]; };
+  for (let i = 0; i < 300; i++) { const u = i / 300, [x, y] = P(u), [x2, y2] = P(Math.min(.9999, u + 1 / 300)); ctx.strokeStyle = u < s.frac ? '#3a7bd5' : `rgb(${Math.round(58 + 180 * Math.min(1, (u - s.frac) / Math.max(.05, 1 - s.frac)) * s.sh / 25)},${Math.round(123 + 40 * (s.sh / 25))},${Math.round(213 - 150 * s.sh / 25)})`; ctx.lineWidth = rh * .42; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x2, y2); ctx.stroke(); }
+  ctx.lineWidth = 1;
+  if (R.rand() < .9) bubbles.push({u: R.rand() * Math.min(1, s.frac), r: 1 + R.rand() * 2.5});
+  bubbles.forEach(b => { b.u += dt * .08 * open; b.r += dt * 2; }); bubbles = bubbles.filter(b => b.u < (s.flood ? 1 : s.frac) && b.r < 6); if (bubbles.length > 250) bubbles.splice(0, bubbles.length - 250);
+  ctx.fillStyle = 'rgba(230,245,255,.8)'; bubbles.forEach(b => { const [x, y] = P(b.u); ctx.beginPath(); ctx.arc(x, y + Math.sin(b.u * 90) * rh * .1, b.r, 0, 7); ctx.fill(); });
+  if (s.flood) { ctx.fillStyle = '#9fd6ff'; for (let k = 0; k < 6; k++) { const [x, y] = P(.995); ctx.beginPath(); ctx.arc(x + 14 + ((t * 60 + k * 9) % 50), y + 4, 3, 0, 7); ctx.fill(); } }
+  if (!s.flood) { const [x, y] = P(s.frac); ctx.strokeStyle = '#fff'; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(x, y - rh * .45); ctx.lineTo(x, y + rh * .45); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = '#fff'; ctx.font = '600 12px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText('fin de l\'ébullition', x, y - rh * .5); }
+  ctx.font = '600 13px Inter,sans-serif'; ctx.fillStyle = '#f3eadb'; ctx.textAlign = 'left'; ctx.fillText('← détendeur', x0, top - 6); ctx.textAlign = 'right'; ctx.fillText('vers le compresseur →', x1, top + rows * rh + 18);
+  ctx.fillStyle = '#bfae98'; ctx.textAlign = 'center'; ctx.fillText(`air à ${ta} °C qui traverse les ailettes`, W / 2, H - 10);
+  $('sS').textContent = s.flood ? '0 °C (liquide !)' : fr(s.sh, 1) + ' °C'; $('sL').textContent = fr(Math.min(1, s.frac) * 100, 0) + ' %'; $('sP').textContent = fr(s.Q / 1000, 2) + ' kW';
+  $('msg').innerHTML = s.flood ? `<em>Trop ouvert</em> : ${fr(s.liq * 100, 0)} % du fluide arrive encore liquide au compresseur. Danger de coup de liquide.` : s.sh > 12 ? `<em>Trop fermé</em> : l'ébullition se termine tôt, ${fr((1 - s.frac) * 100, 0)} % du tube ne fait que réchauffer de la vapeur.` : s.sh < 3 ? `<em>Limite</em> : la surchauffe est trop faible, la moindre variation enverrait du liquide au compresseur.` : `<em>Bon réglage</em> : presque tout le tube sert à bouillir, et la vapeur sort sèche.`;
+});
+$('op').oninput = () => { open = $('op').value / 100; $('ov').textContent = $('op').value + ' %'; };
+$('ta').oninput = () => { ta = +$('ta').value; $('tav').textContent = ta + ' °C'; };
+$('op').oninput(); $('ta').oninput();
+}
+</script>
+</body>
+</html>

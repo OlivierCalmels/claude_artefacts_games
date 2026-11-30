@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Courant d'air</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le courant d'air dans une pièce</h1>
+  <p class="sub">L'air neuf entre par une fenêtre et ressort par une autre. Où passe-t-il vraiment ? La simulation montre l'écoulement et les zones que l'air neuf n'atteint jamais.</p>
+  <div class="ctl"><button class="ghost on" data-l="0">Fenêtres face à face</button><button class="ghost" data-l="1">Sur le même mur</button><button class="ghost" data-l="2">En coin</button><button class="ghost" data-l="3">Avec une cloison</button></div>
+  <div class="board"><div class="fig" style="--ar:1.4"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button id="reset">Remettre de l'air vicié</button><button class="ghost" id="view">Voir : air neuf</button></div>
+  <div class="stats"><div class="st"><b id="sF">0 %</b><span>de la pièce atteinte par l'air neuf</span></div><div class="st"><b id="sT">0 s</b><span>temps</span></div></div>
+  <h2>Ce que l'on observe</h2>
+  <p>L'air ne se répartit pas uniformément : il file en ligne droite de l'entrée vers la sortie, comme un ruisseau, et forme des tourbillons sur les côtés. Les coins éloignés de ce trajet restent longtemps chargés d'air vicié : ce sont les <strong>zones mortes</strong>.</p>
+  <p>Deux fenêtres face à face donnent un balayage efficace. Deux fenêtres sur le même mur créent un court-circuit : l'air entre et ressort aussitôt. Une cloison mal placée peut couper la pièce en deux. C'est pourquoi les bouches de VMC sont placées loin les unes des autres : soufflage dans les chambres, extraction dans la cuisine et la salle de bains, pour que l'air traverse tout le logement.</p>
+  <p class="hint">Simulation d'un fluide incompressible en deux dimensions (méthode « stable fluids » de Jos Stam) sur une grille de 90 × 64 cases. Bleu : air neuf ; brun : air vicié.</p>
+</div>
+<script>
+{
+const NX = 90, NY = 64, N = NX * NY, cv = $('cv'); let W, H, u, v, u0, v0, p, div, dye, dye0, solid, inlet = [], outlet = [], lay = 0, t = 0, view = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const off = document.createElement('canvas'); off.width = NX; off.height = NY; const oc = off.getContext('2d'), img = oc.createImageData(NX, NY);
+const I = (x, y) => y * NX + x;
+function build() {
+  u = new Float32Array(N); v = new Float32Array(N); u0 = new Float32Array(N); v0 = new Float32Array(N); p = new Float32Array(N); div = new Float32Array(N); dye = new Float32Array(N); dye0 = new Float32Array(N); solid = new Uint8Array(N);
+  for (let x = 0; x < NX; x++) { solid[I(x, 0)] = solid[I(x, NY - 1)] = 1; } for (let y = 0; y < NY; y++) { solid[I(0, y)] = solid[I(NX - 1, y)] = 1; }
+  inlet = []; outlet = []; const vert = (x, y0, y1, arr, dx) => { for (let y = y0; y < y1; y++) { solid[I(x, y)] = 0; arr.push([x, y, dx, 0]); } }, hor = (y, x0, x1, arr, dy) => { for (let x = x0; x < x1; x++) { solid[I(x, y)] = 0; arr.push([x, y, 0, dy]); } };
+  if (lay === 0) { vert(0, 26, 38, inlet, 1); vert(NX - 1, 26, 38, outlet, 1); }
+  if (lay === 1) { hor(NY - 1, 12, 24, inlet, -1); hor(NY - 1, 66, 78, outlet, 1); }
+  if (lay === 2) { vert(0, 8, 20, inlet, 1); hor(0, 70, 82, outlet, -1); }
+  if (lay === 3) { vert(0, 8, 20, inlet, 1); vert(NX - 1, 44, 56, outlet, 1); for (let y = 0; y < 44; y++) { solid[I(45, y)] = 1; solid[I(46, y)] = 1; } }
+  t = 0;
+}
+function bnd() { for (let i = 0; i < N; i++) if (solid[i]) { u[i] = 0; v[i] = 0; } inlet.forEach(([x, y, dx, dy]) => { u[I(x, y)] = dx * 1.2; v[I(x, y)] = dy * 1.2; dye[I(x, y)] = 1; }); outlet.forEach(([x, y, dx, dy]) => { const k = I(x - dx, y - dy); u[I(x, y)] = u[k]; v[I(x, y)] = v[k]; }); }
+function advect(dst, src, dt) {
+  for (let y = 1; y < NY - 1; y++) for (let x = 1; x < NX - 1; x++) { const i = I(x, y); if (solid[i]) { dst[i] = src === dye0 ? 0 : 0; continue; }
+    let px = x - dt * u0[i], py = y - dt * v0[i]; px = Math.max(.5, Math.min(NX - 1.5, px)); py = Math.max(.5, Math.min(NY - 1.5, py));
+    const x0 = px | 0, y0 = py | 0, fx = px - x0, fy = py - y0; dst[i] = (1 - fx) * ((1 - fy) * src[I(x0, y0)] + fy * src[I(x0, y0 + 1)]) + fx * ((1 - fy) * src[I(x0 + 1, y0)] + fy * src[I(x0 + 1, y0 + 1)]); }
+}
+function project() {
+  for (let y = 1; y < NY - 1; y++) for (let x = 1; x < NX - 1; x++) { const i = I(x, y); div[i] = -.5 * (u[i + 1] - u[i - 1] + v[i + NX] - v[i - NX]); p[i] = 0; }
+  for (let k = 0; k < 40; k++) for (let y = 1; y < NY - 1; y++) for (let x = 1; x < NX - 1; x++) { const i = I(x, y); if (solid[i]) continue;
+    let s = 0, n = 0; for (const j of [i - 1, i + 1, i - NX, i + NX]) { if (!solid[j]) { s += p[j]; n++; } } p[i] = n ? (div[i] + s) / n : 0; }
+  for (let y = 1; y < NY - 1; y++) for (let x = 1; x < NX - 1; x++) { const i = I(x, y); if (solid[i]) continue; u[i] -= .5 * (p[i + 1] - p[i - 1]); v[i] -= .5 * (p[i + NX] - p[i - NX]); }
+}
+function step() { bnd(); u0.set(u); v0.set(v); advect(u, u0, 1); advect(v, v0, 1); bnd(); project(); bnd(); dye0.set(dye); u0.set(u); v0.set(v); advect(dye, dye0, 1); bnd(); t += .05; }
+loop(() => {
+  if (!W) return; step(); step();
+  let fresh = 0, tot = 0, mx = 0; for (let i = 0; i < N; i++) if (!solid[i]) { tot++; if (dye[i] > .3) fresh++; mx = Math.max(mx, Math.hypot(u[i], v[i])); }
+  for (let i = 0; i < N; i++) { const o = i * 4; if (solid[i]) { img.data[o] = 74; img.data[o + 1] = 52; img.data[o + 2] = 36; }
+    else if (view === 0) { const d = Math.min(1, dye[i]); img.data[o] = 150 - 100 * d; img.data[o + 1] = 120 + 60 * d; img.data[o + 2] = 80 + 170 * d; }
+    else { const s = Math.min(1, Math.hypot(u[i], v[i]) / (mx || 1)); img.data[o] = 30 + 225 * s; img.data[o + 1] = 30 + 150 * s * s; img.data[o + 2] = 60; } img.data[o + 3] = 255; }
+  oc.putImageData(img, 0, 0); ctx.imageSmoothingEnabled = true; const s = Math.min(W / NX, H / NY), ox = (W - s * NX) / 2, oy = (H - s * NY) / 2; ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); ctx.drawImage(off, ox, oy, s * NX, s * NY);
+  ctx.strokeStyle = '#ffffffaa'; ctx.lineWidth = 1; for (let y = 4; y < NY; y += 6) for (let x = 4; x < NX; x += 6) { const i = I(x, y); if (solid[i]) continue; const a = Math.hypot(u[i], v[i]); if (a < .02) continue; ctx.beginPath(); ctx.moveTo(ox + x * s, oy + y * s); ctx.lineTo(ox + (x + u[i] / a * 2.5) * s, oy + (y + v[i] / a * 2.5) * s); ctx.stroke(); }
+  $('sF').textContent = fr(fresh / tot * 100, 0) + ' %'; $('sT').textContent = fr(t, 0) + ' s';
+});
+seg('[data-l]', b => { lay = +b.dataset.l; build(); });
+$('reset').onclick = () => { dye.fill(0); t = 0; };
+$('view').onclick = () => { view = 1 - view; $('view').textContent = view ? 'Voir : vitesse de l\'air' : 'Voir : air neuf'; };
+build();
+}
+</script>
+</body>
+</html>

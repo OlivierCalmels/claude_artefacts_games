@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ventilateur et réseau</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le point de fonctionnement d'un ventilateur</h1>
+  <p class="sub">Un ventilateur ne donne pas « son » débit : il donne le débit que le réseau de gaines lui permet. Ajoutez des coudes, de la longueur, un filtre sale : le point se déplace.</p>
+  <div class="board"><div class="fig" style="--ar:1.25"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="ghost" data-v="1">Vitesse 1</button><button class="ghost" data-v="2">Vitesse 2</button><button class="ghost on" data-v="3">Vitesse 3</button></div>
+  <div class="ctl"><button class="ghost" data-d="125">Gaine Ø 125</button><button class="ghost on" data-d="160">Ø 160</button><button class="ghost" data-d="200">Ø 200</button></div>
+  <div class="ctl"><button id="len">+5 m de gaine</button><button id="elb">+1 coude</button><button class="ghost" id="fil">Filtre : propre</button><button class="ghost" id="clr">Réseau minimal</button></div>
+  <div class="stats">
+    <div class="st"><b id="sQ">–</b><span>débit réel</span></div>
+    <div class="st"><b id="sP">–</b><span>pression du ventilateur</span></div>
+    <div class="st"><b id="sV">–</b><span>vitesse dans la gaine</span></div>
+    <div class="st"><b id="sR">–</b><span>réseau</span></div>
+  </div>
+  <div class="note" id="msg"></div>
+  <h2>Deux courbes qui se croisent</h2>
+  <p><strong>La courbe du ventilateur</strong> (en jaune) : plus on lui demande de pression, moins il souffle de débit. Bouche fermée, il donne sa pression maximale et aucun débit ; à l'air libre, son débit maximal sans pression.</p>
+  <p><strong>La courbe du réseau</strong> (en bleu) : pour faire passer un débit dans des gaines, il faut une pression qui grandit comme le carré du débit (doubler le débit demande quatre fois plus de pression). Chaque mètre, chaque coude et surtout chaque filtre encrassé la rendent plus raide.</p>
+  <p>Le débit réel est à l'intersection : c'est le <strong>point de fonctionnement</strong>. Une gaine trop fine ou un filtre jamais changé peuvent faire perdre la moitié du débit, et une vitesse d'air au-dessus de 4 m/s environ dans les gaines devient bruyante.</p>
+  <p class="hint">Pertes de charge : (λ × L ÷ D + Σζ) × ½ ρ v², avec λ = 0,02 ; coude ζ = 0,3 ; filtre propre ζ = 4, encrassé ζ = 25 ; bouches ζ = 3. Ventilateur type caisson : 250 Pa et 600 m³/h au maximum en vitesse 3, lois de similitude pour les autres vitesses.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, sp = 3, D = .16, L = 6, elbows = 2, dirty = false;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const fan = Q => { const n = sp / 3, P0 = 250 * n * n, Qm = 600 * n; return Math.max(0, P0 * (1 - (Q / Qm) ** 2)); };
+const net = Q => { const A = Math.PI * D * D / 4, v = Q / 3600 / A; return (.02 * L / D + .3 * elbows + (dirty ? 25 : 4) + 3) * .5 * 1.2 * v * v; };
+function op() { let lo = 0, hi = 600 * sp / 3; for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; fan(m) > net(m) ? lo = m : hi = m; } return lo; }
+loop(() => {
+  if (!W) return; const Q = op(), P = fan(Q), v = Q / 3600 / (Math.PI * D * D / 4);
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); const l = 42, b = 26, t = 12, w = W - l - 12, h = H - t - b, X = q => l + q / 650 * w, Y = p => t + (1 - p / 280) * h;
+  ctx.font = '12px Inter,sans-serif'; ctx.fillStyle = '#bfae98'; ctx.textAlign = 'right'; [0, 100, 200].forEach(p => { ctx.strokeStyle = '#2f251c'; ctx.beginPath(); ctx.moveTo(l, Y(p)); ctx.lineTo(W - 12, Y(p)); ctx.stroke(); ctx.fillText(p + ' Pa', l - 4, Y(p) + 4); });
+  ctx.textAlign = 'center'; [0, 200, 400, 600].forEach(q => ctx.fillText(q + ' m³/h', X(q), H - 8));
+  [1, 2, 3].forEach(s => { const keep = sp; sp = s; ctx.strokeStyle = s === keep ? '#e0b354' : '#e0b35433'; ctx.lineWidth = s === keep ? 3 : 1.5; ctx.beginPath(); for (let q = 0; q <= 600 * s / 3; q += 5) q ? ctx.lineTo(X(q), Y(fan(q))) : ctx.moveTo(X(0), Y(fan(0))); ctx.stroke(); sp = keep; });
+  ctx.strokeStyle = '#6cc3e0'; ctx.lineWidth = 3; ctx.beginPath(); for (let q = 0; q <= 650; q += 5) { const p = net(q); if (p > 290) break; q ? ctx.lineTo(X(q), Y(p)) : ctx.moveTo(X(0), Y(0)); } ctx.stroke(); ctx.lineWidth = 1;
+  ctx.fillStyle = '#ff6b57'; ctx.beginPath(); ctx.arc(X(Q), Y(P), 7, 0, 7); ctx.fill(); ctx.setLineDash([4, 4]); ctx.strokeStyle = '#ff6b57'; ctx.beginPath(); ctx.moveTo(X(Q), Y(P)); ctx.lineTo(X(Q), Y(0)); ctx.stroke(); ctx.setLineDash([]);
+  $('sQ').textContent = fr(Q, 0) + ' m³/h'; $('sP').textContent = fr(P, 0) + ' Pa'; $('sV').textContent = fr(v, 1) + ' m/s'; $('sR').textContent = `${L} m, ${elbows} coude${elbows > 1 ? 's' : ''}`;
+  $('msg').innerHTML = v > 4 ? `Vitesse de <em>${fr(v, 1)} m/s</em> dans la gaine : ça siffle. Une gaine plus grosse serait plus silencieuse.` : dirty ? 'Filtre encrassé : la courbe du réseau se redresse et le débit chute. Pensez à le changer.' : 'Le point rouge est le débit réellement obtenu.';
+});
+seg('[data-v]', b => sp = +b.dataset.v); seg('[data-d]', b => D = b.dataset.d / 1000);
+$('len').onclick = () => L += 5; $('elb').onclick = () => elbows++;
+$('fil').onclick = () => { dirty = !dirty; $('fil').textContent = 'Filtre : ' + (dirty ? 'encrassé' : 'propre'); };
+$('clr').onclick = () => { L = 6; elbows = 2; dirty = false; $('fil').textContent = 'Filtre : propre'; };
+}
+</script>
+</body>
+</html>

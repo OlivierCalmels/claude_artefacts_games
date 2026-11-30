@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cuve à ondes</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La cuve à ondes</h1>
+  <p class="sub">Des vagues à la surface de l'eau qui se croisent, s'additionnent ou s'annulent. Les mêmes figures que la lumière dans l'expérience de Young.</p>
+  <div class="ctl"><button class="ghost on" data-m="1">Une source</button><button class="ghost" data-m="2">Deux sources</button><button class="ghost" data-m="slit">Une fente</button><button class="ghost" data-m="young">Deux fentes (Young)</button></div>
+  <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <p class="hint">Touchez l'eau pour y faire tomber une goutte.</p>
+  <div class="ctl"><label class="row">Fréquence <input type="range" id="f" min="5" max="25" value="12"><b id="fv"></b></label></div>
+  <h2>Interférences et diffraction</h2>
+  <p>Deux vagues qui se rencontrent s'additionnent. Là où une crête croise une crête, la vague est deux fois plus haute ; là où une crête croise un creux, elles s'annulent et l'eau reste immobile. Avec deux sources, ces zones calmes dessinent des lignes en éventail : ce sont les <strong>franges d'interférence</strong>.</p>
+  <p>Une vague qui passe par une ouverture étroite ne continue pas en ligne droite : elle s'étale en demi-cercle, c'est la <strong>diffraction</strong>. Avec deux fentes, les deux vagues diffractées interfèrent. En 1801, Thomas Young a fait la même chose avec de la lumière et observé des bandes claires et sombres : la preuve que la lumière est une onde.</p>
+  <p class="hint">Équation des ondes en deux dimensions sur une grille de 200 × 200, bords absorbants.</p>
+</div>
+<script>
+{
+const G = 200, N = G * G, cv = $('cv'); let W, H, mode = '1', fq = .12, u = new Float32Array(N), up = new Float32Array(N), wall = new Uint8Array(N), damp = new Float32Array(N), t = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const off = document.createElement('canvas'); off.width = off.height = G; const oc = off.getContext('2d'), img = oc.createImageData(G, G);
+for (let y = 0; y < G; y++) for (let x = 0; x < G; x++) { const d = Math.min(x, y, G - 1 - x, G - 1 - y); damp[y * G + x] = d < 20 ? .9 + .1 * d / 20 : 1; }
+function build() { u.fill(0); up.fill(0); wall.fill(0); t = 0;
+  if (mode === 'slit' || mode === 'young') { const wy = 70; for (let x = 0; x < G; x++) { const open = mode === 'slit' ? Math.abs(x - 100) < 5 : Math.abs(x - 85) < 3 || Math.abs(x - 115) < 3; if (!open) { wall[wy * G + x] = 1; wall[(wy + 1) * G + x] = 1; } } } }
+function step() { t++; const s = Math.sin(t * fq);
+  if (mode === '1') u[100 * G + 100] = s * 2; if (mode === '2') { u[60 * G + 85] = s * 2; u[60 * G + 115] = s * 2; }
+  if (mode === 'slit' || mode === 'young') for (let x = 22; x < G - 22; x++) u[30 * G + x] = s * 1.2;
+  const nu = new Float32Array(N);
+  for (let y = 1; y < G - 1; y++) for (let x = 1; x < G - 1; x++) { const i = y * G + x; if (wall[i]) continue; const lap = u[i - 1] + u[i + 1] + u[i - G] + u[i + G] - 4 * u[i]; nu[i] = (2 * u[i] - up[i] + .25 * lap) * damp[i]; }
+  up = u; u = nu; }
+loop(() => {
+  if (!W) return; for (let k = 0; k < 3; k++) step();
+  for (let i = 0; i < N; i++) { const o = i * 4; if (wall[i]) { img.data[o] = 90; img.data[o + 1] = 70; img.data[o + 2] = 50; img.data[o + 3] = 255; continue; } const v = Math.max(-1, Math.min(1, u[i] * 1.5)); img.data[o] = 30 + 90 * (v + 1); img.data[o + 1] = 80 + 80 * (v + 1); img.data[o + 2] = 140 + 57 * (v + 1); img.data[o + 3] = 255; }
+  oc.putImageData(img, 0, 0); ctx.imageSmoothingEnabled = true; const s = Math.min(W, H); ctx.drawImage(off, (W - s) / 2, (H - s) / 2, s, s);
+});
+cv.addEventListener('click', e => { const [x, y] = ptr(cv, e), s = Math.min(W, H), gx = Math.round((x - (W - s) / 2) / s * G), gy = Math.round((y - (H - s) / 2) / s * G); for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const i = (gy + dy) * G + gx + dx; if (i > 0 && i < N) u[i] += 3; } });
+seg('[data-m]', b => { mode = b.dataset.m; build(); });
+$('f').oninput = () => { fq = $('f').value / 100; $('fv').textContent = fr(fq * 100, 0); }; $('f').oninput(); build();
+}
+</script>
+</body>
+</html>

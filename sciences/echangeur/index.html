@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Échangeur de chaleur</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>L'échangeur de chaleur</h1>
+  <p class="sub">Un fluide chaud et un fluide froid, séparés par une paroi. Selon qu'ils circulent dans le même sens ou en sens contraires, l'échange n'a rien à voir.</p>
+  <div class="ctl"><button class="ghost on" data-m="contre">Contre-courant</button><button class="ghost" data-m="co">Co-courant</button></div>
+  <div class="board"><div class="fig" style="--ar:1.2"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Taille de l'échangeur <input type="range" id="ntu" min="2" max="60" value="25"><b id="nv"></b></label></div>
+  <div class="ctl"><label class="row">Débit froid / débit chaud <input type="range" id="cr" min="50" max="200" value="100"><b id="cv2"></b></label></div>
+  <div class="stats">
+    <div class="st"><b id="sE">–</b><span>efficacité (part de l'échange maximal possible)</span></div>
+    <div class="st"><b id="sH">–</b><span>sortie chaude</span></div>
+    <div class="st"><b id="sC">–</b><span>sortie froide</span></div>
+  </div>
+  <h2>Pourquoi le contre-courant gagne</h2>
+  <p>En <strong>co-courant</strong>, les deux fluides entrent du même côté : l'écart de température est énorme à l'entrée puis fond très vite. Les deux sorties se rapprochent d'une température moyenne commune, et le froid ne peut jamais sortir plus chaud que le chaud. Avec des débits égaux, l'efficacité plafonne à 50 %.</p>
+  <p>En <strong>contre-courant</strong>, le froid qui sort croise le chaud qui entre. L'écart reste à peu près constant tout le long, et le fluide froid peut ressortir presque aussi chaud que le chaud entrant. Avec un grand échangeur, l'efficacité approche 100 %. C'est le principe des VMC double flux, des condenseurs… et des pattes des oiseaux qui marchent sur la glace sans perdre leur chaleur.</p>
+  <p class="hint">Méthode ε-NTU. « Taille » : NTU = surface × coefficient d'échange ÷ débit thermique (ici divisé par 10).</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, mode = 'contre', NTU = 2.5, Cr = 1, t = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const TH = 90, TC = 10;
+function solve() { // Ch = 1, Cc = Cr ; profils le long de x ∈ [0,1], le chaud entre en x = 0
+  const Cmin = Math.min(1, Cr), Cmax = Math.max(1, Cr), c = Cmin / Cmax, N = NTU;
+  const eps = mode === 'co' ? (1 - Math.exp(-N * (1 + c))) / (1 + c) : Math.abs(1 - c) < 1e-6 ? N / (1 + N) : (1 - Math.exp(-N * (1 - c))) / (1 - c * Math.exp(-N * (1 - c)));
+  const Q = eps * Cmin * (TH - TC), hOut = TH - Q / 1, cOut = TC + Q / Cr;
+  const h = [], cc = []; let Th = TH, Tc = mode === 'co' ? TC : cOut, n = 200, UA = N * Cmin;
+  for (let i = 0; i <= n; i++) { h.push(Th); cc.push(Tc); const d = Th - Tc; Th -= UA * d / n; Tc += (mode === 'co' ? 1 : -1) * UA * d / Cr / n; }
+  return {eps, hOut, cOut, h, cc};
+}
+const col = T => { const k = (T - TC) / (TH - TC); return `rgb(${Math.round(70 + 185 * k)},${Math.round(130 - 40 * k)},${Math.round(230 - 180 * k)})`; };
+loop(dt => {
+  if (!W) return; t += dt; const s = solve(), l = 40, r = 40, w = W - l - r, X = i => l + i / 200 * w;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H);
+  const y1 = H * .1, y2 = H * .2, y3 = H * .3; // tube chaud, paroi, tube froid
+  for (let i = 0; i < 200; i++) { ctx.fillStyle = col(s.h[i]); ctx.fillRect(X(i), y1, w / 200 + .5, y2 - y1 - 2); ctx.fillStyle = col(s.cc[i]); ctx.fillRect(X(i), y2 + 2, w / 200 + .5, y3 - y2 - 2); }
+  ctx.fillStyle = '#bfae98'; ctx.fillRect(l, y2 - 2, w, 4);
+  ctx.fillStyle = '#ffffffcc'; for (let k = 0; k < 10; k++) { const a = ((t * .15 + k / 10) % 1) * w; ctx.beginPath(); ctx.arc(l + a, (y1 + y2) / 2, 2.5, 0, 7); ctx.fill(); const b = mode === 'co' ? a : w - a; ctx.beginPath(); ctx.arc(l + b, (y2 + y3) / 2, 2.5, 0, 7); ctx.fill(); }
+  ctx.font = '600 13px Inter,sans-serif'; ctx.fillStyle = '#f3eadb'; ctx.textAlign = 'right'; ctx.fillText('90°', l - 4, (y1 + y2) / 2 + 4); ctx.textAlign = 'left'; ctx.fillText(Math.round(s.hOut) + '°', W - r + 4, (y1 + y2) / 2 + 4);
+  if (mode === 'co') { ctx.textAlign = 'right'; ctx.fillText('10°', l - 4, (y2 + y3) / 2 + 4); ctx.textAlign = 'left'; ctx.fillText(Math.round(s.cOut) + '°', W - r + 4, (y2 + y3) / 2 + 4); }
+  else { ctx.textAlign = 'left'; ctx.fillText('10°', W - r + 4, (y2 + y3) / 2 + 4); ctx.textAlign = 'right'; ctx.fillText(Math.round(s.cOut) + '°', l - 4, (y2 + y3) / 2 + 4); }
+  // graphique
+  const gt = H * .4, gh = H * .5, Y = T => gt + (1 - (T - 0) / 100) * gh;
+  ctx.strokeStyle = '#3d2e23'; [0, 50, 100].forEach(T => { ctx.beginPath(); ctx.moveTo(l, Y(T)); ctx.lineTo(W - r, Y(T)); ctx.stroke(); ctx.fillStyle = '#bfae98'; ctx.textAlign = 'right'; ctx.font = '12px Inter,sans-serif'; ctx.fillText(T + '°', l - 4, Y(T) + 4); });
+  ctx.lineWidth = 3; ctx.strokeStyle = '#ff6b57'; ctx.beginPath(); s.h.forEach((T, i) => i ? ctx.lineTo(X(i), Y(T)) : ctx.moveTo(X(i), Y(T))); ctx.stroke();
+  ctx.strokeStyle = '#6cc3e0'; ctx.beginPath(); s.cc.forEach((T, i) => i ? ctx.lineTo(X(i), Y(T)) : ctx.moveTo(X(i), Y(T))); ctx.stroke(); ctx.lineWidth = 1;
+  ctx.fillStyle = '#bfae98'; ctx.textAlign = 'center'; ctx.fillText('le long de l\'échangeur →', W / 2, H - 6);
+  $('sE').textContent = fr(s.eps * 100, 0) + ' %'; $('sH').textContent = fr(s.hOut, 1) + ' °C'; $('sC').textContent = fr(s.cOut, 1) + ' °C';
+});
+seg('[data-m]', b => mode = b.dataset.m);
+$('ntu').oninput = () => { NTU = $('ntu').value / 10; $('nv').textContent = fr(NTU, 1); };
+$('cr').oninput = () => { Cr = $('cr').value / 100; $('cv2').textContent = '×' + fr(Cr, 2); };
+$('nv').textContent = '2,5'; $('cv2').textContent = '×1,00';
+}
+</script>
+</body>
+</html>
