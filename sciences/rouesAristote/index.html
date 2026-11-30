@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La roue d'Aristote</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La roue d'Aristote</h1>
+  <p class="sub">Deux roues collées, une grande et une petite, font un tour ensemble. La grande parcourt son périmètre au sol. La petite, au même moment, parcourt la même distance… alors que son périmètre est deux fois plus petit.</p>
+  <div class="board"><div class="fig" style="--ar:1.4"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button id="go">Faire rouler un tour</button><button class="ghost" id="track">Faire rouler la petite sur un rail</button></div>
+  <h2>Une énigme vieille de 2 300 ans</h2>
+  <p>Le problème apparaît dans un texte attribué à Aristote (ou à son école). La grande roue roule sans glisser : en un tour, son centre avance de son périmètre. La petite roue, solidaire, avance forcément de la même distance, donc plus que son propre périmètre. Comment ses points peuvent-ils toucher une ligne deux fois plus longue que leur tour ?</p>
+  <p>Réponse : la petite roue <strong>ne roule pas sans glisser</strong>. Elle glisse en même temps qu'elle tourne. Regardez les points rouges : celui de la grande roue trace des arches (des cycloïdes) qui touchent le sol, celui de la petite roue trace une courbe plus aplatie qui ne s'arrête jamais. Posez la petite roue sur un rail : c'est la grande qui doit glisser. Galilée s'y est intéressé, et l'énigme a nourri les réflexions sur l'infini et le continu.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, t = 0, run = false, rail = false, trA = [], trB = [];
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+loop(dt => { if (!W) return; const R1 = Math.min(H * .3, W * .78 / (2 * Math.PI + 2.2)), r = R1 / 2, Rr = rail ? r : R1, L = 2 * Math.PI * Rr; if (run) { t = Math.min(1, t + dt * .25); if (t >= 1) run = false; }
+  const a = t * 2 * Math.PI, cx = W * .06 + R1 + t * L, cy = H * .7 - R1;
+  const pA = [cx - Math.sin(a) * R1, cy + Math.cos(a) * R1], pB = [cx - Math.sin(a) * r, cy + Math.cos(a) * r]; if (run) { trA.push(pA); trB.push(pB); }
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#5a4030'; ctx.fillRect(0, cy + R1, W, 4);
+  if (rail) { ctx.fillStyle = '#8a7a6a'; ctx.fillRect(0, cy + r, W, 4); }
+  else { ctx.strokeStyle = '#8a7a6a55'; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(0, cy + r); ctx.lineTo(W, cy + r); ctx.stroke(); ctx.setLineDash([]); }
+  ctx.strokeStyle = '#e0b354'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx, cy, R1, 0, 7); ctx.stroke(); ctx.strokeStyle = '#6cc3e0'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.stroke();
+  for (let k = 0; k < 8; k++) { const b = a + k * Math.PI / 4; ctx.strokeStyle = '#ffffff33'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx - Math.sin(b) * R1, cy + Math.cos(b) * R1); ctx.stroke(); }
+  [[trA, '#ff6b57'], [trB, '#ff6b5799']].forEach(([tr, c]) => { ctx.strokeStyle = c; ctx.lineWidth = 2; ctx.beginPath(); tr.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke(); });
+  ctx.fillStyle = '#ff6b57'; [pA, pB].forEach(([x, y]) => { ctx.beginPath(); ctx.arc(x, y, 5, 0, 7); ctx.fill(); }); ctx.lineWidth = 1;
+  ctx.fillStyle = '#bfae98'; ctx.font = '12px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText(rail ? 'la petite roule sur le rail, la grande glisse au sol' : 'la grande roule au sol, la petite glisse le long de la ligne pointillée', 8, 18); });
+$('go').onclick = () => { t = 0; trA = []; trB = []; run = true; };
+$('track').onclick = () => { rail = !rail; $('track').textContent = rail ? 'Faire rouler la grande au sol' : 'Faire rouler la petite sur un rail'; t = 0; trA = []; trB = []; };
+}
+</script>
+</body>
+</html>

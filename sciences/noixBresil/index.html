@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>L'effet noix du Brésil</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Les grosses noix remontent</h1>
+  <p class="sub">Secouez un bocal de muesli : les grosses noix du Brésil finissent toujours en haut. Pourtant, elles sont plus lourdes. La gravité est trompée par les petits grains.</p>
+  <div class="board"><div class="fig" style="--ar:.8"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button id="shake">Secouer : oui</button><button class="ghost" id="reset">Remettre les grosses au fond</button></div>
+  <div class="stats"><div class="st"><b id="sH">–</b><span>hauteur moyenne des grosses noix</span></div></div>
+  <h2>La ségrégation granulaire</h2>
+  <p>À chaque secousse, les grains se soulèvent un instant. Quand une grosse noix monte un peu, un petit grain a le temps de se glisser dans le trou qu'elle laisse en dessous. Quand elle retombe, la place est prise : elle reste un peu plus haut. L'inverse est presque impossible : une petite graine ne peut pas faire monter une grosse noix en passant dessous. Secousse après secousse, les grosses remontent comme un cliquet.</p>
+  <p>Ce « Brazil nut effect » gêne l'industrie (mélanges de poudres pharmaceutiques qui se séparent, ciment, céréales) et explique pourquoi les gros cailloux remontent à la surface des champs labourés après les cycles de gel. S'y ajoutent des courants de convection des grains le long des parois.</p>
+  <p class="hint">Simulation de disques rigides secoués verticalement, avec gravité. Hasard : <code>crypto.getRandomValues</code>.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, P = [], shake = true, t = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; if (!P.length) reset(); });
+function reset() { P = []; const r = Math.min(W, H) / 60; for (let i = 0; i < 5; i++) P.push({x: W * (.15 + i * .17), y: H - r * 4 - 2, r: r * 3.2, big: true}); for (let i = 0; i < 360; i++) P.push({x: r + R.rand() * (W - 2 * r), y: R.rand() * H * .85, r: r * (.9 + R.rand() * .2), big: false}); P.forEach(p => { p.px = p.x; p.py = p.y; }); }
+loop(dt => { if (!W) return; t += dt; const g = H * 2.2, h = 1 / 120, floor = H - 2 + (shake ? Math.sin(t * 28) * H * .012 : 0), floorV = shake ? Math.cos(t * 28) * 28 * H * .012 : 0;
+  for (let s = 0; s < 2; s++) { P.forEach(p => { const vx = (p.x - p.px) * .995, vy = (p.y - p.py) * .995; p.px = p.x; p.py = p.y; p.x += vx + (shake ? (R.rand() - .5) * .3 : 0); p.y += vy + g * h * h; });
+    for (let it = 0; it < 3; it++) { const cs = P[0].r * 2, gw = Math.ceil(W / cs) + 1, map = new Map(); P.forEach((p, i) => { const k = Math.floor(p.x / cs) + Math.floor(p.y / cs) * gw; (map.get(k) || map.set(k, []).get(k)).push(i); });
+      P.forEach((p, i) => { const gx = Math.floor(p.x / cs), gy = Math.floor(p.y / cs); for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) for (const j of map.get(gx + dx + (gy + dy) * gw) || []) { if (j <= i) continue; const q = P[j], ex = q.x - p.x, ey = q.y - p.y, d = Math.hypot(ex, ey), m = p.r + q.r; if (d < m && d > 0) { const o = (m - d) / d, wa = q.r * q.r / (p.r * p.r + q.r * q.r), wb = 1 - wa; p.x -= ex * o * wa; p.y -= ey * o * wa; q.x += ex * o * wb; q.y += ey * o * wb; } } });
+      P.forEach(p => { if (p.y > floor - p.r) { p.y = floor - p.r; p.py = p.y - floorV * h; } if (p.x < p.r) p.x = p.r; if (p.x > W - p.r) p.x = W - p.r; }); } }
+  ctx.fillStyle = '#efe6d2'; ctx.fillRect(0, 0, W, H); P.forEach(p => { ctx.fillStyle = p.big ? '#7a4a2a' : '#d9b46a'; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill(); if (p.big) { ctx.fillStyle = '#9a6a3a'; ctx.beginPath(); ctx.arc(p.x - p.r * .3, p.y - p.r * .3, p.r * .4, 0, 7); ctx.fill(); } });
+  const bg = P.filter(p => p.big); $('sH').textContent = Math.round(bg.reduce((a, p) => a + (H - p.y) / H, 0) / bg.length * 100) + ' % de la hauteur'; });
+$('shake').onclick = () => { shake = !shake; $('shake').textContent = 'Secouer : ' + (shake ? 'oui' : 'non'); };
+$('reset').onclick = reset;
+}
+</script>
+</body>
+</html>

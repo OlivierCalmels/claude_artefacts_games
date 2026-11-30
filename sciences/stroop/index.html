@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Effet Stroop</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Dites la couleur, pas le mot</h1>
+  <p class="sub">Touchez la couleur de l'encre, le plus vite possible. Facile quand le mot et l'encre s'accordent. Beaucoup plus dur quand le mot ROUGE est écrit en bleu.</p>
+  <div class="board" style="padding:18px;text-align:center"><div id="word" style="font:700 clamp(40px,12vw,64px)/1.2 Inter,sans-serif;min-height:80px">PRÊT ?</div><div class="hint" id="prog"></div></div>
+  <div class="ctl" id="btns"></div>
+  <div class="ctl"><button id="go1">Série 1 : mots accordés</button><button class="ghost" id="go2">Série 2 : mots en désaccord</button></div>
+  <div class="stats"><div class="st"><b id="s1">–</b><span>temps moyen, série accordée</span></div><div class="st"><b id="s2">–</b><span>temps moyen, série en désaccord</span></div><div class="st"><b id="sE">–</b><span>erreurs</span></div></div>
+  <h2>La lecture est automatique</h2>
+  <p>John Ridley Stroop a publié cette expérience en 1935. Lire est devenu pour nous si automatique qu'on ne peut pas s'en empêcher : le mot entre en concurrence avec la couleur qu'on doit nommer. Le cerveau doit freiner la réponse « lue » pour donner la réponse « vue », ce qui prend du temps (souvent 100 à 300 millisecondes de plus) et provoque des erreurs.</p>
+  <p>Le test de Stroop sert en psychologie et en neurologie pour mesurer l'attention et le contrôle de soi. Il montre que beaucoup de nos actes « choisis » sont en réalité des automatismes qu'il faut activement retenir.</p>
+</div>
+<script>
+{
+const C = [['ROUGE', '#e53935'], ['BLEU', '#1e66e0'], ['VERT', '#2e9e40'], ['JAUNE', '#e6b800']];
+let mode = 0, n = 0, t0 = 0, cur = null, times = [[], []], err = 0, active = false;
+$('btns').innerHTML = C.map(([w, c], i) => `<button data-i="${i}" style="background:${c};border-color:${c};color:#fff;min-height:56px">${w.toLowerCase()}</button>`).join('');
+function next() { if (n >= 12) { active = false; $('word').textContent = 'FINI'; $('word').style.color = '#f3eadb'; show(); return; } const ink = R.int(4); let w = ink; if (mode === 1) do w = R.int(4); while (w === ink); cur = ink; $('word').textContent = C[w][0]; $('word').style.color = C[ink][1]; $('prog').textContent = `${n + 1} / 12`; t0 = performance.now(); }
+function start(m) { mode = m; n = 0; times[m] = []; active = true; $('word').textContent = '…'; setTimeout(next, 600); }
+function show() { [0, 1].forEach(m => { const a = times[m]; $('s' + (m + 1)).textContent = a.length ? fr(a.reduce((x, y) => x + y, 0) / a.length, 0) + ' ms' : '–'; }); $('sE').textContent = err; }
+$('btns').onclick = e => { const b = e.target.closest('button'); if (!b || !active || cur === null) return; const i = +b.dataset.i; if (i === cur) { times[mode].push(performance.now() - t0); n++; cur = null; next(); } else { err++; b.animate([{transform: 'translateX(-4px)'}, {transform: 'translateX(4px)'}, {transform: 'none'}], 200); } show(); };
+$('go1').onclick = () => start(0); $('go2').onclick = () => start(1);
+}
+</script>
+</body>
+</html>

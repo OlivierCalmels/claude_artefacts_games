@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Effet Leidenfrost</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La goutte qui danse sur la poêle</h1>
+  <p class="sub">Une goutte d'eau sur une poêle à 150 °C s'évapore en une seconde. Sur une poêle à 250 °C, plus chaude, elle glisse et danse pendant plus d'une minute. Plus chaud, et ça dure plus longtemps.</p>
+  <div class="board"><div class="fig" style="--ar:1.3"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Température de la poêle <input type="range" id="t" min="100" max="300" value="250"><b id="tv"></b></label></div>
+  <div class="ctl"><button id="drop">Faire tomber une goutte</button></div>
+  <div class="stats"><div class="st"><b id="sL">–</b><span>durée de vie de la goutte</span></div></div>
+  <h2>Un coussin de vapeur</h2>
+  <p>Entre 100 et 150 °C environ, la goutte touche le métal et bout violemment : elle disparaît très vite. Au-delà d'une température critique (le <strong>point de Leidenfrost</strong>, autour de 190 à 220 °C pour l'eau sur une poêle), le dessous de la goutte s'évapore si vite qu'il forme un coussin de vapeur de quelques dixièmes de millimètre. La goutte ne touche plus la poêle : elle flotte sur ce coussin, comme un aéroglisseur.</p>
+  <p>La vapeur conduit très mal la chaleur : la goutte se réchauffe lentement et survit longtemps. Johann Gottlob Leidenfrost l'a décrit en 1756. C'est le test des cuisiniers pour savoir si la poêle est prête, et la raison pour laquelle on peut tremper brièvement un doigt mouillé dans du plomb fondu (à ne surtout pas essayer). Ça gêne aussi le refroidissement des pièces métalliques trempées dans l'eau.</p>
+  <p class="hint">Courbe schématique de la durée de vie selon la température, inspirée des mesures classiques sur des gouttes de quelques millimètres.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, T = 250, drops = [], t = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const life = T => T < 100 ? 999 : T < 150 ? 60 * Math.exp(-(T - 100) / 12) + 1 : T < 200 ? 1 + 80 * ((T - 150) / 50) ** 3 : Math.max(20, 81 - (T - 200) * .35); // secondes
+loop(dt => { if (!W) return; t += dt; const L = life(T), leid = T >= 195;
+  drops.forEach(d => { d.age += dt; d.x += d.vx * dt; if (d.x < W * .15 || d.x > W * .85) d.vx *= -1; if (leid) d.vx += (R.rand() - .5) * 60 * dt; });
+  drops = drops.filter(d => d.age < d.life);
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); const py = H * .55, hot = (T - 100) / 200;
+  ctx.fillStyle = `rgb(${60 + 120 * hot},${50 + 30 * hot},${45})`; ctx.fillRect(W * .1, py, W * .8, 14); ctx.fillStyle = '#3a3a3a'; ctx.fillRect(W * .9, py + 2, W * .1, 8);
+  drops.forEach(d => { const k = 1 - d.age / d.life, r = 6 + 10 * Math.sqrt(k), y = leid ? py - r - 3 - Math.sin(t * 20 + d.x) * 1 : py - r * .55;
+    ctx.fillStyle = '#9fd6ff'; ctx.beginPath(); leid ? ctx.arc(d.x, y, r, 0, 7) : ctx.ellipse(d.x, py - r * .3, r * 1.4, r * .6, 0, Math.PI, 0); ctx.fill();
+    if (!leid) { ctx.fillStyle = '#ffffffaa'; for (let k2 = 0; k2 < 5; k2++) { ctx.beginPath(); ctx.arc(d.x + (R.rand() - .5) * r * 2, py - r * .6 - R.rand() * 20, 1.5 + R.rand() * 2, 0, 7); ctx.fill(); } }
+    else { ctx.fillStyle = '#ffffff55'; ctx.fillRect(d.x - r * .7, py - 3, r * 1.4, 2); } });
+  const gx = W * .1, gw = W * .8, gy = H * .68, gh = H * .28, Y = s => gy + gh - Math.min(1, s / 90) * gh, X = TT => gx + (TT - 100) / 200 * gw;
+  ctx.strokeStyle = '#3d2e23'; ctx.strokeRect(gx, gy, gw, gh); ctx.strokeStyle = '#6cc3e0'; ctx.lineWidth = 2; ctx.beginPath(); for (let TT = 101; TT <= 300; TT++) TT > 101 ? ctx.lineTo(X(TT), Y(life(TT))) : ctx.moveTo(X(TT), Y(life(TT))); ctx.stroke(); ctx.lineWidth = 1;
+  ctx.fillStyle = '#ff6b57'; ctx.beginPath(); ctx.arc(X(T), Y(L), 5, 0, 7); ctx.fill(); ctx.fillStyle = '#bfae98'; ctx.font = '12px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText('durée de vie selon la température', gx + gw / 2, gy - 4); ctx.fillText('100 °C', gx + 18, gy + gh + 14); ctx.fillText('300 °C', gx + gw - 18, gy + gh + 14);
+  $('sL').textContent = L > 60 ? fr(L / 60, 1) + ' min' : fr(L, 1) + ' s'; });
+$('t').oninput = () => { T = +$('t').value; $('tv').textContent = T + ' °C'; }; $('t').oninput();
+$('drop').onclick = () => { if (!W) return; drops.push({x: W * (.3 + R.rand() * .4), vx: (R.rand() - .5) * 40, age: 0, life: life(T) / 10}); };
+}
+</script>
+</body>
+</html>

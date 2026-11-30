@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le chasseur de lilas</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le point vert qui n'existe pas</h1>
+  <p class="sub">Des taches roses disparaissent une à une autour d'une croix. Fixez la croix : vous voyez un point vert tourner… et les taches roses s'effacer complètement.</p>
+  <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="ghost" id="speed">Vitesse normale</button><label class="row">Flou <input type="range" id="b" min="0" max="20" value="10"><b id="bv"></b></label></div>
+  <div class="note">Fixez la croix noire au centre pendant 20 à 30 secondes sans bouger les yeux.</div>
+  <h2>Trois illusions en une</h2>
+  <p>Créée par Jeremy Hinton vers 2005. <strong>Le trou qui saute</strong> : d'abord, on voit un vide qui tourne. <strong>Le point vert</strong> : chaque trou laisse sur la rétine l'image rémanente de la couleur opposée au rose, le vert. Comme le trou se déplace, ce vert semble voyager : on voit un point vert qui tourne, qui n'existe pas. <strong>L'effacement</strong> : en fixant la croix, les taches floues et immobiles de la vision périphérique s'estompent jusqu'à disparaître (l'effet Troxler, 1804). Le cerveau ignore ce qui ne change pas.</p>
+  <p>Le système visuel est conçu pour détecter les changements, pas pour enregistrer une image fixe. C'est pourquoi nos yeux bougent sans cesse par micro-saccades, même quand on croit les fixer.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, t = 0, sp = 1, blur = 10;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+loop(dt => { if (!W) return; t += dt * sp; const k = Math.floor(t / .1) % 12, R0 = Math.min(W, H) * .36, r = Math.min(W, H) * .055;
+  ctx.fillStyle = '#c8c8c8'; ctx.fillRect(0, 0, W, H); ctx.filter = `blur(${blur}px)`;
+  for (let i = 0; i < 12; i++) { if (i === k) continue; const a = i / 12 * 2 * Math.PI; ctx.fillStyle = '#e070d0'; ctx.beginPath(); ctx.arc(W / 2 + Math.cos(a) * R0, H / 2 + Math.sin(a) * R0, r, 0, 7); ctx.fill(); }
+  ctx.filter = 'none'; ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(W / 2 - 8, H / 2); ctx.lineTo(W / 2 + 8, H / 2); ctx.moveTo(W / 2, H / 2 - 8); ctx.lineTo(W / 2, H / 2 + 8); ctx.stroke(); ctx.lineWidth = 1; });
+$('speed').onclick = () => { sp = sp === 1 ? .5 : 1; $('speed').textContent = sp === 1 ? 'Vitesse normale' : 'Plus lent'; };
+$('b').oninput = () => { blur = +$('b').value; $('bv').textContent = blur ? blur + ' px' : 'net'; }; $('b').oninput();
+}
+</script>
+</body>
+</html>

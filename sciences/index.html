@@ -25,7 +25,7 @@ html{scroll-padding-top:16px}
 <div class="wrap">
   <a class="back" href="../">← Accueil</a>
   <h1>Sciences</h1>
-  <p class="sub">110 expériences où une loi des maths ou de la physique apparaît en direct, en jouant.</p>
+  <p class="sub">133 expériences où une loi des maths ou de la physique apparaît en direct, en jouant.</p>
   <div id="root"></div>
   <p class="hint">Toutes les expériences qui utilisent le hasard tirent leurs nombres de <code>crypto.getRandomValues</code>, le générateur cryptographique du navigateur.</p>
 </div>
@@ -142,7 +142,30 @@ const ICON = {
   fourmiElastique: `<path d='M4 30H68' stroke='#c0392b' stroke-width='4'/><ellipse cx='26' cy='24' rx='5' ry='3' fill='#1b1410' stroke='${G}'/><path d='M56 22l8 8l-8 8' stroke='${I}' fill='none'/>`,
   gabriel: `<path d='M6 6Q14 26 66 27V29Q14 30 6 50Z' fill='${G}'/>`,
   hilbertCourbe: `<path d='M10 46V34H22V46H34V34M34 34V22H22V10H10V22M34 22H46M46 22V10H58V22H46V34H58V46H46' stroke='${B}' stroke-width='2.5' fill='none'/>`,
-  coteBretagne: `<rect width='72' height='56' fill='#2c5a7a'/><path d='M0 56L4 40L10 44L14 30L20 34L26 20L32 26L38 14L46 22L52 16L60 30L66 26L72 40V56Z' fill='#7a9a5a'/><path d='M4 40L26 20L52 16L72 40' stroke='${C}' stroke-width='2' fill='none'/>`
+  coteBretagne: `<rect width='72' height='56' fill='#2c5a7a'/><path d='M0 56L4 40L10 44L14 30L20 34L26 20L32 26L38 14L46 22L52 16L60 30L66 26L72 40V56Z' fill='#7a9a5a'/><path d='M4 40L26 20L52 16L72 40' stroke='${C}' stroke-width='2' fill='none'/>`,
+  cordeTerre: `<path d='M0 50Q36 34 72 50' stroke='#3a6a3a' stroke-width='12' fill='none'/><path d='M0 40Q36 24 72 40' stroke='${G}' stroke-width='2' fill='none'/><ellipse cx='36' cy='38' rx='6' ry='3' fill='#1b1410'/>`,
+  relativite: `<rect x='10' y='8' width='14' height='3' fill='#bfae98'/><rect x='10' y='46' width='14' height='3' fill='#bfae98'/><path d='M17 11V46' stroke='#ffe08a' stroke-width='2'/><path d='M32 46L44 11L56 46L68 11' stroke='#ffe08a' stroke-width='2' fill='none'/>`,
+  noixBresil: `<rect x='14' y='6' width='44' height='46' rx='4' fill='#efe6d2'/>${Array.from({length: 40}, (_, i) => `<circle cx='${18 + (i % 8) * 5}' cy='${20 + Math.floor(i / 8) * 6}' r='2.2' fill='#d9b46a'/>`).join('')}<circle cx='26' cy='13' r='5' fill='#7a4a2a'/><circle cx='44' cy='13' r='5' fill='#7a4a2a'/>`,
+  magnus: `<rect width='72' height='56' fill='#2f6a34'/><path d='M60 52Q70 20 34 6' stroke='#fff' stroke-width='2' fill='none' stroke-dasharray='3 2'/>${[24,30,36].map(x => `<circle cx='${x}' cy='26' r='3' fill='${G}'/>`).join('')}<circle cx='60' cy='52' r='3' fill='#fff'/>`,
+  archimedePierre: `<rect x='0' y='30' width='72' height='26' fill='#2a6aa0'/><path d='M14 22H50L46 34H18Z' fill='#8a5a2a'/><ellipse cx='58' cy='48' rx='6' ry='4' fill='#7a7a7a'/><path d='M0 30H72' stroke='${C}' stroke-dasharray='3 3'/>`,
+  glacons: `<rect x='12' y='14' width='48' height='38' fill='none' stroke='#9aa' stroke-width='2'/><rect x='13' y='24' width='46' height='27' fill='#50a0d8' opacity='.7'/><rect x='28' y='18' width='16' height='14' fill='#ebf8ff' stroke='#9fd6ea'/>`,
+  feuillesThe: `<circle cx='36' cy='28' r='24' fill='#8a6a4a'/><circle cx='36' cy='28' r='20' fill='#c9a27a'/>${[[34,26],[38,30],[36,28],[33,30],[39,26]].map(([x,y]) => `<rect x='${x}' y='${y}' width='5' height='2' fill='#3a5a2a'/>`).join('')}<path d='M20 20A18 18 0 0 1 52 22' stroke='#7a4a2a' fill='none'/>`,
+  bobine: `<rect x='0' y='46' width='72' height='10' fill='#8a6a4a'/><circle cx='30' cy='30' r='16' fill='#c0392b'/><circle cx='30' cy='30' r='8' fill='#e8c08a'/><path d='M30 38L70 20' stroke='#2a1a08' stroke-width='2'/>`,
+  doubleRebond: `<circle cx='36' cy='40' r='12' fill='#e07a3a'/><circle cx='36' cy='22' r='5' fill='#d8e05a'/><path d='M36 14V4M33 8l3 -4l3 4' stroke='${I}' stroke-width='2' fill='none'/>`,
+  slinky: `${Array.from({length: 12}, (_, i) => `<ellipse cx='36' cy='${8 + i * 3.6}' rx='14' ry='2' fill='none' stroke='hsl(${260 + i * 8},70%,62%)' stroke-width='2'/>`).join('')}`,
+  leidenfrost: `<rect x='6' y='40' width='60' height='6' fill='#b04a2a'/><circle cx='30' cy='32' r='7' fill='#9fd6ff'/><path d='M23 39H37' stroke='#fff6'/><circle cx='50' cy='35' r='4' fill='#9fd6ff'/>`,
+  surfondue: `<rect x='22' y='10' width='28' height='42' fill='#96c8eb' stroke='#8aa'/>${[[30,20],[40,30],[32,40],[42,44]].map(([x,y]) => `<path d='M${x - 4} ${y}h8M${x - 2} ${y - 3}l4 6M${x + 2} ${y - 3}l-4 6' stroke='#fff'/>`).join('')}`,
+  ebullition: `<rect x='12' y='18' width='48' height='34' fill='#5096d2' opacity='.7'/>${[[20,40],[30,30],[42,44],[50,34]].map(([x,y]) => `<circle cx='${x}' cy='${y}' r='3' fill='#fff'/>`).join('')}<path d='M14 10l10 -6l8 4l10 -6l14 8' stroke='#bfae98' fill='none'/>`,
+  cielBleu: `<rect width='72' height='56' fill='#4a8ae0'/><rect y='30' width='72' height='26' fill='#f0a050'/><circle cx='36' cy='38' r='7' fill='#ffd070'/><rect y='44' width='72' height='12' fill='#1d2a1d'/>`,
+  olbers: `<rect width='72' height='56' fill='#000'/>${Array.from({length: 26}, (_, i) => `<circle cx='${(i * 37) % 70 + 1}' cy='${(i * 23) % 54 + 1}' r='${1 + (i % 3) * .6}' fill='#ffe8a0'/>`).join('')}`,
+  pieceTourne: `<circle cx='30' cy='30' r='14' fill='#8a7a6a'/><circle cx='54' cy='22' r='12' fill='#c99633'/><path d='M54 22V12' stroke='#2a1a08' stroke-width='2'/><path d='M50 42A20 20 0 0 1 12 40' stroke='${I}' stroke-dasharray='2 2' fill='none'/>`,
+  rouesAristote: `<rect x='0' y='50' width='72' height='3' fill='#5a4030'/><circle cx='26' cy='30' r='20' fill='none' stroke='${G}' stroke-width='2'/><circle cx='26' cy='30' r='10' fill='none' stroke='${B}' stroke-width='2'/><path d='M4 40H70' stroke='#8a7a6a' stroke-dasharray='3 3'/>`,
+  adelson: `${Array.from({length: 16}, (_, i) => `<rect x='${12 + (i % 4) * 12}' y='${4 + Math.floor(i / 4) * 12}' width='12' height='12' fill='${(i + Math.floor(i / 4)) % 2 ? '#787878' : '#cdcdcd'}'/>`).join('')}<rect x='36' y='16' width='24' height='36' fill='#0005'/><circle cx='52' cy='22' r='6' fill='#6ab05a'/>`,
+  mullerLyer: `<path d='M18 16H54M18 16l-8 -6M18 16l-8 6M54 16l8 -6M54 16l8 6' stroke='${I}' stroke-width='2'/><path d='M18 40H54M18 40l8 -6M18 40l8 6M54 40l-8 -6M54 40l-8 6' stroke='${I}' stroke-width='2'/>`,
+  remanence: `<rect x='6' y='12' width='20' height='32' fill='#00b050'/><rect x='26' y='12' width='20' height='32' fill='#ffff00'/><rect x='46' y='12' width='20' height='32' fill='#000'/><circle cx='36' cy='28' r='2' fill='#fff'/>`,
+  lilas: `<rect width='72' height='56' fill='#c8c8c8'/>${Array.from({length: 12}, (_, i) => i === 3 ? '' : `<circle cx='${36 + Math.cos(i * .5236) * 20}' cy='${28 + Math.sin(i * .5236) * 20}' r='4' fill='#e070d0' opacity='.8'/>`).join('')}<path d='M33 28h6M36 25v6' stroke='#000'/>`,
+  stroop: `<text x='8' y='24' font-family='Inter' font-weight='700' font-size='14' fill='#1e66e0'>ROUGE</text><text x='18' y='44' font-family='Inter' font-weight='700' font-size='14' fill='#e6b800'>VERT</text>`,
+  penrose: `<path d='M36 6L66 50H6Z' fill='none' stroke='#c9a27a' stroke-width='8' stroke-linejoin='bevel'/><path d='M36 18L56 46H16Z' fill='none' stroke='#8a6a3a' stroke-width='2'/>`
 };
 const GROUPS = [
   ['Chaleur et froid', [
@@ -166,7 +189,31 @@ const GROUPS = [
     ['reynolds', 'Laminaire ou turbulent', 'Le filet d\'encre de Reynolds.'],
     ['karman', 'Tourbillons de von Kármán', 'L\'allée de tourbillons derrière un obstacle.']]],
   ['Phénomènes surprenants', [
-    ['tensionSurface', 'Tension de surface et évaporation', 'La peau de l\'eau, le trombone qui flotte, l\'eau qui s\'envole.']]],
+    ['tensionSurface', 'Tension de surface et évaporation', 'La peau de l\'eau, le trombone qui flotte, l\'eau qui s\'envole.'],
+    ['cordeTerre', 'La corde autour de la Terre', 'Un mètre de plus, et un chat passe dessous.'],
+    ['relativite', 'L\'horloge de lumière', 'Le temps ralentit quand on va vite.'],
+    ['noixBresil', 'Les grosses noix remontent', 'Secouez le muesli : les grosses finissent en haut.'],
+    ['magnus', 'La balle qui vire', 'L\'effet Magnus et le coup franc enroulé.'],
+    ['archimedePierre', 'La pierre jetée de la barque', 'Le niveau de l\'étang monte, ou baisse ?'],
+    ['glacons', 'Le glaçon qui fond', 'Banquise, glaciers et niveau de la mer.'],
+    ['feuillesThe', 'Les feuilles de thé', 'Pourquoi elles se rassemblent au centre.'],
+    ['bobine', 'La bobine obéissante', 'Tirée vers soi, elle peut s\'éloigner.'],
+    ['doubleRebond', 'Le super rebond', 'Neuf fois plus haut que le départ.'],
+    ['slinky', 'Le ressort qui lévite', 'Le bas ne tombe pas tout de suite.'],
+    ['leidenfrost', 'La goutte qui danse', 'Plus la poêle est chaude, plus elle dure.'],
+    ['surfondue', 'L\'eau liquide à −8 °C', 'Un choc, et elle gèle d\'un coup.'],
+    ['ebullition', 'L\'eau qui bout à 70 °C', 'Altitude, cocotte-minute et pression.'],
+    ['cielBleu', 'Pourquoi le ciel est bleu', 'Et le coucher de soleil rouge.'],
+    ['olbers', 'Pourquoi la nuit est noire', 'Le paradoxe d\'Olbers et le Big Bang.'],
+    ['pieceTourne', 'La pièce qui tourne', 'Elle fait deux tours, pas un.'],
+    ['rouesAristote', 'La roue d\'Aristote', 'La petite roue doit glisser.']]],
+  ['Illusions et perception', [
+    ['adelson', 'Le damier d\'Adelson', 'Deux cases du même gris, qui n\'en ont pas l\'air.'],
+    ['mullerLyer', 'Quel trait est le plus long ?', 'L\'illusion de Müller-Lyer.'],
+    ['remanence', 'Le drapeau qui change de couleur', 'Une image rémanente aux couleurs opposées.'],
+    ['lilas', 'Le point vert qui n\'existe pas', 'Le chasseur de lilas.'],
+    ['stroop', 'Dites la couleur, pas le mot', 'L\'effet Stroop.'],
+    ['penrose', 'Le triangle impossible', 'Une figure impossible… presque.']]],
   ['Hasard et probabilités', [
     ['galton', 'Planche de Galton', 'Des pièces tombent sur des picots : la courbe de Gauss apparaît.'],
     ['des', 'Somme de dés', '1 dé : plat. 30 dés : une cloche parfaite.'],

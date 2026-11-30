@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La pierre et la barque</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La pierre jetée de la barque</h1>
+  <p class="sub">Vous êtes dans une barque sur un petit étang, avec une grosse pierre. Vous la jetez à l'eau. Le niveau de l'étang monte, descend, ou reste pareil ?</p>
+  <div class="board"><div class="fig" style="--ar:1.2"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button id="throw">Jeter la pierre</button><button class="ghost" id="reset">Recommencer</button><button class="ghost" id="wood">Avec un bout de bois</button></div>
+  <div class="stats"><div class="st"><b id="sL">–</b><span>niveau de l'étang</span></div></div>
+  <div class="note" id="msg">Faites votre pronostic, puis jetez la pierre.</div>
+  <h2>Archimède à la rescousse</h2>
+  <p>Un objet qui <strong>flotte</strong> déplace son poids d'eau. Dans la barque, la pierre de 30 kg fait donc enfoncer la barque de 30 litres d'eau. Un objet qui <strong>coule</strong> ne déplace que son propre volume : une pierre de 30 kg, trois fois plus dense que l'eau, ne fait que 10 litres.</p>
+  <p>Jetée à l'eau, la pierre ne pousse plus que 10 litres au lieu de 30 : <strong>le niveau baisse</strong>. Même des physiciens célèbres (on raconte que George Gamow, Robert Oppenheimer et Felix Bloch) se sont trompés sur cette énigme. Avec un bout de bois, qui flotte aussi une fois à l'eau, le niveau ne change pas.</p>
+  <p class="hint">Barque et étang simplifiés, différence de niveau exagérée pour être visible.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, st = 'boat', t = 0, wood = false;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+loop(dt => { if (!W) return; if (st === 'fly') { t += dt * 1.3; if (t >= 1) st = 'in'; }
+  const disp = st === 'boat' || st === 'fly' ? 30 : wood ? 30 : 10, lvl = H * .55 - (disp - 20) * H * .004, bw = W * .4, bx = W * .3, draft = st === 'boat' || st === 'fly' ? H * .07 : H * .04;
+  ctx.fillStyle = '#cfe6f2'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#7a6a4a'; ctx.beginPath(); ctx.moveTo(0, H * .3); ctx.lineTo(W * .06, H * .95); ctx.lineTo(W * .94, H * .95); ctx.lineTo(W, H * .3); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.fill();
+  ctx.fillStyle = 'rgba(42,106,160,.75)'; ctx.fillRect(W * .04, lvl, W * .92, H * .95 - lvl);
+  ctx.strokeStyle = '#ff6b57'; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(0, H * .55 - 10 * H * .004); ctx.lineTo(W, H * .55 - 10 * H * .004); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = '#ff6b57'; ctx.font = '12px Inter,sans-serif'; ctx.textAlign = 'right'; ctx.fillText('niveau de départ', W - 6, H * .55 - 10 * H * .004 - 4);
+  ctx.fillStyle = '#8a5a2a'; ctx.beginPath(); ctx.moveTo(bx, lvl - H * .05); ctx.lineTo(bx + bw, lvl - H * .05); ctx.lineTo(bx + bw * .85, lvl + draft); ctx.lineTo(bx + bw * .15, lvl + draft); ctx.fill();
+  const sx = st === 'boat' ? bx + bw / 2 : st === 'fly' ? bx + bw / 2 + t * W * .25 : bx + bw / 2 + W * .25, sy = st === 'boat' ? lvl - H * .08 : st === 'fly' ? lvl - H * .08 - Math.sin(t * Math.PI) * H * .15 + t * H * .05 : wood ? lvl - 4 : H * .9;
+  ctx.fillStyle = wood ? '#b07a3a' : '#7a7a7a'; ctx.beginPath(); if (wood) ctx.fillRect(sx - 20, sy - 8, 40, 12); else ctx.ellipse(sx, sy, 18, 13, 0, 0, 7); ctx.fill();
+  $('sL').textContent = st === 'in' ? (wood ? 'inchangé' : 'il a baissé') : 'de départ';
+  if (st === 'in') $('msg').innerHTML = wood ? 'Le bois flotte aussi dans l\'eau : il déplace toujours son poids, <em>le niveau ne bouge pas</em>.' : 'La pierre au fond ne déplace plus que son volume (10 L) au lieu de son poids (30 L) : <em>le niveau a baissé</em>.'; });
+$('throw').onclick = () => { if (st === 'boat') { st = 'fly'; t = 0; } };
+$('reset').onclick = () => { st = 'boat'; $('msg').textContent = 'Faites votre pronostic, puis jetez la pierre.'; };
+$('wood').onclick = () => { wood = !wood; $('wood').textContent = wood ? 'Avec la pierre' : 'Avec un bout de bois'; st = 'boat'; $('msg').textContent = 'Faites votre pronostic, puis jetez.'; };
+}
+</script>
+</body>
+</html>

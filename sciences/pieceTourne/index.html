@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La pièce qui tourne</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Combien de tours fait la pièce ?</h1>
+  <p class="sub">Une pièce roule sans glisser autour d'une autre pièce identique, jusqu'à revenir à son point de départ. Combien de tours sur elle-même ? Pas un : deux.</p>
+  <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Taille de la pièce fixe <input type="range" id="k" min="1" max="4" step="1" value="1"><b id="kv"></b></label></div>
+  <div class="ctl"><button id="go">Faire rouler</button><button class="ghost" id="inside">Rouler à l'intérieur : non</button></div>
+  <div class="stats"><div class="st"><b id="sT">0</b><span>tours sur elle-même</span></div></div>
+  <h2>Le paradoxe de la pièce</h2>
+  <p>Le bord de la pièce mobile se déroule sur le bord de la pièce fixe : comme les deux ont le même périmètre, on s'attend à un tour. Mais en même temps, la pièce mobile fait le tour de l'autre, ce qui ajoute un tour complet de rotation, comme la Lune qui montre toujours la même face en tournant autour de la Terre. Total : 1 + 1 = 2 tours.</p>
+  <p>Autour d'une pièce de rayon k fois plus grand, elle fait k + 1 tours ; en roulant à l'intérieur d'un cercle, k − 1. En 1982, une question d'examen américain (le SAT) attendait la réponse 3 pour un rapport de 3… et la bonne réponse, 4, ne figurait pas dans les choix : tous les élèves ont dû être recalculés. Le même effet explique qu'un jour sidéral (23 h 56) est plus court qu'un jour solaire : la Terre fait 366,25 tours sur elle-même en une année de 365,25 jours.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, K = 1, inside = false, ang = 0, run = false;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+loop(dt => { if (!W) return; if (run) { ang = Math.min(2 * Math.PI, ang + dt * 1.2); if (ang >= 2 * Math.PI) run = false; }
+  const r = Math.min(W, H) / (2 * (K + 2) + .5) * (inside ? 1.6 : 1), Rf = K * r, cx = W / 2, cy = H / 2, d = inside ? Rf - r : Rf + r;
+  const mx = cx + d * Math.cos(ang - Math.PI / 2), my = cy + d * Math.sin(ang - Math.PI / 2), spin = (inside ? (K - 1) : (K + 1)) * ang * (inside ? -1 : 1);
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H);
+  const coin = (x, y, rr, c, a) => { const g = ctx.createRadialGradient(x - rr * .3, y - rr * .3, 0, x, y, rr); g.addColorStop(0, '#fff2c4'); g.addColorStop(1, c); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, rr, 0, 7); ctx.fill(); if (a !== null) { ctx.strokeStyle = '#2a1a08'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a - Math.PI / 2) * rr * .85, y + Math.sin(a - Math.PI / 2) * rr * .85); ctx.stroke(); ctx.fillStyle = '#2a1a08'; ctx.beginPath(); ctx.arc(x + Math.cos(a - Math.PI / 2) * rr * .85, y + Math.sin(a - Math.PI / 2) * rr * .85, 4, 0, 7); ctx.fill(); ctx.lineWidth = 1; } };
+  if (inside) { ctx.strokeStyle = '#a8792c'; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(cx, cy, Rf, 0, 7); ctx.stroke(); ctx.lineWidth = 1; } else coin(cx, cy, Rf, '#8a7a6a', null);
+  coin(mx, my, r, '#c99633', spin);
+  $('sT').textContent = fr(Math.abs(spin) / (2 * Math.PI), 2); });
+$('go').onclick = () => { ang = 0; run = true; };
+$('k').oninput = () => { K = +$('k').value; $('kv').textContent = K === 1 ? 'identique' : '×' + K; ang = 0; if (inside && K === 1) { inside = false; $('inside').textContent = 'Rouler à l\'intérieur : non'; } }; $('k').oninput();
+$('inside').onclick = () => { if (K === 1) { $('k').value = 2; $('k').oninput(); } inside = !inside; $('inside').textContent = 'Rouler à l\'intérieur : ' + (inside ? 'oui' : 'non'); ang = 0; };
+}
+</script>
+</body>
+</html>

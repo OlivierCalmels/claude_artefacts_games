@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pourquoi le ciel est bleu</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Pourquoi le ciel est bleu, et le couchant rouge</h1>
+  <p class="sub">La lumière du Soleil est blanche. L'air ne la colore pas : il la trie. Faites descendre le Soleil et regardez les couleurs changer.</p>
+  <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Hauteur du Soleil <input type="range" id="s" min="-4" max="90" value="60"><b id="sv"></b></label></div>
+  <div class="stats"><div class="st"><b id="sA">–</b><span>épaisseur d'air traversée (en atmosphères)</span></div></div>
+  <h2>La diffusion de Rayleigh</h2>
+  <p>Les molécules d'air dévient (diffusent) un peu de la lumière qui les traverse, et d'autant plus que la lumière est bleue : la diffusion est 5,5 fois plus forte pour le violet-bleu (400 nm) que pour le rouge (700 nm). C'est la loi de Lord Rayleigh (1871), en 1 ÷ longueur d'onde⁴. Le ciel est rempli de lumière bleue renvoyée dans toutes les directions : où qu'on regarde, on la voit. (Il ne paraît pas violet parce que le Soleil émet moins de violet et que nos yeux y sont peu sensibles.)</p>
+  <p>Au coucher, la lumière traverse jusqu'à 38 fois plus d'air. Presque tout le bleu a été diffusé en chemin : il ne reste que le jaune, l'orange et le rouge, qui colorent le Soleil et les nuages. Sur la Lune, sans air, le ciel est noir en plein jour. Sur Mars, la poussière fine fait l'inverse : ciel ocre le jour, couchers bleutés.</p>
+  <p class="hint">Calcul simplifié : atténuation de la lumière du Soleil selon la masse d'air traversée, avec une épaisseur optique de Rayleigh de 0,1 à 700 nm et 0,36 à 450 nm.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, alt = 60;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const air = a => { const z = (90 - a) * Math.PI / 180; return a < -1 ? 40 : 1 / (Math.cos(z) + .50572 * Math.pow(96.07995 - (90 - a), -1.6364)); }; // Kasten et Young
+const tau = l => .0088 * Math.pow(l / 1000, -4.05) * (l < 500 ? 1 : 1); // épaisseur optique de Rayleigh
+loop(() => { if (!W) return; const m = Math.min(40, air(alt)), tr = l => Math.exp(-tau(l) * m), sun = [tr(650), tr(550), tr(450)], sky = [1 - tr(650), 1 - tr(550), 1 - tr(450)].map((v, i) => v * sun.reduce((a, b) => a + b, 0) / 3 * 3);
+  const bright = Math.max(0, Math.min(1, (alt + 4) / 14));
+  const toRGB = (r, g, b, k) => `rgb(${Math.round(Math.min(255, r * k))},${Math.round(Math.min(255, g * k))},${Math.round(Math.min(255, b * k))})`;
+  const top = [sky[0] * .9, sky[1] * 1.1, sky[2] * 1.4], hor = [sun[0] * .9 + sky[0], sun[1] * .75 + sky[1], sun[2] * .5 + sky[2] * .7], mx = Math.max(...top, ...hor, .001), k = 255 / mx * bright;
+  const g = ctx.createLinearGradient(0, 0, 0, H * .75); g.addColorStop(0, toRGB(...top, k * .85)); g.addColorStop(1, toRGB(...hor, k)); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H * .75);
+  const sy = H * .75 - (alt / 90) * H * .7, sx = W * .55, sm = Math.max(...sun);
+  if (alt > -3) { const sg = ctx.createRadialGradient(sx, sy, 0, sx, sy, 40); sg.addColorStop(0, toRGB(sun[0] / sm, sun[1] / sm, sun[2] / sm, 255)); sg.addColorStop(.4, toRGB(sun[0] / sm, sun[1] / sm * .9, sun[2] / sm * .8, 230)); sg.addColorStop(1, 'transparent'); ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(sx, sy, 40, 0, 7); ctx.fill(); }
+  ctx.fillStyle = '#1d2a1d'; ctx.beginPath(); ctx.moveTo(0, H * .75); for (let x = 0; x <= W; x += 20) ctx.lineTo(x, H * .74 - Math.sin(x * .02) * 8 - Math.sin(x * .05) * 4); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.fill();
+  const bx = W * .08, bw = W * .84, by = H * .82; ['#d64040', '#40b040', '#4060e0'].forEach((c, i) => { ctx.fillStyle = '#2a2018'; ctx.fillRect(bx, by + i * 14, bw, 10); ctx.fillStyle = c; ctx.fillRect(bx, by + i * 14, bw * sun[i], 10); });
+  ctx.fillStyle = '#bfae98'; ctx.font = '11px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText('rouge, vert et bleu qui arrivent jusqu\'à vous', bx, by - 4);
+  $('sA').textContent = alt < -1 ? 'nuit' : '×' + fr(m, 1); });
+$('s').oninput = () => { alt = +$('s').value; $('sv').textContent = alt + '°'; }; $('s').oninput();
+}
+</script>
+</body>
+</html>

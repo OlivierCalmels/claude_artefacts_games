@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Image rémanente</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le drapeau qui change de couleur</h1>
+  <p class="sub">Fixez le point blanc au centre du drapeau vert, jaune et noir pendant 30 secondes sans bouger les yeux. Quand l'image disparaît, regardez le fond blanc : un autre drapeau apparaît, aux vraies couleurs.</p>
+  <div class="board"><div class="fig" style="--ar:1.3"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button id="go">Commencer (30 secondes)</button><button class="ghost" data-f="fr">Drapeau</button><button class="ghost" data-f="heart">Cœur</button></div>
+  <div class="note" id="msg">Appuyez sur « Commencer », puis fixez le point blanc sans bouger les yeux.</div>
+  <h2>Des capteurs fatigués</h2>
+  <p>La rétine contient trois sortes de cônes, sensibles au rouge, au vert et au bleu, reliés en paires opposées : rouge contre vert, bleu contre jaune, noir contre blanc. En fixant longtemps du vert, les capteurs du vert se fatiguent. Sur une surface blanche, ils répondent moins que les autres : la paire rouge-vert penche vers le rouge, et vous voyez la couleur opposée.</p>
+  <p>Le vert devient rouge, le jaune devient bleu, le noir devient blanc : le drapeau vert-jaune-noir laisse une image bleu-blanc-rouge. Ewald Hering a proposé cette théorie des couleurs opposées dès 1892. C'est aussi pour ça que les blouses des chirurgiens sont vertes : après avoir fixé longtemps du rouge, les images rémanentes vertes se fondent dans le décor.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, phase = 'idle', t = 0, fig = 'fr';
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+function drawFig() { const w = W * .7, h = w * .62, x = (W - w) / 2, y = (H - h) / 2;
+  if (fig === 'fr') { ['#00b050', '#ffff00', '#000000'].forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(x + i * w / 3, y, w / 3 + .5, h); }); }
+  else { ctx.fillStyle = '#00d0ff'; ctx.fillRect(x, y, w, h); ctx.fillStyle = '#00c040'; ctx.beginPath(); const cx = W / 2, cy = H / 2, s = h * .3; ctx.moveTo(cx, cy + s); ctx.bezierCurveTo(cx - s * 2, cy - s * .2, cx - s * .8, cy - s * 1.6, cx, cy - s * .5); ctx.bezierCurveTo(cx + s * .8, cy - s * 1.6, cx + s * 2, cy - s * .2, cx, cy + s); ctx.fill(); }
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(W / 2, H / 2, 4, 0, 7); ctx.fill(); ctx.strokeStyle = '#000'; ctx.stroke(); }
+loop(dt => { if (!W) return; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+  if (phase === 'stare') { t -= dt; drawFig(); ctx.fillStyle = '#000'; ctx.font = '600 14px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText(Math.ceil(t) + ' s', W / 2, H - 10); if (t <= 0) { phase = 'after'; t = 12; $('msg').innerHTML = 'Regardez le point noir sur le fond blanc… <em>sans bouger les yeux</em>.'; } }
+  else if (phase === 'after') { t -= dt; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(W / 2, H / 2, 3, 0, 7); ctx.fill(); if (t <= 0) { phase = 'idle'; $('msg').textContent = 'Le drapeau vert-jaune-noir laisse une image bleu-blanc-rouge. Le cœur vert sur fond bleu clair laisse un cœur rose sur fond orangé.'; } }
+  else { drawFig(); } });
+$('go').onclick = () => { phase = 'stare'; t = 30; $('msg').textContent = 'Fixez le point blanc… ne bougez pas les yeux.'; };
+seg('[data-f]', b => { fig = b.dataset.f; phase = 'idle'; });
+}
+</script>
+</body>
+</html>

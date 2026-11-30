@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La bobine obéissante</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La bobine qui roule vers vous… ou pas</h1>
+  <p class="sub">Une bobine de fil posée sur la table. Tirez doucement sur le fil : selon l'angle, elle roule vers vous, s'éloigne, ou glisse sans tourner.</p>
+  <div class="board"><div class="fig" style="--ar:1.4"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Angle du fil <input type="range" id="a" min="0" max="90" value="20"><b id="av"></b></label></div>
+  <div class="ctl"><button id="pull">Tirer</button><button class="ghost" id="reset">Remettre</button></div>
+  <div class="note" id="msg"></div>
+  <h2>Tout se joue au point de contact</h2>
+  <p>La bobine touche la table en un point, et c'est autour de ce point qu'elle bascule en roulant. Le fil part du dessous du petit cylindre central. Si la ligne du fil passe <strong>au-dessus</strong> du point de contact, elle fait basculer la bobine vers vous : elle roule dans le sens du fil (et le fil s'enroule). Si la ligne passe <strong>en dessous</strong>, la bobine bascule dans l'autre sens et roule en s'éloignant, alors qu'on tire vers soi !</p>
+  <p>À l'angle exact où la ligne du fil passe pile par le point de contact, la bobine ne tourne pas du tout : elle glisse. Cet angle vaut arccos(petit rayon ÷ grand rayon), environ 60° ici. Le même raisonnement explique comment un yo-yo posé par terre peut « revenir » vers vous.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, ang = 20, x = 0, rot = 0, pulling = false;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const R1 = 1, r = .5;
+loop(dt => { if (!W) return; const a = ang * Math.PI / 180, ac = Math.acos(r / R1), torque = Math.cos(a) * R1 - r; // couple autour du point de contact (en unités de force)
+  if (pulling) { const v = torque * .6; x += v * dt; rot += v / R1 * dt; if (Math.abs(x) > 2.5) pulling = false; }
+  const s = Math.min(W, H) * .16, gy = H * .78, cx = W / 2 + x * s * 1.5, cy = gy - R1 * s;
+  ctx.fillStyle = '#efe6d2'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#8a6a4a'; ctx.fillRect(0, gy, W, H - gy);
+  ctx.fillStyle = '#c0392b'; ctx.beginPath(); ctx.arc(cx, cy, R1 * s, 0, 7); ctx.fill(); ctx.fillStyle = '#e8c08a'; ctx.beginPath(); ctx.arc(cx, cy, r * s, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#7a2a1a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(rot) * R1 * s * .9, cy + Math.sin(rot) * R1 * s * .9); ctx.stroke();
+  const px = cx + Math.sin(a) * 0 , sx = cx, sy = cy + r * s; ctx.strokeStyle = '#2a1a08'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + Math.cos(a) * W, sy - Math.sin(a) * W); ctx.stroke();
+  ctx.strokeStyle = '#2a6f9a'; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(sx - Math.cos(a) * W, sy + Math.sin(a) * W); ctx.lineTo(sx, sy); ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = 1;
+  ctx.fillStyle = '#ff6b57'; ctx.beginPath(); ctx.arc(cx, gy, 5, 0, 7); ctx.fill(); ctx.font = '12px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText('point de contact', cx, gy + 18);
+  $('msg').innerHTML = Math.abs(a - ac) < .03 ? 'La ligne du fil passe <em>par le point de contact</em> : la bobine glisse sans rouler.' : a < ac ? 'La ligne du fil (en pointillés, prolongée) passe <em>au-dessus</em> du point de contact : la bobine roule <em>vers vous</em>.' : 'La ligne du fil passe <em>en dessous</em> du point de contact : la bobine roule <em>en s\'éloignant</em>, alors qu\'on tire vers soi !'; });
+$('a').oninput = () => { ang = +$('a').value; $('av').textContent = ang + '°'; }; $('a').oninput();
+$('pull').onclick = () => { pulling = true; }; $('reset').onclick = () => { x = 0; rot = 0; pulling = false; };
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le super rebond</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le super rebond</h1>
+  <p class="sub">Posez une balle de tennis sur un ballon de basket et lâchez-les ensemble. La balle de tennis rebondit jusqu'à neuf fois plus haut que d'où elle est partie.</p>
+  <div class="board"><div class="fig" style="--ar:.75"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button id="go">Lâcher</button><button class="ghost" data-k="1">Tennis seule</button><button class="ghost on" data-k="2">Tennis sur basket</button><button class="ghost" data-k="3">Trois balles empilées</button></div>
+  <div class="stats"><div class="st"><b id="sH">–</b><span>hauteur atteinte par la balle du haut ÷ hauteur de départ</span></div></div>
+  <h2>Un transfert de vitesse en cascade</h2>
+  <p>Le basket touche le sol et rebondit à la vitesse v vers le haut. Juste au-dessus, la balle de tennis arrive encore à la vitesse v vers le bas. Pour la petite balle, c'est comme heurter un mur qui fonce vers elle à la vitesse v : elle repart à environ 3v (sa vitesse plus deux fois celle du « mur »). La hauteur dépend du carré de la vitesse : 3² = 9 fois plus haut, pour des balles parfaitement élastiques et une balle du haut très légère.</p>
+  <p>Avec trois balles de plus en plus légères, la vitesse finale atteint 7v, soit près de 49 fois la hauteur. C'est un modèle des explosions d'étoiles (supernovæ), où l'onde de choc se transmet à des couches de plus en plus légères qui sont éjectées à grande vitesse. Les vraies balles perdent de l'énergie à chaque choc : en vrai, on obtient plutôt 3 à 5 fois la hauteur… ce qui reste spectaculaire.</p>
+  <p class="hint">Chocs parfaitement élastiques, balles de masses très différentes. La hauteur de vol est réduite à l'écran pour tenir dans le cadre.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, K = 2, B = [], run = false, maxH = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; init(); });
+function init() { const rs = [.22, .085, .03].slice(3 - K).reverse(); let y = 1.0; B = []; for (let i = 0; i < K; i++) { const r = [[.085], [.22, .085], [.22, .085, .03]][K - 1][i], m = [[1], [10, 1], [100, 10, 1]][K - 1][i]; B.push({y: y + r, r, m, v: 0}); y += 2 * r; } maxH = 0; run = false; }
+loop(dt => { if (!W || !B.length) return; const g = 9.81 / 3;
+  if (run) for (let s = 0; s < 40; s++) { const h = dt / 40; B.forEach(b => { b.v -= g * h; b.y += b.v * h; });
+    if (B[0].y < B[0].r) { B[0].y = B[0].r; B[0].v = Math.abs(B[0].v); }
+    for (let i = 0; i + 1 < B.length; i++) { const a = B[i], c = B[i + 1]; if (c.y - c.r < a.y + a.r && c.v < a.v) { const u1 = ((a.m - c.m) * a.v + 2 * c.m * c.v) / (a.m + c.m), u2 = ((c.m - a.m) * c.v + 2 * a.m * a.v) / (a.m + c.m); a.v = u1; c.v = u2; c.y = a.y + a.r + c.r; } }
+    const top = B[B.length - 1]; maxH = Math.max(maxH, top.y - top.r); }
+  const top = B[B.length - 1], start = 1 + (B.length > 1 ? B.slice(0, -1).reduce((s, b) => s + 2 * b.r, 0) : 0), sc = (H - 30) / Math.max(start + 1, 10), Y = y => H - 14 - y * sc;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#5a4030'; ctx.fillRect(0, H - 14, W, 14);
+  ctx.strokeStyle = '#fff4'; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(0, Y(start)); ctx.lineTo(W, Y(start)); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = '#bfae98'; ctx.font = '12px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText('départ', 6, Y(start) - 4);
+  const cols = ['#e07a3a', '#d8e05a', '#6cc3e0'].slice(0, K);
+  B.forEach((b, i) => { ctx.fillStyle = K === 1 ? '#d8e05a' : [ '#e07a3a', '#d8e05a', '#6cc3e0'][i]; ctx.beginPath(); ctx.arc(W / 2, Y(b.y), Math.max(4, b.r * sc), 0, 7); ctx.fill(); });
+  if (maxH > 0) { ctx.strokeStyle = '#ff6b57'; ctx.beginPath(); ctx.moveTo(W * .3, Y(maxH)); ctx.lineTo(W * .7, Y(maxH)); ctx.stroke(); $('sH').textContent = '×' + fr(maxH / (start - top.r * 0), 1); } });
+$('go').onclick = () => { init(); run = true; };
+seg('[data-k]', b => { K = +b.dataset.k; init(); });
+}
+</script>
+</body>
+</html>

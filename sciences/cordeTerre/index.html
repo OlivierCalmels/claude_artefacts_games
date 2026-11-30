@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La corde autour de la Terre</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La corde autour de la Terre</h1>
+  <p class="sub">Une corde fait le tour de la Terre à l'équateur, bien serrée. On l'allonge d'un mètre seulement et on la soulève partout pareil. Peut-on passer dessous ?</p>
+  <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="ghost on" data-r="6371000">La Terre</button><button class="ghost" data-r="0.11">Un ballon de foot</button><button class="ghost" data-r="69911000">Jupiter</button><button class="ghost" data-r="0.0011">Une bille</button></div>
+  <div class="ctl"><label class="row">Corde ajoutée <input type="range" id="a" min="1" max="1000" value="100"><b id="av"></b></label></div>
+  <div class="stats"><div class="st"><b id="sH">–</b><span>espace sous la corde</span></div><div class="st"><b id="sR">–</b><span>rayon de l'objet</span></div></div>
+  <h2>Toujours 16 centimètres</h2>
+  <p>Notre intuition dit : un mètre de plus sur 40 000 km de corde, c'est rien, la corde reste collée au sol. Pourtant l'écart est de près de 16 cm : assez pour qu'un chat passe dessous en rampant !</p>
+  <p>Le calcul : la longueur d'un cercle vaut 2π × rayon. Ajouter 1 m de corde augmente donc le rayon de 1 ÷ (2π) ≈ 0,159 m, <strong>quel que soit le rayon de départ</strong>. Pour un ballon, une bille, la Terre ou Jupiter : toujours 15,9 cm. Notre cerveau compare le mètre aux 40 000 km, alors que seul compte le rapport entre la longueur et le rayon, toujours le même : 2π.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, Rr = 6371000, add = 1;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+loop(() => { if (!W) return; const h = add / (2 * Math.PI); ctx.fillStyle = '#07070d'; ctx.fillRect(0, 0, W, H);
+  // vue rapprochée : arc du sol et de la corde, avec un chat pour l'échelle
+  const scale = H * .35 / Math.max(.3, h * 1.6), cx = W / 2, R0 = Rr * scale, cy = H * .78 + R0;
+  ctx.fillStyle = Rr > 1e6 ? '#3a6a3a' : Rr > .05 ? '#e8e8e8' : '#4a8ac4'; ctx.strokeStyle = '#e0b354'; ctx.lineWidth = 3;
+  if (R0 > 2e4) { ctx.fillRect(0, H * .78, W, H); ctx.beginPath(); ctx.moveTo(0, H * .78 - h * scale); ctx.lineTo(W, H * .78 - h * scale); ctx.stroke(); } // si grand qu'on le voit plat
+  else { ctx.beginPath(); ctx.arc(cx, cy, R0, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(cx, cy, R0 + h * scale, 0, 7); ctx.stroke(); } ctx.lineWidth = 1;
+  const gy = H * .78, top = gy - h * scale; ctx.strokeStyle = '#ff6b57'; ctx.beginPath(); ctx.moveTo(cx + 40, gy); ctx.lineTo(cx + 40, top); ctx.stroke(); ctx.fillStyle = '#ff6b57'; ctx.font = '600 13px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText(fr(h * 100, 1) + ' cm', cx + 46, (gy + top) / 2 + 4);
+  const cat = .15 * scale; if (cat > 6 && cat < H * .5) { ctx.fillStyle = '#1b1410'; ctx.beginPath(); ctx.ellipse(cx - 40, gy - cat * .45, cat * .7, cat * .35, 0, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(cx - 40 - cat * .7, gy - cat * .75, cat * .25, 0, 7); ctx.fill(); ctx.fillStyle = '#bfae98'; ctx.textAlign = 'center'; ctx.font = '12px Inter,sans-serif'; ctx.fillText('un chat couché (15 cm)', cx - 40, gy + 16); }
+  $('sH').textContent = fr(h * 100, 1) + ' cm'; $('sR').textContent = Rr >= 1000 ? fr(Rr / 1000) + ' km' : fr(Rr * 100, 2) + ' cm'; });
+seg('[data-r]', b => Rr = +b.dataset.r);
+$('a').oninput = () => { add = $('a').value / 100; $('av').textContent = fr(add, 2) + ' m'; }; $('a').oninput();
+}
+</script>
+</body>
+</html>

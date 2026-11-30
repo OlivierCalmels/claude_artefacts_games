@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le damier d'Adelson</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Les deux cases sont de la même couleur</h1>
+  <p class="sub">La case A paraît sombre, la case B paraît claire. Pourtant, elles ont exactement le même gris. Votre cerveau vous ment… pour votre bien.</p>
+  <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button id="bridge">Relier les deux cases</button><button class="ghost" id="mask">Cacher le reste</button></div>
+  <div class="note" id="msg">Les cases A et B ont-elles la même couleur ?</div>
+  <h2>Le cerveau corrige l'ombre</h2>
+  <p>Edward Adelson, chercheur au MIT, a publié cette image en 1995. La case B est dans l'ombre du cylindre. Votre cerveau sait qu'une ombre assombrit tout : il « éclaircit » mentalement ce qui est dans l'ombre pour retrouver la vraie couleur des objets. Il sait aussi que le damier alterne cases claires et foncées. Résultat : il voit B comme une case claire dans l'ombre, et A comme une case foncée au soleil.</p>
+  <p>Ce n'est pas un défaut : c'est ce qui nous permet de reconnaître qu'une feuille blanche reste blanche à l'ombre comme au soleil (la « constance des couleurs »). Mais pour juger une couleur brute, sur un écran ou en peinture, il faut isoler la zone. Le célèbre débat de 2015 sur la robe « bleue et noire ou blanche et dorée » vient du même mécanisme : chacun corrigeait un éclairage différent.</p>
+  <p class="hint">Image redessinée ici : les deux cases ont la valeur exacte rgb(120, 120, 120).</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, bridge = false, mask = false;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const SAME = 'rgb(120,120,120)';
+loop(() => { if (!W) return; ctx.fillStyle = '#d8d0c0'; ctx.fillRect(0, 0, W, H); const n = 5, s = Math.min(W, H) * .17, ox = W / 2, oy = H * .2;
+  const P = (i, j) => [ox + (i - j) * s * .9, oy + (i + j) * s * .5]; const shadow = (i, j) => { const dx = i - 3.2, dy = j - 1.6; return Math.hypot(dx * .8, dy) < 1.6 || (i >= 2.5 && j <= 2.2 && i - j > .3); };
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const light = (i + j) % 2 === 0; let c = light ? 205 : 120; if (shadow(i, j)) c = Math.round(c * .585);
+    const isA = i === 1 && j === 2, isB = i === 3 && j === 1; const [a, b] = P(i, j), [c1, d1] = P(i + 1, j), [e, f] = P(i + 1, j + 1), [g, h] = P(i, j + 1);
+    ctx.fillStyle = `rgb(${c},${c},${c})`; ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c1, d1); ctx.lineTo(e, f); ctx.lineTo(g, h); ctx.fill();
+    if (isA || isB) { ctx.fillStyle = '#000'; ctx.font = `700 ${s * .32}px Inter,sans-serif`; ctx.textAlign = 'center'; ctx.fillText(isA ? 'A' : 'B', (a + e) / 2, (b + f) / 2 + s * .12); } }
+  // cylindre et son ombre douce
+  const cxp = ox + s * 2.6, cyp = oy + s * 2.2, g = ctx.createLinearGradient(cxp - s * .5, 0, cxp + s * .5, 0); g.addColorStop(0, '#5a8a4a'); g.addColorStop(.5, '#8ac87a'); g.addColorStop(1, '#3a6a2a');
+  ctx.fillStyle = g; ctx.fillRect(cxp - s * .5, cyp - s * 1.6, s, s * 1.6); ctx.beginPath(); ctx.ellipse(cxp, cyp, s * .5, s * .22, 0, 0, Math.PI); ctx.fill(); ctx.fillStyle = '#9ad88a'; ctx.beginPath(); ctx.ellipse(cxp, cyp - s * 1.6, s * .5, s * .22, 0, 0, 7); ctx.fill();
+  const [ax, ay] = P(1.5, 2.5), [bx, by] = P(3.5, 1.5);
+  if (bridge) { ctx.fillStyle = SAME; ctx.fillRect(Math.min(ax, bx), ay - s * .12, Math.abs(bx - ax), s * .24); ctx.save(); ctx.translate(ax, ay); ctx.rotate(Math.atan2(by - ay, bx - ax)); ctx.fillRect(0, -s * .12, Math.hypot(bx - ax, by - ay), s * .24); ctx.restore(); }
+  if (mask) { ctx.fillStyle = '#d8d0c0'; ctx.fillRect(0, 0, W, H); [[ax, ay, 'A'], [bx, by, 'B']].forEach(([x, y, l]) => { ctx.fillStyle = SAME; ctx.fillRect(x - s * .3, y - s * .2, s * .6, s * .4); ctx.fillStyle = '#000'; ctx.font = `700 ${s * .3}px Inter,sans-serif`; ctx.fillText(l, x, y + s * .1); }); } });
+$('bridge').onclick = () => { bridge = !bridge; $('bridge').textContent = bridge ? 'Retirer la bande' : 'Relier les deux cases'; $('msg').innerHTML = bridge ? 'La bande grise a la même couleur que A et B, d\'un bout à l\'autre : <em>A et B sont identiques</em>.' : 'Les cases A et B ont-elles la même couleur ?'; };
+$('mask').onclick = () => { mask = !mask; $('mask').textContent = mask ? 'Montrer tout' : 'Cacher le reste'; $('msg').innerHTML = mask ? 'Sans le contexte, les deux gris sont <em>évidemment identiques</em>.' : 'Les cases A et B ont-elles la même couleur ?'; };
+}
+</script>
+</body>
+</html>

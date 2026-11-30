@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Illusion de Müller-Lyer</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Quel trait est le plus long ?</h1>
+  <p class="sub">Deux traits, l'un avec des pointes de flèche vers l'extérieur, l'autre vers l'intérieur. Ajustez le trait du bas pour qu'il paraisse aussi long que celui du haut… puis vérifiez.</p>
+  <div class="board"><div class="fig" style="--ar:1.2"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Longueur du trait du bas <input type="range" id="l" min="40" max="160" value="100"><b id="lv"></b></label></div>
+  <div class="ctl"><button id="check">Vérifier</button><button class="ghost" id="fins">Pointes : oui</button></div>
+  <div class="note" id="msg">Réglez le trait du bas pour qu'il vous paraisse de la même longueur que celui du haut.</div>
+  <h2>Une illusion de perspective</h2>
+  <p>Franz Carl Müller-Lyer l'a publiée en 1889. Presque tout le monde règle le trait aux pointes rentrantes trop long, souvent de 15 à 30 %. Une explication courante : notre cerveau interprète ces formes comme des coins en 3D. Les pointes rentrantes (comme un coin de pièce vu de l'intérieur) suggèrent un coin éloigné ; les pointes sortantes (comme l'angle d'un bâtiment vu de dehors) un coin proche. Un objet qui paraît plus loin pour la même taille sur la rétine est jugé plus grand.</p>
+  <p>Fait étonnant, des études ont suggéré que des personnes ayant grandi sans bâtiments à angles droits (dans certains environnements ruraux) y seraient moins sensibles, même si ce résultat est débattu. Même en sachant que c'est une illusion, on continue de la voir : la perception ne se laisse pas convaincre par le raisonnement.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, L2 = 100, fins = true, show = false;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+loop(() => { if (!W) return; ctx.fillStyle = '#f4efe4'; ctx.fillRect(0, 0, W, H); const u = W / 220, L1 = 100, y1 = H * .3, y2 = H * .7;
+  const line = (L, y, out) => { const a = W / 2 - L * u / 2, b = W / 2 + L * u / 2, f = 16 * u * .9 * (out ? -1 : 1); ctx.strokeStyle = '#1b1410'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(a, y); ctx.lineTo(b, y); if (fins) { ctx.moveTo(a, y); ctx.lineTo(a - f, y - Math.abs(f)); ctx.moveTo(a, y); ctx.lineTo(a - f, y + Math.abs(f)); ctx.moveTo(b, y); ctx.lineTo(b + f, y - Math.abs(f)); ctx.moveTo(b, y); ctx.lineTo(b + f, y + Math.abs(f)); } ctx.stroke(); ctx.lineWidth = 1; return [a, b]; };
+  const [a1, b1] = line(L1, y1, true), [a2, b2] = line(L2, y2, false);
+  if (show) { ctx.strokeStyle = '#ff6b57'; ctx.setLineDash([4, 4]); [a1, b1].forEach(x => { ctx.beginPath(); ctx.moveTo(x, y1 - 30); ctx.lineTo(x, y2 + 30); ctx.stroke(); }); ctx.setLineDash([]); } });
+$('l').oninput = () => { L2 = +$('l').value; $('lv').textContent = ''; show = false; }; $('l').oninput();
+$('check').onclick = () => { show = true; const e = (L2 - 100); $('msg').innerHTML = Math.abs(e) < 3 ? 'Bravo, vous les avez réglés presque égaux ! Vous êtes une exception.' : `Votre trait du bas est <em>${Math.abs(e)} % ${e > 0 ? 'plus long' : 'plus court'}</em> que celui du haut. Les lignes rouges montrent la vraie longueur.`; };
+$('fins').onclick = () => { fins = !fins; $('fins').textContent = 'Pointes : ' + (fins ? 'oui' : 'non'); };
+}
+</script>
+</body>
+</html>

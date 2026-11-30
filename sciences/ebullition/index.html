@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bouillir sans chauffer</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>L'eau qui bout à 70 °C</h1>
+  <p class="sub">Au sommet de l'Everest, l'eau bout à 70 °C : impossible d'y cuire correctement des pâtes. Dans une cocotte-minute, elle bout à 120 °C. Et sous une cloche à vide, elle bout à température ambiante.</p>
+  <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Pression <input type="range" id="p" min="2" max="250" value="101"><b id="pv"></b></label></div>
+  <div class="ctl"><button class="ghost" data-p="101">Niveau de la mer</button><button class="ghost" data-p="55">Mont-Blanc (4 800 m)</button><button class="ghost" data-p="34">Everest</button><button class="ghost" data-p="200">Cocotte-minute</button><button class="ghost" data-p="3.2">Cloche à vide</button></div>
+  <div class="ctl"><label class="row">Température de l'eau <input type="range" id="t" min="10" max="130" value="60"><b id="tv"></b></label></div>
+  <div class="stats"><div class="st"><b id="sB">–</b><span>température d'ébullition à cette pression</span></div><div class="st"><b id="sS">–</b><span>état</span></div></div>
+  <h2>Bouillir, c'est gagner contre l'air</h2>
+  <p>L'eau bout quand des bulles de vapeur peuvent se former <strong>à l'intérieur</strong> du liquide. Pour qu'une bulle tienne, la pression de sa vapeur doit égaler la pression qui l'écrase (l'air au-dessus). Plus la pression de l'air est faible, plus il est facile de faire des bulles : l'eau bout à plus basse température.</p>
+  <p>En altitude, l'eau bout plus froid : les aliments cuisent moins bien (au sommet de l'Everest, vers 70 °C, un œuf ne cuit presque pas). La cocotte-minute fait l'inverse : en enfermant la vapeur, elle monte la pression à environ 2 bars et l'eau bout vers 120 °C, ce qui cuit beaucoup plus vite. Dans un circuit frigorifique, c'est le même principe qui fixe la température d'évaporation par la pression.</p>
+  <p class="hint">Courbe de pression de vapeur de l'eau (formule d'Antoine). Pressions en kilopascals (101 kPa = 1 atmosphère).</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, P = 101.3, T = 60, bub = [];
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const psat = T => 0.133322 * 10 ** (8.07131 - 1730.63 / (233.426 + T)), tb = P => 1730.63 / (8.07131 - Math.log10(P / 0.133322)) - 233.426;
+loop(dt => { if (!W) return; const Tb = tb(P), boil = T >= Tb;
+  if (boil && bub.length < 140) for (let k = 0; k < 4; k++) bub.push({x: .1 + R.rand() * .8, y: 1, r: 2 + R.rand() * 4});
+  bub.forEach(b => { b.y -= dt * .5; b.r += dt * 3; }); bub = bub.filter(b => b.y > 0);
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); const px = W * .12, pw = W * .5, py = H * .3, ph = H * .55;
+  ctx.fillStyle = `rgba(80,150,210,${.6})`; ctx.fillRect(px, py, pw, ph); ctx.strokeStyle = '#9aa'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(px, py - 20); ctx.lineTo(px, py + ph); ctx.lineTo(px + pw, py + ph); ctx.lineTo(px + pw, py - 20); ctx.stroke(); ctx.lineWidth = 1;
+  ctx.fillStyle = '#ffffffcc'; bub.forEach(b => { ctx.beginPath(); ctx.arc(px + b.x * pw, py + b.y * ph, b.r, 0, 7); ctx.fill(); });
+  if (boil) { ctx.fillStyle = '#ffffff33'; for (let k = 0; k < 6; k++) { ctx.beginPath(); ctx.arc(px + pw * (.2 + k * .12), py - 20 - (performance.now() / 20 + k * 30) % 60, 10, 0, 7); ctx.fill(); } }
+  // courbe
+  const gx = W * .68, gw = W * .29, gy = H * .1, gh = H * .8, X = TT => gx + TT / 140 * gw, Y = p => gy + gh - Math.log10(p) / Math.log10(300) * gh;
+  ctx.strokeStyle = '#3d2e23'; ctx.strokeRect(gx, gy, gw, gh); ctx.strokeStyle = '#6cc3e0'; ctx.lineWidth = 2; ctx.beginPath(); for (let TT = 0; TT <= 135; TT++) TT ? ctx.lineTo(X(TT), Y(psat(TT))) : ctx.moveTo(X(TT), Y(psat(TT))); ctx.stroke(); ctx.lineWidth = 1;
+  ctx.fillStyle = boil ? '#ff6b57' : '#e0b354'; ctx.beginPath(); ctx.arc(X(T), Y(P), 6, 0, 7); ctx.fill(); ctx.fillStyle = '#bfae98'; ctx.font = '11px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText('liquide', gx + gw * .3, gy + 16); ctx.fillText('vapeur', gx + gw * .75, gy + gh - 8);
+  $('sB').textContent = fr(Tb, 0) + ' °C'; $('sS').textContent = boil ? 'ça bout !' : 'liquide'; });
+function setP(v) { P = v; $('p').value = v; $('pv').textContent = fr(P, P < 10 ? 1 : 0) + ' kPa'; }
+$('p').oninput = () => setP(+$('p').value); document.querySelectorAll('[data-p]').forEach(b => b.onclick = () => setP(+b.dataset.p));
+$('t').oninput = () => { T = +$('t').value; $('tv').textContent = T + ' °C'; }; $('t').oninput(); setP(101.3);
+}
+</script>
+</body>
+</html>

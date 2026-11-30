@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le Slinky qui lévite</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le ressort qui défie la gravité</h1>
+  <p class="sub">On tient un ressort Slinky par le haut, il pend. On le lâche. Pendant un instant, le bas du ressort ne bouge pas d'un millimètre : il reste suspendu dans le vide.</p>
+  <div class="board"><div class="fig" style="--ar:.7"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button id="drop">Lâcher</button><button class="ghost" id="reset">Raccrocher</button><button class="ghost" id="slow">Ralenti : ×1/8</button></div>
+  <div class="stats"><div class="st"><b id="sB">–</b><span>déplacement du bas du ressort</span></div><div class="st"><b id="sT">0,00 s</b><span>temps depuis le lâcher</span></div></div>
+  <h2>L'information qui voyage dans le ressort</h2>
+  <p>Avant le lâcher, le bas du ressort est en équilibre : la gravité qui le tire vers le bas est compensée par la tension du ressort qui le tire vers le haut. Quand on lâche le haut, le bas ne peut pas « savoir » tout de suite qu'il s'est passé quelque chose : l'information descend dans le ressort sous forme d'une onde de compression, à vitesse finie. Tant qu'elle n'est pas arrivée, tension et gravité continuent de s'équilibrer en bas, et il ne bouge pas.</p>
+  <p>Le haut du ressort, lui, tombe en ramassant les spires une à une. Quand le paquet de spires tassées atteint le bas, tout tombe ensemble. Pour un vrai Slinky, la lévitation dure environ 0,3 seconde. C'est une belle image du fait qu'aucun objet n'est vraiment rigide : même en tirant une barre d'acier, l'information met du temps à aller d'un bout à l'autre, à la vitesse du son dans l'acier.</p>
+  <p class="hint">Ressort simulé par 40 masses reliées par des ressorts, en vrai temps puis au ralenti.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, N = 40, y = [], v = [], held = true, t = 0, slow = .125, y0 = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const k = 39, m = .005, L0 = .005, g = 9.81; // Slinky de 200 g qui pend sur environ 1 m
+function hang() { y = [0]; v = new Array(N).fill(0); for (let i = 1; i < N; i++) { const below = N - i; y.push(y[i - 1] + L0 + below * m * g / k); } held = true; t = 0; y0 = y[N - 1]; }
+loop(dt0 => { if (!W) return; const dt = dt0 * slow;
+  if (!held) { t += dt; const n = 200, h = dt / n; for (let s = 0; s < n; s++) { const f = new Array(N).fill(0); for (let i = 0; i < N; i++) f[i] += m * g; for (let i = 0; i < N - 1; i++) { const ext = Math.max(0, y[i + 1] - y[i] - L0), T = k * ext; f[i] += T; f[i + 1] -= T; if (y[i + 1] - y[i] < L0 * .3) { const c = (y[i] - y[i + 1] + L0 * .3) * 2000; f[i] -= c; f[i + 1] += c; } }
+    for (let i = 0; i < N; i++) { v[i] += f[i] / m * h; y[i] += v[i] * h; } } }
+  const sc = (H - 40) / 1.2, X = W / 2, Y = yy => 20 + yy * sc;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); ctx.strokeStyle = '#ff6b5777'; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(0, Y(y0)); ctx.lineTo(W, Y(y0)); ctx.stroke(); ctx.setLineDash([]);
+  if (held) { ctx.fillStyle = '#e0b354'; ctx.fillRect(X - 30, Y(y[0]) - 14, 60, 10); }
+  for (let i = 0; i < N; i++) { const hue = 260 + i * 2; ctx.strokeStyle = `hsl(${hue % 360},70%,62%)`; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(X, Y(y[i]), W * .16, 4, 0, 0, 7); ctx.stroke(); } ctx.lineWidth = 1;
+  $('sB').textContent = fr((y[N - 1] - y0) * 1000, 0) + ' mm'; $('sT').textContent = fr(t, 2) + ' s'; });
+$('drop').onclick = () => held = false; $('reset').onclick = hang;
+$('slow').onclick = () => { slow = slow === .125 ? .5 : slow === .5 ? 1 : .125; $('slow').textContent = 'Ralenti : ×' + (slow === .125 ? '1/8' : slow === .5 ? '1/2' : '1'); };
+hang();
+}
+</script>
+</body>
+</html>

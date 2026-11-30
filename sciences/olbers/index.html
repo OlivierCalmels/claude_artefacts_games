@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pourquoi la nuit est noire</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Pourquoi la nuit est-elle noire ?</h1>
+  <p class="sub">Si l'Univers était infini, éternel et rempli d'étoiles, chaque direction du ciel tomberait sur une étoile. La nuit serait aussi brillante que la surface du Soleil. Elle ne l'est pas : c'est un indice sur l'histoire de l'Univers.</p>
+  <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Profondeur de la forêt d'étoiles <input type="range" id="d" min="1" max="100" value="15"><b id="dv"></b></label></div>
+  <div class="stats"><div class="st"><b id="sC">–</b><span>du ciel couvert par une étoile</span></div></div>
+  <h2>Le paradoxe d'Olbers</h2>
+  <p>Imaginez une forêt infinie : où que vous regardiez, votre regard finit par tomber sur un tronc. De même, dans un Univers infini et uniformément rempli d'étoiles éternelles, chaque ligne de visée finirait sur la surface d'une étoile. Les étoiles lointaines paraissent plus faibles, mais elles sont plus nombreuses dans la même proportion : le ciel entier devrait briller. Augmentez la profondeur : le ciel se remplit.</p>
+  <p>Heinrich Olbers a popularisé l'énigme en 1823. La réponse vient du Big Bang : l'Univers a un âge (13,8 milliards d'années), donc nous ne voyons que la lumière qui a eu le temps de nous parvenir, et les étoiles n'ont pas toujours existé. En plus, l'expansion étire la lumière des objets lointains vers le rouge et l'infrarouge. L'écrivain Edgar Allan Poe avait deviné une partie de la réponse dès 1848. Le noir de la nuit raconte que l'Univers a eu un commencement.</p>
+  <p class="hint">Étoiles placées au hasard (<code>crypto.getRandomValues</code>) avec la même densité partout ; leur taille apparente diminue avec la distance.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, D = 15, S = [];
+const ctx = fit(cv, (w, h) => { W = w; H = h; draw(); });
+function gen() { S = []; for (let i = 0; i < 40000; i++) { const d = 1 + Math.pow(R.rand(), 1 / 3) * 99; S.push([R.rand(), R.rand(), d]); } S.sort((a, b) => b[2] - a[2]); }
+function draw() { if (!W || !S.length) return; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); const r0 = Math.min(W, H) * .02;
+  const cvs = document.createElement('canvas'); cvs.width = 120; cvs.height = 120; const c2 = cvs.getContext('2d'); c2.fillStyle = '#000'; c2.fillRect(0, 0, 120, 120);
+  S.forEach(([x, y, d]) => { if (d > D) return; const r = r0 / d * 4, col = `hsl(${40 + (d * 7) % 30},90%,${55 + 30 / d}%)`; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x * W, y * H, Math.max(.6, r), 0, 7); ctx.fill(); c2.fillStyle = '#fff'; c2.beginPath(); c2.arc(x * 120, y * 120, Math.max(.6, r) * 120 / W, 0, 7); c2.fill(); });
+  const px = c2.getImageData(0, 0, 120, 120).data; let lit = 0; for (let i = 0; i < px.length; i += 4) if (px[i] > 128) lit++; $('sC').textContent = Math.round(lit / 14400 * 100) + ' %'; }
+$('d').oninput = () => { D = +$('d').value; $('dv').textContent = D + ' fois'; draw(); }; gen(); $('d').oninput();
+}
+</script>
+</body>
+</html>

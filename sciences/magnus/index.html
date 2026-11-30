@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Effet Magnus</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La balle qui tourne et qui vire</h1>
+  <p class="sub">Un ballon frappé avec de l'effet décrit une courbe en l'air. Le célèbre coup franc de Roberto Carlos en 1997 contournait le mur… grâce à la rotation.</p>
+  <div class="board"><div class="fig" style="--ar:1.2"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Rotation <input type="range" id="w" min="-10" max="10" value="6"><b id="wv"></b></label></div>
+  <div class="ctl"><label class="row">Vitesse <input type="range" id="v" min="15" max="38" value="30"><b id="vv"></b></label></div>
+  <div class="ctl"><button id="go">Tirer</button><button class="ghost" id="clr">Effacer</button></div>
+  <h2>L'air entraîné par la balle</h2>
+  <p>En tournant, la balle entraîne une fine couche d'air avec elle. D'un côté, cet air va dans le même sens que le vent de la course : il glisse vite et reste collé plus longtemps. De l'autre, il va à contre-courant et décroche. Le sillage d'air est dévié d'un côté, et par réaction la balle est poussée de l'autre : c'est l'<strong>effet Magnus</strong>, décrit par Heinrich Gustav Magnus en 1852.</p>
+  <p>Plus la balle tourne vite et plus elle va vite, plus la force est grande. C'est l'effet lifté ou coupé au tennis, la balle « courbe » au baseball, le coup franc enroulé au football. Des navires ont même été propulsés par de grands cylindres tournants (les rotors Flettner), et quelques cargos modernes en sont équipés pour économiser du carburant.</p>
+  <p class="hint">Vue de dessus d'un tir à 30 m du but. Modèle simplifié : force de Magnus proportionnelle à la vitesse et à la rotation, avec la traînée de l'air.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, w = 6, v0 = 30, shots = [], ball = null;
+const ctx = fit(cv, (wd, h) => { W = wd; H = h; });
+const M = 32; // mètres visibles en hauteur
+loop(dt => { if (!W) return; const s = H / M, X = x => W / 2 + x * s, Y = y => H - 14 - y * s;
+  if (ball) for (let k = 0; k < 10; k++) { const h = dt / 10, sp = Math.hypot(ball.vx, ball.vy), kd = .012, km = .0042 * ball.w; const ax = -kd * sp * ball.vx - km * ball.vy * sp / 10, ay = -kd * sp * ball.vy + km * ball.vx * sp / 10;
+    ball.vx += ax * h; ball.vy += ay * h; ball.x += ball.vx * h; ball.y += ball.vy * h; ball.tr.push([ball.x, ball.y]); if (ball.y > 30 || Math.abs(ball.x) > 25 || ball.y < -2) { shots.push(ball.tr); if (shots.length > 6) shots.shift(); ball = null; break; } }
+  ctx.fillStyle = '#2f6a34'; ctx.fillRect(0, 0, W, H); for (let k = 0; k < 8; k++) { ctx.fillStyle = k % 2 ? '#2f6a34' : '#337238'; ctx.fillRect(0, Y(k * 4 + 4), W, 4 * s); }
+  ctx.fillStyle = '#fff'; ctx.fillRect(X(-3.66), Y(30) - 4, 7.32 * s, 4); ctx.strokeStyle = '#fff'; ctx.strokeRect(X(-3.66), Y(30) - 4 - 2 * s, 7.32 * s, 2 * s);
+  for (let k = -2; k <= 2; k++) { ctx.fillStyle = '#e0b354'; ctx.beginPath(); ctx.arc(X(-1.5 + k * .6), Y(9.15), .3 * s, 0, 7); ctx.fill(); }
+  shots.forEach(tr => { ctx.strokeStyle = '#ffffff66'; ctx.beginPath(); tr.forEach(([x, y], i) => i ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y))); ctx.stroke(); });
+  if (ball) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ball.tr.forEach(([x, y], i) => i ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y))); ctx.stroke(); ctx.lineWidth = 1; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(X(ball.x), Y(ball.y), 5, 0, 7); ctx.fill(); }
+  else { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(X(5), Y(0), 5, 0, 7); ctx.fill(); }
+  ctx.fillStyle = '#f3eadb'; ctx.font = '12px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText('mur à 9,15 m', 6, Y(9.15) + 4); });
+$('go').onclick = () => { const a = Math.atan2(30, -7 - 5 + w * 1.4) ; ball = {x: 5, y: 0, vx: v0 * Math.cos(a), vy: v0 * Math.sin(a), w, tr: [[5, 0]]}; };
+$('clr').onclick = () => shots = [];
+$('w').oninput = () => { w = +$('w').value; $('wv').textContent = w === 0 ? 'aucune' : (w > 0 ? 'vers la gauche ' : 'vers la droite ') + Math.abs(w) * 1 + ' tours/s'; }; $('w').oninput();
+$('v').oninput = () => { v0 = +$('v').value; $('vv').textContent = fr(v0 * 3.6, 0) + ' km/h'; }; $('v').oninput();
+}
+</script>
+</body>
+</html>

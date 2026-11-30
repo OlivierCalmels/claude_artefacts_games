@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>L'eau surfondue</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>L'eau liquide à −8 °C</h1>
+  <p class="sub">Une bouteille d'eau très pure, refroidie doucement au congélateur, peut rester liquide bien en dessous de 0 °C. Un choc, un glaçon… et elle gèle en quelques secondes sous vos yeux.</p>
+  <div class="board"><div class="fig" style="--ar:.9"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Température de l'eau <input type="range" id="t" min="-12" max="5" value="-8"><b id="tv"></b></label></div>
+  <div class="ctl"><button id="tap">Donner un petit coup</button><button class="ghost" id="reset">Nouvelle bouteille</button></div>
+  <div class="note" id="msg"></div>
+  <h2>Il faut une graine</h2>
+  <p>Pour former de la glace, les molécules d'eau doivent s'organiser en cristal. Le plus dur est de démarrer : il faut un petit noyau de cristal (une poussière, une rayure, une bulle, un glaçon). Dans de l'eau très pure et immobile, ce noyau peut ne pas apparaître, et l'eau reste liquide sous 0 °C : elle est <strong>surfondue</strong>.</p>
+  <p>Au moindre choc, un premier cristal se forme et sert de modèle à ses voisins : la glace se propage à toute vitesse dans la bouteille. En gelant, l'eau libère de la chaleur, qui remonte la température à 0 °C : seule une partie de l'eau gèle, le reste forme une neige fondue. Les gouttelettes des nuages restent souvent surfondues jusqu'à −20 °C ou plus froid ; c'est ce qui fait le verglas des « pluies verglaçantes », qui gèlent au contact du sol.</p>
+  <p class="hint">Fraction gelée : environ (0 − température) × 4,2 ÷ 334, la chaleur de l'eau surfondue suffisant à fondre ce que la glace a libéré. Hasard des cristaux : <code>crypto.getRandomValues</code>.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, T = -8, front = null, cr = [], frozen = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+function reset() { front = null; cr = []; frozen = 0; $('msg').textContent = T < 0 ? `La bouteille est à ${T} °C, et pourtant l'eau est liquide.` : 'L\'eau est au-dessus de 0 °C : elle ne peut pas geler.'; }
+loop(dt => { if (!W) return; const bx = W * .3, bw = W * .4, by = H * .14, bh = H * .78, maxF = Math.min(1, -T * 4.2 / 334);
+  if (front) { front.r += dt * Math.max(.1, -T) * H * .04; for (let k = 0; k < 30; k++) { const a = R.rand() * 6.28, d = R.rand() * front.r; const x = front.x + Math.cos(a) * d, y = front.y + Math.sin(a) * d; if (x > bx && x < bx + bw && y > by && y < by + bh && R.rand() < maxF * 2) cr.push([x, y, R.rand() * 6.28, 3 + R.rand() * 6]); } if (cr.length > 1600) cr.splice(0, cr.length - 1600); frozen = Math.min(maxF, frozen + dt * .3); }
+  ctx.fillStyle = '#e8eef2'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = 'rgba(150,200,235,.6)'; ctx.fillRect(bx, by, bw, bh); ctx.strokeStyle = '#8aa'; ctx.lineWidth = 3; ctx.strokeRect(bx, by, bw, bh); ctx.fillRect(bx + bw * .35, by - H * .08, bw * .3, H * .08); ctx.lineWidth = 1;
+  ctx.strokeStyle = 'rgba(255,255,255,.95)'; cr.forEach(([x, y, a, l]) => { for (let k = 0; k < 3; k++) { const b = a + k * Math.PI / 3; ctx.beginPath(); ctx.moveTo(x - Math.cos(b) * l, y - Math.sin(b) * l); ctx.lineTo(x + Math.cos(b) * l, y + Math.sin(b) * l); ctx.stroke(); } });
+  if (front && front.r > H) $('msg').innerHTML = `Gel éclair ! La chaleur libérée par la glace a ramené la bouteille à <em>0 °C</em> : environ ${Math.round(maxF * 100)} % de l'eau a gelé, le reste est une neige fondue.`; });
+$('t').oninput = () => { T = +$('t').value; $('tv').textContent = T + ' °C'; reset(); }; $('t').oninput();
+$('tap').onclick = () => { if (T >= 0) { $('msg').textContent = 'Au-dessus de 0 °C, rien ne se passe : l\'eau est stable.'; return; } front = {x: W * .5, y: H * .3, r: 0}; $('msg').textContent = 'Un premier cristal s\'est formé…'; };
+$('reset').onclick = reset;
+}
+</script>
+</body>
+</html>
