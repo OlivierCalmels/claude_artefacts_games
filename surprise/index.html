@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Votre vie vue par l'univers</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,500;0,700;1,500&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: émerveillement, intime, précis
+   IDEA: un carnet de bord cosmique de votre propre vie
+   PICTURE: la Terre qui tourne autour du Soleil, une trace par année vécue, sous un ciel étoilé
+   COLOUR and TYPE: nuit profonde, or des étoiles, un bleu Terre ; Spectral + Inter
+   LAYOUT: question, grande scène, compteurs vivants, étoile d'anniversaire, jalons, planètes */
+:root{color-scheme:dark;--bg:#070814;--panel:#11132a;--edge:#262a4a;--ink:#f2efe6;--mute:#a9abc6;--gold:#f0c96b;--blue:#6cb4ff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(ellipse at top,#141838,#070814 60%);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+.wrap{max-width:760px;margin:0 auto;padding:clamp(14px,4vw,36px) max(4vw,14px) 48px}
+.back{display:inline-flex;align-items:center;min-height:44px;color:var(--gold);text-decoration:none;font-weight:600;font-size:15px}
+h1{font:700 clamp(30px,6.5vw,48px)/1.05 Spectral,Georgia,serif;margin:4px 0 8px;text-wrap:balance}
+.sub{color:var(--mute);margin:0 0 16px;font-size:17px}
+.ask{display:flex;gap:10px;flex-wrap:wrap;align-items:center;background:var(--panel);border:1px solid var(--edge);border-radius:16px;padding:14px}
+.ask label{flex:1 1 100%;color:var(--mute);font-size:15px}
+input{font:16px Inter,sans-serif;min-height:48px;padding:0 12px;border-radius:12px;border:1px solid var(--edge);background:#0b0d20;color:var(--ink);flex:1 1 150px;color-scheme:dark}
+button{font:600 17px Inter,sans-serif;min-height:48px;padding:0 18px;border-radius:12px;border:1px solid var(--gold);background:linear-gradient(#f6d88a,#d9a840);color:#1b1408;cursor:pointer;flex:1 1 auto}
+button.ghost{background:transparent;color:var(--ink);border-color:var(--edge)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.scene{position:relative;aspect-ratio:1.25;margin:16px 0;border-radius:18px;overflow:hidden;border:1px solid var(--edge);background:#04050d}
+.scene canvas{position:absolute;inset:0;width:100%;height:100%}
+.big{font:700 clamp(34px,9vw,60px)/1 Spectral,serif;color:var(--gold);font-variant-numeric:tabular-nums;white-space:nowrap}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px;margin:12px 0}
+.c{background:var(--panel);border:1px solid var(--edge);border-radius:14px;padding:12px 14px}
+.c b{display:block;font:700 26px/1.15 Spectral,serif;font-variant-numeric:tabular-nums;color:var(--ink);overflow-wrap:anywhere}
+.c span{color:var(--mute);font-size:14px}
+h2{font:700 25px/1.15 Spectral,serif;margin:30px 0 10px}
+p{max-width:68ch}
+.star{background:linear-gradient(135deg,#1a1d44,#11132a);border:1px solid #3a3f7a;border-radius:18px;padding:18px}
+.star .name{font:700 clamp(28px,7vw,40px)/1.1 Spectral,serif;color:var(--gold)}
+.mile{display:grid;gap:8px}
+.m{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;background:var(--panel);border:1px solid var(--edge);border-radius:12px;padding:10px 14px;align-items:baseline}
+.m.done{opacity:.55}
+.m b{font-weight:600}
+.m em{font-style:normal;color:var(--gold);white-space:nowrap;font-variant-numeric:tabular-nums}
+.m small{grid-column:1/-1;color:var(--mute)}
+.hint{color:var(--mute);font-size:14px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Accueil</a>
+  <h1>Votre vie vue par l'univers</h1>
+  <p class="sub">Une seule question, et le cosmos vous raconte ce que vous avez vécu sans le savoir.</p>
+
+  <div class="ask">
+    <label for="bd">Quel est votre jour de naissance ? (Il reste sur cet appareil, rien n'est envoyé.)</label>
+    <input type="date" id="bd" min="1900-01-01">
+    <input type="time" id="bt" value="12:00" aria-label="Heure de naissance (facultatif)">
+    <button id="go">Voir</button>
+  </div>
+
+  <div id="res" hidden>
+    <div class="scene"><canvas id="cv"></canvas></div>
+    <p class="hint" id="orbHint"></p>
+
+    <h2>Depuis votre naissance</h2>
+    <div class="c" style="text-align:center"><div class="big" id="sec">0</div><span>secondes vécues, et ça continue</span></div>
+    <div class="grid" id="live"></div>
+
+    <h2>Votre étoile d'anniversaire</h2>
+    <div class="star" id="star"></div>
+
+    <h2>Vos prochains jalons</h2>
+    <p class="hint">Des anniversaires que personne ne fête, et que vous pourrez noter dans votre agenda.</p>
+    <div class="mile" id="mile"></div>
+
+    <h2>Votre âge ailleurs</h2>
+    <div class="grid" id="planets"></div>
+
+    <h2>Un dernier vertige</h2>
+    <div id="last"></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px"><button class="ghost" id="copy">Copier mon résumé</button><button class="ghost" id="reset">Changer de date</button></div>
+    <p class="hint">Les chiffres du corps sont des moyennes (cœur à 70 battements par minute, 15 respirations par minute, 16 heures d'éveil par jour). Les chiffres d'astronomie sont des valeurs moyennes arrondies.</p>
+  </div>
+</div>
+<script>
+{
+const $ = id => document.getElementById(id), nf = (v, d = 0) => v.toLocaleString('fr-FR', {maximumFractionDigits: d, minimumFractionDigits: d});
+const DAY = 86400, YEAR = 365.2422 * DAY, SYN = 29.530589 * DAY;
+const STARS = [['Proxima du Centaure', 4.24, 'l\'étoile la plus proche du Soleil, visible seulement depuis l\'hémisphère Sud'], ['Sirius', 8.6, 'l\'étoile la plus brillante du ciel nocturne, dans le Grand Chien'], ['Procyon', 11.5, 'dans le Petit Chien, à gauche d\'Orion l\'hiver'], ['Altaïr', 16.7, 'le sommet sud du triangle d\'été'], ['Véga', 25, 'l\'étoile bleutée de la Lyre, presque au zénith les soirs d\'été'], ['Fomalhaut', 25.1, 'l\'étoile solitaire du Poisson austral, basse à l\'automne'], ['Pollux', 34, 'l\'un des deux Gémeaux, une géante orange'], ['Arcturus', 37, 'l\'étoile orange du Bouvier, en prolongeant la queue de la Grande Ourse'], ['Capella', 43, 'l\'étoile jaune du Cocher, très haute les nuits d\'hiver'], ['Castor', 51, 'l\'autre Gémeau, en réalité un système de six étoiles'], ['Aldébaran', 65, 'l\'œil rouge du Taureau'], ['Régulus', 79, 'le cœur du Lion, au printemps'], ['Algol', 90, 'l\'étoile « démon » de Persée, qui baisse d\'éclat tous les 2,9 jours']];
+const PLANETS = [['Mercure', .2408467], ['Vénus', .6151973], ['Mars', 1.8808158], ['Jupiter', 11.862615], ['Saturne', 29.447498], ['Uranus', 84.016846], ['Neptune', 164.79132]];
+let birth = null, cv = $('cv'), ctx = cv.getContext('2d'), W = 0, H = 0, stars = [];
+try { const s = localStorage.getItem('surprise-naissance'); if (s) { const [d, t] = s.split('T'); $('bd').value = d; $('bt').value = t || '12:00'; } } catch (e) {}
+$('bd').max = new Date().toISOString().slice(0, 10);
+function size() { const r = cv.parentElement.getBoundingClientRect(), d = devicePixelRatio || 1; W = r.width; H = r.height; cv.width = W * d; cv.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0);
+  const a = new Uint32Array(400); crypto.getRandomValues(a); stars = []; for (let i = 0; i < 200; i++) stars.push([a[i] / 4294967296 * W, a[i + 200] / 4294967296 * H, (a[i] % 7) / 7]); }
+const ro = new ResizeObserver(size); ro.observe(cv.parentElement);
+function age() { return (Date.now() - birth) / 1000; }
+function fmtDate(ms) { return new Date(ms).toLocaleDateString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'}); }
+function show() {
+  const v = $('bd').value; if (!v) { $('bd').focus(); return; } const t = $('bt').value || '12:00'; birth = new Date(v + 'T' + t).getTime(); if (!(birth < Date.now())) return;
+  try { localStorage.setItem('surprise-naissance', v + 'T' + t); } catch (e) {}
+  $('res').hidden = false; static_(); setTimeout(() => $('res').scrollIntoView({behavior: 'smooth'}), 60);
+}
+function static_() {
+  const s = age(), yrs = s / YEAR;
+  // étoile d'anniversaire : celle dont la lumière partie à votre naissance arrive maintenant
+  const best = STARS.reduce((a, b) => Math.abs(b[1] - yrs) < Math.abs(a[1] - yrs) ? b : a);
+  const when = birth + best[1] * YEAR * 1000, past = when < Date.now();
+  $('star').innerHTML = `<div class="name">${best[0]}</div><p>Elle est à <strong>${nf(best[1], 1)} années-lumière</strong> : ${best[2]}.</p><p>${past ? `La lumière qui en est partie l'année de votre naissance <strong>vous est parvenue le ${fmtDate(when)}</strong>. Quand vous la regardez aujourd'hui, vous voyez la lumière qui l'a quittée quand vous aviez environ ${nf(yrs - best[1], 0)} an${yrs - best[1] >= 2 ? 's' : ''}.` : `La lumière qui l'a quittée le jour de votre naissance est encore en route. Elle arrivera sur Terre le <strong>${fmtDate(when)}</strong>. Ce soir-là, levez les yeux : ce sera la lumière de votre premier jour.`}</p>`;
+  // jalons
+  const M = [[1e9, 'Votre milliard de secondes', 'Un milliard de secondes, c\'est 31 ans, 8 mois et 8 jours.'], [2e9, 'Vos deux milliards de secondes', 'Le double : environ 63 ans et 4 mois.'], [1e4 * DAY, 'Votre 10 000e jour', 'Un peu plus de 27 ans.'], [2e4 * DAY, 'Votre 20 000e jour', 'Environ 54 ans et 9 mois.'], [3e4 * DAY, 'Votre 30 000e jour', 'Un peu plus de 82 ans.'], [500 * SYN, 'Votre 500e pleine lune', 'Environ 40 ans et 5 mois.'], [1000 * SYN, 'Votre 1 000e pleine lune', 'Un peu plus de 80 ans : peu de gens les comptent, beaucoup les atteignent.'], [1e6 * 60, 'Votre millionième minute', 'Environ 1 an et 11 mois.'], [1e9 * 60 / 70 * 1, 'Votre milliardième battement de cœur', 'Vers 27 ans, à 70 battements par minute.'], [2e9 * 60 / 70, 'Votre deux-milliardième battement de cœur', 'Vers 54 ans.']];
+  const list = M.map(([dt, n, d]) => [birth + dt * 1000, n, d]).sort((a, b) => a[0] - b[0]); const now = Date.now();
+  const fut = list.filter(x => x[0] > now).slice(0, 5), done = list.filter(x => x[0] <= now).slice(-2);
+  $('mile').innerHTML = [...done.map(x => [...x, true]), ...fut.map(x => [...x, false])].map(([ms, n, d, ok]) => `<div class="m${ok ? ' done' : ''}"><b>${n}</b><em>${ok ? 'passé' : 'dans ' + nf(Math.ceil((ms - now) / 864e5)) + ' j'}</em><small>${ok ? 'C\'était le ' : 'Le '}${fmtDate(ms)}. ${d}</small></div>`).join('');
+  // planètes
+  $('planets').innerHTML = PLANETS.map(([n, p]) => { const a = yrs / p, next = birth + Math.ceil(a) * p * YEAR * 1000; return `<div class="c"><b>${nf(a, a < 10 ? 1 : 1)} ans</b><span>sur ${n}. Prochain anniversaire ${n === 'Mercure' || n === 'Vénus' || n === 'Mars' ? 'le ' + new Date(next).toLocaleDateString('fr-FR', {day: 'numeric', month: 'long', year: 'numeric'}) : 'dans ' + nf((next - Date.now()) / YEAR / 1000, 1) + ' ans terrestres'}.</span></div>`; }).join('');
+  const lightKm = s * 299792.458;
+  $('last').innerHTML = `<p>Depuis votre naissance, le Soleil a emporté tout le système solaire sur environ <strong>${nf(s * 230 / 1e9, 1)} milliards de kilomètres</strong> autour du centre de la Voie lactée… soit seulement <strong>${nf(yrs / 230e6 * 100, 8)} %</strong> d'un tour de galaxie, qui dure 230 millions d'années.</p><p>Et un rayon de lumière parti le jour de votre naissance se trouve maintenant à <strong>${nf(yrs, 1)} années-lumière</strong>, soit ${nf(lightKm / 1e12, 0)} mille milliards de kilomètres. Il a dépassé ${STARS.filter(x => x[1] < yrs).length ? STARS.filter(x => x[1] < yrs).map(x => x[0]).join(', ') : 'presque… Proxima du Centaure'}.</p>`;
+  $('orbHint').textContent = `Chaque anneau doré est un tour complet de la Terre autour du Soleil depuis votre naissance : ${Math.floor(yrs)} tours, et le ${Math.floor(yrs) + 1}e en cours.`;
+}
+function tick() {
+  if (birth) {
+    const s = age(), yrs = s / YEAR, awake = s * 16 / 24;
+    $('sec').textContent = nf(Math.floor(s));
+    const L = [[nf(s / 60 * 70 / 1e6, 1) + ' millions', 'battements de cœur'], [nf(s / 60 * 15 / 1e6, 1) + ' millions', 'respirations'], [nf(awake / 60 * 15 / 1e6, 1) + ' millions', 'clignements des yeux'], [nf(s / DAY / 3 / 365.25, 1) + ' ans', 'passés à dormir'],
+      [nf(s * 29.78 / 1e9, 2) + ' milliards de km', 'parcourus par la Terre autour du Soleil, avec vous dessus'], [nf(s / 86164.1, 0), 'tours de la Terre sur elle-même'], [nf(s / SYN, 0), 'pleines lunes au-dessus de votre tête'], [nf(s * .306 / 1e6, 1) + ' millions de km', 'parcourus juste par la rotation de la Terre, à la latitude de Paris']];
+    $('live').innerHTML = L.map(([a, b]) => `<div class="c"><b>${a}</b><span>${b}</span></div>`).join('');
+    draw(yrs);
+  }
+  requestAnimationFrame(tick);
+}
+function draw(yrs) {
+  if (!W) return; ctx.fillStyle = '#04050d'; ctx.fillRect(0, 0, W, H); const tw = performance.now() / 1000;
+  stars.forEach(([x, y, b], i) => { ctx.fillStyle = `rgba(255,255,240,${.25 + .5 * b * (0.7 + .3 * Math.sin(tw * 1.5 + i))})`; ctx.fillRect(x, y, 1.4, 1.4); });
+  const cx = W / 2, cy = H / 2, R0 = Math.min(W, H) * .4, n = Math.floor(yrs), frac = yrs - n;
+  for (let k = 0; k < n; k++) { ctx.strokeStyle = `rgba(240,201,107,${.08 + .25 * k / Math.max(1, n)})`; ctx.beginPath(); ctx.ellipse(cx, cy, R0 * (.35 + .65 * k / Math.max(1, n)), R0 * (.35 + .65 * k / Math.max(1, n)) * .55, 0, 0, 7); ctx.stroke(); }
+  const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, 34); g.addColorStop(0, '#fff8d8'); g.addColorStop(.35, '#ffc040'); g.addColorStop(1, 'transparent'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, 34, 0, 7); ctx.fill();
+  const a = frac * 2 * Math.PI - Math.PI / 2, ex = cx + R0 * Math.cos(a), ey = cy + R0 * .55 * Math.sin(a);
+  ctx.strokeStyle = '#6cb4ff'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(cx, cy, R0, R0 * .55, 0, -Math.PI / 2, a); ctx.stroke(); ctx.lineWidth = 1;
+  ctx.fillStyle = '#6cb4ff'; ctx.beginPath(); ctx.arc(ex, ey, 7, 0, 7); ctx.fill(); ctx.fillStyle = '#f2efe6'; ctx.font = '600 13px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText('vous', ex, ey - 12);
+  ctx.fillStyle = '#a9abc6'; ctx.fillText(`${n} tours complets · ${Math.round(frac * 100)} % du tour en cours`, cx, H - 12);
+}
+$('go').onclick = show; $('bd').onkeydown = e => { if (e.key === 'Enter') show(); };
+$('reset').onclick = () => { $('res').hidden = true; birth = null; $('bd').focus(); };
+$('copy').onclick = async () => { const s = age(), txt = `J'ai vécu ${nf(Math.floor(s))} secondes, mon cœur a battu environ ${nf(s / 60 * 70 / 1e6, 0)} millions de fois et j'ai fait ${nf(s / YEAR, 1)} tours du Soleil, soit ${nf(s * 29.78 / 1e9, 1)} milliards de km.`; try { await navigator.clipboard.writeText(txt); $('copy').textContent = 'Copié !'; } catch (e) { $('copy').textContent = 'Copie impossible'; } setTimeout(() => $('copy').textContent = 'Copier mon résumé', 1500); };
+if ($('bd').value) show();
+requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>
