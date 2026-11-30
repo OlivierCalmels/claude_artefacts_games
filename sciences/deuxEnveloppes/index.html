@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Les deux enveloppes</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le paradoxe des deux enveloppes</h1>
+  <p class="sub">Deux enveloppes : l'une contient deux fois plus d'argent que l'autre. Vous en ouvrez une. Faut-il changer ? Un raisonnement « évident » dit oui, toujours. Il est faux.</p>
+  <div class="board" style="padding:16px">
+    <div style="display:flex;gap:12px;justify-content:center" id="env"></div>
+    <div class="note" id="msg" style="margin:14px 0 0">Choisissez une enveloppe.</div>
+  </div>
+  <div class="ctl" id="choice" hidden><button id="keep">Garder</button><button id="swap">Changer</button></div>
+  <h2>Simuler 10 000 parties</h2>
+  <div class="ctl"><button id="sim">Lancer la simulation</button></div>
+  <div class="bars"><div class="bar"><span>Toujours garder</span><i id="bk"></i><b id="vk">–</b></div><div class="bar"><span>Toujours changer</span><i id="bs"></i><b id="vs">–</b></div></div>
+  <h2>Où est l'erreur ?</h2>
+  <p>Le raisonnement piège : « Mon enveloppe contient X. L'autre contient 2X ou X/2, avec une chance sur deux. En moyenne, elle vaut (2X + X/2) / 2 = 1,25 X. Donc je dois changer. » Mais le même raisonnement, appliqué à l'autre enveloppe, dirait de changer à nouveau, à l'infini. Absurde.</p>
+  <p>L'erreur : X n'est pas la même quantité dans les deux cas. Si les enveloppes contiennent A et 2A, quand vous avez la petite (A), changer fait gagner A ; quand vous avez la grande (2A), changer fait perdre A. Le gain et la perte sont égaux. La simulation le confirme : garder ou changer, c'est pareil.</p>
+  <p class="hint">Sommes tirées au hasard : la petite enveloppe contient entre 10 et 100 €. Hasard : <code>crypto.getRandomValues</code>.</p>
+</div>
+<script>
+{
+let A, big, pick = -1, done = false;
+function deal() { A = 10 + R.int(91); big = R.int(2); pick = -1; done = false; render(); $('choice').hidden = true; $('msg').textContent = 'Choisissez une enveloppe.'; }
+const val = i => i === big ? 2 * A : A;
+function render(show) { $('env').innerHTML = [0, 1].map(i => `<button data-i="${i}" style="flex:1;min-height:120px;font-size:22px;background:${i === pick ? '#e0b354' : '#efe6d2'};color:#2a1a08;border-radius:10px;font-family:Spectral,serif">${show || (i === pick && !done) ? val(i) + ' €' : '✉'}</button>`).join(''); }
+$('env').onclick = e => { const b = e.target.closest('button'); if (!b || pick >= 0) { if (done) deal(); return; } pick = +b.dataset.i; render(); $('choice').hidden = false;
+  $('msg').innerHTML = `Vous avez <em>${val(pick)} €</em>. L'autre enveloppe contient soit ${val(pick) * 2} €, soit ${val(pick) / 2} €. Garder ou changer ?`; };
+function end(sw) { const fin = sw ? 1 - pick : pick; done = true; render(true); $('choice').hidden = true; $('msg').innerHTML = `Vous repartez avec <em>${val(fin)} €</em> (${fin === big ? 'la grosse enveloppe' : 'la petite'}). Touchez une enveloppe pour rejouer.`; }
+$('keep').onclick = () => end(false); $('swap').onclick = () => end(true);
+$('sim').onclick = () => { let k = 0, s = 0; for (let i = 0; i < 10000; i++) { const a = 10 + R.int(91), b = R.int(2), p = R.int(2), v = j => j === b ? 2 * a : a; k += v(p); s += v(1 - p); }
+  const mx = Math.max(k, s); $('bk').style.width = k / mx * 100 + '%'; $('bs').style.width = s / mx * 100 + '%'; $('vk').textContent = fr(k / 10000, 2) + ' €'; $('vs').textContent = fr(s / 10000, 2) + ' €'; };
+deal();
+}
+</script>
+</body>
+</html>

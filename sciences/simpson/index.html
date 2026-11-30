@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Paradoxe de Simpson</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le paradoxe de Simpson</h1>
+  <p class="sub">Le traitement A guérit mieux que B chez les cas légers. Il guérit aussi mieux chez les cas graves. Et pourtant, au total, B semble meilleur. Comment est-ce possible ?</p>
+  <div class="board"><div class="fig" style="--ar:1.3"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Cas graves envoyés vers A <input type="range" id="ga" min="5" max="95" value="80"><b id="gav"></b></label></div>
+  <div class="scroll"><table id="tb"></table></div>
+  <div class="note" id="msg"></div>
+  <h2>Le piège du mélange</h2>
+  <p>Dans chaque groupe (légers et graves), A fait mieux que B. Mais si l'on envoie surtout les cas graves vers A (parce que c'est le traitement des spécialistes, par exemple), A soigne une majorité de malades difficiles, qui guérissent moins souvent. Son taux global baisse, et B, qui a reçu surtout des cas faciles, paraît meilleur.</p>
+  <p>Le paradoxe vient d'une troisième variable cachée (ici, la gravité) qui influence à la fois le choix du traitement et le résultat. Un exemple réel célèbre : en 1973, l'université de Berkeley semblait admettre moins de femmes que d'hommes, alors que, département par département, les femmes étaient plutôt favorisées. Elles postulaient simplement davantage dans les départements les plus sélectifs.</p>
+  <p class="hint">Chiffres illustratifs, inspirés d'une étude réelle sur les calculs rénaux (1986). Leçon : avant de comparer des moyennes, demandez-vous qui est dans chaque groupe.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, fa = .8; const N = 700, rate = {A: {l: .93, g: .73}, B: {l: .87, g: .69}}, share = {l: .5, g: .5};
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+function calc() { const g = N * share.g, l = N * share.l, Ag = g * fa, Bg = g - Ag, Al = l * (1 - fa), Bl = l - Al;
+  const A = {l: Al, g: Ag, cl: Al * rate.A.l, cg: Ag * rate.A.g}, B = {l: Bl, g: Bg, cl: Bl * rate.B.l, cg: Bg * rate.B.g}; A.tot = (A.cl + A.cg) / (A.l + A.g); B.tot = (B.cl + B.cg) / (B.l + B.g); return {A, B}; }
+loop(() => {
+  if (!W) return; const {A, B} = calc(); ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H);
+  const bars = [['A · légers', rate.A.l, '#e0b354'], ['B · légers', rate.B.l, '#6cc3e0'], ['A · graves', rate.A.g, '#e0b354'], ['B · graves', rate.B.g, '#6cc3e0'], ['A · total', A.tot, '#e0b354'], ['B · total', B.tot, '#6cc3e0']];
+  const l = W * .3, w = W * .62, bh = H / 8.5; bars.forEach(([n, v, c], i) => { const y = 10 + i * bh * 1.25 + (i >= 4 ? bh * .6 : i >= 2 ? bh * .3 : 0); ctx.fillStyle = '#2a1f18'; ctx.fillRect(l, y, w, bh); ctx.fillStyle = c; ctx.fillRect(l, y, w * (v - .5) / .5, bh);
+    ctx.fillStyle = '#f3eadb'; ctx.font = `${i >= 4 ? 700 : 600} 13px Inter,sans-serif`; ctx.textAlign = 'right'; ctx.fillText(n, l - 8, y + bh / 2 + 5); ctx.textAlign = 'left'; ctx.fillStyle = '#1b1410'; ctx.fillText(fr(v * 100, 1) + ' %', l + 6, y + bh / 2 + 5); });
+  ctx.fillStyle = '#bfae98'; ctx.font = '12px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText('taux de guérison (axe de 50 à 100 %)', l, H - 6);
+  const r = (x, d = 0) => fr(x, d);
+  $('tb').innerHTML = `<tr><th></th><th>Légers</th><th>Graves</th><th>Total</th></tr><tr><td style="text-align:left">A</td><td>${r(A.cl)} / ${r(A.l)}</td><td>${r(A.cg)} / ${r(A.g)}</td><td><b>${r(A.tot * 100, 1)} %</b></td></tr><tr><td style="text-align:left">B</td><td>${r(B.cl)} / ${r(B.l)}</td><td>${r(B.cg)} / ${r(B.g)}</td><td><b>${r(B.tot * 100, 1)} %</b></td></tr>`;
+  $('msg').innerHTML = A.tot < B.tot ? `A gagne dans les deux groupes, mais <em>B gagne au total</em> (${r(B.tot * 100, 1)} % contre ${r(A.tot * 100, 1)} %). C'est le paradoxe.` : `Avec une répartition plus équilibrée, le total redonne l'avantage à A. Poussez le curseur vers la droite.`;
+});
+$('ga').oninput = () => { fa = $('ga').value / 100; $('gav').textContent = $('ga').value + ' %'; }; $('ga').oninput();
+}
+</script>
+</body>
+</html>

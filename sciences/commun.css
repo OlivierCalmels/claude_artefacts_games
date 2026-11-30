@@ -40,3 +40,4 @@ th{color:var(--mute);font-weight:600;text-align:left}
 .bar i{display:block;height:22px;border-radius:6px;background:linear-gradient(90deg,#a8792c,#f3cd73);width:0;transition:width .25s}
 .bar b{text-align:right;font-variant-numeric:tabular-nums}
 code{background:#ffffff12;padding:1px 5px;border-radius:5px;font-size:.92em}
+[hidden]{display:none!important}

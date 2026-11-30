@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Paradoxe de l'amitié</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Vos amis ont plus d'amis que vous</h1>
+  <p class="sub">Dans presque tous les réseaux sociaux, la plupart des gens ont moins d'amis que leurs amis. Ce n'est pas de la malchance : c'est mathématique.</p>
+  <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <p class="hint">Touchez une personne : ses amis s'allument, avec leur propre nombre d'amis.</p>
+  <div class="ctl"><button id="new">Nouveau réseau</button></div>
+  <div class="stats"><div class="st"><b id="sA">–</b><span>amis par personne, en moyenne</span></div><div class="st"><b id="sF">–</b><span>amis qu'ont vos amis, en moyenne</span></div><div class="st"><b id="sP">–</b><span>des gens ont moins d'amis que la moyenne de leurs amis</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Les populaires sont surreprésentés</h2>
+  <p>Quand on fait la liste des amis de tout le monde, une personne qui a 50 amis apparaît dans 50 listes, alors qu'une personne qui a 2 amis n'apparaît que dans 2. Les gens très connectés sont donc comptés beaucoup plus souvent parmi « les amis de quelqu'un ». En moyenne, vos amis sont plus populaires que vous, et c'est vrai pour presque tout le monde.</p>
+  <p>Le sociologue Scott Feld l'a montré en 1991. On s'en sert pour détecter les épidémies plus tôt : les amis de personnes choisies au hasard tombent malades plus tôt que les personnes elles-mêmes, parce qu'ils sont plus connectés. C'est un cousin du paradoxe de l'autobus.</p>
+  <p class="hint">Réseau construit par attachement préférentiel (les nouveaux arrivants se lient plutôt aux gens déjà populaires), comme beaucoup de vrais réseaux. Hasard : <code>crypto.getRandomValues</code>.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, N = 80, P = [], E = [], adj = [], sel = -1;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+function build() { adj = Array.from({length: N}, () => new Set()); E = []; const add = (a, b) => { if (a === b || adj[a].has(b)) return; adj[a].add(b); adj[b].add(a); E.push([a, b]); };
+  add(0, 1); add(1, 2); add(0, 2); const ends = [0, 1, 1, 2, 0, 2];
+  for (let i = 3; i < N; i++) { for (let k = 0; k < 2; k++) { const t = ends[R.int(ends.length)]; add(i, t); ends.push(i, t); } }
+  P = Array.from({length: N}, (_, i) => ({x: R.rand(), y: R.rand(), vx: 0, vy: 0})); sel = -1; stats(); }
+function stats() { const deg = adj.map(s => s.size), avg = deg.reduce((a, b) => a + b, 0) / N; let ff = 0, less = 0;
+  adj.forEach((s, i) => { const m = [...s].reduce((a, j) => a + deg[j], 0) / s.size; ff += m; if (deg[i] < m) less++; });
+  $('sA').textContent = fr(avg, 1); $('sF').textContent = fr(ff / N, 1); $('sP').textContent = Math.round(less / N * 100) + ' %'; }
+loop(dt => {
+  if (!W) return; for (let it = 0; it < 2; it++) { for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) { const dx = P[j].x - P[i].x, dy = P[j].y - P[i].y, d2 = dx * dx + dy * dy + 1e-4, f = .00002 / d2; P[i].vx -= dx * f; P[i].vy -= dy * f; P[j].vx += dx * f; P[j].vy += dy * f; }
+    E.forEach(([a, b]) => { const dx = P[b].x - P[a].x, dy = P[b].y - P[a].y, d = Math.hypot(dx, dy), f = (d - .08) * .02; P[a].vx += dx / d * f; P[a].vy += dy / d * f; P[b].vx -= dx / d * f; P[b].vy -= dy / d * f; });
+    P.forEach(p => { p.vx += (.5 - p.x) * .002; p.vy += (.5 - p.y) * .002; p.vx *= .8; p.vy *= .8; p.x = Math.min(.97, Math.max(.03, p.x + p.vx)); p.y = Math.min(.97, Math.max(.03, p.y + p.vy)); }); }
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); const s = Math.min(W, H), ox = (W - s) / 2, oy = (H - s) / 2, X = p => [ox + p.x * s, oy + p.y * s];
+  E.forEach(([a, b]) => { const on = sel >= 0 && (a === sel || b === sel); ctx.strokeStyle = on ? '#e0b354' : '#ffffff22'; ctx.lineWidth = on ? 2 : 1; ctx.beginPath(); ctx.moveTo(...X(P[a])); ctx.lineTo(...X(P[b])); ctx.stroke(); }); ctx.lineWidth = 1;
+  P.forEach((p, i) => { const d = adj[i].size, r = 3 + Math.sqrt(d) * 2.2, on = i === sel, fr2 = sel >= 0 && adj[sel].has(i); ctx.fillStyle = on ? '#ff6b57' : fr2 ? '#e0b354' : '#6cc3e0'; ctx.beginPath(); ctx.arc(...X(p), r, 0, 7); ctx.fill();
+    if (on || fr2) { ctx.fillStyle = '#1b1410'; ctx.font = '600 11px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText(d, X(p)[0], X(p)[1] + 4); } });
+});
+cv.addEventListener('click', e => { const [x, y] = ptr(cv, e), s = Math.min(W, H), ox = (W - s) / 2, oy = (H - s) / 2; let b = -1, bd = 30; P.forEach((p, i) => { const d = Math.hypot(ox + p.x * s - x, oy + p.y * s - y); if (d < bd) { bd = d; b = i; } }); sel = b;
+  if (b >= 0) { const d = adj[b].size, m = [...adj[b]].reduce((a, j) => a + adj[j].size, 0) / d; $('msg').innerHTML = `Cette personne a <em>${d} amis</em>. Ses amis en ont <em>${fr(m, 1)}</em> en moyenne. ${d < m ? 'Comme la plupart des gens, elle a moins d\'amis que ses amis.' : 'Elle fait partie des rares « populaires » du réseau.'}`; } });
+$('new').onclick = build; build();
+}
+</script>
+</body>
+</html>

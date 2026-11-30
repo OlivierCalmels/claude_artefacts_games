@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Paradoxe de Parrondo</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le paradoxe de Parrondo</h1>
+  <p class="sub">Deux jeux de hasard, chacun perdant à coup sûr sur la durée. Alternez-les… et vous gagnez.</p>
+  <div class="board"><div class="fig" style="--ar:1.4"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button id="go">Jouer 1 000 parties</button><button class="ghost" id="reset">Effacer</button></div>
+  <p class="hint"><span class="key" style="background:#ff6b57"></span>jeu A seul &nbsp; <span class="key" style="background:#6cc3e0"></span>jeu B seul &nbsp; <span class="key" style="background:#8fd18a"></span>A, A, B, B, A, A… &nbsp; <span class="key" style="background:#e0b354"></span>A ou B au hasard</p>
+  <div class="stats" id="st"></div>
+  <h2>Les deux jeux</h2>
+  <p><strong>Jeu A</strong> : une pièce légèrement truquée qui fait gagner 1 € avec 49,5 % de chances. Perdant à la longue.</p>
+  <p><strong>Jeu B</strong> : si votre capital est un multiple de 3, une pièce très défavorable (9,5 % de gain) ; sinon, une pièce favorable (74,5 %). Joué seul, B vous ramène souvent sur un multiple de 3, où il fait perdre : il est perdant lui aussi.</p>
+  <p>Mais en intercalant A, on « secoue » le capital : on tombe moins souvent sur les multiples de 3 au moment de jouer B, et la bonne pièce de B sert plus souvent. Deux jeux perdants combinés donnent un jeu gagnant. Juan Parrondo l'a décrit en 1996 en s'inspirant d'un mécanisme physique (le cliquet brownien). On en parle en biologie et en finance, où alterner deux stratégies médiocres peut parfois en faire une bonne.</p>
+  <p class="hint">Chaque courbe est la moyenne de 200 joueurs. Hasard : <code>crypto.getRandomValues</code>.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, S = null;
+const ctx = fit(cv, (w, h) => { W = w; H = h; draw(); });
+const COL = ['#ff6b57', '#6cc3e0', '#8fd18a', '#e0b354'], NAMES = ['A seul', 'B seul', 'A A B B', 'Au hasard'];
+const play = (c, g) => g === 'A' ? (R.rand() < .495 ? 1 : -1) : (((c % 3) + 3) % 3 === 0 ? (R.rand() < .095 ? 1 : -1) : (R.rand() < .745 ? 1 : -1));
+function run() { const P = 200, T = 1000; S = [0, 1, 2, 3].map(() => new Float32Array(T + 1));
+  for (let s = 0; s < 4; s++) for (let p = 0; p < P; p++) { let c = 0; for (let t = 1; t <= T; t++) { const g = s === 0 ? 'A' : s === 1 ? 'B' : s === 2 ? ((t >> 1) % 2 ? 'B' : 'A') : (R.bit() ? 'A' : 'B'); c += play(c, g); S[s][t] += c / P; } }
+  draw(); $('st').innerHTML = S.map((a, i) => `<div class="st"><b style="color:${COL[i]}">${a[1000] >= 0 ? '+' : '−'}${fr(Math.abs(a[1000]), 1)} €</b><span>${NAMES[i]}, après 1 000 parties</span></div>`).join(''); }
+function draw() { if (!W) return; ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); if (!S) return; let mx = 5; S.forEach(a => a.forEach(v => mx = Math.max(mx, Math.abs(v))));
+  const l = 40, Y = v => H / 2 - v / mx * (H / 2 - 14), X = t => l + t / 1000 * (W - l - 8);
+  ctx.strokeStyle = '#3d2e23'; ctx.beginPath(); ctx.moveTo(l, Y(0)); ctx.lineTo(W, Y(0)); ctx.stroke(); ctx.fillStyle = '#bfae98'; ctx.font = '12px Inter,sans-serif'; ctx.textAlign = 'right'; [mx, 0, -mx].forEach(v => ctx.fillText(Math.round(v) + ' €', l - 4, Y(v) + 4));
+  S.forEach((a, i) => { ctx.strokeStyle = COL[i]; ctx.lineWidth = 2.5; ctx.beginPath(); for (let t = 0; t <= 1000; t += 5) t ? ctx.lineTo(X(t), Y(a[t])) : ctx.moveTo(X(0), Y(0)); ctx.stroke(); }); ctx.lineWidth = 1; }
+$('go').onclick = run; $('reset').onclick = () => { S = null; draw(); $('st').innerHTML = ''; };
+run();
+}
+</script>
+</body>
+</html>

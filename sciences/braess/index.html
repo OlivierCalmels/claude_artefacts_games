@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Paradoxe de Braess</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le paradoxe de Braess</h1>
+  <p class="sub">On construit une nouvelle route ultra-rapide pour désengorger la ville. Résultat : tout le monde met plus de temps. Ce n'est pas une blague.</p>
+  <div class="board"><div class="fig" style="--ar:1.2"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button id="road">Ouvrir le raccourci</button><label class="row">Voitures <input type="range" id="n" min="500" max="4000" step="100" value="4000"><b id="nv"></b></label></div>
+  <div class="stats"><div class="st"><b id="sT">–</b><span>temps de trajet de chacun</span></div><div class="st"><b id="sR">–</b><span>des voitures passent par le raccourci</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Chacun pour soi, tous perdants</h2>
+  <p>Deux itinéraires relient le départ à l'arrivée. Chacun a un tronçon de nationale (toujours 45 minutes) et un tronçon de rue qui ralentit avec le trafic (nombre de voitures ÷ 100 minutes). Avec 4 000 voitures, elles se répartissent moitié-moitié : 20 + 45 = 65 minutes.</p>
+  <p>On ouvre un raccourci instantané entre les deux rues. Chaque conducteur, raisonnablement, prend les deux rues rapides par le raccourci (moins de 45 minutes chacune). Mais quand tout le monde le fait, les rues saturent : 40 + 40 = 80 minutes. Et personne n'a intérêt à revenir seul à l'ancien trajet (40 + 45 = 85 minutes). Dietrich Braess l'a décrit en 1968. On l'a observé en vrai : à Séoul, la démolition d'une voie express en 2005 a plutôt amélioré la circulation.</p>
+  <p class="hint">C'est un « équilibre de Nash » : chacun fait au mieux pour lui-même, et le résultat collectif est pire. Modèle de l'exemple classique, en minutes.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, open = false, N = 4000, cars = [];
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+function eq() { // équilibre : trajets haut (rue puis nationale), bas (nationale puis rue), raccourci (rue, raccourci, rue)
+  if (!open) { const h = N / 2; return {up: h, down: h, short: 0, t: h / 100 + 45}; }
+  // tout le monde prend le raccourci tant que la rue reste sous 45 min (N ≤ 4 500)
+  const s = N <= 4500 ? N : 9000 - N, u = (N - s) / 2; return {up: u, down: u, short: s, t: (u + s) / 100 + (s === N ? (u + s) / 100 : 45)};
+}
+loop(dt => {
+  if (!W) return; const e = eq(), S = [W * .1, H * .5], E = [W * .9, H * .5], A = [W * .5, H * .15], B = [W * .5, H * .85];
+  ctx.fillStyle = '#1d241a'; ctx.fillRect(0, 0, W, H);
+  const road = (p, q, w, c, label) => { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(...p); ctx.lineTo(...q); ctx.stroke(); ctx.lineWidth = 1; ctx.fillStyle = '#f3eadb'; ctx.font = '600 12px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText(label, (p[0] + q[0]) / 2 + (p[1] < q[1] ? 18 : -18) * 0, (p[1] + q[1]) / 2 - 10); };
+  const flowUp = e.up + e.short, flowDn = e.down + e.short;
+  road(S, A, 10, '#c97a4a', `rue : ${fr(flowUp / 100, 0)} min`); road(A, E, 14, '#7a7a7a', 'nationale : 45 min'); road(S, B, 14, '#7a7a7a', 'nationale : 45 min'); road(B, E, 10, '#c97a4a', `rue : ${fr(flowDn / 100, 0)} min`);
+  if (open) road(A, B, 6, '#8fd18a', 'raccourci : 0 min');
+  while (cars.length < 60) cars.push({p: R.rand(), r: R.rand()});
+  cars.forEach(c => { c.p += dt * .12; if (c.p > 1) { c.p -= 1; c.r = R.rand(); } const tot = e.up + e.down + e.short, route = c.r < e.up / tot ? [S, A, E] : c.r < (e.up + e.down) / tot ? [S, B, E] : [S, A, B, E];
+    const segs = route.length - 1, k = Math.min(segs - 1, Math.floor(c.p * segs)), f = c.p * segs - k, P = route[k], Q = route[k + 1]; ctx.fillStyle = route.length === 4 ? '#8fd18a' : '#ffe08a'; ctx.beginPath(); ctx.arc(P[0] + (Q[0] - P[0]) * f, P[1] + (Q[1] - P[1]) * f, 4, 0, 7); ctx.fill(); });
+  [[S, 'départ'], [E, 'arrivée']].forEach(([p, n]) => { ctx.fillStyle = '#f3eadb'; ctx.beginPath(); ctx.arc(...p, 8, 0, 7); ctx.fill(); ctx.fillText(n, p[0], p[1] + 24); });
+  $('sT').textContent = fr(e.t, 0) + ' min'; $('sR').textContent = open ? fr(e.short / N * 100, 0) + ' %' : '0 %';
+  $('msg').innerHTML = open ? (e.t > N / 200 + 45 ? `Raccourci ouvert : <em>${fr(e.t, 0)} minutes</em> pour tout le monde, contre ${fr(N / 200 + 45, 0)} sans lui. La nouvelle route a ralenti tout le monde.` : `Avec peu de voitures, le raccourci fait vraiment gagner du temps. Le paradoxe n'apparaît qu'avec beaucoup de trafic.`) : `Sans raccourci, chacun met ${fr(e.t, 0)} minutes.`;
+});
+$('road').onclick = () => { open = !open; $('road').textContent = open ? 'Fermer le raccourci' : 'Ouvrir le raccourci'; };
+$('n').oninput = () => { N = +$('n').value; $('nv').textContent = fr(N); }; $('n').oninput();
+}
+</script>
+</body>
+</html>

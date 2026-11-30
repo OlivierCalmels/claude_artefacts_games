@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Paradoxe de Saint-Pétersbourg</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le paradoxe de Saint-Pétersbourg</h1>
+  <p class="sub">On lance une pièce jusqu'au premier « face ». Si c'est au 1er lancer, vous gagnez 2 €, au 2e 4 €, au 3e 8 €… Combien paieriez-vous pour jouer ? Les maths disent : une infinité.</p>
+  <div class="board"><div class="fig" style="--ar:1.5"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button data-n="1">Jouer 1 partie</button><button data-n="1000">1 000</button><button data-n="1000000">1 million</button><button class="ghost" id="reset">Effacer</button></div>
+  <div class="stats"><div class="st"><b id="sN">0</b><span>parties</span></div><div class="st"><b id="sM">–</b><span>gain moyen par partie</span></div><div class="st"><b id="sX">–</b><span>plus gros gain</span></div><div class="st"><b id="sL">–</b><span>dernier gain</span></div></div>
+  <h2>Une espérance infinie</h2>
+  <p>Une chance sur 2 de gagner 2 €, une sur 4 de gagner 4 €, une sur 8 de gagner 8 €… Chaque cas rapporte en moyenne 1 €, et il y en a une infinité : l'espérance de gain est infinie. Un joueur « rationnel » devrait donc payer n'importe quel prix pour jouer.</p>
+  <p>Pourtant, personne ne paierait plus de 20 €. La simulation montre pourquoi : la moyenne grimpe, mais très lentement (comme le logarithme du nombre de parties), au gré de rares jackpots. Avec un million de parties, elle tourne autour de 20 €. Daniel Bernoulli a proposé en 1738 une réponse qui a fondé l'économie : la valeur de l'argent n'est pas proportionnelle à son montant. Gagner 1 000 € quand on n'a rien change plus la vie que les gagner quand on est millionnaire. Et en vrai, aucun casino ne pourrait payer les gains énormes.</p>
+  <p class="hint">Hasard : <code>crypto.getRandomValues</code>.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, n = 0, sum = 0, mx = 0, last = 0, hist = [], q = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; draw(); });
+function game() { let k = 1; while (R.bit() === 0 && k < 60) k++; return 2 ** k; }
+function draw() { if (!W) return; ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); const l = 40, maxN = Math.max(10, n), X = k => l + Math.log10(k) / Math.log10(maxN) * (W - l - 10), top = Math.max(25, ...hist.map(h => h[1])) * 1.1, Y = v => H - 24 - v / top * (H - 40);
+  ctx.fillStyle = '#bfae98'; ctx.font = '12px Inter,sans-serif'; ctx.textAlign = 'right'; [0, top / 2, top].forEach(v => ctx.fillText(fr(v, 0) + ' €', l - 4, Y(v) + 4)); ctx.textAlign = 'center'; for (let p = 0; 10 ** p <= maxN; p++) ctx.fillText(p < 4 ? 10 ** p : '10' + '⁰¹²³⁴⁵⁶⁷'[p], X(10 ** p), H - 6);
+  ctx.strokeStyle = '#6cc3e0'; ctx.setLineDash([4, 4]); ctx.beginPath(); for (let k = 1; k <= maxN; k *= 1.2) { const v = Math.log2(k) + 1; k > 1 ? ctx.lineTo(X(k), Y(v)) : ctx.moveTo(X(1), Y(v)); } ctx.stroke(); ctx.setLineDash([]);
+  ctx.strokeStyle = '#e0b354'; ctx.lineWidth = 2.5; ctx.beginPath(); hist.forEach(([k, v], i) => i ? ctx.lineTo(X(k), Y(v)) : ctx.moveTo(X(k), Y(v))); ctx.stroke(); ctx.lineWidth = 1;
+  ctx.textAlign = 'left'; ctx.fillStyle = '#6cc3e0'; ctx.fillText('croissance attendue ≈ log₂(parties)', l + 6, 16); }
+function run(k) { while (k-- > 0) { last = game(); n++; sum += last; mx = Math.max(mx, last); if (n < 50 || n % Math.ceil(n / 300) === 0) hist.push([n, sum / n]); }
+  $('sN').textContent = fr(n); $('sM').textContent = fr(sum / n, 2) + ' €'; $('sX').textContent = fr(mx) + ' €'; $('sL').textContent = fr(last) + ' €'; draw(); }
+loop(() => { if (q > 0) { const k = Math.min(q, Math.max(1, Math.ceil(q / 40))); q -= k; run(k); } });
+document.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { const k = +b.dataset.n; k === 1 ? run(1) : q += k; });
+$('reset').onclick = () => { n = sum = mx = last = 0; hist = []; q = 0; draw(); ['sN', 'sM', 'sX', 'sL'].forEach(i => $(i).textContent = '–'); };
+}
+</script>
+</body>
+</html>

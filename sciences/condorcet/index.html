@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Paradoxe de Condorcet</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le paradoxe de Condorcet</h1>
+  <p class="sub">Trois électeurs, trois options. Chaque électeur a des préférences parfaitement logiques. Et pourtant, le groupe préfère A à B, B à C… et C à A.</p>
+  <div class="board" style="padding:14px"><div class="scroll"><table id="pref" style="width:100%"></table></div></div>
+  <div class="ctl"><button id="classic">L'exemple classique</button><button class="ghost" id="rnd">Électorat au hasard</button><label class="row">Électeurs <input type="range" id="n" min="3" max="99" step="2" value="3"><b id="nv"></b></label></div>
+  <div class="board"><div class="fig" style="--ar:1.4"><canvas id="cv"></canvas></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Pierre-feuille-ciseaux collectif</h2>
+  <p>Dans l'exemple classique, un tiers des électeurs classe A > B > C, un tiers B > C > A, un tiers C > A > B. En duel, A bat B (2 contre 1), B bat C, et C bat A. La majorité tourne en rond comme pierre-feuille-ciseaux : il n'existe pas de vainqueur qui bat tous les autres.</p>
+  <p>Le marquis de Condorcet l'a découvert en 1785. En 1951, Kenneth Arrow a démontré bien plus fort : aucun mode de scrutin ne peut satisfaire à la fois quelques exigences de bon sens très simples. Selon la règle choisie (majorité à un tour, deux tours, classement, duels), le même électorat peut élire des gagnants différents. Le choix de la règle fait partie du résultat.</p>
+  <p class="hint">Options abstraites A, B et C, sans lien avec aucune élection réelle. Électorats tirés avec <code>crypto.getRandomValues</code>.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, V = [];
+const ctx = fit(cv, (w, h) => { W = w; H = h; draw(); });
+const PERM = ['ABC', 'ACB', 'BAC', 'BCA', 'CAB', 'CBA'], COL = {A: '#e0b354', B: '#6cc3e0', C: '#ff6b57'};
+function classic(n) { V = Array.from({length: n}, (_, i) => ['ABC', 'BCA', 'CAB'][i % 3]); show(); }
+function rnd(n) { V = Array.from({length: n}, () => PERM[R.int(6)]); show(); }
+const beats = (x, y) => V.filter(v => v.indexOf(x) < v.indexOf(y)).length;
+function show() { const c = {}; V.forEach(v => c[v] = (c[v] || 0) + 1);
+  $('pref').innerHTML = '<tr><th>Classement</th><th>Électeurs</th></tr>' + Object.entries(c).sort((a, b) => b[1] - a[1]).map(([p, k]) => `<tr><td style="text-align:left">${p.split('').map(x => `<b style="color:${COL[x]}">${x}</b>`).join(' &gt; ')}</td><td>${k}</td></tr>`).join('');
+  const d = [['A', 'B'], ['B', 'C'], ['C', 'A']].map(([x, y]) => { const a = beats(x, y), b = V.length - a; return a > b ? [x, y, a, b] : [y, x, b, a]; });
+  const cycle = d[0][0] === 'A' && d[1][0] === 'B' && d[2][0] === 'C' || d[0][0] === 'B' && d[1][0] === 'C' && d[2][0] === 'A';
+  const plur = {A: 0, B: 0, C: 0}; V.forEach(v => plur[v[0]]++); const pw = Object.entries(plur).sort((a, b) => b[1] - a[1])[0][0];
+  const win = ['A', 'B', 'C'].find(x => ['A', 'B', 'C'].every(y => y === x || beats(x, y) > V.length - beats(x, y)));
+  $('msg').innerHTML = cycle ? `<em>Cycle !</em> ${d.map(([w, l, a, b]) => `${w} bat ${l} (${a} contre ${b})`).join(', ')}. Aucune option ne bat toutes les autres.` : `Pas de cycle : <em>${win}</em> bat chacune des autres en duel (c'est le « vainqueur de Condorcet »). Au scrutin à un tour, c'est <em>${pw}</em> qui arriverait en tête${pw !== win ? ' : les deux règles ne donnent pas le même gagnant !' : '.'}`;
+  draw(d); }
+let D = null; function draw(d) { if (d) D = d; if (!W || !D) return; ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); const P = {A: [W / 2, H * .18], B: [W * .82, H * .8], C: [W * .18, H * .8]};
+  D.forEach(([w, l, a, b]) => { const [x1, y1] = P[w], [x2, y2] = P[l], ang = Math.atan2(y2 - y1, x2 - x1), r = 30, sx = x1 + Math.cos(ang) * r, sy = y1 + Math.sin(ang) * r, ex = x2 - Math.cos(ang) * r, ey = y2 - Math.sin(ang) * r;
+    ctx.strokeStyle = COL[w]; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.stroke(); ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(ex - Math.cos(ang - .4) * 16, ey - Math.sin(ang - .4) * 16); ctx.lineTo(ex - Math.cos(ang + .4) * 16, ey - Math.sin(ang + .4) * 16); ctx.fillStyle = COL[w]; ctx.fill();
+    ctx.fillStyle = '#f3eadb'; ctx.font = '600 13px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText(`${a} – ${b}`, (sx + ex) / 2 + Math.sin(ang) * 16, (sy + ey) / 2 - Math.cos(ang) * 16); });
+  Object.entries(P).forEach(([k, [x, y]]) => { ctx.fillStyle = COL[k]; ctx.beginPath(); ctx.arc(x, y, 24, 0, 7); ctx.fill(); ctx.fillStyle = '#1b1410'; ctx.font = '700 20px Spectral,serif'; ctx.fillText(k, x, y + 7); }); ctx.lineWidth = 1; }
+$('classic').onclick = () => { $('n').value = 3; $('nv').textContent = 3; classic(3); };
+$('rnd').onclick = () => rnd(+$('n').value);
+$('n').oninput = () => { $('nv').textContent = $('n').value; rnd(+$('n').value); };
+$('nv').textContent = 3; classic(3);
+}
+</script>
+</body>
+</html>

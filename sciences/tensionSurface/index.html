@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tension de surface et évaporation</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La peau de l'eau</h1>
+  <p class="sub">Pourquoi un trombone en acier peut flotter, pourquoi le poivre s'enfuit devant une goutte de savon, et pourquoi l'eau s'évapore même froide. Tout se joue à la surface.</p>
+  <div class="ctl"><button class="ghost on" data-m="mol">Les molécules</button><button class="ghost" data-m="clip">Le trombone</button><button class="ghost" data-m="pep">Poivre et savon</button><button class="ghost" data-m="evap">L'évaporation</button></div>
+  <div class="board"><div class="fig" style="--ar:1.1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl" id="c-mol"><span class="hint">Touchez une molécule pour voir les forces qu'elle subit.</span></div>
+  <div class="ctl" id="c-clip" hidden><button id="soap1">Ajouter une goutte de savon</button><button class="ghost" id="rclip">Reposer le trombone</button></div>
+  <div class="ctl" id="c-pep" hidden><span class="hint">Touchez l'eau du bout du doigt « savonné ».</span><button class="ghost" id="rpep">Remettre du poivre</button></div>
+  <div id="c-evap" hidden>
+    <div class="ctl"><label class="row">Température de l'eau <input type="range" id="t" min="0" max="95" value="25"><b id="tv"></b></label></div>
+    <div class="ctl"><button id="lid">Couvercle : non</button><button class="ghost" id="wind">Vent : non</button></div>
+    <div class="stats"><div class="st"><b id="sOut">–</b><span>molécules qui partent par seconde</span></div><div class="st"><b id="sIn">–</b><span>molécules qui reviennent par seconde</span></div><div class="st"><b id="sH">–</b><span>humidité de l'air au-dessus</span></div></div>
+  </div>
+  <div class="note" id="msg"></div>
+  <h2>La tension de surface</h2>
+  <p>Les molécules d'eau s'attirent entre elles (ce sont les liaisons hydrogène). Au cœur du liquide, chaque molécule est tirée de tous les côtés à la fois : les forces s'annulent. À la surface, il n'y a presque rien au-dessus pour la tirer : elle est tirée vers l'intérieur et vers ses voisines. La surface se comporte alors comme une peau tendue qui cherche à être la plus petite possible. C'est pour ça que les gouttes sont rondes.</p>
+  <p>Cette peau supporte un trombone en acier, pourtant 8 fois plus dense que l'eau, ou un gerris qui marche sur l'étang. Le savon s'intercale entre les molécules d'eau et affaiblit leur attraction : la peau se détend, le trombone coule. Et comme l'eau non savonnée tire plus fort que l'eau savonnée, la surface entière file loin de la goutte de savon en emportant le poivre : c'est l'effet Marangoni.</p>
+  <h2>L'évaporation</h2>
+  <p>L'eau n'a pas besoin de bouillir pour s'évaporer. Les molécules s'agitent à des vitesses très différentes ; de temps en temps, une molécule de la surface est assez rapide pour échapper à l'attraction de ses voisines : elle s'envole. Plus l'eau est chaude, plus il y a de molécules rapides, et l'évaporation s'accélère très vite (elle double environ tous les 10 à 12 °C).</p>
+  <p>Mais des molécules de vapeur retombent aussi dans l'eau. Avec un couvercle, la vapeur s'accumule jusqu'à ce qu'il en revienne autant qu'il en part : l'air est saturé, à 100 % d'humidité. Le vent, lui, chasse la vapeur : c'est pour ça que le linge sèche plus vite dehors quand il y a du vent. Et chaque molécule qui part emporte l'énergie des plus rapides : l'eau qui s'évapore refroidit.</p>
+  <p class="hint">Modèles très simplifiés, pour voir les mécanismes. Hasard : <code>crypto.getRandomValues</code>.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, mode = 'mol', sel = null, clip = null, soap = null, pep = [], soapPt = null, vap = [], liq = [], lid = false, wind = false, T = 25, outC = 0, inC = 0, rate = [0, 0], acc = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; init(); });
+function init() { if (!W) return; clip = {y: 0, sinking: false, v: 0}; soap = 0; pep = Array.from({length: 260}, () => ({x: R.rand() * W, y: R.rand() * H, vx: 0, vy: 0})); soapPt = null;
+  liq = Array.from({length: 160}, () => ({x: R.rand(), y: .55 + R.rand() * .42, a: R.rand() * 6.28, e: R.rand()})); vap = []; }
+const MSG = {mol: 'Une molécule au milieu est tirée de tous les côtés à la fois. Une molécule de la surface est tirée vers le bas et vers les côtés : la surface est tendue.', clip: 'Le trombone appuie sur la surface sans la percer, comme sur un trampoline.', pep: 'Le poivre flotte, posé sur la « peau » de l\'eau.', evap: 'Les molécules rapides (en rouge) qui atteignent la surface peuvent s\'échapper.'};
+function drawMol() {
+  ctx.fillStyle = '#0e1622'; ctx.fillRect(0, 0, W, H); const sy = H * .3, r = Math.min(W, H) / 22, cols = Math.floor(W / (r * 2.2)), rows = Math.floor((H - sy) / (r * 2.2));
+  ctx.fillStyle = '#163a5a'; ctx.fillRect(0, sy - r * 1.2, W, H); const P = [];
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { const x = r * 1.2 + i * r * 2.2 + (j % 2) * r * 1.1, y = sy + j * r * 2.2 + Math.sin(performance.now() / 600 + i + j) * 1.5; P.push([x, y, j, i]); }
+  P.forEach(([x, y]) => { ctx.fillStyle = '#5aa0e0'; ctx.beginPath(); ctx.arc(x, y, r * .8, 0, 7); ctx.fill(); ctx.fillStyle = '#eaf4ff'; ctx.beginPath(); ctx.arc(x - r * .45, y - r * .4, r * .32, 0, 7); ctx.arc(x + r * .45, y - r * .4, r * .32, 0, 7); ctx.fill(); });
+  const s = sel || P.find(([, , j, i]) => j === 0 && i === Math.floor(cols / 2)); if (!s) return; const [x, y, j] = s;
+  ctx.strokeStyle = '#ff6b57'; ctx.lineWidth = 3; const dirs = j === 0 ? [[-1, 0], [1, 0], [0, 1], [-.7, .7], [.7, .7]] : [[-1, 0], [1, 0], [0, 1], [0, -1], [-.7, .7], [.7, .7], [-.7, -.7], [.7, -.7]];
+  dirs.forEach(([dx, dy]) => { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + dx * r * 2.4, y + dy * r * 2.4); ctx.stroke(); });
+  if (j === 0) { ctx.strokeStyle = '#ffe08a'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + r * 3.6); ctx.lineTo(x - 7, y + r * 3.6 - 10); ctx.moveTo(x, y + r * 3.6); ctx.lineTo(x + 7, y + r * 3.6 - 10); ctx.stroke(); }
+  ctx.lineWidth = 1; ctx.fillStyle = '#fff'; ctx.font = '600 13px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText(j === 0 ? 'résultante : vers l\'intérieur' : 'les forces s\'annulent', W / 2, sy - r * 2);
+  $('msg').textContent = j === 0 ? MSG.mol : 'Au cœur du liquide, la molécule est tirée de tous les côtés : les forces s\'annulent. Touchez une molécule de la surface pour comparer.';
+}
+function drawClip(dt) {
+  const sy = H * .45, t = Math.max(0, 1 - soap); if (soap > 0 && !clip.sinking && soap > .5) clip.sinking = true; if (soap > 0) soap = Math.min(1, soap + dt * .8);
+  if (clip.sinking) { clip.v += 300 * dt; clip.y = Math.min(H * .5, clip.y + clip.v * dt); }
+  ctx.fillStyle = '#e8eef2'; ctx.fillRect(0, 0, W, H); const dip = clip.sinking ? 0 : 14 * t + 2, cx = W / 2, cw = W * .22;
+  ctx.fillStyle = '#7ab4dc'; ctx.beginPath(); ctx.moveTo(0, sy); for (let x = 0; x <= W; x += 4) { const d = Math.abs(x - cx), y = sy + (d < cw ? dip : dip * Math.exp(-(d - cw) / 25)); ctx.lineTo(x, y); } ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.fill();
+  const y = sy + dip - 3 + clip.y; ctx.strokeStyle = '#6a6f78'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(cx - cw, y); ctx.lineTo(cx + cw * .9, y); ctx.arc(cx + cw * .9, y - 7, 7, Math.PI / 2, -Math.PI / 2, true); ctx.lineTo(cx - cw * .8, y - 14); ctx.arc(cx - cw * .8, y - 9, 5, -Math.PI / 2, Math.PI / 2, true); ctx.lineTo(cx + cw * .6, y - 4); ctx.stroke(); ctx.lineWidth = 1;
+  if (soap > 0) { ctx.fillStyle = `rgba(255,255,255,${.6 * soap})`; ctx.beginPath(); ctx.arc(W * .15, sy + 2, 30 * soap + 4, 0, 7); ctx.fill(); }
+  $('msg').textContent = clip.sinking ? 'Le savon a affaibli la peau de l\'eau : le trombone coule.' : MSG.clip;
+}
+function drawPep(dt) {
+  ctx.fillStyle = '#cfe2ee'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#e3eef5'; ctx.beginPath(); ctx.arc(W / 2, H / 2, Math.min(W, H) * .47, 0, 7); ctx.fill();
+  pep.forEach(p => { if (soapPt) { const dx = p.x - soapPt.x, dy = p.y - soapPt.y, d = Math.hypot(dx, dy) + 1, f = 9000 / (d + 30) * Math.exp(-soapPt.t * .9); p.vx += dx / d * f * dt; p.vy += dy / d * f * dt; }
+    p.vx *= .9; p.vy *= .9; p.x += p.vx * dt; p.y += p.vy * dt; const R0 = Math.min(W, H) * .46, ex = p.x - W / 2, ey = p.y - H / 2, e = Math.hypot(ex, ey); if (e > R0) { p.x = W / 2 + ex / e * R0; p.y = H / 2 + ey / e * R0; }
+    ctx.fillStyle = '#2a241e'; ctx.fillRect(p.x - 1.5, p.y - 1.5, 3, 3); });
+  if (soapPt) { soapPt.t += dt; ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.arc(soapPt.x, soapPt.y, 10, 0, 7); ctx.fill(); }
+  $('msg').textContent = soapPt ? 'L\'eau propre, qui tire plus fort, emporte la surface (et le poivre) loin du savon : l\'effet Marangoni.' : MSG.pep;
+}
+function drawEvap(dt) {
+  const Tk = T + 273.15, escapeP = .02 * Math.exp(-4400 * (1 / Tk - 1 / 298)); // probabilité qu'une molécule rapide de la surface s'échappe
+  acc += dt; const surf = H * .55, top = lid ? H * .08 : -20;
+  liq.forEach(m => { m.a += (R.rand() - .5) * dt * 8; const sp = .05 + T * .0012; m.x += Math.cos(m.a) * sp * dt; m.y += Math.sin(m.a) * sp * dt; if (m.x < .02 || m.x > .98) m.a = Math.PI - m.a; if (m.y > .97) m.a = -Math.abs(m.a);
+    if (m.y < .56) { m.y = .56; m.a = Math.abs(m.a); if (m.e > .85 && R.rand() < escapeP * 60 * dt * 20) { vap.push({x: m.x, y: .54, vx: (R.rand() - .5) * .1, vy: -.12 - R.rand() * .1}); outC++; m.e = R.rand() * .8; } } if (R.rand() < dt * .5) m.e = R.rand(); });
+  vap.forEach(v => { v.vx += (R.rand() - .5) * dt * .6 + (wind ? dt * .25 : 0); v.vy += (R.rand() - .5) * dt * .6; v.x += v.vx * dt; v.y += v.vy * dt; if (lid && v.y < .08) { v.y = .08; v.vy = Math.abs(v.vy); } if (v.x < 0) v.x += 1; if (v.x > 1) { if (wind) v.gone = true; else v.x -= 1; } if (!lid && v.y < -.05) v.gone = true;
+    if (v.y > .55) { if (R.rand() < .7) { v.gone = true; inC++; } else { v.y = .54; v.vy = -Math.abs(v.vy); } } });
+  vap = vap.filter(v => !v.gone); if (vap.length > 400) vap.splice(0, vap.length - 400);
+  if (acc > 1) { rate = [outC / acc, inC / acc]; outC = inC = 0; acc = 0; }
+  ctx.fillStyle = '#e9f0f4'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#6aa8d8'; ctx.fillRect(0, surf, W, H - surf);
+  if (lid) { ctx.fillStyle = '#8a7a6a'; ctx.fillRect(0, H * .06, W, 8); }
+  liq.forEach(m => { ctx.fillStyle = m.e > .85 ? '#e0503a' : '#1f4f80'; ctx.beginPath(); ctx.arc(m.x * W, m.y * H, 3, 0, 7); ctx.fill(); });
+  ctx.fillStyle = '#5a8ab0'; vap.forEach(v => { ctx.beginPath(); ctx.arc(v.x * W, v.y * H, 2.6, 0, 7); ctx.fill(); });
+  const satN = 60 * Math.exp(-4400 * (1 / Tk - 1 / 298)) * 3; $('sOut').textContent = fr(rate[0], 0); $('sIn').textContent = fr(rate[1], 0); $('sH').textContent = Math.min(100, Math.round(vap.length / Math.max(8, Math.min(400, satN)) * 100)) + ' %';
+  $('msg').textContent = lid && Math.abs(rate[0] - rate[1]) < Math.max(2, rate[0] * .25) && rate[0] > 0 ? 'Équilibre : autant de molécules reviennent qu\'il en part. L\'air sous le couvercle est saturé.' : MSG.evap;
+}
+loop(dt => { if (!W) return; if (mode === 'mol') drawMol(); if (mode === 'clip') drawClip(dt); if (mode === 'pep') drawPep(dt); if (mode === 'evap') drawEvap(dt); });
+seg('[data-m]', b => { mode = b.dataset.m; ['mol', 'clip', 'pep', 'evap'].forEach(k => $('c-' + k).hidden = k !== mode); sel = null; init(); });
+cv.addEventListener('click', e => { const [x, y] = ptr(cv, e);
+  if (mode === 'mol') { const sy = H * .3, r = Math.min(W, H) / 22, j = Math.max(0, Math.round((y - sy) / (r * 2.2))), i = Math.max(0, Math.round((x - r * 1.2 - (j % 2) * r * 1.1) / (r * 2.2))); sel = [r * 1.2 + i * r * 2.2 + (j % 2) * r * 1.1, sy + j * r * 2.2, j, i]; }
+  if (mode === 'pep') soapPt = {x, y, t: 0}; });
+$('soap1').onclick = () => { if (!soap) soap = .01; };
+$('rclip').onclick = () => { clip = {y: 0, sinking: false, v: 0}; soap = 0; };
+$('rpep').onclick = () => { pep = Array.from({length: 260}, () => ({x: R.rand() * W, y: R.rand() * H, vx: 0, vy: 0})); soapPt = null; };
+$('t').oninput = () => { T = +$('t').value; $('tv').textContent = T + ' °C'; }; $('t').oninput();
+$('lid').onclick = () => { lid = !lid; $('lid').textContent = 'Couvercle : ' + (lid ? 'oui' : 'non'); };
+$('wind').onclick = () => { wind = !wind; $('wind').textContent = 'Vent : ' + (wind ? 'oui' : 'non'); };
+$('msg').textContent = MSG.mol;
+}
+</script>
+</body>
+</html>
