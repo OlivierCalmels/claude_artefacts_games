@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Épidémie et immunité collective</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Comment une épidémie s'éteint</h1>
+  <p class="sub">Chaque malade en contamine R₀ autres. Au-dessus de 1, l'épidémie explose ; en dessous, elle s'éteint. Vaccinez une partie de la population et regardez le seuil de l'immunité collective.</p>
+  <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">R₀ (contagiosité) <input type="range" id="r" min="5" max="60" value="30"><b id="rv"></b></label></div>
+  <div class="ctl"><label class="row">Vaccinés <input type="range" id="v" min="0" max="95" value="0"><b id="vv"></b></label></div>
+  <div class="ctl"><button id="go">Nouvelle épidémie</button></div>
+  <div class="stats"><div class="st"><b id="sI" style="color:#ff6b57">–</b><span>personnes infectées au total</span></div><div class="st"><b id="sT">–</b><span>seuil d'immunité collective (1 − 1/R₀)</span></div></div>
+  <h2>Le modèle SIR</h2>
+  <p>La population est divisée en <strong>S</strong>ensibles (bleu), <strong>I</strong>nfectés (rouge) et <strong>R</strong>établis ou immunisés (gris). Au début, chaque infecté rencontre surtout des sensibles et en contamine R₀. Puis les sensibles se raréfient, chaque malade en contamine de moins en moins, et l'épidémie retombe d'elle-même… souvent après avoir touché une grande partie de la population.</p>
+  <p>Si une part 1 − 1/R₀ de la population est immunisée, chaque malade contamine en moyenne moins d'une personne : l'épidémie ne peut plus démarrer, et même les non-vaccinés sont protégés. C'est l'<strong>immunité collective</strong> : environ 67 % pour R₀ = 3, mais 92 à 95 % pour la rougeole (R₀ de 12 à 18), d'où les campagnes de vaccination très larges.</p>
+  <p class="hint">Simulation d'agents sur une grille de 2 500 personnes, contacts au hasard (<code>crypto.getRandomValues</code>). Modèle simplifié, à visée pédagogique.</p>
+</div>
+<script>
+{
+const N = 2500, cv = $('cv'); let W, H, R0 = 3, vac = 0, st, days, hist = [], t = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+function go() { st = new Uint8Array(N); days = new Uint8Array(N); for (let i = 0; i < N; i++) if (R.rand() < vac) st[i] = 3; let k = 0; while (k < 5) { const i = R.int(N); if (st[i] === 0) { st[i] = 1; k++; } } hist = []; t = 0; }
+loop(dt => { if (!W || !st) return; t += dt; if (t > .08) { t = 0; const D = 7, p = R0 / D / 6; const ns = st.slice(); // 6 contacts par jour
+    for (let i = 0; i < N; i++) if (st[i] === 1) { for (let c = 0; c < 6; c++) { const j = R.int(N); if (st[j] === 0 && R.rand() < p * 1) ns[j] = 1; } if (++days[i] >= D) ns[i] = 2; } st = ns;
+    const c = [0, 0, 0, 0]; st.forEach(s => c[s]++); hist.push(c); if (hist.length > 160) hist.shift(); }
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); const gs = 50, s = Math.min(W, H * .62) / gs, ox = (W - s * gs) / 2, COL = ['#6cc3e0', '#ff6b57', '#5a5048', '#8fd18a'];
+  for (let i = 0; i < N; i++) { ctx.fillStyle = COL[st[i]]; ctx.fillRect(ox + (i % gs) * s, 4 + Math.floor(i / gs) * s, s - .6, s - .6); }
+  const gy = H * .68, gh = H * .3; hist.forEach((c, k) => { const x = W * .04 + k / 160 * W * .92, w = W * .92 / 160 + .5; let y = gy + gh; [1, 2, 3, 0].forEach(sIdx => { const h = c[sIdx] / N * gh; ctx.fillStyle = COL[sIdx]; ctx.fillRect(x, y - h, w, h); y -= h; }); });
+  const last = hist[hist.length - 1] || [N, 0, 0, 0]; $('sI').textContent = Math.round((last[1] + last[2]) / N * 100) + ' %'; });
+$('r').oninput = () => { R0 = $('r').value / 10; $('rv').textContent = fr(R0, 1); $('sT').textContent = R0 > 1 ? Math.round((1 - 1 / R0) * 100) + ' %' : '0 %'; }; $('r').oninput();
+$('v').oninput = () => { vac = $('v').value / 100; $('vv').textContent = $('v').value + ' %'; }; $('v').oninput();
+$('go').onclick = go; go();
+}
+</script>
+</body>
+</html>

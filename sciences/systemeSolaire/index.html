@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le système solaire à l'échelle</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le système solaire à l'échelle</h1>
+  <p class="sub">Sur les affiches, les planètes se touchent presque. En vrai, si le Soleil était un ballon de 1 m, la Terre serait une bille de 9 mm à 107 m, et Neptune à 3,2 km.</p>
+  <div class="board"><div class="fig" style="--ar:1.3"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Zoom <input type="range" id="z" min="0" max="100" value="0"><b id="zv"></b></label></div>
+  <div class="ctl"><button id="light">Lancer un rayon de lumière depuis le Soleil</button></div>
+  <div class="scroll"><table id="tb"></table></div>
+  <h2>Surtout du vide</h2>
+  <p>Les distances sont si grandes par rapport aux tailles qu'aucune image ne peut montrer les deux à la même échelle. À l'échelle d'un Soleil de 1 mètre, Jupiter est un pamplemousse à 560 m, et l'étoile la plus proche serait à 29 000 km, presque le tour de la Terre. Faites glisser le zoom : les planètes deviennent des points invisibles bien avant d'atteindre Neptune.</p>
+  <p>Même la lumière, la chose la plus rapide qui existe, met 8 min 20 s pour aller du Soleil à la Terre, et plus de 4 heures pour atteindre Neptune. Lancez un rayon pour voir.</p>
+</div>
+<script>
+{
+const P = [['Mercure', .387, 2440, '#a8a8a8'], ['Vénus', .723, 6052, '#e8c87a'], ['Terre', 1, 6371, '#4a8ae0'], ['Mars', 1.524, 3390, '#d0603a'], ['Jupiter', 5.203, 69911, '#d8a878'], ['Saturne', 9.537, 58232, '#e8d098'], ['Uranus', 19.19, 25362, '#9fd6e0'], ['Neptune', 30.07, 24622, '#4a6ae0']];
+const AU = 149.6e6, RS = 696340, cv = $('cv'); let W, H, z = 0, ray = null;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+$('tb').innerHTML = '<tr><th>Planète</th><th>Distance (Soleil = 1 m)</th><th>Taille</th><th>Lumière</th></tr>' + P.map(([n, d, r]) => { const k = 1 / (2 * RS) * 1000; return `<tr><td style="text-align:left">${n}</td><td>${d * AU / (2 * RS) >= 1000 ? fr(d * AU / (2 * RS) / 1000, 1) + ' km' : fr(d * AU / (2 * RS), 0) + ' m'}</td><td>${fr(2 * r / (2 * RS) * 1000, 1)} mm</td><td>${fr(d * AU / 299792 / 60, 1)} min</td></tr>`; }).join('');
+loop(dt => { if (!W) return; const span = 31 * Math.pow(.6 / 31, z / 100), X = au => 10 + au / span * (W - 20), y = H / 2; if (ray !== null) { ray += dt * 120; if (ray > 31 * 499) ray = null; }
+  ctx.fillStyle = '#05050c'; ctx.fillRect(0, 0, W, H); const pxPerKm = (W - 20) / (span * AU), rs = Math.max(2, RS * pxPerKm);
+  const g = ctx.createRadialGradient(X(0), y, 0, X(0), y, rs * 1.3); g.addColorStop(0, '#fff6c0'); g.addColorStop(.7, '#ffb030'); g.addColorStop(1, 'transparent'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(X(0), y, rs * 1.3, 0, 7); ctx.fill();
+  P.forEach(([n, d, r, c], i) => { if (d > span * 1.05) return; const x = X(d), rr = r * pxPerKm; ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, Math.max(1.2, rr), 0, 7); ctx.fill(); ctx.fillStyle = '#bfae98'; ctx.font = '11px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText(n, x, y + (i % 2 ? 22 : -14)); if (rr < 1.2) { ctx.strokeStyle = c + '88'; ctx.beginPath(); ctx.arc(x, y, 6, 0, 7); ctx.stroke(); } });
+  if (ray !== null) { const au = ray * 299792 / AU; ctx.strokeStyle = '#ffe08a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(X(0), y); ctx.lineTo(Math.min(W, X(au)), y); ctx.stroke(); ctx.lineWidth = 1; ctx.fillStyle = '#ffe08a'; ctx.textAlign = 'left'; ctx.fillText(`lumière : ${Math.floor(ray / 60)} min ${String(Math.floor(ray % 60)).padStart(2, '0')} s`, 10, 18); }
+  $('zv').textContent = span < 2 ? 'planètes proches' : span < 8 ? 'jusqu\'à Jupiter' : 'tout le système'; });
+$('z').oninput = () => z = +$('z').value; $('light').onclick = () => ray = 0;
+}
+</script>
+</body>
+</html>

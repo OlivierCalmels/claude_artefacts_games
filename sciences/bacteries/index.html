@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La croissance exponentielle</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Une bactérie qui se divise</h1>
+  <p class="sub">Une bactérie se divise en deux toutes les 20 minutes. Au bout de 10 heures, combien y en a-t-il ? Plus d'un milliard. Au bout de deux jours, elles pèseraient plus que la Terre… si rien ne les arrêtait.</p>
+  <div class="board"><div class="fig" style="--ar:1.2"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button id="go">Lancer</button><button class="ghost" id="limit">Nourriture limitée : non</button><button class="ghost" id="reset">Recommencer</button></div>
+  <div class="stats"><div class="st"><b id="sT">0 h</b><span>temps</span></div><div class="st"><b id="sN">1</b><span>bactéries</span></div></div>
+  <h2>L'énigme du nénuphar</h2>
+  <p>Un nénuphar double sa surface chaque jour et couvre l'étang en 30 jours. Quel jour en couvrait-il la moitié ? Le 29e. La croissance exponentielle trompe notre intuition : longtemps, il ne se passe presque rien de visible, puis tout explose en quelques étapes. Avec un doublement toutes les 20 minutes, 30 doublements (10 heures) donnent plus d'un milliard de bactéries.</p>
+  <p>En réalité, la nourriture et la place finissent toujours par manquer : la croissance ralentit et forme un plateau (une courbe en S, dite logistique). Activez « nourriture limitée » pour le voir. Les mêmes courbes décrivent le début d'une épidémie, les intérêts composés et la diffusion des nouvelles technologies.</p>
+  <p class="hint">Graphique en échelle logarithmique : une droite signifie une croissance exponentielle.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, t = 0, run = false, limit = false, n = 1, hist = [[0, 1]];
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const K = 1e10;
+loop(dt => { if (!W) return; if (run && t < 16) { const h = dt * .8; t += h; n = limit ? K / (1 + (K - 1) * Math.exp(-Math.LN2 * 3 * t)) : Math.pow(2, 3 * t); hist.push([t, n]); }
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); const cx = W * .25, cy = H * .4, shown = Math.min(512, Math.round(n)), R0 = Math.min(W * .22, H * .34);
+  ctx.fillStyle = '#e8f0e0'; ctx.beginPath(); ctx.arc(cx, cy, R0, 0, 7); ctx.fill();
+  for (let i = 0; i < shown; i++) { const a = i * 2.39996, r = Math.sqrt(i / 512) * R0 * .95; ctx.fillStyle = '#6a9a3a'; ctx.beginPath(); ctx.ellipse(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 3.2, 1.8, a, 0, 7); ctx.fill(); }
+  if (n > 512) { ctx.fillStyle = '#2a1a08'; ctx.font = '600 13px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText('trop pour être dessinées', cx, cy + R0 + 18); }
+  const gx = W * .52, gw = W * .45, gy = 14, gh = H - 40, X = tt => gx + tt / 16 * gw, Y = v => gy + gh - Math.log10(Math.max(1, v)) / 15 * gh;
+  ctx.strokeStyle = '#3d2e23'; ctx.strokeRect(gx, gy, gw, gh); ctx.fillStyle = '#bfae98'; ctx.font = '11px Inter,sans-serif'; ctx.textAlign = 'right'; [1, 1e5, 1e10, 1e15].forEach(v => ctx.fillText(v === 1 ? '1' : '10' + ['', '⁵', '¹⁰', '¹⁵'][Math.log10(v) / 5], gx - 3, Y(v) + 4));
+  ctx.textAlign = 'center'; [0, 8, 16].forEach(h => ctx.fillText(h + ' h', X(h), H - 10));
+  ctx.strokeStyle = '#8fd18a'; ctx.lineWidth = 2.5; ctx.beginPath(); hist.forEach(([tt, v], i) => i ? ctx.lineTo(X(tt), Y(v)) : ctx.moveTo(X(tt), Y(v))); ctx.stroke(); ctx.lineWidth = 1;
+  $('sT').textContent = `${Math.floor(t)} h ${String(Math.floor(t % 1 * 60)).padStart(2, '0')}`; $('sN').textContent = n < 1e6 ? fr(Math.round(n)) : n < 1e9 ? fr(n / 1e6, 1) + ' millions' : n < 1e12 ? fr(n / 1e9, 1) + ' milliards' : fr(n / 1e12, 1) + ' mille milliards'; });
+$('go').onclick = () => { run = !run; };
+$('limit').onclick = () => { limit = !limit; $('limit').textContent = 'Nourriture limitée : ' + (limit ? 'oui' : 'non'); t = 0; n = 1; hist = [[0, 1]]; };
+$('reset').onclick = () => { t = 0; n = 1; hist = [[0, 1]]; run = false; };
+}
+</script>
+</body>
+</html>

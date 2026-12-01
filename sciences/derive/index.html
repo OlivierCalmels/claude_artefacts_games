@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La dérive génétique</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le hasard qui fait évoluer</h1>
+  <p class="sub">Deux versions d'un gène, aussi bonnes l'une que l'autre. À chaque génération, le hasard des naissances change un peu leur proportion. Dans une petite population, l'une finit toujours par disparaître.</p>
+  <div class="board"><div class="fig" style="--ar:1.4"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="ghost" data-n="10">10 individus</button><button class="ghost on" data-n="100">100</button><button class="ghost" data-n="1000">1 000</button></div>
+  <div class="ctl"><button id="go">Lancer 20 populations</button></div>
+  <div class="stats"><div class="st"><b id="sF">–</b><span>populations où une version a disparu</span></div></div>
+  <h2>La dérive génétique</h2>
+  <p>Chaque courbe est une population isolée qui commence avec 50 % de chaque version du gène. À chaque génération, les enfants tirent leurs gènes au hasard parmi ceux des parents, comme on tire des billes dans un sac. Même sans aucun avantage, les proportions dérivent. Si une version atteint 0 %, elle est perdue pour toujours ; l'autre est « fixée ».</p>
+  <p>Plus la population est petite, plus la dérive est rapide : avec 10 individus, tout est joué en quelques dizaines de générations. C'est pourquoi les petites populations isolées (îles, espèces menacées, guépards) perdent leur diversité génétique, et pourquoi certaines maladies rares sont fréquentes dans des communautés fondées par peu de personnes (l'effet fondateur).</p>
+  <p class="hint">Modèle de Wright-Fisher, 200 générations. Hasard : <code>crypto.getRandomValues</code>.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, N = 100, P = [], g = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+function go() { P = Array.from({length: 20}, () => [.5]); g = 0; }
+loop(() => { if (!W) return; if (P.length && g < 200) { for (let k = 0; k < 2 && g < 200; k++) { P.forEach(p => { const f = p[p.length - 1]; let c = 0; if (f > 0 && f < 1) { for (let i = 0; i < N; i++) if (R.rand() < f) c++; p.push(c / N); } else p.push(f); }); g++; } }
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); const X = i => 30 + i / 200 * (W - 40), Y = f => 10 + (1 - f) * (H - 30);
+  ctx.fillStyle = '#bfae98'; ctx.font = '12px Inter,sans-serif'; ctx.textAlign = 'right'; ['100 %', '50 %', '0 %'].forEach((t, i) => ctx.fillText(t, 26, Y(1 - i / 2) + 4)); ctx.textAlign = 'center'; ctx.fillText('générations →', W / 2, H - 4);
+  P.forEach((p, k) => { ctx.strokeStyle = `hsla(${k * 18},70%,60%,.8)`; ctx.beginPath(); p.forEach((f, i) => i ? ctx.lineTo(X(i), Y(f)) : ctx.moveTo(X(0), Y(f))); ctx.stroke(); });
+  $('sF').textContent = P.length ? P.filter(p => { const f = p[p.length - 1]; return f === 0 || f === 1; }).length + ' sur 20' : '–'; });
+seg('[data-n]', b => { N = +b.dataset.n; go(); }); $('go').onclick = go; go();
+}
+</script>
+</body>
+</html>

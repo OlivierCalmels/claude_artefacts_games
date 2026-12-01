@@ -25,7 +25,7 @@ html{scroll-padding-top:16px}
 <div class="wrap">
   <a class="back" href="../">← Accueil</a>
   <h1>Sciences</h1>
-  <p class="sub">133 expériences où une loi des maths ou de la physique apparaît en direct, en jouant.</p>
+  <p class="sub">147 expériences où une loi des maths ou de la physique apparaît en direct, en jouant.</p>
   <div id="root"></div>
   <p class="hint">Toutes les expériences qui utilisent le hasard tirent leurs nombres de <code>crypto.getRandomValues</code>, le générateur cryptographique du navigateur.</p>
 </div>
@@ -165,7 +165,21 @@ const ICON = {
   remanence: `<rect x='6' y='12' width='20' height='32' fill='#00b050'/><rect x='26' y='12' width='20' height='32' fill='#ffff00'/><rect x='46' y='12' width='20' height='32' fill='#000'/><circle cx='36' cy='28' r='2' fill='#fff'/>`,
   lilas: `<rect width='72' height='56' fill='#c8c8c8'/>${Array.from({length: 12}, (_, i) => i === 3 ? '' : `<circle cx='${36 + Math.cos(i * .5236) * 20}' cy='${28 + Math.sin(i * .5236) * 20}' r='4' fill='#e070d0' opacity='.8'/>`).join('')}<path d='M33 28h6M36 25v6' stroke='#000'/>`,
   stroop: `<text x='8' y='24' font-family='Inter' font-weight='700' font-size='14' fill='#1e66e0'>ROUGE</text><text x='18' y='44' font-family='Inter' font-weight='700' font-size='14' fill='#e6b800'>VERT</text>`,
-  penrose: `<path d='M36 6L66 50H6Z' fill='none' stroke='#c9a27a' stroke-width='8' stroke-linejoin='bevel'/><path d='M36 18L56 46H16Z' fill='none' stroke='#8a6a3a' stroke-width='2'/>`
+  penrose: `<path d='M36 6L66 50H6Z' fill='none' stroke='#c9a27a' stroke-width='8' stroke-linejoin='bevel'/><path d='M36 18L56 46H16Z' fill='none' stroke='#8a6a3a' stroke-width='2'/>`,
+  systemeSolaire: `<rect width='72' height='56' fill='#05050c'/><circle cx='4' cy='28' r='10' fill='#ffb030'/>${[[18,1],[24,1.5],[30,1.6],[36,1.2],[48,4],[58,3.5],[64,2.2],[70,2.1]].map(([x,r]) => `<circle cx='${x}' cy='28' r='${r}' fill='#9fd6e0'/>`).join('')}`,
+  saisons: `<rect width='72' height='56' fill='#05050c'/><circle cx='36' cy='28' r='6' fill='#ffb030'/><ellipse cx='36' cy='28' rx='28' ry='10' fill='none' stroke='#fff3'/><circle cx='10' cy='28' r='6' fill='#4a8ae0'/><path d='M7 20L13 36' stroke='#fff'/>`,
+  maree: `<rect width='72' height='56' fill='#05050c'/><ellipse cx='30' cy='28' rx='18' ry='13' fill='#2a6ac0'/><circle cx='30' cy='28' r='11' fill='#3a7a3a'/><circle cx='64' cy='28' r='5' fill='#ddd'/>`,
+  retrograde: `<rect width='72' height='56' fill='#05050c'/><path d='M6 40C20 34 28 30 34 24C40 18 44 30 36 30C30 30 36 20 46 18C54 16 62 14 68 12' stroke='#d0603a' stroke-width='2' fill='none'/>`,
+  exoplanete: `<rect width='72' height='56' fill='#05050c'/><circle cx='36' cy='20' r='13' fill='#ffc060'/><circle cx='40' cy='20' r='3' fill='#000'/><path d='M6 46H28Q32 52 36 52T44 46H66' stroke='${G}' fill='none' stroke-width='1.5'/>`,
+  trouNoir: `<rect width='72' height='56' fill='#04040c'/><circle cx='36' cy='28' r='14' fill='none' stroke='#ffaa78' stroke-width='3' opacity='.8'/><circle cx='36' cy='28' r='6' fill='#000'/>${[[10,10],[60,14],[14,46],[58,44]].map(([x,y]) => `<circle cx='${x}' cy='${y}' r='1' fill='#fff'/>`).join('')}`,
+  epidemie: `${Array.from({length: 48}, (_, i) => `<rect x='${8 + (i % 8) * 7}' y='${6 + Math.floor(i / 8) * 7}' width='6' height='6' fill='${[9,10,17,18,26].includes(i) ? C : [3,11,19,27,35].includes(i) ? V : B}'/>`).join('')}`,
+  predateurs: `<path d='M4 30C14 10 20 10 28 30S42 50 50 30S62 10 68 30' stroke='#efe6d2' stroke-width='2' fill='none'/><path d='M4 40C16 40 20 18 32 18S44 40 56 40S66 22 70 20' stroke='#ff8a3c' stroke-width='2' fill='none'/>`,
+  phalenes: `<rect width='72' height='56' fill='#2a2420'/><path d='M22 28q-10 -8 -12 2q2 8 12 -2zM22 28q10 -8 12 2q-2 8 -12 -2z' fill='#d0caa8'/><path d='M50 30q-10 -8 -12 2q2 8 12 -2zM50 30q10 -8 12 2q-2 8 -12 -2z' fill='#1a1612'/>`,
+  derive: `<path d='M4 28L14 24L22 30L30 18L38 10L46 6L54 4H68' stroke='${C}' fill='none'/><path d='M4 28L14 34L22 30L30 40L38 46L46 52H68' stroke='${B}' fill='none'/><path d='M4 28L14 26L22 22L30 28L38 24L46 30L54 26L68 28' stroke='${G}' fill='none'/>`,
+  bacteries: `<path d='M6 50Q40 50 50 30T64 6' stroke='${V}' stroke-width='2.5' fill='none'/>${[[14,44],[20,40],[24,44],[30,38]].map(([x,y]) => `<ellipse cx='${x}' cy='${y}' rx='3' ry='1.6' fill='#6a9a3a'/>`).join('')}`,
+  antibiotiques: `<rect width='72' height='56' fill='#f2e8e0'/>${[[16,16,120],[30,30,100],[46,20,30],[54,40,10],[24,42,90]].map(([x,y,h]) => `<ellipse cx='${x}' cy='${y}' rx='5' ry='2.6' fill='hsl(${h},70%,42%)'/>`).join('')}<rect x='40' y='6' width='22' height='8' rx='4' fill='#e8e8f8' stroke='#6c8fd8'/>`,
+  kleiber: `<path d='M8 20L64 40' stroke='#3d2e23'/>${[[10,30,3],[24,28,4],[38,27,5],[52,29,7],[64,30,8]].map(([x,y,r]) => `<circle cx='${x}' cy='${y}' r='${r}' fill='${G}'/>`).join('')}<path d='M4 30h64' stroke='${C}' stroke-dasharray='2 2'/>`,
+  neurone: `<circle cx='18' cy='20' r='7' fill='${G}'/><path d='M25 20H66M4 10L12 16M4 28L12 24' stroke='${G}' stroke-width='2'/><path d='M4 46H26L30 32L34 52L38 46H68' stroke='${V}' stroke-width='2' fill='none'/>`
 };
 const GROUPS = [
   ['Chaleur et froid', [
@@ -294,6 +308,22 @@ const GROUPS = [
     ['coriolis', 'Force de Coriolis', 'Une balle droite qui semble courbe.'],
     ['ressortsCouples', 'Pendules couplés', 'L\'énergie passe de l\'un à l\'autre.'],
     ['chocs', 'Les chocs', 'Quantité de mouvement et énergie.']]],
+  ['Astronomie', [
+    ['systemeSolaire', 'Le système solaire à l\'échelle', 'Surtout du vide.'],
+    ['saisons', 'D\'où viennent les saisons ?', 'L\'axe penché de la Terre.'],
+    ['maree', 'Les marées', 'Deux bourrelets, vives-eaux et mortes-eaux.'],
+    ['retrograde', 'Mars qui recule', 'La boucle de Mars dans le ciel.'],
+    ['exoplanete', 'Trouver une exoplanète', 'La méthode des transits.'],
+    ['trouNoir', 'Le trou noir qui tord la lumière', 'Lentille gravitationnelle et anneau d\'Einstein.']]],
+  ['Le vivant', [
+    ['epidemie', 'Épidémie et immunité collective', 'Le seuil 1 − 1/R₀.'],
+    ['predateurs', 'Lapins et renards', 'Deux populations qui oscillent.'],
+    ['phalenes', 'Les papillons de l\'industrie', 'La sélection naturelle en direct.'],
+    ['derive', 'La dérive génétique', 'Le hasard fait disparaître des gènes.'],
+    ['bacteries', 'Une bactérie qui se divise', 'La croissance exponentielle.'],
+    ['antibiotiques', 'Finir son traitement', 'Antibiotiques et résistance.'],
+    ['kleiber', 'Un milliard de battements', 'Souris, humain, éléphant : la loi de Kleiber.'],
+    ['neurone', 'Le neurone qui s\'allume', 'Seuil et potentiel d\'action.']]],
   ['Physique', [
     ['gaz', 'Gaz parfait', 'Température, pression et loi de Maxwell-Boltzmann.'],
     ['diffusion', 'Goutte d\'encre', 'La diffusion s\'étale comme la racine du temps.'],

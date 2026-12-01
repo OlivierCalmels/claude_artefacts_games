@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le neurone</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Comment un neurone décide de s'allumer</h1>
+  <p class="sub">Un neurone additionne les petits signaux qu'il reçoit. Tant qu'il reste sous un seuil, rien. Dès qu'il le franchit : une décharge électrique, toujours la même, en tout ou rien.</p>
+  <div class="board"><div class="fig" style="--ar:1.3"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button id="hit">Envoyer un signal</button><label class="row">Signaux au hasard <input type="range" id="f" min="0" max="40" value="10"><b id="fv"></b></label></div>
+  <div class="stats"><div class="st"><b id="sS">0</b><span>décharges (potentiels d'action)</span></div></div>
+  <h2>Le potentiel d'action</h2>
+  <p>Au repos, l'intérieur d'un neurone est à environ −70 millivolts. Chaque signal reçu d'un voisin le fait monter un peu, puis il redescend doucement. Si plusieurs signaux arrivent assez vite, ils s'additionnent et franchissent le seuil (vers −55 mV) : des canaux s'ouvrent, le sodium entre en masse, et le neurone envoie une impulsion de +40 mV le long de son axone. Puis une courte période réfractaire l'empêche de recommencer aussitôt.</p>
+  <p>L'impulsion est toujours la même : l'intensité d'une sensation n'est pas codée par la taille des impulsions, mais par leur <strong>fréquence</strong>. Augmentez les signaux : les décharges s'accélèrent. Alan Hodgkin et Andrew Huxley ont décrit ce mécanisme en 1952 sur l'axone géant du calmar, ce qui leur a valu le prix Nobel.</p>
+  <p class="hint">Modèle « intégrer et décharger » simplifié. Hasard : <code>crypto.getRandomValues</code>.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, v = -70, hist = [], rate = 1, spikes = 0, refr = 0, pulses = [];
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+function input() { if (refr <= 0) v += 6; pulses.push(0); }
+loop(dt => { if (!W) return; const steps = 4; for (let s = 0; s < steps; s++) { const h = dt / steps; if (R.rand() < rate * h) input(); if (refr > 0) { refr -= h; v = refr > .012 ? 30 : -78; } else { v += (-70 - v) * h * 6; if (v > -55) { refr = .02 + .03; spikes++; v = 30; } } hist.push(v); if (hist.length > 600) hist.shift(); }
+  pulses = pulses.map(p => p + dt * 2.5).filter(p => p < 1);
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); const ny = H * .25;
+  ctx.strokeStyle = '#e0b354'; ctx.lineWidth = 3; for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.moveTo(W * .02, ny - 30 + k * 20); ctx.quadraticCurveTo(W * .15, ny - 10 + k * 7, W * .22, ny); ctx.stroke(); }
+  ctx.fillStyle = refr > 0 ? '#fff6c0' : '#e0b354'; ctx.beginPath(); ctx.arc(W * .27, ny, 18, 0, 7); ctx.fill(); ctx.beginPath(); ctx.moveTo(W * .3, ny); ctx.lineTo(W * .96, ny); ctx.stroke(); ctx.lineWidth = 1;
+  pulses.forEach(p => { ctx.fillStyle = '#6cc3e0'; ctx.beginPath(); ctx.arc(W * .02 + p * W * .2, ny - 20 + p * 20, 4, 0, 7); ctx.fill(); });
+  const gy = H * .45, gh = H * .5, Y = mv => gy + gh - (mv + 85) / 125 * gh; ctx.strokeStyle = '#ff6b57'; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(0, Y(-55)); ctx.lineTo(W, Y(-55)); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = '#ff6b57'; ctx.font = '11px Inter,sans-serif'; ctx.textAlign = 'right'; ctx.fillText('seuil −55 mV', W - 4, Y(-55) - 4); ctx.fillStyle = '#bfae98'; ctx.fillText('−70 mV', W - 4, Y(-70) + 14);
+  ctx.strokeStyle = '#8fd18a'; ctx.lineWidth = 2; ctx.beginPath(); hist.forEach((mv, i) => i ? ctx.lineTo(i / 600 * W, Y(mv)) : ctx.moveTo(0, Y(mv))); ctx.stroke(); ctx.lineWidth = 1;
+  $('sS').textContent = spikes; });
+$('hit').onclick = input;
+$('f').oninput = () => { rate = +$('f').value; $('fv').textContent = rate + ' par seconde'; }; $('f').oninput();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La sélection naturelle</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Les papillons de la révolution industrielle</h1>
+  <p class="sub">Des papillons clairs et sombres sur des troncs d'arbres. Les oiseaux mangent ceux qu'ils voient. Noircissez les troncs avec la suie des usines, et regardez la population changer de couleur en quelques générations.</p>
+  <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <p class="hint">Vous êtes l'oiseau : touchez les papillons que vous repérez pour les manger. Ou laissez faire les oiseaux automatiques.</p>
+  <div class="ctl"><button class="ghost on" data-e="0">Forêt propre (troncs clairs)</button><button class="ghost" data-e="1">Forêt polluée (suie)</button></div>
+  <div class="ctl"><button id="auto">Oiseaux automatiques : non</button><button class="ghost" id="reset">Recommencer</button></div>
+  <div class="stats"><div class="st"><b id="sD">–</b><span>papillons sombres</span></div><div class="st"><b id="sG">0</b><span>générations</span></div></div>
+  <h2>La phalène du bouleau</h2>
+  <p>Avant la révolution industrielle, presque toutes les phalènes du bouleau d'Angleterre étaient claires et tachetées, invisibles sur les lichens des troncs. Avec la suie du charbon, les troncs ont noirci. Les rares papillons sombres, issus d'une mutation, sont devenus mieux camouflés : en 1895, près de Manchester, ils représentaient 98 % de la population.</p>
+  <p>Aucun papillon n'a « choisi » de noircir : les oiseaux ont simplement mangé davantage ceux qui se voyaient, et les survivants ont transmis leur couleur. C'est la <strong>sélection naturelle</strong> décrite par Darwin. Depuis les lois sur la qualité de l'air (années 1950-1960), la tendance s'est inversée : les formes claires sont redevenues majoritaires.</p>
+  <p class="hint">Chaque génération, les survivants se reproduisent ; la couleur est héritée, avec une petite chance de mutation. Hasard : <code>crypto.getRandomValues</code>.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, env = 0, M = [], gen = 0, auto = false, tick = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+function newGen(parents) { const out = []; for (let i = 0; i < 60; i++) { let dark = parents.length ? parents[R.int(parents.length)].dark : R.rand() < .1; if (R.rand() < .02) dark = !dark; out.push({x: .05 + R.rand() * .9, y: .05 + R.rand() * .9, dark, a: R.rand() * 6.28}); } return out; }
+function reset() { M = newGen([]); gen = 0; }
+function eat(m) { M = M.filter(x => x !== m); if (M.length <= 30) { M = newGen(M); gen++; } }
+loop(dt => { if (!W) return; tick += dt; if (auto && tick > .12) { tick = 0; const vis = M.map(m => ({m, w: (m.dark !== (env === 1)) ? 6 : 1})), tot = vis.reduce((s, v) => s + v.w, 0); let r = R.rand() * tot; for (const v of vis) { r -= v.w; if (r <= 0) { eat(v.m); break; } } }
+  ctx.fillStyle = env ? '#2a2420' : '#d8d2c0'; ctx.fillRect(0, 0, W, H); for (let k = 0; k < 120; k++) { ctx.fillStyle = env ? (k % 2 ? '#3a322a' : '#1e1a16') : (k % 2 ? '#c8c2a8' : '#e8e2d0'); ctx.fillRect((k * 61) % W, (k * 37) % H, 14 + k % 20, 6 + k % 9); }
+  M.forEach(m => { const x = m.x * W, y = m.y * H, s = Math.min(W, H) / 40; ctx.save(); ctx.translate(x, y); ctx.rotate(m.a); ctx.fillStyle = m.dark ? '#2a2420' : '#d0caa8'; ctx.beginPath(); ctx.ellipse(-s * .6, 0, s * .7, s * .45, -.3, 0, 7); ctx.ellipse(s * .6, 0, s * .7, s * .45, .3, 0, 7); ctx.fill(); ctx.fillStyle = m.dark ? '#1a1612' : '#8a8468'; ctx.fillRect(-s * .1, -s * .4, s * .2, s * .8); ctx.restore(); });
+  $('sD').textContent = Math.round(M.filter(m => m.dark).length / M.length * 100) + ' %'; $('sG').textContent = gen; });
+cv.addEventListener('click', e => { const [x, y] = ptr(cv, e); let b = null, bd = Math.min(W, H) / 25; M.forEach(m => { const d = Math.hypot(m.x * W - x, m.y * H - y); if (d < bd) { bd = d; b = m; } }); if (b) eat(b); });
+seg('[data-e]', b => env = +b.dataset.e);
+$('auto').onclick = () => { auto = !auto; $('auto').textContent = 'Oiseaux automatiques : ' + (auto ? 'oui' : 'non'); };
+$('reset').onclick = reset; reset();
+}
+</script>
+</body>
+</html>

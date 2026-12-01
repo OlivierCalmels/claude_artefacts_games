@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Les marées</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Les marées</h1>
+  <p class="sub">La Lune attire l'océan… mais pourquoi y a-t-il deux marées hautes par jour, dont une du côté opposé à la Lune ? Et pourquoi des grandes marées certains jours ?</p>
+  <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button id="play">Pause</button><button class="ghost" id="sun">Soleil : oui</button></div>
+  <div class="stats"><div class="st"><b id="sP">–</b><span>phase de la Lune</span></div><div class="st"><b id="sC">–</b><span>coefficient (marnage relatif)</span></div></div>
+  <h2>Deux bourrelets</h2>
+  <p>La Lune attire plus fort l'eau du côté proche que le centre de la Terre, et le centre de la Terre plus fort que l'eau du côté opposé. Ce n'est donc pas l'attraction elle-même qui compte, mais sa <strong>différence</strong> d'un côté à l'autre : elle étire la Terre et ses océans dans l'axe de la Lune. D'où deux bourrelets, et deux marées hautes par jour (toutes les 12 h 25 environ, car la Lune avance pendant que la Terre tourne).</p>
+  <p>Le Soleil fait la même chose, environ deux fois moins fort. À la pleine lune et à la nouvelle lune, Soleil et Lune s'alignent : leurs effets s'additionnent, ce sont les <strong>vives-eaux</strong> (grandes marées). Aux quartiers, ils se contrarient : <strong>mortes-eaux</strong>. Au Mont-Saint-Michel, l'écart entre marée haute et basse dépasse alors 14 mètres.</p>
+  <p class="hint">Vue du dessus du pôle Nord, bourrelets très exagérés. Un jour défile en quelques secondes ; un mois lunaire en une minute environ.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, t = 0, play = true, withSun = true;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+loop(dt => { if (!W) return; if (play) t += dt * .5; const moonA = t / 29.53 * 2 * Math.PI * 4.5, earthRot = t * 2 * Math.PI * 4.5, cx = W / 2, cy = H / 2, R0 = Math.min(W, H) * .2;
+  ctx.fillStyle = '#05050c'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#ffd45e'; ctx.font = '600 12px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText('Soleil →', 8, cy + 4);
+  const am = .35, as = withSun ? .16 : 0;
+  ctx.fillStyle = '#2a6ac0'; ctx.beginPath(); for (let k = 0; k <= 180; k++) { const th = k / 180 * 2 * Math.PI, r = R0 * (1 + am * Math.cos(2 * (th - moonA)) * .5 + as * Math.cos(2 * (th - Math.PI)) * .5 + .12); k ? ctx.lineTo(cx + r * Math.cos(th), cy + r * Math.sin(th)) : ctx.moveTo(cx + r * Math.cos(th), cy + r * Math.sin(th)); } ctx.fill();
+  ctx.fillStyle = '#3a7a3a'; ctx.beginPath(); ctx.arc(cx, cy, R0, 0, 7); ctx.fill(); ctx.fillStyle = '#00000066'; ctx.beginPath(); ctx.arc(cx, cy, R0 * 1.4, -Math.PI / 2, Math.PI / 2); ctx.fill();
+  const px = cx + R0 * Math.cos(earthRot), py = cy + R0 * Math.sin(earthRot); ctx.fillStyle = '#ff6b57'; ctx.beginPath(); ctx.arc(px, py, 5, 0, 7); ctx.fill();
+  const mr = Math.min(W, H) * .42, mx = cx + mr * Math.cos(moonA), my = cy + mr * Math.sin(moonA); ctx.fillStyle = '#ddd'; ctx.beginPath(); ctx.arc(mx, my, 10, 0, 7); ctx.fill(); ctx.fillStyle = '#333'; ctx.beginPath(); ctx.arc(mx, my, 10, -Math.PI / 2, Math.PI / 2); ctx.fill();
+  const ph = ((moonA % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI), al = Math.abs(Math.cos(ph)); // 1 = alignés (nouvelle ou pleine)
+  $('sP').textContent = al > .92 ? (Math.cos(ph) < 0 ? 'nouvelle lune' : 'pleine lune') : al < .38 ? 'quartier' : 'entre deux'; $('sC').textContent = Math.round(45 + (withSun ? 75 * al ** 2 : 30)); });
+$('play').onclick = () => { play = !play; $('play').textContent = play ? 'Pause' : 'Lecture'; };
+$('sun').onclick = () => { withSun = !withSun; $('sun').textContent = 'Soleil : ' + (withSun ? 'oui' : 'non'); };
+}
+</script>
+</body>
+</html>

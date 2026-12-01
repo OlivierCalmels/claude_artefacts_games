@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lentille gravitationnelle</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le trou noir qui tord la lumière</h1>
+  <p class="sub">Promenez un trou noir devant un ciel étoilé. La lumière des étoiles derrière lui est déviée : elles semblent s'écarter, se dédoubler, et forment parfois un anneau parfait.</p>
+  <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <p class="hint">Faites glisser le doigt pour déplacer le trou noir.</p>
+  <div class="ctl"><label class="row">Masse <input type="range" id="m" min="10" max="100" value="45"><b id="mv"></b></label></div>
+  <h2>L'espace courbé</h2>
+  <p>D'après la relativité générale d'Einstein (1915), une masse courbe l'espace autour d'elle, et la lumière suit cette courbure. Près d'un trou noir, la déviation est énorme. Une étoile située juste derrière n'est plus vue à sa vraie place, mais en deux images de part et d'autre, ou étalée en un cercle : l'<strong>anneau d'Einstein</strong>.</p>
+  <p>La première confirmation date de l'éclipse de 1919 : Arthur Eddington a mesuré que les étoiles proches du Soleil semblaient légèrement décalées, de la valeur prédite par Einstein. Aujourd'hui, les astronomes utilisent des amas de galaxies comme des loupes géantes pour observer des galaxies trop lointaines pour être vues autrement.</p>
+  <p class="hint">Calcul de lentille d'un point massif : chaque pixel de l'image va chercher la lumière à la position déviée β = θ − θE²/θ. Étoiles placées au hasard (<code>crypto.getRandomValues</code>).</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, bh = [.5, .5], m = .45, src = null, drag = false;
+const ctx = fit(cv, (w, h) => { W = w; H = h; make(); });
+const off = document.createElement('canvas'), oc = off.getContext('2d');
+function make() { if (!W) return; off.width = 220; off.height = 220; oc.fillStyle = '#04040c'; oc.fillRect(0, 0, 220, 220); for (let i = 0; i < 380; i++) { const x = R.rand() * 220, y = R.rand() * 220, b = R.rand(); oc.fillStyle = `hsl(${200 + b * 60},70%,${60 + b * 30}%)`; oc.fillRect(x, y, b > .9 ? 2 : 1.2, b > .9 ? 2 : 1.2); }
+  const g = oc.createRadialGradient(150, 70, 0, 150, 70, 40); g.addColorStop(0, 'rgba(255,170,120,.6)'); g.addColorStop(1, 'transparent'); oc.fillStyle = g; oc.fillRect(0, 0, 220, 220); src = oc.getImageData(0, 0, 220, 220); }
+const img = new ImageData(220, 220);
+loop(() => { if (!W || !src) return; const N = 220, tE = m * .18, cx = bh[0], cy = bh[1];
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = i / N - cx, y = j / N - cy, r2 = x * x + y * y + 1e-6, k = 1 - tE * tE / r2; let sx = cx + x * k, sy = cy + y * k; const o = (j * N + i) * 4;
+    if (r2 < (tE * .35) ** 2) { img.data[o] = img.data[o + 1] = img.data[o + 2] = 0; img.data[o + 3] = 255; continue; }
+    const si = ((Math.floor(sx * N) % N) + N) % N, sj = ((Math.floor(sy * N) % N) + N) % N, q = (sj * N + si) * 4; img.data[o] = src.data[q]; img.data[o + 1] = src.data[q + 1]; img.data[o + 2] = src.data[q + 2]; img.data[o + 3] = 255; }
+  oc.putImageData(img, 0, 0); ctx.imageSmoothingEnabled = true; const s = Math.min(W, H); ctx.drawImage(off, (W - s) / 2, (H - s) / 2, s, s); });
+
+cv.addEventListener('pointerdown', e => { drag = true; cv.setPointerCapture(e.pointerId); move(e); }); cv.addEventListener('pointermove', e => { if (drag) move(e); }); cv.addEventListener('pointerup', () => drag = false);
+function move(e) { const [x, y] = ptr(cv, e), s = Math.min(W, H); bh = [(x - (W - s) / 2) / s, (y - (H - s) / 2) / s]; }
+$('m').oninput = () => { m = $('m').value / 100; $('mv').textContent = $('m').value + ' %'; }; $('m').oninput();
+}
+</script>
+</body>
+</html>

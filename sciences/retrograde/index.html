@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La boucle de Mars</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Mars qui recule dans le ciel</h1>
+  <p class="sub">Vue de la Terre, Mars avance parmi les étoiles… puis s'arrête, recule pendant deux mois, et repart. Les Anciens ont inventé des cercles dans des cercles pour l'expliquer. La vraie raison est simple.</p>
+  <div class="board"><div class="fig" style="--ar:1.4"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button id="play">Pause</button><button class="ghost" id="reset">Effacer la trace</button></div>
+  <h2>Un dépassement</h2>
+  <p>La Terre tourne autour du Soleil plus vite que Mars (1 an contre 1,9 an). Tous les 26 mois environ, elle la rattrape et la dépasse par l'intérieur. Pendant ce dépassement, la ligne qui va de la Terre à Mars balaie le fond d'étoiles vers l'arrière : Mars semble reculer, en dessinant une boucle (parce que les orbites ne sont pas exactement dans le même plan).</p>
+  <p>C'est exactement ce que l'on voit d'une voiture qui en double une autre sur l'autoroute : la voiture plus lente semble reculer par rapport au paysage lointain. Ptolémée expliquait ces boucles par des épicycles ; Copernic (1543) a montré qu'il suffisait de mettre le Soleil au centre. C'est l'un des arguments qui ont fait basculer l'astronomie.</p>
+  <p class="hint">À gauche, les orbites vues de dessus ; à droite, la position de Mars sur le fond d'étoiles, vue depuis la Terre.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, t = 0, play = true, trail = [];
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+loop(dt => { if (!W) return; if (play) t += dt * .25; const ae = 2 * Math.PI * t, am = 2 * Math.PI * t / 1.881, E = [Math.cos(ae), Math.sin(ae)], M = [1.524 * Math.cos(am), 1.524 * Math.sin(am)], lon = Math.atan2(M[1] - E[1], M[0] - E[0]), lat = .04 * Math.sin(am * 1 + 1);
+  if (play) { trail.push([lon, lat]); if (trail.length > 900) trail.shift(); }
+  ctx.fillStyle = '#05050c'; ctx.fillRect(0, 0, W, H); const ox = W * .25, oy = H / 2, s = Math.min(W * .14, H * .26);
+  ctx.strokeStyle = '#ffffff22'; [1, 1.524].forEach(r => { ctx.beginPath(); ctx.arc(ox, oy, r * s, 0, 7); ctx.stroke(); }); ctx.fillStyle = '#ffb030'; ctx.beginPath(); ctx.arc(ox, oy, 7, 0, 7); ctx.fill();
+  ctx.fillStyle = '#4a8ae0'; ctx.beginPath(); ctx.arc(ox + E[0] * s, oy + E[1] * s, 5, 0, 7); ctx.fill(); ctx.fillStyle = '#d0603a'; ctx.beginPath(); ctx.arc(ox + M[0] * s, oy + M[1] * s, 5, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#d0603a66'; ctx.beginPath(); ctx.moveTo(ox + E[0] * s, oy + E[1] * s); ctx.lineTo(ox + E[0] * s + (M[0] - E[0]) * s * 3, oy + E[1] * s + (M[1] - E[1]) * s * 3); ctx.stroke();
+  const sx = W * .52, sw = W * .46, cur = lon, X = l => { let d = ((l - cur + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI; return sx + sw / 2 - d / 1.2 * sw; }, Y = b => oy - b * H * 4;
+  ctx.fillStyle = '#0b0b1a'; ctx.fillRect(sx, H * .15, sw, H * .7); for (let k = 0; k < 40; k++) { const l = k * .7, x = X(l); if (x > sx && x < sx + sw) { ctx.fillStyle = '#ffffffaa'; ctx.fillRect(x, H * .2 + (k * 53 % 100) / 100 * H * .6, 1.5, 1.5); } }
+  ctx.strokeStyle = '#d0603a'; ctx.lineWidth = 2; ctx.beginPath(); let first = true; trail.forEach(([l, b]) => { const x = X(l); if (x < sx || x > sx + sw) { first = true; return; } first ? ctx.moveTo(x, Y(b)) : ctx.lineTo(x, Y(b)); first = false; }); ctx.stroke(); ctx.lineWidth = 1;
+  ctx.fillStyle = '#d0603a'; ctx.beginPath(); ctx.arc(X(lon), Y(lat), 5, 0, 7); ctx.fill(); ctx.fillStyle = '#bfae98'; ctx.font = '11px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText('le ciel vu de la Terre', sx + sw / 2, H * .13); });
+$('play').onclick = () => { play = !play; $('play').textContent = play ? 'Pause' : 'Lecture'; }; $('reset').onclick = () => trail = [];
+}
+</script>
+</body>
+</html>

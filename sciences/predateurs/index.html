@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lapins et renards</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Lapins et renards</h1>
+  <p class="sub">Plus de lapins, plus de renards. Plus de renards, moins de lapins. Moins de lapins, moins de renards… Les deux populations oscillent sans fin, toujours décalées.</p>
+  <div class="board"><div class="fig" style="--ar:1.3"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Naissances de lapins <input type="range" id="a" min="5" max="20" value="10"><b id="av"></b></label></div>
+  <div class="ctl"><label class="row">Efficacité des renards <input type="range" id="b" min="5" max="30" value="15"><b id="bv"></b></label></div>
+  <div class="ctl"><button id="reset">Recommencer</button><button class="ghost" id="hunt">Chasser la moitié des renards</button></div>
+  <h2>Les équations de Lotka-Volterra</h2>
+  <p>Alfred Lotka (1925) et Vito Volterra (1926) ont écrit ce modèle indépendamment. Volterra cherchait à comprendre pourquoi la proportion de requins avait augmenté en Adriatique pendant la Première Guerre mondiale, quand la pêche s'était arrêtée. Le modèle tient en deux règles : les lapins se multiplient et se font manger ; les renards se multiplient en mangeant des lapins et meurent de faim sans eux.</p>
+  <p>Résultat : un cycle sans fin. Le pic de renards arrive toujours après celui des lapins. Les registres de fourrures de la Compagnie de la baie d'Hudson montrent des cycles d'environ 10 ans chez les lièvres et les lynx du Canada. Surprise : chasser des renards ne supprime pas les cycles, et peut même les amplifier.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, a = 1, b = .015, c = .8, d = .01, x = 40, y = 9, hist = [], t = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+loop(dt => { if (!W) return; for (let k = 0; k < 20; k++) { const h = dt / 20 * 3; const dx = a * x - b * x * y, dy = d * x * y - c * y; x = Math.max(.01, x + dx * h); y = Math.max(.01, y + dy * h); t += h; } hist.push([t, x, y]); if (hist.length > 600) hist.shift();
+  ctx.fillStyle = '#1d241a'; ctx.fillRect(0, 0, W, H); const mx = Math.max(150, ...hist.map(p => Math.max(p[1], p[2] * 3))), gw = W * .6, gh = H - 30, X = i => 10 + i / 600 * gw, Y = v => 10 + gh - v / mx * gh;
+  ctx.lineWidth = 2.5; ctx.strokeStyle = '#efe6d2'; ctx.beginPath(); hist.forEach((p, i) => i ? ctx.lineTo(X(i), Y(p[1])) : ctx.moveTo(X(i), Y(p[1]))); ctx.stroke();
+  ctx.strokeStyle = '#ff8a3c'; ctx.beginPath(); hist.forEach((p, i) => i ? ctx.lineTo(X(i), Y(p[2] * 3)) : ctx.moveTo(X(i), Y(p[2] * 3))); ctx.stroke(); ctx.lineWidth = 1;
+  ctx.font = '12px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = '#efe6d2'; ctx.fillText(`lapins : ${Math.round(x)}`, 14, 22); ctx.fillStyle = '#ff8a3c'; ctx.fillText(`renards : ${Math.round(y)} (×3 à l'écran)`, 14, 38);
+  // portrait de phase
+  const px = W * .66, pw = W * .32, py = 10, ph = gh, PX = v => px + v / mx * pw, PY = v => py + ph - v * 3 / mx * ph; ctx.strokeStyle = '#3d4a30'; ctx.strokeRect(px, py, pw, ph);
+  ctx.strokeStyle = '#e0b354'; ctx.beginPath(); hist.forEach((p, i) => i ? ctx.lineTo(PX(p[1]), PY(p[2])) : ctx.moveTo(PX(p[1]), PY(p[2]))); ctx.stroke(); ctx.fillStyle = '#ff6b57'; ctx.beginPath(); ctx.arc(PX(x), PY(y), 4, 0, 7); ctx.fill();
+  ctx.fillStyle = '#bfae98'; ctx.textAlign = 'center'; ctx.fillText('le cycle', px + pw / 2, py + ph + 14); });
+$('a').oninput = () => { a = $('a').value / 10; $('av').textContent = fr(a, 1); }; $('a').oninput();
+$('b').oninput = () => { b = $('b').value / 1000; $('bv').textContent = fr(b * 1000, 0); }; $('b').oninput();
+$('reset').onclick = () => { x = 40; y = 9; hist = []; }; $('hunt').onclick = () => { y /= 2; };
+}
+</script>
+</body>
+</html>
