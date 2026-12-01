@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le sinus, c'est un cercle</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>D'où viennent les vagues du sinus</h1>
+  <p class="sub">Un point tourne sur un cercle. Sa hauteur, déroulée dans le temps, dessine une sinusoïde. Sa position horizontale, un cosinus. Toutes les ondes du monde sont des cercles qui tournent.</p>
+  <div class="board"><div class="fig" style="--ar:1.4"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Vitesse <input type="range" id="s" min="0" max="30" value="8"></label><button class="ghost" id="cos">Montrer le cosinus : non</button></div>
+  <div class="stats"><div class="st"><b id="sA">–</b><span>angle</span></div><div class="st"><b id="sS">–</b><span>sinus (hauteur)</span></div><div class="st"><b id="sC">–</b><span>cosinus (largeur)</span></div></div>
+  <h2>La trigonométrie démystifiée</h2>
+  <p>Prenez un cercle de rayon 1. Pour un angle donné, le sinus est simplement la hauteur du point sur le cercle, et le cosinus sa position horizontale. Pas besoin de formule : quand le point fait le tour, la hauteur monte jusqu'à 1, redescend, passe à −1, revient. Déroulez ce mouvement dans le temps : c'est la courbe en vagues.</p>
+  <p>Voilà pourquoi le sinus est partout : tout ce qui tourne ou oscille régulièrement (une roue, un pendule, un ressort, un alternateur, la Terre autour du Soleil, une corde de guitare) produit une sinusoïde. Et grâce à Fourier, on sait que n'importe quel son ou signal peut être fabriqué en additionnant de tels cercles : c'est ce que montrent les cercles de Fourier.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, a = 0, sp = .8, cos = false, hist = [];
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+loop(dt => { if (!W) return; a += sp * Math.min(dt, .05) * 2; hist.unshift(a); if (hist.length > 400) hist.pop(); ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H);
+  const r = Math.min(H * .32, W * .17), cx = r + 14, cy = cos ? r + 12 : H / 2, px = cx + Math.cos(a) * r, py = cy - Math.sin(a) * r, x0 = cx + r + 20;
+  ctx.strokeStyle = '#3d2e23'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.moveTo(cx - r, cy); ctx.lineTo(W, cy); ctx.moveTo(cx, cy - r); ctx.lineTo(cx, cos ? H : cy + r); ctx.stroke();
+  ctx.strokeStyle = '#e0b354'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(px, py); ctx.stroke(); ctx.strokeStyle = '#ff6b57'; ctx.beginPath(); ctx.moveTo(px, cy); ctx.lineTo(px, py); ctx.stroke(); ctx.strokeStyle = '#6cc3e0'; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(px, cy); ctx.stroke();
+  ctx.strokeStyle = '#e0b35466'; ctx.beginPath(); ctx.arc(cx, cy, 16, 0, -a % (2 * Math.PI), true); ctx.stroke();
+  ctx.strokeStyle = '#ff6b57'; ctx.beginPath(); hist.forEach((b, i) => { const x = x0 + i * (W - x0) / 400, y = cy - Math.sin(b) * r; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke();
+  ctx.setLineDash([3, 3]); ctx.strokeStyle = '#ffffff55'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(x0, py); ctx.stroke(); ctx.setLineDash([]);
+  if (cos) { const y0 = cy + r + 14; ctx.strokeStyle = '#6cc3e0'; ctx.lineWidth = 2; ctx.beginPath(); hist.forEach((b, i) => { const y = y0 + i * (H - y0) / 400 * 1.6, x = cx + Math.cos(b) * r; if (y > H) return; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke(); ctx.setLineDash([3, 3]); ctx.strokeStyle = '#ffffff55'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, y0); ctx.stroke(); ctx.setLineDash([]); }
+  ctx.fillStyle = '#e0b354'; ctx.beginPath(); ctx.arc(px, py, 5, 0, 7); ctx.fill(); ctx.lineWidth = 1;
+  const deg = ((a * 180 / Math.PI) % 360 + 360) % 360; $('sA').textContent = fr(deg, 0) + '°'; $('sS').textContent = fr(Math.sin(a), 2); $('sC').textContent = fr(Math.cos(a), 2); });
+$('s').oninput = () => sp = $('s').value / 10; $('cos').onclick = () => { cos = !cos; $('cos').textContent = 'Montrer le cosinus : ' + (cos ? 'oui' : 'non'); };
+}
+</script>
+</body>
+</html>

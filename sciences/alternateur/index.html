@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>L'alternateur</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Comment on fabrique l'électricité</h1>
+  <p class="sub">Un aimant tourne près d'une bobine de fil. Dans la bobine naît un courant qui va dans un sens, puis dans l'autre : du courant alternatif. Toutes les centrales du monde font exactement ça.</p>
+  <div class="board"><div class="fig" style="--ar:1.2"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Vitesse de rotation <input type="range" id="s" min="0" max="50" value="10"><b id="sv"></b></label><button class="ghost" id="lamp">Brancher une ampoule : non</button></div>
+  <div class="stats"><div class="st"><b id="sV">–</b><span>tension produite</span></div><div class="st"><b id="sF">–</b><span>fréquence</span></div></div>
+  <h2>L'induction de Faraday</h2>
+  <p>En 1831, Michael Faraday découvre qu'un champ magnétique qui <strong>varie</strong> à travers une boucle de fil y fait circuler un courant. Un aimant immobile ne produit rien ; c'est le mouvement qui compte. En tournant, l'aimant présente alternativement son nord puis son sud à la bobine : la tension monte, s'annule, s'inverse. Plus il tourne vite, plus la tension est forte et la fréquence élevée.</p>
+  <p>Centrale nucléaire, barrage, éolienne, dynamo de vélo : seule change la façon de faire tourner l'aimant (vapeur, eau, vent, pédales). En Europe, les alternateurs tournent au rythme de 50 tours par seconde, d'où les 50 Hz du réseau. Branchez une ampoule : l'aimant devient plus dur à tourner. L'énergie électrique ne vient pas de nulle part, elle vient de l'effort fourni.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, sp = 1, a = 0, lamp = false, hist = [];
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+loop(dt => { if (!W) return; dt = Math.min(dt, .05); const eff = lamp ? sp * .85 : sp; a += eff * 2 * Math.PI * dt; const V = eff * Math.sin(a) * 4; hist.push(V); if (hist.length > 300) hist.shift();
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); const cx = W * .35, cy = H * .3, r = Math.min(W, H) * .16;
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(a); ctx.fillStyle = '#d03a2a'; ctx.fillRect(0, -r * .25, r, r * .5); ctx.fillStyle = '#2a5ad0'; ctx.fillRect(-r, -r * .25, r, r * .5); ctx.fillStyle = '#fff'; ctx.font = '600 12px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('N', r * .6, 0); ctx.fillText('S', -r * .6, 0); ctx.restore(); ctx.textBaseline = 'alphabetic';
+  const bx = cx + r * 1.4; ctx.strokeStyle = '#e0b354'; ctx.lineWidth = 2.5; for (let i = 0; i < 7; i++) { ctx.beginPath(); ctx.ellipse(bx + i * 5, cy, 4, r * .7, 0, 0, 7); ctx.stroke(); } ctx.lineWidth = 1;
+  const I = V / 4, col = I > 0 ? '#ff6b57' : '#6cc3e0'; ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(bx + 30, cy - r * .6); ctx.lineTo(W * .9, cy - r * .6); ctx.lineTo(W * .9, cy + r * .6); ctx.lineTo(bx + 30, cy + r * .6); ctx.stroke(); ctx.lineWidth = 1;
+  const t = performance.now() / 300 * Math.sign(I); ctx.fillStyle = col; for (let k = 0; k < 8; k++) { const p = ((k / 8 + t * Math.abs(I) * .3) % 1 + 1) % 1, per = 2 * (W * .9 - bx - 30) + r * 1.2; let d = p * per, x, y; if (d < W * .9 - bx - 30) { x = bx + 30 + d; y = cy - r * .6; } else if (d < W * .9 - bx - 30 + r * 1.2) { x = W * .9; y = cy - r * .6 + (d - (W * .9 - bx - 30)); } else { x = W * .9 - (d - (W * .9 - bx - 30) - r * 1.2); y = cy + r * .6; } ctx.beginPath(); ctx.arc(x, y, 2.5, 0, 7); ctx.fill(); }
+  if (lamp) { const g = Math.min(1, Math.abs(I) / 2); ctx.fillStyle = `rgba(255,220,120,${g})`; ctx.beginPath(); ctx.arc(W * .9, cy, 10 + g * 12, 0, 7); ctx.fill(); ctx.strokeStyle = '#ddd'; ctx.beginPath(); ctx.arc(W * .9, cy, 9, 0, 7); ctx.stroke(); }
+  const gy = H * .78, gh = H * .18; ctx.strokeStyle = '#3d2e23'; ctx.beginPath(); ctx.moveTo(10, gy); ctx.lineTo(W - 10, gy); ctx.stroke(); ctx.strokeStyle = '#e0b354'; ctx.lineWidth = 2; ctx.beginPath(); hist.forEach((v, i) => { const x = 10 + i / 300 * (W - 20), y = gy - v / 20 * gh; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke(); ctx.lineWidth = 1;
+  ctx.fillStyle = '#bfae98'; ctx.font = '11px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText('tension dans la bobine', 10, gy - gh - 4);
+  $('sV').textContent = fr(Math.abs(V), 1) + ' V'; $('sF').textContent = fr(eff, 1) + ' Hz'; });
+$('s').oninput = () => { sp = $('s').value / 10; $('sv').textContent = fr(sp, 1) + ' tour/s'; }; $('s').oninput();
+$('lamp').onclick = () => { lamp = !lamp; $('lamp').textContent = 'Brancher une ampoule : ' + (lamp ? 'oui' : 'non'); };
+}
+</script>
+</body>
+</html>

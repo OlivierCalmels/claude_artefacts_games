@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La régression vers la moyenne</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Pourquoi les champions déçoivent l'année suivante</h1>
+  <p class="sub">1 000 élèves passent deux examens. Leur note dépend de leur niveau et d'un peu de chance. Prenez les 10 % meilleurs au premier : au second, ils font moins bien. Les plus mauvais, eux, progressent. Sans que personne ait changé.</p>
+  <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Part de chance dans la note <input type="range" id="l" min="0" max="100" value="50"><b id="lv"></b></label><button class="ghost" id="go">Nouveaux élèves</button></div>
+  <div class="stats"><div class="st"><b id="sT">–</b><span>les 10 % meilleurs : examen 1 → examen 2</span></div><div class="st"><b id="sB">–</b><span>les 10 % moins bons : examen 1 → examen 2</span></div></div>
+  <h2>Un piège pour les intuitions</h2>
+  <p>Une note exceptionnelle est souvent la combinaison d'un bon niveau <em>et</em> d'un jour de chance. Au second examen, le niveau reste, mais la chance, elle, se redistribue au hasard : la note retombe vers la moyenne. C'est la <strong>régression vers la moyenne</strong>, découverte par Francis Galton en 1886 en comparant la taille des parents et des enfants.</p>
+  <p>Elle fait croire à des causes imaginaires. Des instructeurs de pilotes israéliens avaient remarqué que féliciter un excellent atterrissage était suivi d'un moins bon, et crier après un mauvais, d'un meilleur : ils en concluaient que les cris marchent mieux. Daniel Kahneman leur a montré que c'était la régression. Même piège pour la « malédiction de la couverture » des magazines de sport, les médicaments essayés au pire moment d'une maladie, ou une mesure prise après un pic d'accidents.</p>
+  <p class="hint">Chaque point est un élève : examen 1 en horizontal, examen 2 en vertical. Hasard : <code>crypto.getRandomValues</code>.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, lk = .5, P = [];
+const ctx = fit(cv, (w, h) => { W = w; H = h; draw(); });
+function make() { P = Array.from({length: 1000}, () => [R.gauss(), R.gauss(), R.gauss()]); draw(); }
+function draw() { if (!W || !P.length) return; const a = Math.sqrt(1 - lk), b = Math.sqrt(lk), S = P.map(([n, e1, e2]) => [a * n + b * e1, a * n + b * e2]);
+  const s = Math.min(W, H), ox = (W - s) / 2, oy = (H - s) / 2, X = v => ox + s / 2 + v * s / 7, Y = v => oy + s / 2 - v * s / 7; ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H);
+  const srt = [...S].sort((p, q) => p[0] - q[0]), lo = srt[100][0], hi = srt[899][0];
+  ctx.strokeStyle = '#3d2e23'; ctx.beginPath(); ctx.moveTo(X(-3.5), Y(-3.5)); ctx.lineTo(X(3.5), Y(3.5)); ctx.moveTo(X(-3.5), Y(0)); ctx.lineTo(X(3.5), Y(0)); ctx.moveTo(X(0), Y(-3.5)); ctx.lineTo(X(0), Y(3.5)); ctx.stroke();
+  S.forEach(([x, y]) => { ctx.fillStyle = x >= hi ? '#e0b354' : x <= lo ? '#6cc3e0' : '#6a5a4a'; ctx.fillRect(X(x) - 1.5, Y(y) - 1.5, 3, 3); });
+  const avg = (f, k) => { const g = S.filter(f); return g.reduce((t, p) => t + p[k], 0) / g.length; }, z = v => fr(50 + v * 10, 0) + '/100';
+  const t1 = avg(p => p[0] >= hi, 0), t2 = avg(p => p[0] >= hi, 1), b1 = avg(p => p[0] <= lo, 0), b2 = avg(p => p[0] <= lo, 1);
+  ctx.strokeStyle = '#ff6b57'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(X(-3.5), Y(-3.5 * (1 - lk))); ctx.lineTo(X(3.5), Y(3.5 * (1 - lk))); ctx.stroke(); ctx.lineWidth = 1;
+  ctx.fillStyle = '#bfae98'; ctx.font = '11px Inter,sans-serif'; ctx.textAlign = 'right'; ctx.fillText('examen 1 →', X(3.4), Y(0) - 4); ctx.textAlign = 'left'; ctx.fillText('↑ examen 2', X(0) + 4, Y(3.3)); ctx.fillStyle = '#ff6b57'; ctx.fillText('tendance réelle', X(1.6), Y(1.6 * (1 - lk)) + 16); ctx.fillStyle = '#6a5a4a'; ctx.fillText('si rien ne changeait', X(-3.2), Y(-2.8));
+  $('sT').textContent = z(t1) + ' → ' + z(t2); $('sB').textContent = z(b1) + ' → ' + z(b2); }
+$('l').oninput = () => { lk = $('l').value / 100; $('lv').textContent = $('l').value + ' %'; draw(); }; $('l').oninput(); $('go').onclick = make; make();
+}
+</script>
+</body>
+</html>

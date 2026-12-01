@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le nombre e</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le banquier et le nombre e</h1>
+  <p class="sub">Un banquier généreux offre 100 % d'intérêt par an. Vous placez 1 €. Et s'il versait les intérêts deux fois par an, à 50 % ? Chaque mois ? Chaque seconde ? Devient-on infiniment riche ?</p>
+  <div class="board"><div class="fig" style="--ar:1.3"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Versements par an <input type="range" id="n" min="0" max="100" value="0"><b id="nv"></b></label></div>
+  <div class="stats"><div class="st"><b id="sV">–</b><span>votre euro au bout d'un an</span></div><div class="st"><b id="sE">2,718281828…</b><span>la limite : le nombre e</span></div></div>
+  <h2>La découverte de Jacques Bernoulli</h2>
+  <p>Une fois par an : 1 € devient 2 €. Deux fois à 50 % : 1,5 puis 2,25 €. Douze fois à 1/12 : 2,61 €. Chaque jour : 2,7146 €. Chaque seconde : 2,7182818 €. On gagne de moins en moins à fractionner, et le résultat bute sur un plafond : 2,71828…, le nombre e. Jacques Bernoulli l'a découvert ainsi en 1683, en étudiant les intérêts composés.</p>
+  <p>Le nombre e est partout où une quantité grandit (ou diminue) en proportion d'elle-même, à chaque instant : bactéries, désintégration radioactive, refroidissement du café, charge d'un condensateur, réactions chimiques. C'est la base « naturelle » de la croissance. Leonhard Euler lui a donné son nom et l'a relié à π dans la plus célèbre des formules : e^(iπ) + 1 = 0.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, n = 1; const E = Math.E;
+const ctx = fit(cv, (w, h) => { W = w; H = h; draw(); });
+const nOf = v => Math.round(Math.pow(31536000, v / 100));
+function draw() { if (!W) return; ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); const X = t => 30 + t * (W - 46), Y = v => H - 20 - (v - 1) / 1.9 * (H - 40);
+  ctx.strokeStyle = '#3d2e23'; [1, 1.5, 2, 2.5].forEach(v => { ctx.beginPath(); ctx.moveTo(X(0), Y(v)); ctx.lineTo(X(1), Y(v)); ctx.stroke(); ctx.fillStyle = '#7a6a58'; ctx.font = '10px Inter,sans-serif'; ctx.textAlign = 'right'; ctx.fillText(fr(v, 1), X(0) - 4, Y(v) + 3); });
+  ctx.strokeStyle = '#8fd18a'; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(X(0), Y(E)); ctx.lineTo(X(1), Y(E)); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = '#8fd18a'; ctx.textAlign = 'left'; ctx.fillText('e', X(1) + 3, Y(E) + 4);
+  ctx.strokeStyle = '#6cc3e055'; ctx.beginPath(); for (let i = 0; i <= 200; i++) { const t = i / 200; i ? ctx.lineTo(X(t), Y(Math.exp(t))) : ctx.moveTo(X(t), Y(1)); } ctx.stroke();
+  ctx.strokeStyle = '#e0b354'; ctx.lineWidth = 2; ctx.beginPath(); let v = 1; ctx.moveTo(X(0), Y(1)); const steps = Math.min(n, 400); for (let k = 1; k <= steps; k++) { const t = k / steps, nv = Math.pow(1 + 1 / n, n * t); ctx.lineTo(X(t), Y(v)); ctx.lineTo(X(t), Y(nv)); v = nv; } ctx.stroke(); ctx.lineWidth = 1; }
+$('n').oninput = () => { n = nOf(+$('n').value); const lbl = n === 1 ? '1 (annuel)' : n === 2 ? '2 (semestriel)' : n === 12 ? '12 (mensuel)' : n === 365 ? '365 (quotidien)' : fr(n); $('nv').textContent = lbl; $('sV').textContent = fr(Math.pow(1 + 1 / n, n), n > 1e5 ? 7 : 4) + ' €'; draw(); }; $('n').oninput();
+}
+</script>
+</body>
+</html>

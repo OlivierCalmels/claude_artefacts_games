@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La foudre</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le chemin de la foudre</h1>
+  <p class="sub">La foudre ne descend pas en ligne droite : elle tâtonne, se ramifie, hésite, jusqu'à ce qu'une branche touche le sol. Alors seulement l'éclair éblouissant remonte par ce chemin-là.</p>
+  <div class="board"><div class="fig" style="--ar:.9"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button id="go">Nouvel éclair</button><button class="ghost" id="rod">Paratonnerre : non</button></div>
+  <div class="stats"><div class="st"><b id="sD">–</b><span>distance de l'orage (compter jusqu'au tonnerre)</span></div></div>
+  <h2>Le traceur et l'arc en retour</h2>
+  <p>Le bas du nuage d'orage accumule une énorme charge négative. Un « traceur » d'air ionisé descend par bonds de quelques dizaines de mètres, dans des directions un peu au hasard : là où l'air cède le plus facilement. Il se ramifie comme un arbre. Quand une branche approche du sol, une petite étincelle monte à sa rencontre (souvent depuis un objet pointu et élevé). Le circuit est fermé : un courant de 30 000 ampères remonte le chemin en quelques millionièmes de seconde, et chauffe l'air à 30 000 °C, cinq fois la surface du Soleil.</p>
+  <p>Cet air dilaté d'un coup produit le tonnerre. La lumière arrive presque instantanément, le son à 340 m/s : comptez les secondes entre l'éclair et le tonnerre, divisez par 3, vous avez la distance en kilomètres. Le paratonnerre de Benjamin Franklin (1752) ne repousse pas la foudre : il lui offre un chemin facile et sans danger vers le sol.</p>
+  <p class="hint">Croissance par marche aléatoire biaisée vers le bas (modèle de claquage diélectrique simplifié). Hasard : <code>crypto.getRandomValues</code>.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, segs = [], tips = [], hit = null, flash = 0, rod = false, phase = 0, dist = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+function go() { segs = []; tips = [{x: .3 + R.rand() * .4, y: .08, id: -1}]; hit = null; flash = 0; phase = 0; dist = 1 + R.rand() * 8; $('sD').textContent = '…'; }
+function grow() { const nt = []; tips.forEach(t => { const n = R.rand() < .07 ? 2 : 1; for (let k = 0; k < n; k++) { let ang = Math.PI / 2 + R.gauss() * .55; if (rod) { const dx = .8 - t.x, dy = .72 - t.y; if (Math.hypot(dx, dy) < .3) ang = ang * .5 + Math.atan2(dy, dx) * .5; } const l = .015 + R.rand() * .02, s = {x1: t.x, y1: t.y, x2: t.x + Math.cos(ang) * l, y2: t.y + Math.sin(ang) * l, p: t.id}; segs.push(s); const id = segs.length - 1;
+  const ground = rod && Math.hypot(s.x2 - .8, s.y2 - .72) < .03 ? .72 : .92; if (s.y2 >= ground && !hit) hit = id; nt.push({x: s.x2, y: s.y2, id}); } }); tips = nt.filter(() => R.rand() < .97).slice(0, 40); if (!tips.length) tips = [{x: segs.at(-1).x2, y: segs.at(-1).y2, id: segs.length - 1}]; }
+loop(dt => { if (!W) return; if (!hit && segs.length < 4000) for (let k = 0; k < 2; k++) grow(); else if (hit !== null && phase === 0) { phase = 1; flash = 1; $('sD').textContent = fr(dist, 1) + ' km (' + fr(dist * 3, 0) + ' s)'; }
+  flash = Math.max(0, flash - dt * .8); ctx.fillStyle = flash > .7 ? '#c8c8e0' : '#0d0f1a'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#2a2c38'; ctx.fillRect(0, 0, W, H * .1); ctx.fillStyle = '#1a2a14'; ctx.fillRect(0, H * .92, W, H * .08);
+  if (rod) { ctx.fillStyle = '#555'; ctx.fillRect(W * .72, H * .78, W * .16, H * .14); ctx.strokeStyle = '#bbb'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(W * .8, H * .78); ctx.lineTo(W * .8, H * .72); ctx.stroke(); }
+  ctx.strokeStyle = '#7f8cff88'; ctx.lineWidth = 1; ctx.beginPath(); segs.forEach(s => { ctx.moveTo(s.x1 * W, s.y1 * H); ctx.lineTo(s.x2 * W, s.y2 * H); }); ctx.stroke();
+  if (hit !== null) { ctx.strokeStyle = `rgba(255,255,255,${.4 + flash * .6})`; ctx.lineWidth = 2 + flash * 4; ctx.shadowColor = '#aab4ff'; ctx.shadowBlur = 20 * flash + 4; ctx.beginPath(); let i = hit; while (i >= 0) { const s = segs[i]; ctx.moveTo(s.x1 * W, s.y1 * H); ctx.lineTo(s.x2 * W, s.y2 * H); i = s.p; } ctx.stroke(); ctx.shadowBlur = 0; } ctx.lineWidth = 1; });
+$('go').onclick = go; $('rod').onclick = () => { rod = !rod; $('rod').textContent = 'Paratonnerre : ' + (rod ? 'oui' : 'non'); go(); }; go();
+}
+</script>
+</body>
+</html>

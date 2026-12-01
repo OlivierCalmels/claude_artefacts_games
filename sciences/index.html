@@ -25,7 +25,7 @@ html{scroll-padding-top:16px}
 <div class="wrap">
   <a class="back" href="../">← Accueil</a>
   <h1>Sciences</h1>
-  <p class="sub">164 expériences où une loi des maths ou de la physique apparaît en direct, en jouant.</p>
+  <p class="sub">177 expériences où une loi des maths ou de la physique apparaît en direct, en jouant.</p>
   <div id="root"></div>
   <p class="hint">Toutes les expériences qui utilisent le hasard tirent leurs nombres de <code>crypto.getRandomValues</code>, le générateur cryptographique du navigateur.</p>
 </div>
@@ -196,7 +196,20 @@ const ICON = {
   brusselator: `<path d='M36 28m0 0a3 3 0 0 1 6 0a8 8 0 0 1 -14 4a13 13 0 0 1 20 -14a18 18 0 0 1 -6 30' stroke='${C}' stroke-width='3' fill='none'/>`,
   ph: `<defs><linearGradient id='ph1'><stop offset='0' stop-color='#e61e3c'/><stop offset='.5' stop-color='#6446b4'/><stop offset='.75' stop-color='#3caa5a'/><stop offset='1' stop-color='#e6d228'/></linearGradient></defs><rect x='6' y='22' width='60' height='12' fill='url(#ph1)'/>`,
   activation: `<path d='M6 50C14 50 14 12 24 12S36 46 66 50' stroke='${B}' stroke-width='2' fill='none'/><path d='M46 8V52' stroke='${G}' stroke-dasharray='3 3'/><path d='M46 46Q56 49 66 50V52H46Z' fill='${C}'/>`,
-  electrolyse: `<rect x='6' y='26' width='60' height='26' fill='#2a5a80'/><rect x='14' y='6' width='12' height='40' fill='#3a7ab0' stroke='#fff'/><rect x='14' y='6' width='12' height='20' fill='#e8eef4'/><rect x='46' y='6' width='12' height='40' fill='#3a7ab0' stroke='#fff'/><rect x='46' y='6' width='12' height='10' fill='#e8eef4'/>`
+  electrolyse: `<rect x='6' y='26' width='60' height='26' fill='#2a5a80'/><rect x='14' y='6' width='12' height='40' fill='#3a7ab0' stroke='#fff'/><rect x='14' y='6' width='12' height='20' fill='#e8eef4'/><rect x='46' y='6' width='12' height='40' fill='#3a7ab0' stroke='#fff'/><rect x='46' y='6' width='12' height='10' fill='#e8eef4'/>`,
+  champMagnetique: `${Array.from({length: 30}, (_, i) => { const x = 6 + (i % 6) * 12, y = 6 + Math.floor(i / 6) * 11, a = Math.atan2(y - 28, x - 36) * 2; return `<path d='M${x - 3 * Math.cos(a)} ${y - 3 * Math.sin(a)}L${x + 3 * Math.cos(a)} ${y + 3 * Math.sin(a)}' stroke='#efe6d2'/>`; }).join('')}<rect x='26' y='24' width='10' height='8' fill='#2a5ad0'/><rect x='36' y='24' width='10' height='8' fill='#d03a2a'/>`,
+  champElectrique: `<path d='M24 28C34 8 38 8 48 28M24 28C34 48 38 48 48 28M24 28H48' stroke='#efe6d2' fill='none'/><circle cx='22' cy='28' r='7' fill='#ff6b57'/><circle cx='50' cy='28' r='7' fill='#6cc3e0'/>`,
+  condensateur: `<path d='M6 50C16 18 30 10 66 8' stroke='${B}' stroke-width='2' fill='none'/><path d='M32 20V40M40 20V40' stroke='#efe6d2' stroke-width='3'/>`,
+  alternateur: `<rect x='8' y='24' width='12' height='8' fill='#2a5ad0'/><rect x='20' y='24' width='12' height='8' fill='#d03a2a'/>${[0,1,2,3,4].map(i => `<ellipse cx='${42 + i * 4}' cy='28' rx='3' ry='12' fill='none' stroke='${G}'/>`).join('')}`,
+  foudre: `<rect width='72' height='56' fill='#0d0f1a'/><path d='M34 2L30 14L36 20L28 34L34 40L30 54' stroke='#fff' stroke-width='2' fill='none'/><path d='M30 14L22 22M36 20L44 28M28 34L20 40' stroke='#7f8cff'/>`,
+  triphase: `${[0,1,2].map(k => `<path d='${Array.from({length: 33}, (_, i) => (i ? 'L' : 'M') + (4 + i * 2) + ' ' + (28 - 18 * Math.sin(i / 32 * 2 * Math.PI * 1.5 - k * 2.094)).toFixed(1)).join('')}' stroke='${[C, G, B][k]}' fill='none' stroke-width='1.5'/>`).join('')}`,
+  pythagore: `<rect x='12' y='4' width='48' height='48' fill='${G}'/><path d='M28 4L60 20L44 52L12 36Z' fill='${B}'/>`,
+  quatreCouleurs: `<path d='M6 6H36V30H6Z' fill='#ff6b57'/><path d='M36 6H66V24H36Z' fill='#6cc3e0'/><path d='M6 30H30V50H6Z' fill='#e0b354'/><path d='M30 30H36V24H66V50H30Z' fill='#8fd18a'/><path d='M6 6H66V50H6Z' fill='none' stroke='#16120e'/>`,
+  goldbach: `${Array.from({length: 60}, (_, i) => `<rect x='${6 + i}' y='${48 - (i * .45 + (i % 6 ? 0 : 8) + (i * 7 % 5))}' width='1.5' height='1.5' fill='${i % 6 ? B : G}'/>`).join('')}`,
+  seriesPi: `<text x='36' y='38' font-size='28' text-anchor='middle' fill='${G}' font-family='Fraunces,serif'>π</text><path d='M6 50Q20 30 30 46T50 44T66 44' stroke='${B}' fill='none'/>`,
+  nombreE: `<path d='M6 50H18V44H30V36H42V26H54V14H66' stroke='${G}' fill='none' stroke-width='2'/><path d='M6 50Q40 40 66 12' stroke='${B}' fill='none'/>`,
+  sinusCercle: `<circle cx='16' cy='28' r='12' fill='none' stroke='#5a4a3a'/><path d='M16 28L24 19' stroke='${G}' stroke-width='2'/><path d='M30 19C36 6 42 6 48 28S60 50 66 28' stroke='${C}' fill='none' stroke-width='2'/>`,
+  regression: `${Array.from({length: 40}, (_, i) => `<circle cx='${10 + (i * 37 % 52)}' cy='${46 - (i * 37 % 52) * .5 - (i * 13 % 17)}' r='1.5' fill='${(i * 37 % 52) > 42 ? G : '#6a5a4a'}'/>`).join('')}<path d='M6 46L66 22' stroke='${C}'/>`
 };
 const GROUPS = [
   ['Chaleur et froid', [
@@ -274,7 +287,8 @@ const GROUPS = [
     ['martingale', 'La martingale', 'Gagner souvent, perdre tout d\'un coup.'],
     ['fileAttente', 'Pourquoi la file explose', 'À 99 % d\'occupation, l\'attente s\'envole.'],
     ['ascenseur', 'Paradoxe de l\'ascenseur', 'Il descend toujours quand vous l\'attendez.'],
-    ['petitMonde', 'Six poignées de main', 'Quelques liens lointains rapetissent le monde.']]],
+    ['petitMonde', 'Six poignées de main', 'Quelques liens lointains rapetissent le monde.'],
+    ['regression', 'Pourquoi les champions déçoivent', 'La régression vers la moyenne.']]],
   ['L\'infini et ses vertiges', [
     ['hilbert', 'Hôtel de Hilbert', 'Complet, et pourtant toujours de la place.'],
     ['cantor', 'La diagonale de Cantor', 'Il y a plusieurs infinis.'],
@@ -308,7 +322,13 @@ const GROUPS = [
     ['ulam', 'Spirale d\'Ulam', 'Les nombres premiers en spirale forment des diagonales.'],
     ['crible', 'Crible d\'Ératosthène', 'On barre les multiples : restent les nombres premiers.'],
     ['fourier', 'Cercles de Fourier', 'Des cercles qui tournent redessinent n\'importe quelle forme.'],
-    ['syracuse', 'Conjecture de Syracuse', '3n + 1 ou n / 2 : on retombe toujours sur 1.']]],
+    ['syracuse', 'Conjecture de Syracuse', '3n + 1 ou n / 2 : on retombe toujours sur 1.'],
+    ['pythagore', 'Pythagore sans calcul', 'Une preuve qui se voit.'],
+    ['quatreCouleurs', 'Quatre couleurs suffisent', 'Le théorème prouvé par ordinateur.'],
+    ['goldbach', 'La conjecture de Goldbach', 'Pair = premier + premier ?'],
+    ['seriesPi', 'Calculer π avec des additions', 'Leibniz, Wallis, Euler, Machin.'],
+    ['nombreE', 'Le banquier et le nombre e', 'Les intérêts composés à l\'infini.'],
+    ['sinusCercle', 'D\'où vient le sinus', 'Un cercle qui se déroule.']]],
   ['Courbes et mouvements', [
     ['harmonographe', 'Harmonographe', 'Deux pendules croisés tracent des rosaces.'],
     ['spirographe', 'Spirographe', 'Des roues dentées et des rosaces.'],
@@ -373,7 +393,13 @@ const GROUPS = [
   ['Électricité et atomes', [
     ['circuit', 'Circuit électrique', 'Loi d\'Ohm, série et parallèle.'],
     ['lenz', 'Aimant dans un tube de cuivre', 'La chute au ralenti des courants de Foucault.'],
-    ['demiVie', 'Demi-vie radioactive', 'Le hasard de chaque atome, la loi de tous.']]],
+    ['demiVie', 'Demi-vie radioactive', 'Le hasard de chaque atome, la loi de tous.'],
+    ['champMagnetique', 'Voir un champ magnétique', 'La limaille de fer et la boussole.'],
+    ['champElectrique', 'Le champ autour des charges', 'La loi de Coulomb.'],
+    ['condensateur', 'Un réservoir d\'électricité', 'Charge et décharge du condensateur.'],
+    ['alternateur', 'Comment on fabrique l\'électricité', 'L\'induction de Faraday.'],
+    ['foudre', 'Le chemin de la foudre', 'Le traceur et l\'arc en retour.'],
+    ['triphase', 'Pourquoi trois phases ?', 'Trois courants dont la somme est nulle.']]],
   ['Chimie', [
     ['equilibreChimique', 'Une réaction qui ne s\'arrête jamais', 'L\'équilibre dynamique.'],
     ['brusselator', 'La réaction qui oscille', 'Spirales chimiques.'],

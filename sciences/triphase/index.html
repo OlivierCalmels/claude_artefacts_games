@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le triphasé</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Pourquoi trois phases ?</h1>
+  <p class="sub">Les lignes à haute tension ont trois câbles (ou des multiples de trois). Trois courants alternatifs décalés d'un tiers de tour. Additionnez-les : à chaque instant, la somme fait exactement zéro.</p>
+  <div class="board"><div class="fig" style="--ar:1.2"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="ghost on" data-n="1">Une phase</button><button class="ghost" data-n="3">Trois phases</button></div>
+  <div class="stats"><div class="st"><b id="sS">–</b><span>somme des courants (le fil de retour)</span></div><div class="st"><b id="sP">–</b><span>puissance livrée</span></div></div>
+  <h2>Trois fois mieux avec presque rien de plus</h2>
+  <p>Un alternateur à trois bobines placées à 120° produit trois tensions sinusoïdales décalées d'un tiers de période. Leur somme est nulle à tout instant : le fil de retour, quand les trois charges sont équilibrées, ne transporte rien. Avec trois câbles, on transporte trois fois la puissance d'un circuit monophasé qui en demanderait six.</p>
+  <p>Autre cadeau : la puissance totale ne pulse plus. En monophasé, elle passe par zéro 100 fois par seconde (votre lampe clignote, trop vite pour l'œil). En triphasé, elle est constante, ce qui fait tourner les gros moteurs sans à-coups. Et les trois champs magnétiques décalés créent naturellement un champ tournant : c'est le principe du moteur asynchrone de Nikola Tesla (1888), dans les ascenseurs, les pompes, les compresseurs de clim et les TGV.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, n = 1, t = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const COL = ['#ff6b57', '#e0b354', '#6cc3e0'];
+loop(dt => { if (!W) return; t += Math.min(dt, .05) * .6; ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); const cx = W * .22, cy = H * .3, r = Math.min(W, H) * .17;
+  ctx.strokeStyle = '#3d2e23'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.stroke(); let sx = 0, sy = 0;
+  for (let k = 0; k < n; k++) { const ph = 2 * Math.PI * t - k * 2 * Math.PI / 3, v = Math.sin(ph), ang = k * 2 * Math.PI / 3 - Math.PI / 2; sx += v * Math.cos(ang); sy += v * Math.sin(ang); ctx.strokeStyle = COL[k]; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(ang) * r * v, cy + Math.sin(ang) * r * v); ctx.stroke(); }
+  if (n === 3) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + sx * r * .66, cy + sy * r * .66); ctx.stroke(); ctx.fillStyle = '#bfae98'; ctx.font = '11px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText('champ tournant', cx, cy + r + 16); } ctx.lineWidth = 1;
+  const gx = W * .45, gw = W * .52, gy = H * .3, gh = H * .22; ctx.strokeStyle = '#3d2e23'; ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(gx + gw, gy); ctx.stroke();
+  for (let k = 0; k < n; k++) { ctx.strokeStyle = COL[k]; ctx.lineWidth = 2; ctx.beginPath(); for (let i = 0; i <= gw; i++) { const tt = t - (gw - i) / gw * 2, y = gy - Math.sin(2 * Math.PI * tt - k * 2 * Math.PI / 3) * gh; i ? ctx.lineTo(gx + i, y) : ctx.moveTo(gx + i, y); } ctx.stroke(); }
+  ctx.strokeStyle = '#fff'; ctx.setLineDash([4, 3]); ctx.beginPath(); for (let i = 0; i <= gw; i++) { const tt = t - (gw - i) / gw * 2; let s = 0; for (let k = 0; k < n; k++) s += Math.sin(2 * Math.PI * tt - k * 2 * Math.PI / 3); const y = gy - s * gh; i ? ctx.lineTo(gx + i, y) : ctx.moveTo(gx + i, y); } ctx.stroke(); ctx.setLineDash([]);
+  const py = H * .88, ph = H * .22; ctx.strokeStyle = '#3d2e23'; ctx.beginPath(); ctx.moveTo(10, py); ctx.lineTo(W - 10, py); ctx.stroke(); ctx.strokeStyle = '#8fd18a'; ctx.lineWidth = 2; ctx.beginPath(); for (let i = 0; i <= W - 20; i++) { const tt = t - (W - 20 - i) / (W - 20) * 2; let p = 0; for (let k = 0; k < n; k++) p += Math.sin(2 * Math.PI * tt - k * 2 * Math.PI / 3) ** 2; const y = py - p / 3 * ph * 1.4; i ? ctx.lineTo(10 + i, y) : ctx.moveTo(10 + i, y); } ctx.stroke(); ctx.lineWidth = 1;
+  ctx.fillStyle = '#bfae98'; ctx.font = '11px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText('puissance livrée', 10, py - ph - 4); ctx.fillText('courants (pointillés : somme)', gx, gy - gh - 6);
+  let s = 0; for (let k = 0; k < n; k++) s += Math.sin(2 * Math.PI * t - k * 2 * Math.PI / 3); $('sS').textContent = fr(Math.abs(s) < .005 ? 0 : s, 2); $('sP').textContent = n === 3 ? 'constante' : 'pulse 100 fois/s'; });
+seg('[data-n]', b => n = +b.dataset.n);
+}
+</script>
+</body>
+</html>

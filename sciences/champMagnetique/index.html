@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La limaille de fer</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Voir un champ magnétique</h1>
+  <p class="sub">Saupoudrez de la limaille de fer autour d'un aimant : elle dessine des lignes qui vont d'un pôle à l'autre. Déplacez les aimants, retournez-en un : les lignes se rejoignent ou se repoussent.</p>
+  <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="ghost on" data-n="1">Un aimant</button><button class="ghost" data-n="2">Deux aimants</button><button class="ghost" id="flip">Retourner le second</button></div>
+  <p class="hint">Faites glisser les aimants. La boussole suit votre doigt.</p>
+  <h2>Des lignes invisibles</h2>
+  <p>Chaque grain de limaille devient un minuscule aimant qui s'oriente comme une aiguille de boussole, dans la direction du champ. Les grains s'alignent bout à bout et révèlent les <strong>lignes de champ</strong> : elles sortent du pôle nord, rentrent par le pôle sud et ne se croisent jamais. Là où elles se resserrent, le champ est fort.</p>
+  <p>Deux pôles opposés face à face : les lignes passent de l'un à l'autre, et les aimants s'attirent. Deux pôles semblables : les lignes s'écartent et laissent un point mort entre les deux. La Terre est elle-même un immense aimant ; son pôle sud magnétique est… près du pôle Nord géographique, et c'est lui qui attire le nord de l'aiguille de votre boussole.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, M = [], n = 1, drag = -1, comp = [.5, .85], seeds = [];
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+function setup() { M = n === 1 ? [{x: .5, y: .5, a: 0, s: 1}] : [{x: .3, y: .5, a: 0, s: 1}, {x: .7, y: .5, a: 0, s: 1}]; }
+function B(x, y) { let bx = 0, by = 0; M.forEach(m => { const d = .07, c = Math.cos(m.a) * m.s, s = Math.sin(m.a) * m.s; [[m.x + c * d, m.y + s * d, 1], [m.x - c * d, m.y - s * d, -1]].forEach(([px, py, q]) => { const dx = x - px, dy = y - py, r3 = (dx * dx + dy * dy + 1e-4) ** 1.5; bx += q * dx / r3; by += q * dy / r3; }); }); return [bx, by]; }
+for (let i = 0; i < 2600; i++) seeds.push([R.rand(), R.rand()]);
+loop(() => { if (!W) return; const s = Math.min(W, H), ox = (W - s) / 2, oy = (H - s) / 2; ctx.fillStyle = '#ece3cf'; ctx.fillRect(0, 0, W, H); ctx.strokeStyle = '#2a2420'; ctx.lineWidth = 1.2;
+  seeds.forEach(([x, y]) => { const [bx, by] = B(x, y), m = Math.hypot(bx, by), l = Math.min(7, 2 + Math.log1p(m) * .6); ctx.beginPath(); ctx.moveTo(ox + x * s - bx / m * l, oy + y * s - by / m * l); ctx.lineTo(ox + x * s + bx / m * l, oy + y * s + by / m * l); ctx.stroke(); }); ctx.lineWidth = 1;
+  M.forEach(m => { ctx.save(); ctx.translate(ox + m.x * s, oy + m.y * s); ctx.rotate(m.a + (m.s < 0 ? Math.PI : 0)); ctx.fillStyle = '#d03a2a'; ctx.fillRect(0, -s * .03, s * .1, s * .06); ctx.fillStyle = '#2a5ad0'; ctx.fillRect(-s * .1, -s * .03, s * .1, s * .06); ctx.fillStyle = '#fff'; ctx.font = `600 ${s * .035}px Inter,sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('N', s * .05, 0); ctx.fillText('S', -s * .05, 0); ctx.restore(); });
+  const [bx, by] = B(...comp), a = Math.atan2(by, bx), cx = ox + comp[0] * s, cy = oy + comp[1] * s; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(cx, cy, s * .05, 0, 7); ctx.fill(); ctx.strokeStyle = '#555'; ctx.stroke();
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(a); ctx.fillStyle = '#d03a2a'; ctx.beginPath(); ctx.moveTo(s * .04, 0); ctx.lineTo(0, -4); ctx.lineTo(0, 4); ctx.fill(); ctx.fillStyle = '#888'; ctx.beginPath(); ctx.moveTo(-s * .04, 0); ctx.lineTo(0, -4); ctx.lineTo(0, 4); ctx.fill(); ctx.restore(); ctx.textBaseline = 'alphabetic'; });
+function at(e) { const [x, y] = ptr(cv, e), s = Math.min(W, H); return [(x - (W - s) / 2) / s, (y - (H - s) / 2) / s]; }
+cv.addEventListener('pointerdown', e => { const [x, y] = at(e); drag = M.findIndex(m => Math.hypot(m.x - x, m.y - y) < .1); if (drag < 0) { drag = 99; comp = [x, y]; } cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointermove', e => { if (drag < 0) return; const p = at(e); if (drag === 99) comp = p; else { M[drag].x = p[0]; M[drag].y = p[1]; } });
+cv.addEventListener('pointerup', () => drag = -1);
+seg('[data-n]', b => { n = +b.dataset.n; setup(); }); $('flip').onclick = () => { if (M[1]) M[1].s *= -1; }; setup();
+}
+</script>
+</body>
+</html>

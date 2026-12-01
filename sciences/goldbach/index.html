@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La comète de Goldbach</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La conjecture de Goldbach</h1>
+  <p class="sub">Tout nombre pair plus grand que 2 est-il la somme de deux nombres premiers ? 4 = 2 + 2, 10 = 3 + 7 = 5 + 5, 100 = 3 + 97 = … Personne n'a jamais trouvé d'exception. Personne n'a jamais su le prouver.</p>
+  <div class="board" style="padding:14px"><label class="row">Un nombre pair <input type="range" id="n" min="4" max="1000" step="2" value="100"><b id="nv" style="font-size:20px"></b></label><div id="dec" class="note" style="margin-top:8px"></div></div>
+  <div class="board"><div class="fig" style="--ar:1.3"><canvas id="cv"></canvas></div></div>
+  <h2>Un problème de 1742 toujours ouvert</h2>
+  <p>Christian Goldbach l'écrit à Leonhard Euler dans une lettre de 1742. Euler s'en dit convaincu, sans pouvoir le prouver. Depuis, les ordinateurs l'ont vérifiée jusqu'à 4 × 10¹⁸ (quatre milliards de milliards) sans exception, mais une vérification, même immense, n'est pas une démonstration.</p>
+  <p>Le graphique montre, pour chaque nombre pair, le nombre de façons de l'écrire comme somme de deux premiers. Ce nuage en forme de comète grimpe : plus un nombre est grand, plus il a de décompositions, ce qui rend une exception de plus en plus invraisemblable… sans la rendre impossible. En 2013, Harald Helfgott a prouvé la version « faible » : tout nombre impair supérieur à 5 est la somme de trois premiers.</p>
+</div>
+<script>
+{
+const cv = $('cv'), M = 2000, isP = new Uint8Array(M + 1).fill(1); isP[0] = isP[1] = 0; for (let i = 2; i * i <= M; i++) if (isP[i]) for (let j = i * i; j <= M; j += i) isP[j] = 0;
+const g = []; for (let n = 4; n <= M; n += 2) { let c = 0; for (let p = 2; p <= n / 2; p++) if (isP[p] && isP[n - p]) c++; g.push([n, c]); } const gmax = Math.max(...g.map(x => x[1]));
+let W, H, n = 100; const ctx = fit(cv, (w, h) => { W = w; H = h; draw(); });
+function draw() { if (!W) return; ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); const X = v => 10 + v / M * (W - 20), Y = c => H - 12 - c / gmax * (H - 24);
+  g.forEach(([m, c]) => { const k = m % 6 === 0 ? '#e0b354' : '#6cc3e0'; ctx.fillStyle = k; ctx.fillRect(X(m), Y(c), 1.6, 1.6); });
+  const c = g.find(x => x[0] === n)[1]; ctx.strokeStyle = '#ff6b57'; ctx.beginPath(); ctx.moveTo(X(n), 0); ctx.lineTo(X(n), H); ctx.stroke(); ctx.fillStyle = '#ff6b57'; ctx.beginPath(); ctx.arc(X(n), Y(c), 4, 0, 7); ctx.fill();
+  ctx.fillStyle = '#bfae98'; ctx.font = '11px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText('nombre de décompositions', 12, 14); ctx.textAlign = 'right'; ctx.fillText('2 000', W - 10, H - 1); ctx.fillStyle = '#e0b354'; ctx.fillText('en jaune : multiples de 6', W - 10, 28); }
+$('n').oninput = () => { n = +$('n').value; $('nv').textContent = n; const d = []; for (let p = 2; p <= n / 2; p++) if (isP[p] && isP[n - p]) d.push(p + ' + ' + (n - p)); $('dec').innerHTML = `<em>${d.length}</em> façon${d.length > 1 ? 's' : ''} : ` + d.slice(0, 12).join(', ') + (d.length > 12 ? '…' : ''); draw(); }; $('n').oninput();
+}
+</script>
+</body>
+</html>

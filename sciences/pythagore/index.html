@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pythagore sans calcul</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le théorème de Pythagore, sans un seul calcul</h1>
+  <p class="sub">Quatre triangles identiques dans un grand carré. Disposés d'une façon, ils laissent un trou : le carré de l'hypoténuse. Réarrangés, ils laissent deux trous : les carrés des deux autres côtés. Même surface, forcément.</p>
+  <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button id="sw">Réarranger les triangles</button><label class="row">Forme du triangle <input type="range" id="a" min="15" max="85" value="35"><b id="av"></b></label></div>
+  <div class="stats"><div class="st"><b id="sA">–</b><span>a²</span></div><div class="st"><b id="sB">–</b><span>b²</span></div><div class="st"><b id="sC">–</b><span>c²</span></div></div>
+  <h2>Une preuve qui se voit</h2>
+  <p>Dans un triangle rectangle de côtés a et b et d'hypoténuse c, on a a² + b² = c². Il existe plus de 350 démonstrations de ce théorème, dont une par un président des États-Unis (James Garfield, 1876). Celle-ci est l'une des plus anciennes, attribuée à des sources chinoises (le Zhoubi suanjing) : le grand carré a toujours le même côté a + b, et les quatre triangles la même surface. Ce qui reste autour d'eux doit donc avoir la même surface dans les deux dispositions.</p>
+  <p>Le théorème est utilisé partout où l'on mesure une distance : le GPS, les écrans (la diagonale de votre téléphone), les maçons qui vérifient un angle droit avec une corde à 12 nœuds (triangle 3-4-5, puisque 9 + 16 = 25), déjà connue des arpenteurs de l'Égypte ancienne.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, ang = 35, mode = 0, k = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+loop(dt => { if (!W) return; k += ((mode ? 1 : 0) - k) * Math.min(1, dt * 3); const s = Math.min(W, H) * .86, ox = (W - s) / 2, oy = (H - s) / 2, t = ang * Math.PI / 180, a = s * Math.cos(t) / (Math.cos(t) + Math.sin(t)), b = s - a;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#2a2018'; ctx.fillRect(ox, oy, s, s);
+  const P = (x, y) => [ox + x, oy + y];
+  const A = [[[0, 0], [a, 0], [0, b]], [[a, 0], [s, 0], [s, a]], [[s, a], [s, s], [b, s]], [[b, s], [0, s], [0, b]]];
+  const Bp = [[[0, 0], [a, 0], [0, b]], [[a, b], [a, 0], [0, b]], [[a, b], [s, b], [a, s]], [[s, s], [s, b], [a, s]]];
+  const holeA = [[a, 0], [s, a], [b, s], [0, b]];
+  if (k < .5) { ctx.fillStyle = '#6cc3e0'; ctx.globalAlpha = 1 - k * 2; ctx.beginPath(); holeA.forEach(([x, y], i) => i ? ctx.lineTo(...P(x, y)) : ctx.moveTo(...P(x, y))); ctx.fill(); ctx.fillStyle = '#16120e'; ctx.font = '600 18px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText('c²', ox + s / 2, oy + s / 2 + 6); }
+  else { ctx.globalAlpha = (k - .5) * 2; ctx.fillStyle = '#ff6b57'; ctx.fillRect(ox + a, oy + b * 0, b, b); ctx.fillStyle = '#8fd18a'; ctx.fillRect(ox, oy + b, a, a); ctx.fillStyle = '#16120e'; ctx.font = '600 18px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText('b²', ox + a + b / 2, oy + b / 2 + 6); ctx.fillText('a²', ox + a / 2, oy + b + a / 2 + 6); }
+  ctx.globalAlpha = 1;
+  const BB = [[[0, b], [a, b], [0, 0]], [[a, b], [a, 0], [0, b]], [[a, s], [s, s], [a, b]], [[s, b], [s, s], [a, b]]];
+  for (let i = 0; i < 4; i++) { ctx.fillStyle = '#e0b354'; ctx.strokeStyle = '#16120e'; ctx.lineWidth = 2; ctx.beginPath(); for (let j = 0; j < 3; j++) { const p = A[i][j], q = BB[i][j], x = p[0] + (q[0] - p[0]) * k, y = p[1] + (q[1] - p[1]) * k; j ? ctx.lineTo(...P(x, y)) : ctx.moveTo(...P(x, y)); } ctx.closePath(); ctx.fill(); ctx.stroke(); }
+  ctx.lineWidth = 1; const u = s / 10; $('sA').textContent = fr((a / u) ** 2, 1); $('sB').textContent = fr((b / u) ** 2, 1); $('sC').textContent = fr((a / u) ** 2 + (b / u) ** 2, 1); });
+$('sw').onclick = () => { mode = 1 - mode; $('sw').textContent = mode ? 'Revenir à la première disposition' : 'Réarranger les triangles'; };
+$('a').oninput = () => { ang = +$('a').value; $('av').textContent = ang + '°'; }; $('a').oninput();
+}
+</script>
+</body>
+</html>

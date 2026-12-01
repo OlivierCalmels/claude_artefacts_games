@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le théorème des quatre couleurs</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Quatre couleurs suffisent</h1>
+  <p class="sub">Coloriez cette carte pour que deux pays voisins n'aient jamais la même couleur. Avec trois couleurs, on finit souvent coincé. Avec quatre, c'est toujours possible, pour n'importe quelle carte.</p>
+  <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="ghost on" data-k="3">Trois couleurs</button><button class="ghost" data-k="4">Quatre couleurs</button><button class="ghost" id="new">Nouvelle carte</button><button class="ghost" id="auto">Solution</button></div>
+  <div class="stats"><div class="st"><b id="sC">–</b><span>conflits</span></div></div>
+  <p class="hint">Touchez un pays pour changer sa couleur. Les frontières en conflit clignotent en rouge.</p>
+  <h2>Le premier théorème prouvé par ordinateur</h2>
+  <p>En 1852, Francis Guthrie, en coloriant les comtés d'Angleterre, remarque que quatre couleurs lui suffisent toujours. Facile à énoncer, la question résiste aux mathématiciens pendant plus d'un siècle. En 1976, Kenneth Appel et Wolfgang Haken la démontrent en ramenant toutes les cartes possibles à 1 936 configurations, vérifiées une à une par un ordinateur pendant plus de 1 000 heures.</p>
+  <p>Beaucoup de mathématiciens furent mal à l'aise : une preuve que personne ne peut relire entièrement est-elle une preuve ? En 2005, elle a été entièrement vérifiée par un logiciel de preuve formelle (Coq). On sait aussi que trois couleurs ne suffisent pas toujours : il suffit d'un pays entouré d'un nombre impair de voisins qui se touchent tous en anneau.</p>
+  <p class="hint">Carte générée par un diagramme de Voronoï aléatoire. La solution est trouvée par recherche avec retour en arrière.</p>
+</div>
+<script>
+{
+const cv = $('cv'), N = 22, PAL = ['#ff6b57', '#e0b354', '#6cc3e0', '#8fd18a']; let W, H, S = [], col = [], adj = [], k = 3, grid = null, G = 90, blink = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+function make() { S = Array.from({length: N}, () => [R.rand(), R.rand()]); for (let it = 0; it < 2; it++) { const sum = S.map(() => [0, 0, 0]); for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) { const c = near(i / G, j / G); sum[c][0] += i / G; sum[c][1] += j / G; sum[c][2]++; } S = sum.map(([x, y, n], i) => n ? [x / n, y / n] : S[i]); }
+  grid = new Int16Array(G * G); for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) grid[j * G + i] = near(i / G, j / G);
+  adj = S.map(() => new Set()); for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) { const c = grid[j * G + i]; if (i < G - 1 && grid[j * G + i + 1] !== c) { adj[c].add(grid[j * G + i + 1]); adj[grid[j * G + i + 1]].add(c); } if (j < G - 1 && grid[(j + 1) * G + i] !== c) { adj[c].add(grid[(j + 1) * G + i]); adj[grid[(j + 1) * G + i]].add(c); } }
+  col = new Array(N).fill(-1); }
+function near(x, y) { let b = 0, d = 9; S.forEach(([a, c], i) => { const e = (a - x) ** 2 + (c - y) ** 2; if (e < d) { d = e; b = i; } }); return b; }
+function solve() { const c = new Array(N).fill(-1); const order = [...Array(N).keys()].sort((a, b) => adj[b].size - adj[a].size); const bt = i => { if (i === N) return true; const v = order[i]; for (let q = 0; q < k; q++) { if ([...adj[v]].some(u => c[u] === q)) continue; c[v] = q; if (bt(i + 1)) return true; } c[v] = -1; return false; }; if (bt(0)) { col = c; return true; } return false; }
+loop(dt => { if (!W) return; blink += dt; const s = Math.min(W, H), ox = (W - s) / 2, oy = (H - s) / 2, cs = s / G; let conf = 0;
+  for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) { const c = grid[j * G + i]; ctx.fillStyle = col[c] < 0 ? '#3a2e24' : PAL[col[c]]; ctx.fillRect(ox + i * cs, oy + j * cs, cs + .6, cs + .6); }
+  for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) { const c = grid[j * G + i]; [[1, 0], [0, 1]].forEach(([di, dj]) => { if (i + di >= G || j + dj >= G) return; const d = grid[(j + dj) * G + i + di]; if (d === c) return; const bad = col[c] >= 0 && col[c] === col[d]; ctx.fillStyle = bad && Math.sin(blink * 8) > 0 ? '#ff0000' : '#16120e'; ctx.fillRect(ox + (i + di * .8) * cs, oy + (j + dj * .8) * cs, di ? cs * .4 : cs, dj ? cs * .4 : cs); }); }
+  adj.forEach((a, i) => a.forEach(j => { if (j > i && col[i] >= 0 && col[i] === col[j]) conf++; })); $('sC').textContent = col.includes(-1) ? conf + ' (pays non coloriés : ' + col.filter(c => c < 0).length + ')' : conf ? conf : 'aucun, bravo !'; });
+cv.addEventListener('pointerdown', e => { const [x, y] = ptr(cv, e), s = Math.min(W, H), i = Math.floor((x - (W - s) / 2) / s * G), j = Math.floor((y - (H - s) / 2) / s * G); if (i < 0 || j < 0 || i >= G || j >= G) return; const c = grid[j * G + i]; col[c] = (col[c] + 1) % k; });
+seg('[data-k]', b => { k = +b.dataset.k; col = col.map(c => c >= k ? -1 : c); });
+$('new').onclick = make; $('auto').onclick = () => { if (!solve()) $('sC').textContent = 'impossible avec ' + k + ' couleurs !'; }; make();
+}
+</script>
+</body>
+</html>

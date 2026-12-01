@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Charges électriques</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le champ autour des charges</h1>
+  <p class="sub">Posez des charges positives et négatives. De petites charges d'essai se mettent en route, filent des plus vers les moins, et dessinent les lignes du champ électrique.</p>
+  <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="ghost on" data-q="1">Toucher pose un +</button><button class="ghost" data-q="-1">Toucher pose un −</button><button class="ghost" id="clr">Effacer</button></div>
+  <h2>La loi de Coulomb</h2>
+  <p>Deux charges de même signe se repoussent, de signes opposés s'attirent, avec une force qui diminue comme le carré de la distance (Charles-Augustin de Coulomb, 1785) : deux fois plus loin, quatre fois plus faible. Le champ électrique indique, en chaque point, la force que subirait une petite charge positive placée là. Les couleurs montrent le potentiel : rouge près des +, bleu près des −, comme des collines et des vallées que les charges positives dévaleraient.</p>
+  <p>C'est cette force qui tient les électrons autour des noyaux, colle les molécules entre elles, fait se dresser vos cheveux près d'un ballon frotté et fait circuler le courant dans les fils. Toute la chimie, au fond, c'est de l'électricité.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, Q = [{x: .35, y: .5, q: 1}, {x: .65, y: .5, q: -1}], q = 1, T = [];
+const ctx = fit(cv, (w, h) => { W = w; H = h; bg = null; });
+let bg = null; const off = document.createElement('canvas');
+function E(x, y) { let ex = 0, ey = 0, v = 0; Q.forEach(c => { const dx = x - c.x, dy = y - c.y, r2 = dx * dx + dy * dy + 4e-4, r = Math.sqrt(r2); ex += c.q * dx / (r2 * r); ey += c.q * dy / (r2 * r); v += c.q / r; }); return [ex, ey, v]; }
+function paint() { const N = 100; off.width = off.height = N; const oc = off.getContext('2d'), img = oc.createImageData(N, N); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const v = Math.tanh(E(i / N, j / N)[2] / 12), o = (j * N + i) * 4; img.data[o] = 30 + Math.max(0, v) * 160; img.data[o + 1] = 22 + 10 * (1 - Math.abs(v)); img.data[o + 2] = 30 + Math.max(0, -v) * 170; img.data[o + 3] = 255; } oc.putImageData(img, 0, 0); bg = off; }
+loop(dt => { if (!W) return; if (!bg) paint(); const s = Math.min(W, H), ox = (W - s) / 2, oy = (H - s) / 2; ctx.imageSmoothingEnabled = true; ctx.drawImage(bg, ox, oy, s, s);
+  while (T.length < 300) { const pos = Q.filter(c => c.q > 0); if (pos.length && R.rand() < .7) { const c = pos[R.int(pos.length)], a = R.rand() * 7; T.push({x: c.x + Math.cos(a) * .025, y: c.y + Math.sin(a) * .025, h: []}); } else T.push({x: R.rand(), y: R.rand(), h: []}); }
+  ctx.strokeStyle = '#ffffffaa'; ctx.lineWidth = 1.2; T.forEach(t => { for (let k = 0; k < 2; k++) { const [ex, ey] = E(t.x, t.y), m = Math.hypot(ex, ey) || 1; t.x += ex / m * .004; t.y += ey / m * .004; } t.h.push([t.x, t.y]); if (t.h.length > 14) t.h.shift(); ctx.beginPath(); t.h.forEach(([x, y], i) => i ? ctx.lineTo(ox + x * s, oy + y * s) : ctx.moveTo(ox + x * s, oy + y * s)); ctx.stroke(); });
+  T = T.filter(t => t.x > 0 && t.x < 1 && t.y > 0 && t.y < 1 && !Q.some(c => c.q < 0 && Math.hypot(t.x - c.x, t.y - c.y) < .02) && R.rand() > .004);
+  Q.forEach(c => { ctx.fillStyle = c.q > 0 ? '#ff6b57' : '#6cc3e0'; ctx.beginPath(); ctx.arc(ox + c.x * s, oy + c.y * s, 11, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = '700 15px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(c.q > 0 ? '+' : '−', ox + c.x * s, oy + c.y * s + 1); }); ctx.textBaseline = 'alphabetic'; ctx.lineWidth = 1; });
+cv.addEventListener('pointerdown', e => { const [x, y] = ptr(cv, e), s = Math.min(W, H); if (Q.length > 7) Q.shift(); Q.push({x: (x - (W - s) / 2) / s, y: (y - (H - s) / 2) / s, q}); bg = null; T = []; });
+seg('[data-q]', b => q = +b.dataset.q); $('clr').onclick = () => { Q = []; bg = null; T = []; };
+}
+</script>
+</body>
+</html>
