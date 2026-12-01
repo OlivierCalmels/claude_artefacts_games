@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La chambre noire</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La chambre noire</h1>
+  <p class="sub">Une boîte fermée, un trou d'épingle dans une face : sur la face opposée apparaît l'image du dehors, à l'envers. Sans lentille. Agrandissez le trou : l'image devient lumineuse mais floue.</p>
+  <div class="board"><div class="fig" style="--ar:1.5"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Taille du trou <input type="range" id="d" min="1" max="40" value="4"><b id="dv"></b></label></div>
+  <div class="stats"><div class="st"><b id="sL">–</b><span>luminosité</span></div><div class="st"><b id="sN">–</b><span>netteté</span></div></div>
+  <h2>Le premier appareil photo</h2>
+  <p>Chaque point de l'arbre envoie de la lumière dans toutes les directions. Le petit trou ne laisse passer qu'un mince pinceau venant de chaque point, qui va frapper le fond en ligne droite. Les rayons du haut de l'arbre arrivent en bas, ceux de gauche à droite : l'image est renversée. Plus le trou est petit, plus chaque pinceau est fin et l'image nette… mais sombre.</p>
+  <p>Aristote et l'astronome arabe Ibn al-Haytham (vers l'an 1000) l'avaient déjà décrite ; les peintres de la Renaissance s'en servaient pour dessiner. L'appareil photo n'est qu'une chambre noire avec une lentille, qui permet un grand trou (beaucoup de lumière) tout en gardant une image nette. Votre œil fonctionne pareil : l'image sur la rétine est à l'envers, et c'est le cerveau qui la redresse. Pendant une éclipse, les trous entre les feuilles d'un arbre projettent au sol des centaines de petits croissants de Soleil.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, d = 4;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+function tree(c, x, y, s) { c.fillStyle = '#7a4a2a'; c.fillRect(x - s * .08, y - s * .45, s * .16, s * .45); c.fillStyle = '#3fa34d'; c.beginPath(); c.arc(x, y - s * .7, s * .32, 0, 7); c.fill(); c.fillStyle = '#ff5a3a'; c.beginPath(); c.arc(x + s * .12, y - s * .75, s * .06, 0, 7); c.fill(); }
+const oc = document.createElement('canvas'); oc.width = 240; oc.height = 160;
+function scene() { const c = oc.getContext('2d'); c.fillStyle = '#cfe6f8'; c.fillRect(0, 0, 240, 160); c.fillStyle = '#7bbf5a'; c.fillRect(0, 131, 240, 29); c.fillStyle = '#ffd84a'; c.beginPath(); c.arc(50, 24, 14, 0, 7); c.fill(); tree(c, 140, 131, 100); return oc; }
+loop(() => { if (!W) return; ctx.fillStyle = '#cfe6f8'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#7bbf5a'; ctx.fillRect(0, H * .82, W * .45, H * .18);
+  ctx.fillStyle = '#ffd84a'; ctx.beginPath(); ctx.arc(W * .1, H * .15, H * .07, 0, 7); ctx.fill(); tree(ctx, W * .22, H * .82, H * .6);
+  const bx = W * .55, bw = W * .4, by = H * .2, bh = H * .6, hy = by + bh / 2, hs = d / 40 * bh * .18; ctx.fillStyle = '#1b1410'; ctx.fillRect(bx, by, bw, bh); ctx.fillStyle = '#cfe6f8'; ctx.fillRect(bx - 3, hy - hs / 2 - .5, 6, hs + 1);
+  const src = [[W * .22, H * .82 - H * .6 * .7, '#3fa34d'], [W * .22, H * .82 - H * .2, '#7a4a2a'], [W * .1, H * .15, '#ffd84a']];
+  ctx.globalAlpha = .25; src.forEach(([x, y, c]) => { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(bx, hy - hs / 2); ctx.lineTo(bx, hy + hs / 2); ctx.fill(); }); ctx.globalAlpha = 1;
+  const off = scene(); ctx.save(); ctx.beginPath(); ctx.rect(bx + 6, by + 6, bw - 12, bh - 12); ctx.clip(); ctx.filter = `blur(${d * .25}px)`; ctx.globalAlpha = Math.min(1, .2 + d / 12);
+  ctx.translate(bx + bw / 2, hy); ctx.rotate(Math.PI); ctx.drawImage(off, -(bw - 12) / 2, -(bh - 12) / 2, bw - 12, bh - 12); ctx.restore(); ctx.filter = 'none'; ctx.globalAlpha = 1;
+  ctx.fillStyle = '#bfae98'; ctx.font = '11px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText('fond de la boîte', bx + bw / 2, by + bh + 14);
+  ctx.fillStyle = '#bfae98'; ctx.font = '11px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText('trou', bx, by - 6);
+  $('sL').textContent = d < 6 ? 'faible' : d < 18 ? 'moyenne' : 'forte'; $('sN').textContent = d < 6 ? 'nette' : d < 18 ? 'un peu floue' : 'très floue'; });
+$('d').oninput = () => { d = +$('d').value; $('dv').textContent = fr(d / 10, 1) + ' mm'; }; $('d').oninput();
+}
+</script>
+</body>
+</html>

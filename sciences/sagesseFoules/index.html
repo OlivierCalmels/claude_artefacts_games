@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La sagesse des foules</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La sagesse des foules</h1>
+  <p class="sub">Combien de bonbons dans le bocal ? Chaque personne se trompe beaucoup. Mais la moyenne de 800 estimations tombe souvent étonnamment près de la vérité.</p>
+  <div class="board"><div class="fig" style="--ar:1.3"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button id="go">Demander à 800 personnes</button><button class="ghost" id="herd">Avis influencés</button></div>
+  <div class="stats"><div class="st"><b id="sV">–</b><span>vrai nombre</span></div><div class="st"><b id="sM">–</b><span>moyenne de la foule</span></div><div class="st"><b id="sI">–</b><span>font mieux que la moyenne</span></div></div>
+  <h2>Le bœuf de Francis Galton</h2>
+  <p>En 1906, à une foire de Plymouth, 787 visiteurs parient sur le poids d'un bœuf. Francis Galton récupère les tickets. Les estimations vont dans tous les sens, mais leur valeur centrale (1 207 livres) est à moins de 1 % du vrai poids (1 198 livres). Les erreurs individuelles, dans les deux sens, se compensent.</p>
+  <p>Ça ne marche qu'à une condition : que les avis soient <strong>indépendants</strong>. Si chacun entend d'abord les premières réponses, les erreurs s'alignent au lieu de se compenser et la foule peut se tromper tous ensemble (bulles financières, rumeurs). Essayez le second bouton.</p>
+  <p class="hint">Estimations simulées : chacun se trompe d'un facteur aléatoire (en moyenne juste, mais avec de grandes erreurs). Hasard : <code>crypto.getRandomValues</code>.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, truth = 0, est = [], herd = false;
+const ctx = fit(cv, (w, h) => { W = w; H = h; draw(); });
+function go() { truth = 400 + R.int(900); est = []; const anchor = truth * Math.exp(R.gauss() * .45); for (let i = 0; i < 800; i++) { let e = truth * Math.exp(R.gauss() * .4 - .08); if (herd && i > 5) { const prev = est.slice(0, 6).reduce((a, b) => a + b, 0) / 6; e = .7 * prev + .3 * e; } if (herd && i <= 5) e = anchor * Math.exp(R.gauss() * .1); est.push(e); }
+  const m = est.reduce((a, b) => a + b, 0) / est.length, better = est.filter(e => Math.abs(e - truth) < Math.abs(m - truth)).length; $('sV').textContent = fr(truth); $('sM').textContent = fr(m, 0); $('sI').textContent = Math.round(better / 8) + ' %'; draw(); }
+function draw() { if (!W) return; ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); if (!est.length) return; const mx = truth * 3, B = 60, cnt = new Array(B).fill(0); est.forEach(e => cnt[Math.min(B - 1, Math.floor(e / mx * B))]++); const top = Math.max(...cnt), X = v => 10 + v / mx * (W - 20);
+  cnt.forEach((c, i) => { const h = c / top * (H - 40); ctx.fillStyle = '#6cc3e0'; ctx.fillRect(X(i / B * mx) + .5, H - 22 - h, (W - 20) / B - 1, h); });
+  const m = est.reduce((a, b) => a + b, 0) / est.length; [[truth, '#8fd18a', 'vrai'], [m, '#ff6b57', 'moyenne']].forEach(([v, c, l], k) => { ctx.strokeStyle = c; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(X(v), 10); ctx.lineTo(X(v), H - 22); ctx.stroke(); ctx.fillStyle = c; ctx.font = '600 12px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText(l, X(v), 12 + k * 14); }); ctx.lineWidth = 1; }
+$('go').onclick = () => { herd = false; go(); }; $('herd').onclick = () => { herd = true; go(); }; go();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Deviner les 2/3 de la moyenne</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Deviner les 2/3 de la moyenne</h1>
+  <p class="sub">Chacun choisit un nombre entre 0 et 100. Gagne celui qui est le plus près des deux tiers de la moyenne des choix. Que jouez-vous ? Et si tout le monde réfléchit autant que vous ?</p>
+  <div class="board" style="padding:14px"><label class="row">Votre choix <input type="range" id="me" min="0" max="100" value="33"><b id="mev" style="font-size:20px"></b></label></div>
+  <div class="ctl"><button id="go">Jouer contre 1 000 personnes</button><button class="ghost" id="smart">Une foule plus réfléchie</button><button class="ghost" id="rounds">Rejouer 10 tours</button></div>
+  <div class="board"><div class="fig" style="--ar:1.6"><canvas id="cv"></canvas></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Le concours de beauté de Keynes</h2>
+  <p>John Maynard Keynes comparait la Bourse à un concours où il faut deviner non pas le plus beau visage, mais celui que les autres vont choisir. Ici, si tout le monde joue au hasard, la moyenne fait 50 et il faut jouer 33. Mais si tout le monde le sait, la moyenne est 33 et il faut jouer 22. Puis 15, 10… Le raisonnement poussé à bout mène à 0 : c'est l'équilibre de Nash.</p>
+  <p>Dans les vraies expériences, personne ne gagne en jouant 0 : la plupart des gens s'arrêtent à un ou deux niveaux de réflexion. Lors d'un concours organisé par un journal danois en 2005 avec 19 000 lecteurs, le nombre gagnant était 21,6. Être trop malin est aussi une erreur : il faut deviner jusqu'où pensent les autres. Quand on rejoue plusieurs tours, la foule apprend et glisse vers 0.</p>
+  <p class="hint">Foule simulée : un mélange de joueurs qui choisissent au hasard, qui raisonnent d'un niveau (33), de deux niveaux (22) ou plus. Hasard : <code>crypto.getRandomValues</code>.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, me = 33, crowd = [], target = null, lvl = [.3, .35, .25, .1];
+const ctx = fit(cv, (w, h) => { W = w; H = h; draw(); });
+function make(anchor) { crowd = Array.from({length: 1000}, () => { const r = R.rand(); let k = 0, acc = lvl[0]; while (r > acc && k < 3) acc += lvl[++k]; const base = anchor * (2 / 3) ** k; return Math.max(0, Math.min(100, k === 0 && anchor === 50 ? R.rand() * 100 : base + R.gauss() * 6)); }); }
+function play() { const all = [...crowd, me], avg = all.reduce((a, b) => a + b, 0) / all.length; target = avg * 2 / 3; let best = Infinity, win = 0; all.forEach(v => { const d = Math.abs(v - target); if (d < best) best = d; }); const rank = all.filter(v => Math.abs(v - target) < Math.abs(me - target)).length + 1;
+  $('msg').innerHTML = `Moyenne : <em>${fr(avg, 1)}</em>, cible (2/3) : <em>${fr(target, 1)}</em>. Votre ${me} vous classe <em>${fr(rank)}e sur 1 001</em>.`; draw(); return avg; }
+function draw() { if (!W) return; ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); const B = 50, cnt = new Array(B).fill(0); crowd.forEach(v => cnt[Math.min(B - 1, Math.floor(v / 2))]++); const mx = Math.max(1, ...cnt), X = v => 10 + v / 100 * (W - 20);
+  cnt.forEach((c, i) => { const h = c / mx * (H - 40); ctx.fillStyle = '#6cc3e0'; ctx.fillRect(X(i * 2) + 1, H - 22 - h, (W - 20) / B - 2, h); });
+  if (target !== null) { ctx.strokeStyle = '#ff6b57'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(X(target), 8); ctx.lineTo(X(target), H - 22); ctx.stroke(); ctx.lineWidth = 1; }
+  ctx.fillStyle = '#e0b354'; ctx.beginPath(); ctx.arc(X(me), H - 30, 6, 0, 7); ctx.fill(); ctx.fillStyle = '#bfae98'; ctx.font = '11px Inter,sans-serif'; ctx.textAlign = 'center'; [0, 33, 50, 67, 100].forEach(v => ctx.fillText(v, X(v), H - 6)); }
+$('me').oninput = () => { me = +$('me').value; $('mev').textContent = me; draw(); }; $('me').oninput();
+$('go').onclick = () => { lvl = [.3, .35, .25, .1]; make(50); play(); };
+$('smart').onclick = () => { lvl = [.05, .2, .35, .4]; make(50); play(); };
+$('rounds').onclick = () => { let a = 50; make(a); for (let r = 0; r < 10; r++) { a = play(); make(a * 2 / 3 * 1.5); } $('msg').innerHTML += ' Après 10 tours, la foule a appris à viser plus bas.'; };
+make(50); $('msg').textContent = 'Choisissez votre nombre, puis jouez.';
+}
+</script>
+</body>
+</html>

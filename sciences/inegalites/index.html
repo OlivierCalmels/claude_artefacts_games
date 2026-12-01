@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le marché aux puces</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Comment l'argent se concentre tout seul</h1>
+  <p class="sub">500 personnes avec exactement la même somme. Elles font des échanges au hasard, parfaitement équitables : à pile ou face, chacun peut gagner ou perdre un peu. Avec le temps, presque tout l'argent finit chez quelques-uns.</p>
+  <div class="board"><div class="fig" style="--ar:1.3"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button id="play">Pause</button><button class="ghost" id="reset">Tout le monde à égalité</button><label class="row">Redistribution <input type="range" id="tax" min="0" max="10" value="0"><b id="tv"></b></label></div>
+  <div class="stats"><div class="st"><b id="sT">–</b><span>part des 10 % les plus riches</span></div><div class="st"><b id="sG">–</b><span>indice de Gini (0 = égalité, 1 = un seul a tout)</span></div><div class="st"><b id="sN">0</b><span>échanges</span></div></div>
+  <h2>Le modèle du vide-grenier</h2>
+  <p>À chaque échange, deux personnes tirent à pile ou face ; le gagnant reçoit 10 % de la fortune du plus pauvre des deux. C'est un jeu parfaitement équitable à chaque coup. Pourtant, un pauvre qui perd plusieurs fois devient encore plus pauvre, et ses mises baissent : il a du mal à remonter. Un riche peut perdre souvent sans tomber. Lentement, l'argent s'accumule chez quelques-uns, sans que personne soit plus doué ou plus travailleur.</p>
+  <p>Ce modèle (le « yard-sale model », étudié notamment par le physicien Bruce Boghosian) n'explique pas à lui seul les inégalités réelles, mais il montre que le hasard suffit à les créer. Ajoutez un peu de redistribution (une petite part de chaque fortune remise en commun et partagée) : la concentration se stabilise à un niveau proche de celui des pays réels.</p>
+  <p class="hint">Hasard : <code>crypto.getRandomValues</code>. La courbe en bas est la courbe de Lorenz : plus elle s'éloigne de la diagonale, plus c'est inégal.</p>
+</div>
+<script>
+{
+const N = 500, cv = $('cv'); let W, H, w, play = true, tax = 0, n = 0;
+const ctx = fit(cv, (wd, h) => { W = wd; H = h; });
+function reset() { w = new Float64Array(N).fill(100); n = 0; }
+loop(() => { if (!W) return; if (play) { for (let k = 0; k < 2000; k++) { const a = R.int(N), b = R.int(N); if (a === b) continue; const s = .1 * Math.min(w[a], w[b]); if (R.bit()) { w[a] += s; w[b] -= s; } else { w[a] -= s; w[b] += s; } n++; }
+    if (tax > 0) { let pot = 0; for (let i = 0; i < N; i++) { const c = w[i] * tax / 1000; w[i] -= c; pot += c; } for (let i = 0; i < N; i++) w[i] += pot / N; } }
+  const s = Array.from(w).sort((a, b) => a - b), tot = s.reduce((a, b) => a + b, 0); ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); const bh = H * .55, mx = s[N - 1];
+  s.forEach((v, i) => { const h = Math.sqrt(v / mx) * bh; ctx.fillStyle = i > N * .9 ? '#e0b354' : '#6cc3e0'; ctx.fillRect(i / N * W, bh - h + 4, W / N + .5, h); });
+  const gy = bh + 14, gs = H - gy - 6, gx = (W - gs) / 2; ctx.strokeStyle = '#3d2e23'; ctx.strokeRect(gx, gy, gs, gs); ctx.beginPath(); ctx.moveTo(gx, gy + gs); ctx.lineTo(gx + gs, gy); ctx.stroke();
+  let cum = 0, area = 0; ctx.strokeStyle = '#ff6b57'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(gx, gy + gs); s.forEach((v, i) => { cum += v; area += cum / tot; ctx.lineTo(gx + (i + 1) / N * gs, gy + gs - cum / tot * gs); }); ctx.stroke(); ctx.lineWidth = 1;
+  const top = s.slice(Math.floor(N * .9)).reduce((a, b) => a + b, 0) / tot; $('sT').textContent = Math.round(top * 100) + ' %'; $('sG').textContent = fr(1 - 2 * area / N + 1 / N, 2); $('sN').textContent = fr(n); });
+$('play').onclick = () => { play = !play; $('play').textContent = play ? 'Pause' : 'Reprendre'; }; $('reset').onclick = reset;
+$('tax').oninput = () => { tax = +$('tax').value; $('tv').textContent = tax ? fr(tax / 10, 1) + ' % par tour' : 'aucune'; }; $('tax').oninput(); reset();
+}
+</script>
+</body>
+</html>

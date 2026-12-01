@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le mirage</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La flaque d'eau sur la route</h1>
+  <p class="sub">L'été, au loin sur l'autoroute, on voit une flaque qui reflète le ciel et les voitures. Elle recule à mesure qu'on avance. Il n'y a pas d'eau : c'est la lumière du ciel qui se courbe.</p>
+  <div class="board"><div class="fig" style="--ar:1.6"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Chaleur de la route <input type="range" id="h" min="0" max="100" value="70"><b id="hv"></b></label></div>
+  <h2>Des rayons courbés par l'air chaud</h2>
+  <p>Juste au-dessus d'une route brûlante, l'air est très chaud, donc moins dense : la lumière y va un tout petit peu plus vite. Un rayon qui descend vers la route en biais passe dans un air de plus en plus chaud et se courbe peu à peu vers le haut, comme s'il se réfléchissait. Il arrive dans votre œil en venant d'en bas : vous voyez le ciel… sur la route, et votre cerveau l'interprète comme une flaque qui le reflète.</p>
+  <p>Dans les déserts, les mirages montrent ainsi des « lacs » ou des palmiers à l'envers. Au-dessus d'une mer froide, c'est l'inverse : l'air froid en bas courbe les rayons vers le bas, et des bateaux lointains semblent flotter dans le ciel (la fata morgana). Le Soleil couchant est déjà sous l'horizon quand on le voit encore : l'atmosphère courbe sa lumière.</p>
+  <p class="hint">En jaune, les rayons qui remontent vers le ciel (on voit le ciel « sur » la route) ; en rouge, ceux qui touchent vraiment la route. Rayons calculés pas à pas dans un air dont l'indice diminue près du sol (échelle verticale très exagérée).</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, heat = .7;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+loop(() => { if (!W) return; const gy = H * .8, eye = [W * .06, gy - H * .12];
+  const g = ctx.createLinearGradient(0, 0, 0, gy); g.addColorStop(0, '#5a9ae0'); g.addColorStop(1, '#cfe6f8'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, gy); ctx.fillStyle = '#4a4a4a'; ctx.fillRect(0, gy, W, H - gy);
+  ctx.fillStyle = `rgba(255,140,60,${heat * .25})`; ctx.fillRect(0, gy - H * .05, W, H * .05);
+  const L = H * .05, acc = heat * .3 / W; for (let k = 0; k < 9; k++) { let x = eye[0], y = eye[1], dy = .07 + k * .0125, pts = [[x, y]], hit = null; const st = 2;
+    for (let s = 0; s < 3000 && x < W && y > -5; s++) { if (y > gy - L) dy -= acc * st * (1 + (y - (gy - L)) / L); x += st; y += dy * st; pts.push([x, y]); if (y >= gy - .5) { hit = 'road'; break; } }
+    ctx.strokeStyle = hit ? '#ff6b57cc' : '#ffe08acc'; ctx.lineWidth = 1.5; ctx.beginPath(); pts.forEach(([a, b], i) => i ? ctx.lineTo(a, b) : ctx.moveTo(a, b)); ctx.stroke(); }
+  ctx.lineWidth = 1; ctx.fillStyle = '#1b1410'; ctx.beginPath(); ctx.arc(eye[0], eye[1], 6, 0, 7); ctx.fill();
+  if (heat > .3) { const mx = W * (.6 + .2 * (1 - heat)), w = W * .3; const gr = ctx.createLinearGradient(0, gy - 4, 0, gy + 10); gr.addColorStop(0, 'rgba(160,200,240,.85)'); gr.addColorStop(1, 'rgba(160,200,240,0)'); ctx.fillStyle = gr; ctx.beginPath(); ctx.ellipse(mx, gy + 3, w / 2, 7 * heat, 0, 0, 7); ctx.fill(); }
+  ctx.fillStyle = '#fff'; ctx.font = '12px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText('votre œil', eye[0] + 10, eye[1] - 8); ctx.textAlign = 'right'; ctx.fillText('« flaque » : le ciel vu par en dessous', W - 6, gy + 26); });
+$('h').oninput = () => { heat = $('h').value / 100; $('hv').textContent = heat < .2 ? 'route froide' : heat < .6 ? 'tiède' : 'brûlante'; }; $('h').oninput();
+}
+</script>
+</body>
+</html>

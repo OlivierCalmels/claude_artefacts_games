@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mélanger les couleurs</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Rouge + vert = jaune ?</h1>
+  <p class="sub">Avec de la lumière, rouge et vert donnent du jaune, et les trois ensemble du blanc. Avec de la peinture, les mélanges foncent jusqu'au noir. Deux façons de mélanger, deux mondes.</p>
+  <div class="ctl"><button class="ghost on" data-m="add">Lumière (écran, projecteurs)</button><button class="ghost" data-m="sub">Encre (imprimante, peinture)</button></div>
+  <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <p class="hint">Faites glisser les trois disques pour les superposer.</p>
+  <div class="ctl"><label class="row" id="l1"><input type="range" id="c0" min="0" max="100" value="100"></label><label class="row" id="l2"><input type="range" id="c1" min="0" max="100" value="100"></label><label class="row" id="l3"><input type="range" id="c2" min="0" max="100" value="100"></label></div>
+  <h2>Synthèse additive et soustractive</h2>
+  <p>Notre œil n'a que trois sortes de cônes, sensibles au rouge, au vert et au bleu. Un écran fabrique toutes les couleurs en <strong>ajoutant</strong> de la lumière de ces trois couleurs : rouge et vert stimulent les deux cônes à la fois, et le cerveau voit du jaune, alors qu'aucune lumière jaune n'est émise. Regardez un écran à la loupe : vous ne verrez que des points rouges, verts et bleus.</p>
+  <p>Une encre, au contraire, <strong>retire</strong> de la lumière blanche : le cyan absorbe le rouge, le magenta absorbe le vert, le jaune absorbe le bleu. Superposées, elles retirent de plus en plus et tendent vers le noir. D'où les cartouches cyan, magenta, jaune (plus du noir, plus net et moins cher) des imprimantes.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, mode = 'add', P = [[.38, .38], [.62, .38], [.5, .6]], drag = -1, I = [1, 1, 1];
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const off = document.createElement('canvas'), oc = off.getContext('2d');
+loop(() => { if (!W) return; const N = 160; off.width = off.height = N; const img = oc.createImageData(N, N), r = .22;
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = i / N, y = j / N, on = P.map(([px, py], k) => (x - px) ** 2 + (y - py) ** 2 < r * r ? I[k] : 0), o = (j * N + i) * 4;
+    if (mode === 'add') { img.data[o] = 255 * on[0]; img.data[o + 1] = 255 * on[1]; img.data[o + 2] = 255 * on[2]; }
+    else { img.data[o] = 255 * (1 - on[0]); img.data[o + 1] = 255 * (1 - on[1]); img.data[o + 2] = 255 * (1 - on[2]); } img.data[o + 3] = 255; }
+  oc.putImageData(img, 0, 0); ctx.imageSmoothingEnabled = true; const s = Math.min(W, H); ctx.fillStyle = mode === 'add' ? '#000' : '#fff'; ctx.fillRect(0, 0, W, H); ctx.drawImage(off, (W - s) / 2, (H - s) / 2, s, s); });
+cv.addEventListener('pointerdown', e => { const [x, y] = ptr(cv, e), s = Math.min(W, H), u = (x - (W - s) / 2) / s, v = (y - (H - s) / 2) / s; let best = 1; P.forEach(([px, py], k) => { const d = Math.hypot(u - px, v - py); if (d < best && d < .25) { best = d; drag = k; } }); if (drag >= 0) cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointermove', e => { if (drag < 0) return; const [x, y] = ptr(cv, e), s = Math.min(W, H); P[drag] = [(x - (W - s) / 2) / s, (y - (H - s) / 2) / s]; });
+cv.addEventListener('pointerup', () => drag = -1);
+function labels() { const n = mode === 'add' ? ['Rouge', 'Vert', 'Bleu'] : ['Cyan', 'Magenta', 'Jaune']; [0, 1, 2].forEach(k => { const l = $('l' + (k + 1)); l.firstChild.nodeType === 3 ? l.firstChild.textContent = n[k] + ' ' : l.insertBefore(document.createTextNode(n[k] + ' '), l.firstChild); }); }
+seg('[data-m]', b => { mode = b.dataset.m; labels(); });
+[0, 1, 2].forEach(k => $('c' + k).oninput = () => I[k] = $('c' + k).value / 100); labels();
+}
+</script>
+</body>
+</html>

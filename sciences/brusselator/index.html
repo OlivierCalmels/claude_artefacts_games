@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La réaction qui oscille</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Une réaction chimique qui bat comme un cœur</h1>
+  <p class="sub">Dans un bécher, un liquide passe du rouge au bleu, puis au rouge, puis au bleu, pendant des minutes, sans qu'on y touche. Les chimistes ont longtemps refusé d'y croire.</p>
+  <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="ghost on" data-m="dish">Boîte de Petri (spirales)</button><button class="ghost" data-m="beaker">Bécher mélangé</button><button class="ghost" id="poke">Toucher</button></div>
+  <p class="hint">Touchez la boîte pour déclencher une onde.</p>
+  <h2>La réaction de Belooussov-Jabotinski</h2>
+  <p>En 1951, le chimiste soviétique Boris Belooussov découvre un mélange qui change périodiquement de couleur. Les revues refusent son article : une réaction devait, croyait-on, aller tranquillement vers son équilibre, comme une bille qui roule au fond d'un bol. Il faudra les travaux d'Anatoli Jabotinski, dans les années 1960, pour que la découverte soit acceptée.</p>
+  <p>Le secret : une étape produit une substance qui accélère sa propre fabrication (autocatalyse), puis une autre étape la détruit avec un temps de retard. Tant que le mélange est loin de l'équilibre (il a du « carburant »), il oscille. Dans une boîte plate non mélangée, les oscillations se propagent en ondes et en spirales, comme celles qui parcourent le cœur à chaque battement, ou les colonies d'amibes qui s'assemblent. Ilya Prigogine a reçu le prix Nobel de chimie en 1977 pour la théorie de ces « structures dissipatives ».</p>
+  <p class="hint">Modèle simplifié de milieu excitable (type Barkley), calculé sur une grille de 120 × 120.</p>
+</div>
+<script>
+{
+const cv = $('cv'), N = 120; let W, H, mode = 'dish', u = new Float32Array(N * N), v = new Float32Array(N * N), t = 0, U = 0, V = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const off = document.createElement('canvas'); off.width = off.height = N; const oc = off.getContext('2d'), img = oc.createImageData(N, N);
+function seed() { u.fill(0); v.fill(0); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { if (i > N / 2 - 3 && i < N / 2 + 3 && j < N / 2) u[j * N + i] = 1; if (i > N / 2 - 12 && i < N / 2 - 2 && j < N / 2) v[j * N + i] = .6; } for (let k = 0; k < 3; k++) poke(R.int(N), R.int(N)); }
+function poke(x, y) { for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { const a = x + i, b = y + j; if (a >= 0 && a < N && b >= 0 && b < N) u[b * N + a] = 1; } }
+const a = .75, b = .06, eps = .02, D = 1, h = .2;
+function step() { const nu = new Float32Array(N * N); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const k = j * N + i, L = u[j * N + (i ? i - 1 : 0)] + u[j * N + (i < N - 1 ? i + 1 : i)] + u[(j ? j - 1 : 0) * N + i] + u[(j < N - 1 ? j + 1 : j) * N + i] - 4 * u[k];
+    const uu = u[k], th = (v[k] + b) / a; nu[k] = Math.min(1, Math.max(0, uu + h * (uu * (1 - uu) * (uu - th) / eps + D * L))); v[k] += h * (uu - v[k]); } u = nu; }
+loop(dt => { if (!W) return; const s = Math.min(W, H); ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H);
+  if (mode === 'dish') { for (let k = 0; k < 4; k++) step(); for (let i = 0; i < N * N; i++) { const o = i * 4, r = u[i], q = v[i]; img.data[o] = 60 + 190 * r + 60 * q; img.data[o + 1] = 30 + 60 * q; img.data[o + 2] = 160 - 120 * r + 40 * q; img.data[o + 3] = 255; }
+    oc.putImageData(img, 0, 0); ctx.save(); ctx.beginPath(); ctx.arc(W / 2, H / 2, s * .48, 0, 7); ctx.clip(); ctx.imageSmoothingEnabled = true; ctx.drawImage(off, (W - s) / 2, (H - s) / 2, s, s); ctx.restore(); }
+  else { t += dt; const dU = (U * U * V - U) * 3 + 1 - 3 * U, dV = 2.5 * U - U * U * V; U += dU * dt * 2; V += dV * dt * 2; if (!isFinite(U)) { U = 1; V = 1; } const r = Math.min(1, U / 3);
+    ctx.fillStyle = `rgb(${80 + 175 * r},${40},${200 - 160 * r})`; ctx.beginPath(); ctx.moveTo(W * .3, H * .15); ctx.lineTo(W * .3, H * .8); ctx.quadraticCurveTo(W * .3, H * .9, W * .4, H * .9); ctx.lineTo(W * .6, H * .9); ctx.quadraticCurveTo(W * .7, H * .9, W * .7, H * .8); ctx.lineTo(W * .7, H * .15); ctx.fill();
+    ctx.strokeStyle = '#ffffff88'; ctx.lineWidth = 3; ctx.stroke(); ctx.lineWidth = 1; ctx.fillStyle = '#fff'; ctx.font = '600 14px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText(r > .5 ? 'rouge' : 'bleu', W / 2, H * .55); } });
+cv.addEventListener('pointerdown', e => { if (mode !== 'dish') return; const [x, y] = ptr(cv, e), s = Math.min(W, H); poke(Math.floor((x - (W - s) / 2) / s * N), Math.floor((y - (H - s) / 2) / s * N)); });
+seg('[data-m]', btn => { mode = btn.dataset.m; if (mode === 'beaker') { U = 1; V = 1; } });
+$('poke').onclick = () => poke(R.int(N), R.int(N)); seed();
+}
+</script>
+</body>
+</html>

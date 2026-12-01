@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le paradoxe des trois filtres</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le paradoxe des trois filtres</h1>
+  <p class="sub">Deux filtres polarisants croisés à 90° : le noir total. Glissez un troisième filtre entre les deux, incliné à 45°… et la lumière repasse. Ajouter un obstacle laisse passer plus de lumière.</p>
+  <div class="board"><div class="fig" style="--ar:1.4"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button id="mid">Filtre du milieu : non</button><label class="row">Angle du filtre du milieu <input type="range" id="a" min="0" max="90" value="45"><b id="av"></b></label></div>
+  <div class="stats"><div class="st"><b id="sT">–</b><span>lumière qui traverse le tout</span></div></div>
+  <h2>La loi de Malus</h2>
+  <p>La lumière naturelle vibre dans toutes les directions. Un filtre polarisant ne laisse passer que la vibration dans une seule direction (la moitié de la lumière). Un second filtre tourné d'un angle θ laisse passer la fraction cos²θ de ce qui arrive : c'est la loi d'Étienne-Louis Malus (1809). À 90°, cos² 90° = 0 : plus rien ne passe.</p>
+  <p>Avec un filtre à 45° au milieu, la lumière est d'abord réorientée à 45° (elle garde cos² 45° = la moitié), puis le dernier filtre en garde encore la moitié : un huitième de la lumière de départ ressort. Le filtre du milieu ne « bloque » pas seulement : il change l'état de la lumière. C'est un bel exemple de phénomène qui défie l'intuition classique et qu'on retrouve, avec des photons uniques, en physique quantique. Les lunettes de soleil polarisantes et les écrans LCD utilisent ces filtres.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, mid = false, a = 45;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+loop(() => { if (!W) return; const T = mid ? .5 * Math.cos(a * Math.PI / 180) ** 2 * Math.cos((90 - a) * Math.PI / 180) ** 2 : 0, cy = H / 2, xs = mid ? [.22, .5, .78] : [.3, .7], angs = mid ? [0, a, 90] : [0, 90];
+  ctx.fillStyle = '#0c0b10'; ctx.fillRect(0, 0, W, H); let I = 1; const seg = [[0, xs[0] * W, 1]]; angs.forEach((g, i) => { I = i === 0 ? .5 : I * Math.cos((g - angs[i - 1]) * Math.PI / 180) ** 2; seg.push([xs[i] * W, (xs[i + 1] || 1.02) * W, I]); });
+  seg.forEach(([x1, x2, i]) => { ctx.fillStyle = `rgba(255,240,180,${Math.min(1, i * 1.4)})`; ctx.fillRect(x1, cy - 18, x2 - x1, 36); });
+  xs.forEach((x, i) => { const r = Math.min(W, H) * .2, g = angs[i] * Math.PI / 180; ctx.fillStyle = 'rgba(60,70,90,.55)'; ctx.beginPath(); ctx.ellipse(x * W, cy, r * .35, r, 0, 0, 7); ctx.fill(); ctx.strokeStyle = '#9fd6ea'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.save(); ctx.translate(x * W, cy); ctx.scale(.35, 1); ctx.strokeStyle = '#ffffff99'; ctx.lineWidth = 2; for (let k = -3; k <= 3; k++) { ctx.beginPath(); ctx.moveTo(Math.cos(g + Math.PI / 2) * k * r / 4 - Math.sin(g + Math.PI / 2) * 0 + Math.cos(g) * -r * .9, Math.sin(g + Math.PI / 2) * k * r / 4 + Math.sin(g) * -r * .9); ctx.lineTo(Math.cos(g + Math.PI / 2) * k * r / 4 + Math.cos(g) * r * .9, Math.sin(g + Math.PI / 2) * k * r / 4 + Math.sin(g) * r * .9); ctx.stroke(); } ctx.restore();
+    ctx.fillStyle = '#bfae98'; ctx.font = '12px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText(angs[i] + '°', x * W, cy + r + 16); }); ctx.lineWidth = 1;
+  $('sT').textContent = fr(T * 100, 1) + ' %'; });
+$('mid').onclick = () => { mid = !mid; $('mid').textContent = 'Filtre du milieu : ' + (mid ? 'oui' : 'non'); };
+$('a').oninput = () => { a = +$('a').value; $('av').textContent = a + '°'; }; $('a').oninput();
+}
+</script>
+</body>
+</html>

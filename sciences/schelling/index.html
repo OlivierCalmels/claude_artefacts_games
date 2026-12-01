@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le modèle de Schelling</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Des quartiers qui se séparent tout seuls</h1>
+  <p class="sub">Deux groupes de voisins, chacun voulant seulement ne pas être trop minoritaire autour de lui. Une préférence modeste… qui produit des quartiers très séparés.</p>
+  <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Voisins semblables souhaités <input type="range" id="p" min="0" max="80" value="35"><b id="pv"></b></label></div>
+  <div class="ctl"><button id="reset">Mélanger</button><button class="ghost" id="play">Pause</button></div>
+  <div class="stats"><div class="st"><b id="sS">–</b><span>voisins semblables en moyenne</span></div><div class="st"><b id="sU">–</b><span>habitants insatisfaits</span></div></div>
+  <h2>Micro-motifs, macro-comportements</h2>
+  <p>En 1971, l'économiste Thomas Schelling (prix Nobel 2005) joue avec des pièces sur un échiquier. Chaque pièce est satisfaite si au moins un tiers de ses voisins sont de sa couleur ; sinon, elle déménage vers une case libre. Personne ne demande à vivre séparé : chacun accepte d'être largement minoritaire.</p>
+  <p>Pourtant, à force de petits déménagements, la ville se découpe en grandes zones homogènes : au-delà de 70 % de voisins semblables. C'est l'exemple le plus célèbre d'émergence en sciences sociales : un résultat collectif que personne n'a voulu. Il ne dit pas pourquoi les gens se séparent dans la réalité (les causes sont nombreuses), mais il montre qu'il n'est pas nécessaire que chacun le veuille pour que cela arrive.</p>
+  <p class="hint">Grille de 50 × 50, 10 % de cases vides, voisinage de 8 cases. Déménagements au hasard (<code>crypto.getRandomValues</code>).</p>
+</div>
+<script>
+{
+const G = 50, cv = $('cv'); let W, H, g, p = .35, play = true;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+function reset() { g = new Uint8Array(G * G); for (let i = 0; i < G * G; i++) { const r = R.rand(); g[i] = r < .1 ? 0 : r < .55 ? 1 : 2; } }
+function nb(i) { const x = i % G, y = (i / G) | 0; let s = 0, n = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { if (!dx && !dy) continue; const X = (x + dx + G) % G, Y = (y + dy + G) % G, v = g[Y * G + X]; if (v) { n++; if (v === g[i]) s++; } } return n ? s / n : 1; }
+loop(() => { if (!W || !g) return; let unhappy = [], empty = [], simSum = 0, cnt = 0; for (let i = 0; i < G * G; i++) { if (!g[i]) { empty.push(i); continue; } const s = nb(i); simSum += s; cnt++; if (s < p) unhappy.push(i); }
+  if (play) for (let k = 0; k < Math.min(60, unhappy.length); k++) { const a = unhappy[R.int(unhappy.length)], e = R.int(empty.length), b = empty[e]; if (!g[a]) continue; g[b] = g[a]; g[a] = 0; empty[e] = a; }
+  const s = Math.min(W, H) / G, ox = (W - s * G) / 2, oy = (H - s * G) / 2; ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H);
+  for (let i = 0; i < G * G; i++) { if (!g[i]) continue; ctx.fillStyle = g[i] === 1 ? '#e0b354' : '#6cc3e0'; ctx.fillRect(ox + (i % G) * s, oy + ((i / G) | 0) * s, s - .5, s - .5); }
+  $('sS').textContent = Math.round(simSum / cnt * 100) + ' %'; $('sU').textContent = Math.round(unhappy.length / cnt * 100) + ' %'; });
+$('p').oninput = () => { p = $('p').value / 100; $('pv').textContent = $('p').value + ' %'; }; $('p').oninput();
+$('reset').onclick = reset; $('play').onclick = () => { play = !play; $('play').textContent = play ? 'Pause' : 'Reprendre'; }; reset();
+}
+</script>
+</body>
+</html>

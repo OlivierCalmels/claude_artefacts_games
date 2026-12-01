@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dilemme du prisonnier</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Coopérer ou trahir ?</h1>
+  <p class="sub">Deux joueurs, deux choix : coopérer ou trahir. Trahir rapporte toujours plus sur un coup… mais quand on rejoue souvent, quelle stratégie gagne ? Robert Axelrod a organisé un tournoi en 1980.</p>
+  <div class="board" style="padding:12px"><div class="scroll"><table id="pay" style="width:100%"></table></div></div>
+  <div class="ctl"><button id="go">Lancer le tournoi</button><label class="row">Bruit (erreurs) <input type="range" id="n" min="0" max="20" value="0"><b id="nv"></b></label></div>
+  <div class="bars" id="res"></div>
+  <h2>Donnant-donnant</h2>
+  <p>Sur une seule partie, trahir est toujours tentant : quoi que fasse l'autre, on y gagne. Mais si les deux trahissent, ils gagnent moins que s'ils avaient coopéré. C'est le <strong>dilemme du prisonnier</strong>, formalisé en 1950.</p>
+  <p>Quand on rejoue 200 fois avec le même adversaire, tout change. Au tournoi d'Axelrod, le gagnant fut le programme le plus simple, <strong>donnant-donnant</strong> (Tit for Tat) d'Anatol Rapoport : coopérer d'abord, puis faire ce que l'autre a fait au coup précédent. Il est gentil (ne trahit jamais le premier), réactif (punit la trahison), indulgent (pardonne dès que l'autre revient) et lisible. Ajoutez du bruit : une variante plus indulgente devient meilleure. On y voit une origine possible de la coopération dans la nature et entre les humains.</p>
+  <p class="hint">Chaque stratégie affronte toutes les autres (et une copie d'elle-même) sur 200 coups. Points : coopération mutuelle 3, trahison mutuelle 1, trahir un coopérateur 5, se faire trahir 0. Hasard : <code>crypto.getRandomValues</code>.</p>
+</div>
+<script>
+{
+const S = {'Toujours coopérer': () => 1, 'Toujours trahir': () => 0, 'Donnant-donnant': (m, o) => o.length ? o[o.length - 1] : 1, 'Donnant-donnant indulgent': (m, o) => o.length && o[o.length - 1] === 0 && R.rand() > .3 ? 0 : 1, 'Rancunier': (m, o) => o.includes(0) ? 0 : 1, 'Au hasard': () => R.bit(), 'Méfiant': (m, o) => o.length ? o[o.length - 1] : 0, 'Pavlov (gagnant reste)': (m, o) => !m.length ? 1 : (m[m.length - 1] === o[o.length - 1] ? 1 : 0)};
+const PAY = (a, b) => a && b ? [3, 3] : !a && !b ? [1, 1] : a ? [0, 5] : [5, 0]; let noise = 0;
+$('pay').innerHTML = '<tr><th></th><th>L\'autre coopère</th><th>L\'autre trahit</th></tr><tr><td style="text-align:left">Je coopère</td><td>3 chacun</td><td>moi 0, lui 5</td></tr><tr><td style="text-align:left">Je trahis</td><td>moi 5, lui 0</td><td>1 chacun</td></tr>';
+function match(f, g) { const a = [], b = []; let sa = 0, sb = 0; for (let t = 0; t < 200; t++) { let x = f(a, b), y = g(b, a); if (R.rand() < noise) x = 1 - x; if (R.rand() < noise) y = 1 - y; const [p, q] = PAY(x, y); sa += p; sb += q; a.push(x); b.push(y); } return [sa, sb]; }
+$('go').onclick = () => { const names = Object.keys(S), score = Object.fromEntries(names.map(n => [n, 0]));
+  names.forEach((n, i) => names.forEach((m, j) => { if (j < i) return; const [x, y] = match(S[n], S[m]); score[n] += x; if (i !== j) score[m] += y; }));
+  const sorted = names.sort((a, b) => score[b] - score[a]), mx = score[sorted[0]];
+  $('res').innerHTML = sorted.map((n, i) => `<div class="bar"><span style="${i === 0 ? 'color:#e0b354;font-weight:700' : ''}">${n}</span><i style="width:${score[n] / mx * 100}%"></i><b>${fr(score[n])}</b></div>`).join(''); };
+$('n').oninput = () => { noise = $('n').value / 100; $('nv').textContent = $('n').value + ' %'; }; $('n').oninput(); $('go').onclick();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>L'équilibre chimique</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Une réaction qui ne s'arrête jamais</h1>
+  <p class="sub">Des molécules bleues se transforment en rouges, et les rouges en bleues. Au bout d'un moment, les proportions ne bougent plus. Pourtant, à l'échelle des molécules, les réactions continuent sans arrêt.</p>
+  <div class="board"><div class="fig" style="--ar:1.3"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Facilité A → B <input type="range" id="kf" min="1" max="20" value="10"><b id="kfv"></b></label><label class="row">Facilité B → A <input type="range" id="kb" min="1" max="20" value="5"><b id="kbv"></b></label></div>
+  <div class="ctl"><button id="addA">Ajouter des bleues</button><button class="ghost" id="rmB">Retirer des rouges</button></div>
+  <div class="stats"><div class="st"><b id="sA">–</b><span>bleues (A)</span></div><div class="st"><b id="sB">–</b><span>rouges (B)</span></div><div class="st"><b id="sF">–</b><span>réactions par seconde dans chaque sens</span></div></div>
+  <h2>Un équilibre dynamique</h2>
+  <p>Chaque molécule bleue a une petite chance, à chaque instant, de devenir rouge ; chaque rouge, une chance de redevenir bleue. Au début il y a beaucoup de bleues, donc beaucoup de transformations A → B. Plus il y a de rouges, plus le retour B → A est fréquent. On atteint un point où les deux flux sont égaux : les nombres ne changent plus, mais les molécules, elles, ne cessent de se transformer.</p>
+  <p>Ajoutez des bleues ou retirez des rouges : le système se déplace pour compenser, et produit plus de rouges. C'est le principe de Le Chatelier (1884). L'industrie s'en sert, par exemple pour fabriquer l'ammoniac des engrais en retirant le produit au fur et à mesure. Votre sang aussi : l'hémoglobine prend l'oxygène dans les poumons, où il abonde, et le relâche dans les muscles, où il manque.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, P = [], kf = 1, kb = .5, flux = [0, 0], acc = 0, fA = 0, fB = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+function add(n, t) { for (let i = 0; i < n; i++) P.push({x: R.rand(), y: R.rand(), vx: R.gauss() * .1, vy: R.gauss() * .1, t, f: 0}); }
+add(400, 0);
+loop(dt => { if (!W) return; dt = Math.min(dt, .05); P.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; if (p.x < 0 || p.x > 1) p.vx *= -1; if (p.y < 0 || p.y > 1) p.vy *= -1; p.x = Math.max(0, Math.min(1, p.x)); p.y = Math.max(0, Math.min(1, p.y)); p.f = Math.max(0, p.f - dt * 3);
+    const k = p.t ? kb : kf; if (R.rand() < k * .3 * dt) { p.t = 1 - p.t; p.f = 1; flux[p.t ? 0 : 1]++; } });
+  acc += dt; if (acc > 1) { fA = flux[0] / acc; fB = flux[1] / acc; flux = [0, 0]; acc = 0; }
+  const gh = H * .3, bh = H - gh - 8; ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H);
+  P.forEach(p => { ctx.fillStyle = p.t ? '#ff6b57' : '#6cc3e0'; ctx.beginPath(); ctx.arc(p.x * (W - 8) + 4, p.y * (bh - 8) + 4, 3 + p.f * 3, 0, 7); ctx.fill(); });
+  hist.push(P.filter(p => !p.t).length); if (hist.length > W) hist.shift(); ctx.fillStyle = '#0f0c09'; ctx.fillRect(0, bh + 8, W, gh); const n = P.length || 1;
+  [[0, '#6cc3e0'], [1, '#ff6b57']].forEach(([t, c]) => { ctx.strokeStyle = c; ctx.lineWidth = 2; ctx.beginPath(); hist.forEach((a, i) => { const v = t ? (histN[i] - a) : a, y = H - 4 - v / histMax * (gh - 10); i ? ctx.lineTo(i, y) : ctx.moveTo(i, y); }); ctx.stroke(); }); ctx.lineWidth = 1;
+  histN.push(n); if (histN.length > W) histN.shift(); histMax = Math.max(400, ...histN);
+  const a = P.filter(p => !p.t).length; $('sA').textContent = a; $('sB').textContent = P.length - a; $('sF').textContent = `${fr(fA, 0)} → / ← ${fr(fB, 0)}`; });
+let hist = [], histN = [], histMax = 400;
+$('kf').oninput = () => { kf = $('kf').value / 10; $('kfv').textContent = fr(kf, 1); }; $('kb').oninput = () => { kb = $('kb').value / 10; $('kbv').textContent = fr(kb, 1); }; $('kf').oninput(); $('kb').oninput();
+$('addA').onclick = () => add(150, 0); $('rmB').onclick = () => { let r = 0; P = P.filter(p => !(p.t && r++ < 120)); };
+}
+</script>
+</body>
+</html>

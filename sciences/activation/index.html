@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pourquoi le frigo conserve</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Pourquoi le froid ralentit tout</h1>
+  <p class="sub">Une réaction ne se produit que si deux molécules se heurtent assez fort. Chauffez un peu : la vitesse des molécules augmente à peine, mais le nombre de chocs assez violents explose.</p>
+  <div class="board"><div class="fig" style="--ar:1.3"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Température <input type="range" id="t" min="-20" max="100" value="20"><b id="tv"></b></label><button class="ghost" id="cat">Catalyseur : non</button></div>
+  <div class="stats"><div class="st"><b id="sR">–</b><span>vitesse de réaction (par rapport à 20 °C)</span></div><div class="st"><b id="sV">–</b><span>vitesse moyenne des molécules</span></div></div>
+  <h2>L'énergie d'activation</h2>
+  <p>Pour casser des liaisons et en former d'autres, deux molécules doivent se percuter avec une énergie minimale : l'<strong>énergie d'activation</strong>, une sorte de col à franchir. Les énergies des molécules suivent une courbe en cloche avec une longue queue ; seules celles tout au bout de la queue passent le col. Chauffer de 10 °C ne rend les molécules que 2 % plus rapides, mais peut doubler le nombre de chocs efficaces : c'est la loi d'Arrhenius (1889).</p>
+  <p>C'est pour ça que le frigo (4 °C) ralentit beaucoup la dégradation des aliments, et que le congélateur la stoppe presque. Une fièvre de 40 °C accélère la chimie du corps. Un <strong>catalyseur</strong> abaisse le col sans être consommé : les enzymes de notre corps, le pot catalytique des voitures, la levure du pain.</p>
+  <p class="hint">Courbe schématique (seuil rapproché pour qu'on voie la queue). Les chiffres utilisent une énergie d'activation choisie pour une réaction alimentaire typique (environ 50 kJ/mol ; 25 avec catalyseur).</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, T = 293, cat = false;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const Ea = () => cat ? 25000 : 50000, Rg = 8.314, rate = TK => Math.exp(-Ea() / (Rg * TK)) / Math.exp(-Ea() / (Rg * 293));
+loop(() => { if (!W) return; ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); const x0 = 30, y0 = H - 24, gw = W - 40, gh = H - 50, k0 = Rg * 293, Emax = 10 * k0 / .3, kT = Rg * T, EaD = (cat ? 3 : 6) * k0;
+  const f = E => Math.sqrt(E) * Math.exp(-E / kT), fm = f(kT / 2) * 1.05; ctx.beginPath(); ctx.moveTo(x0, y0); for (let i = 0; i <= gw; i++) { const E = i / gw * Emax * .3; ctx.lineTo(x0 + i, y0 - f(E) / fm * gh); } ctx.lineTo(x0 + gw, y0); ctx.fillStyle = '#6cc3e055'; ctx.fill(); ctx.strokeStyle = '#6cc3e0'; ctx.stroke();
+  const ex = x0 + EaD / (Emax * .3) * gw; ctx.beginPath(); ctx.moveTo(ex, y0); for (let i = Math.floor(ex - x0); i <= gw; i++) { const E = i / gw * Emax * .3; ctx.lineTo(x0 + i, y0 - Math.max(f(E) / fm * gh, 0)); } ctx.lineTo(x0 + gw, y0); ctx.fillStyle = '#ff6b57'; ctx.fill();
+  ctx.strokeStyle = '#e0b354'; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(ex, 10); ctx.lineTo(ex, y0); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = '#e0b354'; ctx.font = '12px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText('seuil de réaction', ex + 4, 22); ctx.fillStyle = '#bfae98'; ctx.fillText('énergie des chocs →', x0, H - 6); ctx.fillStyle = '#ff6b57'; ctx.fillText('chocs efficaces', ex + 4, 38);
+  ctx.beginPath(); for (let i = Math.floor(ex - x0); i <= gw; i++) { const E = i / gw * Emax * .3, y = y0 - Math.min(gh, f(E) / fm * gh * 20); i === Math.floor(ex - x0) ? ctx.moveTo(x0 + i, y) : ctx.lineTo(x0 + i, y); } ctx.strokeStyle = '#ff6b57'; ctx.lineWidth = 2; ctx.stroke(); ctx.lineWidth = 1;
+  const r = rate(T); $('sR').textContent = r >= 10 ? '× ' + fr(r, 0) : r >= 1 ? '× ' + fr(r, 1) : '÷ ' + fr(1 / r, r > .1 ? 1 : 0); $('sV').textContent = fr(Math.sqrt(8 * Rg * T / (Math.PI * .032)), 0) + ' m/s'; });
+$('t').oninput = () => { T = +$('t').value + 273.15; $('tv').textContent = $('t').value + ' °C'; }; $('t').oninput();
+$('cat').onclick = () => { cat = !cat; $('cat').textContent = 'Catalyseur : ' + (cat ? 'oui' : 'non'); };
+}
+</script>
+</body>
+</html>

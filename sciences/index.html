@@ -25,7 +25,7 @@ html{scroll-padding-top:16px}
 <div class="wrap">
   <a class="back" href="../">← Accueil</a>
   <h1>Sciences</h1>
-  <p class="sub">147 expériences où une loi des maths ou de la physique apparaît en direct, en jouant.</p>
+  <p class="sub">164 expériences où une loi des maths ou de la physique apparaît en direct, en jouant.</p>
   <div id="root"></div>
   <p class="hint">Toutes les expériences qui utilisent le hasard tirent leurs nombres de <code>crypto.getRandomValues</code>, le générateur cryptographique du navigateur.</p>
 </div>
@@ -179,7 +179,24 @@ const ICON = {
   bacteries: `<path d='M6 50Q40 50 50 30T64 6' stroke='${V}' stroke-width='2.5' fill='none'/>${[[14,44],[20,40],[24,44],[30,38]].map(([x,y]) => `<ellipse cx='${x}' cy='${y}' rx='3' ry='1.6' fill='#6a9a3a'/>`).join('')}`,
   antibiotiques: `<rect width='72' height='56' fill='#f2e8e0'/>${[[16,16,120],[30,30,100],[46,20,30],[54,40,10],[24,42,90]].map(([x,y,h]) => `<ellipse cx='${x}' cy='${y}' rx='5' ry='2.6' fill='hsl(${h},70%,42%)'/>`).join('')}<rect x='40' y='6' width='22' height='8' rx='4' fill='#e8e8f8' stroke='#6c8fd8'/>`,
   kleiber: `<path d='M8 20L64 40' stroke='#3d2e23'/>${[[10,30,3],[24,28,4],[38,27,5],[52,29,7],[64,30,8]].map(([x,y,r]) => `<circle cx='${x}' cy='${y}' r='${r}' fill='${G}'/>`).join('')}<path d='M4 30h64' stroke='${C}' stroke-dasharray='2 2'/>`,
-  neurone: `<circle cx='18' cy='20' r='7' fill='${G}'/><path d='M25 20H66M4 10L12 16M4 28L12 24' stroke='${G}' stroke-width='2'/><path d='M4 46H26L30 32L34 52L38 46H68' stroke='${V}' stroke-width='2' fill='none'/>`
+  neurone: `<circle cx='18' cy='20' r='7' fill='${G}'/><path d='M25 20H66M4 10L12 16M4 28L12 24' stroke='${G}' stroke-width='2'/><path d='M4 46H26L30 32L34 52L38 46H68' stroke='${V}' stroke-width='2' fill='none'/>`,
+  dilemme: `<rect x='8' y='10' width='24' height='18' rx='3' fill='${B}'/><rect x='40' y='10' width='24' height='18' rx='3' fill='${C}'/><rect x='8' y='32' width='24' height='18' rx='3' fill='${C}'/><rect x='40' y='32' width='24' height='18' rx='3' fill='${G}'/>`,
+  schelling: `${Array.from({length: 48}, (_, i) => `<rect x='${8 + (i % 8) * 7}' y='${6 + Math.floor(i / 8) * 7}' width='6' height='6' fill='${(i % 8) < 4 + ((i >> 3) % 2) ? B : G}'/>`).join('')}`,
+  communs: `<rect x='6' y='34' width='60' height='16' fill='#4f7a3a'/>${[14,28,42,56].map(x => `<ellipse cx='${x}' cy='30' rx='6' ry='4' fill='#efe6d2'/>`).join('')}<rect x='6' y='44' width='60' height='6' fill='#6b4a2a'/>`,
+  keynes: `<text x='36' y='38' font-size='22' text-anchor='middle' fill='${G}' font-family='Fraunces,serif'>⅔</text><path d='M6 48H66' stroke='${B}'/><circle cx='26' cy='48' r='3' fill='${C}'/>`,
+  inegalites: `${Array.from({length: 12}, (_, i) => `<rect x='${6 + i * 5}' y='${50 - (i > 10 ? 40 : 2 + i * i * .15)}' width='4' height='${i > 10 ? 40 : 2 + i * i * .15}' fill='${i > 10 ? G : B}'/>`).join('')}`,
+  sagesseFoules: `<path d='M6 50C20 50 24 14 32 14S46 50 66 50' stroke='${B}' stroke-width='2' fill='none'/><path d='M33 8V52' stroke='${V}' stroke-width='2'/>`,
+  refraction: `<rect x='0' y='28' width='72' height='28' fill='#3a6a9a'/><path d='M14 54L36 28L52 4' stroke='#ff4040' stroke-width='2' fill='none'/><path d='M36 28L58 54' stroke='#ff4040' stroke-opacity='.4' stroke-width='2'/>`,
+  polarisation: `${[16,36,56].map((x, i) => `<ellipse cx='${x}' cy='28' rx='6' ry='20' fill='#3c465a' stroke='${B}'/><path d='M${x - 4 * Math.sin(i * .785)} ${28 - 14 * Math.cos(i * .785)}L${x + 4 * Math.sin(i * .785)} ${28 + 14 * Math.cos(i * .785)}' stroke='#fff'/>`).join('')}`,
+  couleurs: `<g style='mix-blend-mode:screen'><circle cx='28' cy='22' r='14' fill='#f00'/><circle cx='44' cy='22' r='14' fill='#0f0'/><circle cx='36' cy='36' r='14' fill='#00f'/></g>`,
+  bulles: `<defs><linearGradient id='bg1' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#ff6bd0'/><stop offset='.35' stop-color='#ffe060'/><stop offset='.65' stop-color='#60e0c0'/><stop offset='1' stop-color='#7060ff'/></linearGradient></defs><circle cx='36' cy='28' r='22' fill='url(#bg1)' opacity='.8'/><ellipse cx='28' cy='18' rx='5' ry='3' fill='#fff' opacity='.6'/>`,
+  mirage: `<rect width='72' height='42' fill='#a8cfee'/><rect y='42' width='72' height='14' fill='#555'/><ellipse cx='48' cy='44' rx='16' ry='3' fill='#cfe6f8'/><path d='M4 30Q40 52 70 26' stroke='${G}' fill='none'/>`,
+  stenope: `<rect x='34' y='8' width='34' height='40' fill='#1b1410' stroke='${B}'/><path d='M10 14V30M10 30L34 28M10 14L34 28' stroke='${G}'/><circle cx='10' cy='12' r='5' fill='#3fa34d'/><circle cx='56' cy='38' r='5' fill='#3fa34d'/><path d='M56 32V20' stroke='#7a4a2a' stroke-width='2'/>`,
+  equilibreChimique: `${Array.from({length: 16}, (_, i) => `<circle cx='${10 + (i % 4) * 16}' cy='${10 + Math.floor(i / 4) * 12}' r='4' fill='${i % 3 ? B : C}'/>`).join('')}`,
+  brusselator: `<path d='M36 28m0 0a3 3 0 0 1 6 0a8 8 0 0 1 -14 4a13 13 0 0 1 20 -14a18 18 0 0 1 -6 30' stroke='${C}' stroke-width='3' fill='none'/>`,
+  ph: `<defs><linearGradient id='ph1'><stop offset='0' stop-color='#e61e3c'/><stop offset='.5' stop-color='#6446b4'/><stop offset='.75' stop-color='#3caa5a'/><stop offset='1' stop-color='#e6d228'/></linearGradient></defs><rect x='6' y='22' width='60' height='12' fill='url(#ph1)'/>`,
+  activation: `<path d='M6 50C14 50 14 12 24 12S36 46 66 50' stroke='${B}' stroke-width='2' fill='none'/><path d='M46 8V52' stroke='${G}' stroke-dasharray='3 3'/><path d='M46 46Q56 49 66 50V52H46Z' fill='${C}'/>`,
+  electrolyse: `<rect x='6' y='26' width='60' height='26' fill='#2a5a80'/><rect x='14' y='6' width='12' height='40' fill='#3a7ab0' stroke='#fff'/><rect x='14' y='6' width='12' height='20' fill='#e8eef4'/><rect x='46' y='6' width='12' height='40' fill='#3a7ab0' stroke='#fff'/><rect x='46' y='6' width='12' height='10' fill='#e8eef4'/>`
 };
 const GROUPS = [
   ['Chaleur et froid', [
@@ -324,6 +341,13 @@ const GROUPS = [
     ['antibiotiques', 'Finir son traitement', 'Antibiotiques et résistance.'],
     ['kleiber', 'Un milliard de battements', 'Souris, humain, éléphant : la loi de Kleiber.'],
     ['neurone', 'Le neurone qui s\'allume', 'Seuil et potentiel d\'action.']]],
+  ['Jeux et société', [
+    ['dilemme', 'Coopérer ou trahir ?', 'Le tournoi d\'Axelrod.'],
+    ['schelling', 'Quartiers qui se séparent', 'La ségrégation sans le vouloir.'],
+    ['communs', 'La tragédie des communs', 'Un pré partagé, ravagé.'],
+    ['keynes', 'Deviner les 2/3 de la moyenne', 'Jusqu\'où pensent les autres ?'],
+    ['inegalites', 'Comment l\'argent se concentre', 'Le hasard crée des riches.'],
+    ['sagesseFoules', 'La sagesse des foules', '800 estimations, une moyenne juste.']]],
   ['Physique', [
     ['gaz', 'Gaz parfait', 'Température, pression et loi de Maxwell-Boltzmann.'],
     ['diffusion', 'Goutte d\'encre', 'La diffusion s\'étale comme la racine du temps.'],
@@ -339,10 +363,23 @@ const GROUPS = [
     ['cuve', 'Cuve à ondes', 'Interférences et fentes de Young.'],
     ['doppler', 'Effet Doppler', 'La sirène qui passe, et le mur du son.'],
     ['battements', 'Battements', 'Deux notes proches qui pulsent.']]],
+  ['Lumière et couleurs', [
+    ['refraction', 'La paille brisée', 'Réfraction et réflexion totale.'],
+    ['polarisation', 'Le paradoxe des trois filtres', 'Un obstacle qui laisse passer.'],
+    ['couleurs', 'Rouge + vert = jaune ?', 'Synthèse additive et soustractive.'],
+    ['bulles', 'Les couleurs d\'une bulle', 'Interférences en couche mince.'],
+    ['mirage', 'La flaque d\'eau sur la route', 'La lumière courbée par l\'air chaud.'],
+    ['stenope', 'La chambre noire', 'Une image sans lentille.']]],
   ['Électricité et atomes', [
     ['circuit', 'Circuit électrique', 'Loi d\'Ohm, série et parallèle.'],
     ['lenz', 'Aimant dans un tube de cuivre', 'La chute au ralenti des courants de Foucault.'],
     ['demiVie', 'Demi-vie radioactive', 'Le hasard de chaque atome, la loi de tous.']]],
+  ['Chimie', [
+    ['equilibreChimique', 'Une réaction qui ne s\'arrête jamais', 'L\'équilibre dynamique.'],
+    ['brusselator', 'La réaction qui oscille', 'Spirales chimiques.'],
+    ['ph', 'Le jus de chou rouge', 'Le pH, une échelle de 10 en 10.'],
+    ['activation', 'Pourquoi le froid ralentit tout', 'L\'énergie d\'activation.'],
+    ['electrolyse', 'Casser l\'eau avec une pile', 'Deux fois plus d\'hydrogène.']]],
   ['Algorithmes', [
     ['tris', 'Algorithmes de tri', 'Bulles contre tri rapide : 100 fois plus vite.'],
     ['labyrinthe', 'Labyrinthe', 'Creuser un labyrinthe, puis l\'inonder pour sortir.'],

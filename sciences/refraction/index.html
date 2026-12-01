@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La paille brisée</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La paille brisée et la fibre optique</h1>
+  <p class="sub">Un rayon de lumière passe de l'eau à l'air. Il se plie. Inclinez-le de plus en plus : à partir d'un certain angle, il ne sort plus du tout. Il reste piégé dans l'eau.</p>
+  <div class="board"><div class="fig" style="--ar:1.1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Angle du rayon dans l'eau <input type="range" id="a" min="0" max="85" value="30"><b id="av"></b></label></div>
+  <div class="ctl"><button class="ghost on" data-n="1.33">Eau</button><button class="ghost" data-n="1.5">Verre</button><button class="ghost" data-n="2.42">Diamant</button></div>
+  <div class="stats"><div class="st"><b id="sO">–</b><span>angle du rayon dans l'air</span></div><div class="st"><b id="sC">–</b><span>angle critique</span></div></div>
+  <h2>La loi de Snell-Descartes</h2>
+  <p>La lumière va moins vite dans l'eau (environ 225 000 km/s) que dans l'air (300 000 km/s). En changeant de milieu de biais, elle change de direction : n₁ sin θ₁ = n₂ sin θ₂. C'est pourquoi une paille paraît brisée à la surface, et pourquoi le fond d'une piscine semble moins profond qu'il ne l'est.</p>
+  <p>En sortant d'un milieu plus « lent », le rayon s'écarte de la verticale. Au-delà de l'<strong>angle critique</strong> (48,6° pour l'eau, 41,8° pour le verre), il ne peut plus sortir : il est entièrement réfléchi. C'est la <strong>réflexion totale</strong>. Les fibres optiques d'Internet guident la lumière sur des milliers de kilomètres en rebondissant ainsi. Et le diamant, avec son angle critique de 24°, piège la lumière qui rebondit dans ses facettes : d'où son éclat.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, a = 30, n = 1.33;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+loop(() => { if (!W) return; const sy = H * .45, x0 = W / 2, th = a * Math.PI / 180, s = n * Math.sin(th), tir = s >= 1, crit = Math.asin(1 / n) * 180 / Math.PI;
+  ctx.fillStyle = '#dfe9f0'; ctx.fillRect(0, 0, W, sy); ctx.fillStyle = n === 1.33 ? '#4a8ac4' : n === 1.5 ? '#9fc8d8' : '#c8e0f0'; ctx.fillRect(0, sy, W, H - sy);
+  ctx.strokeStyle = '#ffffff88'; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(x0, 0); ctx.lineTo(x0, H); ctx.stroke(); ctx.setLineDash([]);
+  const L = Math.max(W, H), sx = x0 - Math.sin(th) * L, syy = sy + Math.cos(th) * L; ctx.strokeStyle = '#ff3030'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(sx, syy); ctx.lineTo(x0, sy); ctx.stroke();
+  const rr = tir ? 1 : Math.min(1, ((n * Math.cos(th) - Math.sqrt(Math.max(0, 1 - s * s))) / (n * Math.cos(th) + Math.sqrt(Math.max(0, 1 - s * s)))) ** 2 + .04);
+  ctx.globalAlpha = Math.max(.15, rr); ctx.beginPath(); ctx.moveTo(x0, sy); ctx.lineTo(x0 + Math.sin(th) * L, sy + Math.cos(th) * L); ctx.stroke(); ctx.globalAlpha = 1;
+  if (!tir) { const to = Math.asin(s); ctx.beginPath(); ctx.moveTo(x0, sy); ctx.lineTo(x0 + Math.sin(to) * L, sy - Math.cos(to) * L); ctx.stroke(); }
+  ctx.lineWidth = 1; ctx.fillStyle = '#2a1a08'; ctx.font = '600 13px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText('air', 8, 18); ctx.fillStyle = '#fff'; ctx.fillText(n === 1.33 ? 'eau' : n === 1.5 ? 'verre' : 'diamant', 8, sy + 20);
+  if (tir) { ctx.fillStyle = '#ff3030'; ctx.textAlign = 'center'; ctx.fillText('réflexion totale !', x0, sy - 10); }
+  $('sO').textContent = tir ? 'ne sort pas' : fr(Math.asin(s) * 180 / Math.PI, 1) + '°'; $('sC').textContent = fr(crit, 1) + '°'; });
+$('a').oninput = () => { a = +$('a').value; $('av').textContent = a + '°'; }; $('a').oninput();
+seg('[data-n]', b => n = +b.dataset.n);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Casser l'eau</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Casser l'eau avec une pile</h1>
+  <p class="sub">Deux fils dans de l'eau salée, reliés à une pile. Des bulles montent sur chaque fil. D'un côté, deux fois plus que de l'autre. Vous venez de séparer l'eau en hydrogène et en oxygène.</p>
+  <div class="board"><div class="fig" style="--ar:1.2"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Courant <input type="range" id="i" min="0" max="10" value="5"><b id="iv"></b></label><button class="ghost" id="rst">Vider les tubes</button></div>
+  <div class="stats"><div class="st"><b id="sH">0</b><span>mL d'hydrogène</span></div><div class="st"><b id="sO">0</b><span>mL d'oxygène</span></div></div>
+  <h2>H₂O : deux pour un</h2>
+  <p>La molécule d'eau est faite de deux atomes d'hydrogène et d'un atome d'oxygène. Le courant électrique arrache des électrons d'un côté et en fournit de l'autre : sur le fil négatif se forme de l'hydrogène (H₂), sur le fil positif de l'oxygène (O₂). Comme il y a deux fois plus d'hydrogène dans l'eau, le tube d'hydrogène se remplit deux fois plus vite. C'est ainsi qu'en 1800 les Anglais Nicholson et Carlisle ont montré que l'eau n'était pas un élément, mais un composé.</p>
+  <p>Le sel ne sert qu'à rendre l'eau conductrice. Aujourd'hui, l'électrolyse alimentée par l'électricité solaire ou éolienne fabrique de l'hydrogène « vert », un carburant qui ne rejette que de l'eau en brûlant. Le hic : on perd environ 30 % de l'énergie dans l'opération.</p>
+  <p class="hint">Volumes calculés avec la loi de Faraday : 1 ampère pendant une minute libère environ 7,6 mL d'hydrogène à température ambiante. Temps accéléré 10×.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, I = .5, vH = 0, vO = 0, B = [];
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+loop(dt => { if (!W) return; dt = Math.min(dt, .05) * 10; const molH = I * dt / (2 * 96485); vH += molH * 24450; vO += molH / 2 * 24450; const cap = 60; if (vH > cap) { vH = cap; }
+  if (R.rand() < I * 8 * dt / 10) B.push({x: .3 + R.gauss() * .02, y: .85, s: 'H'}); if (R.rand() < I * 4 * dt / 10) B.push({x: .7 + R.gauss() * .02, y: .85, s: 'O'});
+  B.forEach(b => b.y -= dt * .06); B = B.filter(b => b.y > .35);
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#2a5a80'; ctx.fillRect(W * .1, H * .3, W * .8, H * .65);
+  [[.3, vH, 'H₂', '−'], [.7, vO, 'O₂', '+']].forEach(([x, v, l, s]) => { const tx = W * x - W * .07, tw = W * .14, ty = H * .05, th = H * .75, gas = Math.min(1, v / cap) * th; ctx.fillStyle = '#3a7ab0'; ctx.fillRect(tx, ty, tw, th); ctx.fillStyle = '#e8eef4'; ctx.fillRect(tx, ty, tw, gas); ctx.strokeStyle = '#ffffffaa'; ctx.lineWidth = 2; ctx.strokeRect(tx, ty, tw, th); ctx.lineWidth = 1;
+    ctx.fillStyle = '#333'; ctx.fillRect(W * x - 2, H * .7, 4, H * .2); ctx.fillStyle = '#e0b354'; ctx.font = '600 14px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText(l, W * x, ty + th + 18); ctx.fillText(s, W * x, H * .985); });
+  ctx.fillStyle = '#ffffffcc'; B.forEach(b => { ctx.beginPath(); ctx.arc(b.x * W + Math.sin(b.y * 40) * 2, b.y * H, b.s === 'H' ? 2 : 2.6, 0, 7); ctx.fill(); });
+  $('sH').textContent = fr(vH, 1); $('sO').textContent = fr(vO, 1); });
+$('i').oninput = () => { I = $('i').value / 10; $('iv').textContent = fr(I, 1) + ' A'; }; $('i').oninput(); $('rst').onclick = () => { vH = vO = 0; };
+}
+</script>
+</body>
+</html>
