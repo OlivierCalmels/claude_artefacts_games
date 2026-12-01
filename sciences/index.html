@@ -25,7 +25,7 @@ html{scroll-padding-top:16px}
 <div class="wrap">
   <a class="back" href="../">← Accueil</a>
   <h1>Sciences</h1>
-  <p class="sub">177 expériences où une loi des maths ou de la physique apparaît en direct, en jouant.</p>
+  <p class="sub">200 expériences où une loi des maths ou de la physique apparaît en direct, en jouant.</p>
   <div id="root"></div>
   <p class="hint">Toutes les expériences qui utilisent le hasard tirent leurs nombres de <code>crypto.getRandomValues</code>, le générateur cryptographique du navigateur.</p>
 </div>
@@ -209,7 +209,30 @@ const ICON = {
   seriesPi: `<text x='36' y='38' font-size='28' text-anchor='middle' fill='${G}' font-family='Fraunces,serif'>π</text><path d='M6 50Q20 30 30 46T50 44T66 44' stroke='${B}' fill='none'/>`,
   nombreE: `<path d='M6 50H18V44H30V36H42V26H54V14H66' stroke='${G}' fill='none' stroke-width='2'/><path d='M6 50Q40 40 66 12' stroke='${B}' fill='none'/>`,
   sinusCercle: `<circle cx='16' cy='28' r='12' fill='none' stroke='#5a4a3a'/><path d='M16 28L24 19' stroke='${G}' stroke-width='2'/><path d='M30 19C36 6 42 6 48 28S60 50 66 28' stroke='${C}' fill='none' stroke-width='2'/>`,
-  regression: `${Array.from({length: 40}, (_, i) => `<circle cx='${10 + (i * 37 % 52)}' cy='${46 - (i * 37 % 52) * .5 - (i * 13 % 17)}' r='1.5' fill='${(i * 37 % 52) > 42 ? G : '#6a5a4a'}'/>`).join('')}<path d='M6 46L66 22' stroke='${C}'/>`
+  regression: `${Array.from({length: 40}, (_, i) => `<circle cx='${10 + (i * 37 % 52)}' cy='${46 - (i * 37 % 52) * .5 - (i * 13 % 17)}' r='1.5' fill='${(i * 37 % 52) > 42 ? G : '#6a5a4a'}'/>`).join('')}<path d='M6 46L66 22' stroke='${C}'/>`,
+  shepard: `${[0,1,2,3,4,5].map(i => `<rect x='${8 + i * 10}' y='${50 - 40 * Math.exp(-((i - 2.5) ** 2) / 3)}' width='6' height='${40 * Math.exp(-((i - 2.5) ** 2) / 3)}' fill='${B}'/>`).join('')}<path d='M6 50C20 50 24 8 36 8S52 50 66 50' stroke='${G}' fill='none'/>`,
+  decibels: `${[0,1,2,3,4,5,6].map(i => `<rect x='${8 + i * 8}' y='${48 - i * 6}' width='6' height='${6 + i * 6}' fill='${i < 4 ? '#4a8a4a' : i < 6 ? '#d06a30' : '#c03030'}'/>`).join('')}`,
+  consonance: `<path d='${Array.from({length: 61}, (_, i) => (i ? 'L' : 'M') + (6 + i) + ' ' + (28 - 9 * (Math.sin(i / 60 * 12.57) + Math.sin(i / 60 * 18.85))).toFixed(1)).join('')}' stroke='${C}' fill='none' stroke-width='1.5'/>`,
+  adn: `<path d='${Array.from({length: 61}, (_, i) => (i ? 'L' : 'M') + (6 + i) + ' ' + (28 + 14 * Math.sin(i / 10)).toFixed(1)).join('')}' stroke='${B}' fill='none' stroke-width='2'/><path d='${Array.from({length: 61}, (_, i) => (i ? 'L' : 'M') + (6 + i) + ' ' + (28 - 14 * Math.sin(i / 10)).toFixed(1)).join('')}' stroke='${C}' fill='none' stroke-width='2'/>${[0,1,2,3,4,5,6,7,8,9].map(i => `<path d='M${8 + i * 6} ${28 + 14 * Math.sin((2 + i * 6) / 10)}L${8 + i * 6} ${28 - 14 * Math.sin((2 + i * 6) / 10)}' stroke='${G}' stroke-opacity='.6'/>`).join('')}`,
+  tempsReaction: `<rect x='10' y='10' width='52' height='36' rx='6' fill='#5ac85a'/><text x='36' y='33' font-size='11' text-anchor='middle' fill='#16120e' font-family='Inter,sans-serif' font-weight='700'>250 ms</text>`,
+  effetSerre: `<rect width='72' height='56' fill='#0a0d1a'/><rect y='16' width='72' height='14' fill='#8ca0c0' opacity='.35'/><rect y='46' width='72' height='10' fill='#6a6a3c'/><path d='M14 4L20 46M40 46L46 26L52 46' stroke='${G}' fill='none'/><path d='M40 46L46 26L52 46' stroke='${C}' fill='none'/>`,
+  daisyworld: `<circle cx='36' cy='28' r='22' fill='#8a6a48'/>${[[28,18],[40,16],[24,30],[44,32],[34,40],[30,24]].map(([x, y], i) => `<circle cx='${x}' cy='${y}' r='4' fill='${i % 2 ? '#f4f0e6' : '#1b1612'}'/>`).join('')}`,
+  seisme: `<rect width='72' height='56' fill='#2a3a28'/><circle cx='40' cy='30' r='12' fill='none' stroke='${C}'/><circle cx='40' cy='30' r='20' fill='none' stroke='${B}'/><path d='M12 12l4 6h-8zM60 46l4 6h-8z' fill='${G}'/>`,
+  convection: `<rect width='72' height='56' fill='#4a3a8a'/><rect y='40' width='72' height='16' fill='#c04a40' opacity='.7'/><path d='M18 28m-12 0a12 12 0 1 0 24 0a12 12 0 1 0 -24 0M54 28m-12 0a12 12 0 1 0 24 0a12 12 0 1 0 -24 0' stroke='#fff' fill='none' stroke-dasharray='4 3'/>`,
+  tsunami: `<rect width='72' height='56' fill='#cfe6f8'/><path d='M0 22H44Q54 6 60 22H72V56H0Z' fill='#2a5a90'/><path d='M0 56L44 50L72 20V56Z' fill='#6a5034'/>`,
+  mobius: `<path d='M8 28C8 10 30 10 36 28S64 46 64 28S42 10 36 28S8 46 8 28Z' fill='none' stroke='${G}' stroke-width='5'/>`,
+  hanoi: `<path d='M14 10V48M36 10V48M58 10V48' stroke='#6b4a2a' stroke-width='2'/><rect x='6' y='48' width='60' height='3' fill='#6b4a2a'/>${[0,1,2,3].map(i => `<rect x='${14 - 10 + i * 2}' y='${42 - i * 6}' width='${20 - i * 4}' height='5' rx='2' fill='hsl(${i * 70},65%,58%)'/>`).join('')}`,
+  newtonBerceau: `<path d='M10 6H62' stroke='#5a4a3a' stroke-width='3'/>${[0,1,2,3].map(i => `<path d='M${24 + i * 8} 6V40' stroke='#bfae98'/><circle cx='${24 + i * 8}' cy='42' r='4' fill='#b8bcc4'/>`).join('')}<path d='M16 6L6 36' stroke='#bfae98'/><circle cx='6' cy='38' r='4' fill='#b8bcc4'/>`,
+  sablier: `<path d='M22 6H50L37 28L50 50H22L35 28Z' fill='none' stroke='#bfae98'/><path d='M27 12H45L36 26Z' fill='${G}'/><path d='M26 49H46L36 40Z' fill='${G}'/>`,
+  rumeur: `${Array.from({length: 30}, (_, i) => `<circle cx='${8 + (i % 6) * 11}' cy='${8 + Math.floor(i / 6) * 10}' r='3.5' fill='${[0,7,13,20,26,9].includes(i) ? '#5a4a3a' : i % 4 ? B : '#ff8a3c'}'/>`).join('')}`,
+  lagrange: `<rect width='72' height='56' fill='#0a0d1a'/><circle cx='22' cy='28' r='22' fill='none' stroke='#ffffff33'/><circle cx='4' cy='28' r='5' fill='#ffd84a'/><circle cx='40' cy='28' r='3' fill='#4a8ad0'/>${[[34,28],[48,28],[22,10],[22,46]].map(([x, y]) => `<path d='M${x - 2} ${y - 2}l4 4m0 -4l-4 4' stroke='${C}'/>`).join('')}`,
+  eclipses: `<rect width='72' height='56' fill='#0a0d1a'/><circle cx='14' cy='28' r='8' fill='#ffd84a'/><circle cx='54' cy='30' r='5' fill='#4a8ad0'/><ellipse cx='54' cy='30' rx='14' ry='5' fill='none' stroke='#fff' stroke-opacity='.5' transform='rotate(-12 54 30)'/><circle cx='41' cy='33' r='2' fill='#ddd'/>`,
+  analemme: `<rect width='72' height='56' fill='#5a8ac8'/><path d='M36 6C44 6 42 18 36 22C28 28 24 40 36 50C46 52 44 32 36 22C30 18 28 6 36 6Z' fill='none' stroke='#fff6c0' stroke-dasharray='2 2'/><circle cx='38' cy='30' r='3' fill='#ffd84a'/>`,
+  cesar: `<text x='36' y='26' font-size='14' text-anchor='middle' fill='${G}' font-family='monospace'>A→D</text>${[3,1,2,6,9,2,4,5].map((h, i) => `<rect x='${12 + i * 6}' y='${50 - h * 2}' width='4' height='${h * 2}' fill='${B}'/>`).join('')}`,
+  hamming: `<circle cx='28' cy='24' r='14' fill='none' stroke='${C}'/><circle cx='44' cy='24' r='14' fill='none' stroke='${G}'/><circle cx='36' cy='36' r='14' fill='none' stroke='${B}'/>`,
+  binaire: `<text x='36' y='34' font-size='14' text-anchor='middle' fill='${G}' font-family='monospace'>01000001</text>`,
+  huffman: `<path d='M36 8L20 24L12 40M20 24L28 40M36 8L52 24L44 40M52 24L60 40M44 40L40 50M44 40L48 50' stroke='${B}' fill='none'/><circle cx='12' cy='40' r='3' fill='#efe6d2'/><circle cx='28' cy='40' r='3' fill='#efe6d2'/><circle cx='60' cy='40' r='3' fill='#efe6d2'/>`,
+  secretPartage: `<circle cx='16' cy='28' r='9' fill='rgb(140,85,50)'/><circle cx='56' cy='28' r='9' fill='rgb(140,85,50)'/><circle cx='36' cy='14' r='6' fill='rgb(235,200,40)'/><circle cx='36' cy='42' r='6' fill='#ff6b57' opacity='.6'/>`,
 };
 const GROUPS = [
   ['Chaleur et froid', [
@@ -328,7 +351,8 @@ const GROUPS = [
     ['goldbach', 'La conjecture de Goldbach', 'Pair = premier + premier ?'],
     ['seriesPi', 'Calculer π avec des additions', 'Leibniz, Wallis, Euler, Machin.'],
     ['nombreE', 'Le banquier et le nombre e', 'Les intérêts composés à l\'infini.'],
-    ['sinusCercle', 'D\'où vient le sinus', 'Un cercle qui se déroule.']]],
+    ['sinusCercle', 'D\'où vient le sinus', 'Un cercle qui se déroule.'],
+    ['mobius', 'Le ruban de Möbius', 'Une surface à une seule face.']]],
   ['Courbes et mouvements', [
     ['harmonographe', 'Harmonographe', 'Deux pendules croisés tracent des rosaces.'],
     ['spirographe', 'Spirographe', 'Des roues dentées et des rosaces.'],
@@ -344,14 +368,25 @@ const GROUPS = [
     ['foucault', 'Pendule de Foucault', 'La Terre tourne sous le pendule.'],
     ['coriolis', 'Force de Coriolis', 'Une balle droite qui semble courbe.'],
     ['ressortsCouples', 'Pendules couplés', 'L\'énergie passe de l\'un à l\'autre.'],
-    ['chocs', 'Les chocs', 'Quantité de mouvement et énergie.']]],
+    ['chocs', 'Les chocs', 'Quantité de mouvement et énergie.'],
+    ['newtonBerceau', 'Le berceau de Newton', 'Énergie et quantité de mouvement.'],
+    ['sablier', 'Pourquoi le sablier coule régulièrement', 'Les voûtes de grains.']]],
   ['Astronomie', [
     ['systemeSolaire', 'Le système solaire à l\'échelle', 'Surtout du vide.'],
     ['saisons', 'D\'où viennent les saisons ?', 'L\'axe penché de la Terre.'],
     ['maree', 'Les marées', 'Deux bourrelets, vives-eaux et mortes-eaux.'],
     ['retrograde', 'Mars qui recule', 'La boucle de Mars dans le ciel.'],
     ['exoplanete', 'Trouver une exoplanète', 'La méthode des transits.'],
-    ['trouNoir', 'Le trou noir qui tord la lumière', 'Lentille gravitationnelle et anneau d\'Einstein.']]],
+    ['trouNoir', 'Le trou noir qui tord la lumière', 'Lentille gravitationnelle et anneau d\'Einstein.'],
+    ['lagrange', 'Les parkings de l\'espace', 'Les points de Lagrange.'],
+    ['eclipses', 'Pourquoi pas une éclipse par mois ?', 'L\'orbite penchée de la Lune.'],
+    ['analemme', 'Le Soleil dessine un 8', 'L\'équation du temps.']]],
+  ['La Terre et le climat', [
+    ['effetSerre', 'L\'effet de serre, photon par photon', 'Une couverture pour la Terre.'],
+    ['daisyworld', 'La planète des marguerites', 'Une régulation sans pilote.'],
+    ['seisme', 'Où est le séisme ?', 'Ondes P, ondes S et épicentre.'],
+    ['convection', 'Les cellules de convection', 'Le chaud monte, le froid descend.'],
+    ['tsunami', 'Pourquoi un tsunami grandit', 'La vague qui touche le fond.']]],
   ['Le vivant', [
     ['epidemie', 'Épidémie et immunité collective', 'Le seuil 1 − 1/R₀.'],
     ['predateurs', 'Lapins et renards', 'Deux populations qui oscillent.'],
@@ -360,14 +395,17 @@ const GROUPS = [
     ['bacteries', 'Une bactérie qui se divise', 'La croissance exponentielle.'],
     ['antibiotiques', 'Finir son traitement', 'Antibiotiques et résistance.'],
     ['kleiber', 'Un milliard de battements', 'Souris, humain, éléphant : la loi de Kleiber.'],
-    ['neurone', 'Le neurone qui s\'allume', 'Seuil et potentiel d\'action.']]],
+    ['neurone', 'Le neurone qui s\'allume', 'Seuil et potentiel d\'action.'],
+    ['adn', 'Lire l\'ADN comme une machine', 'Le code génétique et les mutations.'],
+    ['tempsReaction', 'La vitesse de votre cerveau', 'Testez votre temps de réaction.']]],
   ['Jeux et société', [
     ['dilemme', 'Coopérer ou trahir ?', 'Le tournoi d\'Axelrod.'],
     ['schelling', 'Quartiers qui se séparent', 'La ségrégation sans le vouloir.'],
     ['communs', 'La tragédie des communs', 'Un pré partagé, ravagé.'],
     ['keynes', 'Deviner les 2/3 de la moyenne', 'Jusqu\'où pensent les autres ?'],
     ['inegalites', 'Comment l\'argent se concentre', 'Le hasard crée des riches.'],
-    ['sagesseFoules', 'La sagesse des foules', '800 estimations, une moyenne juste.']]],
+    ['sagesseFoules', 'La sagesse des foules', '800 estimations, une moyenne juste.'],
+    ['rumeur', 'Comment une rumeur se répand', 'Et pourquoi 20 % n\'en sauront rien.']]],
   ['Physique', [
     ['gaz', 'Gaz parfait', 'Température, pression et loi de Maxwell-Boltzmann.'],
     ['diffusion', 'Goutte d\'encre', 'La diffusion s\'étale comme la racine du temps.'],
@@ -382,7 +420,10 @@ const GROUPS = [
     ['corde', 'Corde de guitare', 'Où l\'on pince change le timbre.'],
     ['cuve', 'Cuve à ondes', 'Interférences et fentes de Young.'],
     ['doppler', 'Effet Doppler', 'La sirène qui passe, et le mur du son.'],
-    ['battements', 'Battements', 'Deux notes proches qui pulsent.']]],
+    ['battements', 'Battements', 'Deux notes proches qui pulsent.'],
+    ['shepard', 'Le son qui monte pour toujours', 'La gamme de Shepard.'],
+    ['decibels', 'L\'échelle des décibels', 'Compter le bruit en multiplications.'],
+    ['consonance', 'Pourquoi des notes vont bien ensemble', 'Les rapports simples de Pythagore.']]],
   ['Lumière et couleurs', [
     ['refraction', 'La paille brisée', 'Réfraction et réflexion totale.'],
     ['polarisation', 'Le paradoxe des trois filtres', 'Un obstacle qui laisse passer.'],
@@ -409,7 +450,14 @@ const GROUPS = [
   ['Algorithmes', [
     ['tris', 'Algorithmes de tri', 'Bulles contre tri rapide : 100 fois plus vite.'],
     ['labyrinthe', 'Labyrinthe', 'Creuser un labyrinthe, puis l\'inonder pour sortir.'],
-    ['voyageur', 'Voyageur de commerce', 'La plus courte tournée, démêlée sous vos yeux.']]]
+    ['voyageur', 'Voyageur de commerce', 'La plus courte tournée, démêlée sous vos yeux.'],
+    ['hanoi', 'Les tours de Hanoï', 'La récursivité et la fin du monde.']]],
+  ['Codes et information', [
+    ['cesar', 'Casser un message secret', 'Le code de César et l\'analyse des fréquences.'],
+    ['hamming', 'Un message qui se répare', 'Le code de Hamming.'],
+    ['binaire', 'Compter avec 0 et 1', 'Le binaire et les octets.'],
+    ['huffman', 'Comment on comprime un fichier', 'L\'arbre de Huffman.'],
+    ['secretPartage', 'Partager un secret en public', 'L\'échange de Diffie-Hellman.']]]
 ];
 let vus = []; try { vus = JSON.parse(localStorage.getItem('sciences-vus') || '[]'); } catch (e) {}
 const card = ([id, t, d]) => `<a class="card${vus.includes(id) ? ' vu' : ''}" href="${id}/" data-id="${id}"><svg viewBox="0 0 72 56" aria-hidden="true">${ICON[id]}</svg><div><b>${t}</b><span>${d}</span></div></a>`;

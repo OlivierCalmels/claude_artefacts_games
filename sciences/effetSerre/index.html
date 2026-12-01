@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>L'effet de serre</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>L'effet de serre, photon par photon</h1>
+  <p class="sub">La lumière du Soleil traverse l'air et chauffe le sol. Le sol renvoie de la chaleur sous forme d'infrarouges. Certains gaz les interceptent et en renvoient une partie vers le bas. Ajoutez du CO₂ et regardez la température.</p>
+  <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Gaz à effet de serre <input type="range" id="g" min="0" max="100" value="40"><b id="gv"></b></label></div>
+  <div class="stats"><div class="st"><b id="sT">–</b><span>température du sol</span></div></div>
+  <h2>Une couverture, pas une serre</h2>
+  <p>Le Soleil, très chaud, émet surtout de la lumière visible (jaune ici), que l'air laisse passer. Le sol, bien plus froid, réémet cette énergie sous forme d'infrarouge (rouge ici). Or la vapeur d'eau, le CO₂ et le méthane absorbent l'infrarouge, puis le réémettent dans toutes les directions, donc en partie vers le sol. La chaleur met plus de temps à repartir vers l'espace, et le sol se réchauffe jusqu'à un nouvel équilibre.</p>
+  <p>Sans aucun effet de serre, la Terre serait à environ −18 °C en moyenne. Grâce à lui, elle est à +15 °C : il est indispensable à la vie. Le problème est l'excès : depuis 1850, la concentration de CO₂ est passée de 280 à plus de 420 parties par million, surtout à cause du charbon, du pétrole et du gaz, et la planète s'est réchauffée d'environ 1,3 °C. Vénus, avec son atmosphère de CO₂, atteint 465 °C.</p>
+  <p class="hint">Modèle à une couche d'atmosphère (simplifié). Les photons sont tirés au hasard : <code>crypto.getRandomValues</code>.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, g = .4, P = [], Tg = 288;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+loop(dt => { if (!W) return; dt = Math.min(dt, .05); const gy = H * .85, ay = H * .3, ah = H * .3; if (R.rand() < .9) P.push({x: R.rand(), y: 0, vx: 0, vy: 1, ir: false});
+  const eps = Math.min(.99, g * 1.95), Teq = 255 * Math.pow(2 / (2 - eps), .25); Tg += (Teq - Tg) * dt * .5;
+  P.forEach(p => { p.x += p.vx * dt * .4; p.y += p.vy * dt * .4 * (H / W); if (p.y * H >= gy && p.vy > 0) { if (!p.ir) { p.ir = true; p.vy = -1; p.vx = R.gauss() * .3; } else { p.vy = -1; p.vx = R.gauss() * .3; } p.y = gy / H - .001; }
+    if (p.ir && p.y * H > ay && p.y * H < ay + ah && R.rand() < eps * dt * 2.2) { const a = R.rand() * 2 * Math.PI; p.vx = Math.cos(a) * .6; p.vy = Math.sin(a); } });
+  P = P.filter(p => p.y > -.02 && p.x > -.05 && p.x < 1.05).slice(-500);
+  ctx.fillStyle = '#0a0d1a'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = `rgba(150,170,200,${.08 + g * .3})`; ctx.fillRect(0, ay, W, ah); const t = Tg - 273.15, hot = Math.max(0, Math.min(1, (t + 20) / 50)); ctx.fillStyle = `rgb(${80 + hot * 140},${110 - hot * 40},${60})`; ctx.fillRect(0, gy, W, H - gy);
+  ctx.fillStyle = '#ffd84a'; ctx.beginPath(); ctx.arc(W * .85, H * .07, H * .05, 0, 7); ctx.fill();
+  P.forEach(p => { ctx.fillStyle = p.ir ? '#ff5a3a' : '#ffe36a'; ctx.beginPath(); ctx.arc(p.x * W, p.y * H, 2.2, 0, 7); ctx.fill(); });
+  ctx.fillStyle = '#bfae98'; ctx.font = '11px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText('atmosphère', 6, ay + 14); ctx.fillText('espace', 6, 14); ctx.fillStyle = '#fff'; ctx.fillText('sol', 6, gy + 16);
+  $('sT').textContent = (t >= 0 ? '+' : '') + fr(t, 1) + ' °C'; });
+$('g').oninput = () => { g = $('g').value / 100; $('gv').textContent = g < .05 ? 'aucun' : g < .3 ? 'peu' : g < .5 ? 'comme la Terre' : 'beaucoup'; }; $('g').oninput();
+}
+</script>
+</body>
+</html>

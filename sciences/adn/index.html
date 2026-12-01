@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>De l'ADN à la protéine</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Lire l'ADN comme une machine</h1>
+  <p class="sub">L'ADN est écrit avec 4 lettres. La cellule le lit par mots de trois lettres, chacun désignant un acide aminé. Changez une seule lettre et regardez la protéine : parfois rien, parfois tout bascule.</p>
+  <div class="board" style="padding:12px"><div id="dna" style="display:flex;flex-wrap:wrap;gap:3px;font:700 15px monospace"></div></div>
+  <p class="hint">Touchez une lettre pour la changer (mutation).</p>
+  <div class="ctl"><button id="rst">Séquence d'origine</button><button class="ghost" id="ins">Ajouter une lettre au début</button></div>
+  <div class="board" style="padding:12px"><div id="prot" style="display:flex;flex-wrap:wrap;gap:4px"></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Le code génétique</h2>
+  <p>Les quatre bases A, T, G, C se lisent par groupes de trois, les <strong>codons</strong>. Il y a 64 codons pour seulement 20 acides aminés, plus un signal « stop » : le code est redondant. Changer la troisième lettre d'un codon ne change souvent rien (mutation silencieuse). Changer une autre lettre peut remplacer un acide aminé : un seul changement dans le gène de l'hémoglobine, GAG devenu GTG, provoque la drépanocytose.</p>
+  <p>Ajoutez ou supprimez une seule lettre, et tout le cadre de lecture glisse : tous les mots suivants sont faux, et un « stop » apparaît vite. Ce code est presque le même chez tous les êtres vivants, des bactéries aux humains : c'est l'une des plus fortes preuves d'une origine commune. Il a été déchiffré entre 1961 et 1966, notamment par Marshall Nirenberg et Har Gobind Khorana.</p>
+  <p class="hint">Début du gène de la bêta-globine humaine (sans le premier codon ATG). Une lettre par base, un rond coloré par acide aminé.</p>
+</div>
+<script>
+{
+const B = 'TCAG', AA = 'FFLLSSSSYY**CC*WLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG';
+const NAME = {F: 'Phénylalanine', L: 'Leucine', S: 'Sérine', Y: 'Tyrosine', C: 'Cystéine', W: 'Tryptophane', P: 'Proline', H: 'Histidine', Q: 'Glutamine', R: 'Arginine', I: 'Isoleucine', M: 'Méthionine', T: 'Thréonine', N: 'Asparagine', K: 'Lysine', V: 'Valine', A: 'Alanine', D: 'Acide aspartique', E: 'Acide glutamique', G: 'Glycine'};
+const ORIG = 'GTGCACCTGACTCCTGAGGAGAAGTCTGCCGTTACTGCCCTGTGGGGCAAGGTGAAC'; let s = ORIG;
+const tr = c => AA[B.indexOf(c[0]) * 16 + B.indexOf(c[1]) * 4 + B.indexOf(c[2])];
+const COL = {A: '#e0b354', T: '#ff6b57', G: '#8fd18a', C: '#6cc3e0'};
+function prot(x) { const p = []; for (let i = 0; i + 3 <= x.length; i += 3) { const a = tr(x.slice(i, i + 3)); p.push(a); if (a === '*') break; } return p; }
+function render() { const o = prot(ORIG), p = prot(s); $('dna').innerHTML = [...s].map((c, i) => `<span data-i="${i}" style="cursor:pointer;padding:3px 4px;border-radius:4px;background:${COL[c]};color:#16120e;${i % 3 === 0 ? 'margin-left:6px' : ''}">${c}</span>`).join('');
+  $('prot').innerHTML = p.map((a, i) => `<span title="${NAME[a] || 'stop'}" style="display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;font:700 12px Inter,sans-serif;background:${a === '*' ? '#ff2020' : `hsl(${'ACDEFGHIKLMNPQRSTVWY'.indexOf(a) * 18},55%,${a === o[i] ? 55 : 35}%)`};color:#fff;${a !== o[i] ? 'outline:2px solid #fff' : ''}">${a === '*' ? '■' : a}</span>`).join('');
+  const diff = p.filter((a, i) => a !== o[i]).length + Math.abs(o.length - p.length); $('msg').innerHTML = s === ORIG ? 'Séquence d\'origine : début de la bêta-globine, une chaîne de l\'hémoglobine.' : p.includes('*') && p.length < o.length ? `<em>Codon stop</em> : la protéine s'arrête après ${p.length - 1} acides aminés. Elle sera inutilisable.` : diff === 0 ? '<em>Mutation silencieuse</em> : la protéine est identique, grâce à la redondance du code.' : `<em>${diff}</em> acide${diff > 1 ? 's' : ''} aminé${diff > 1 ? 's' : ''} changé${diff > 1 ? 's' : ''} (entourés de blanc).`;
+  document.querySelectorAll('#dna span').forEach(e => e.onclick = () => { const i = +e.dataset.i; s = s.slice(0, i) + B[(B.indexOf(s[i]) + 1) % 4] + s.slice(i + 1); render(); }); }
+$('rst').onclick = () => { s = ORIG; render(); }; $('ins').onclick = () => { s = 'A' + s; render(); }; render();
+}
+</script>
+</body>
+</html>

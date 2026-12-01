@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Les points de Lagrange</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Les parkings de l'espace</h1>
+  <p class="sub">Autour du Soleil et de la Terre, il existe cinq endroits où un petit objet reste immobile par rapport aux deux, comme garé. Le télescope James Webb est stationné à l'un d'eux. Lâchez des astéroïdes et voyez où ils restent.</p>
+  <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button id="go">Lâcher des astéroïdes</button><button class="ghost" id="map">Carte des « pentes » : non</button></div>
+  <p class="hint">Vue tournant avec la planète (masse exagérée pour que les effets se voient).</p>
+  <h2>Cinq points d'équilibre</h2>
+  <p>Dans le repère qui tourne avec la planète, trois forces se combinent : l'attraction de l'étoile, celle de la planète et la force centrifuge. Leonhard Euler trouve en 1767 trois points d'équilibre alignés (L1, L2, L3) ; Joseph-Louis Lagrange en trouve deux autres en 1772 (L4 et L5), aux sommets de triangles équilatéraux. L1, L2 et L3 sont instables, comme une bille sur une selle : les engins qui y stationnent doivent corriger régulièrement leur position.</p>
+  <p>L4 et L5, curieusement, sont stables grâce à la force de Coriolis : des milliers d'astéroïdes, les « Troyens », s'y accumulent sur l'orbite de Jupiter, 60° devant et 60° derrière elle. Le James Webb est à L2, 1,5 million de km derrière la Terre, toujours dans son ombre thermique. L'observatoire solaire SOHO est à L1, entre nous et le Soleil.</p>
+  <p class="hint">Problème restreint des trois corps, rapport de masses 1/80, intégré numériquement.</p>
+</div>
+<script>
+{
+const cv = $('cv'), mu = 1 / 80; let W, H, A = [], map = false, bg = null;
+const ctx = fit(cv, (w, h) => { W = w; H = h; bg = null; });
+const x1 = -mu, x2 = 1 - mu;
+function acc(x, y, vx, vy) { const r1 = Math.hypot(x - x1, y), r2 = Math.hypot(x - x2, y); return [x + 2 * vy - (1 - mu) * (x - x1) / r1 ** 3 - mu * (x - x2) / r2 ** 3, y - 2 * vx - (1 - mu) * y / r1 ** 3 - mu * y / r2 ** 3]; }
+const Phi = (x, y) => -(x * x + y * y) / 2 - (1 - mu) / Math.hypot(x - x1, y) - mu / Math.hypot(x - x2, y);
+function L() { const f = x => x - (1 - mu) * (x - x1) / Math.abs(x - x1) ** 3 - mu * (x - x2) / Math.abs(x - x2) ** 3; const root = (a, b) => { for (let i = 0; i < 60; i++) { const m = (a + b) / 2; if (f(a) * f(m) <= 0) b = m; else a = m; } return (a + b) / 2; };
+  return [[root(0, x2 - .01), 0, 'L1'], [root(x2 + .01, 2), 0, 'L2'], [root(-2, -.5), 0, 'L3'], [.5 - mu, Math.sqrt(3) / 2, 'L4'], [.5 - mu, -Math.sqrt(3) / 2, 'L5']]; }
+const LP = L();
+function go() { A = []; LP.forEach(([x, y]) => { for (let k = 0; k < 8; k++) A.push({x: x + R.gauss() * .02, y: y + R.gauss() * .02, vx: 0, vy: 0, t: []}); }); }
+loop(dt => { if (!W) return; const s = Math.min(W, H) / 3.2, cx = W / 2, cy = H / 2, X = x => cx + x * s, Y = y => cy - y * s;
+  if (!bg && map) { bg = document.createElement('canvas'); const N = 140; bg.width = bg.height = N; const c = bg.getContext('2d'), img = c.createImageData(N, N); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = (i / N - .5) * 3.2 * W / Math.min(W, H), y = -(j / N - .5) * 3.2 * H / Math.min(W, H), v = Math.max(-2.2, Phi(x, y)), t = (v + 2.2) / .8, b = (Math.sin(v * 60) > .9) ? 60 : 0, o = (j * N + i) * 4; img.data[o] = 30 + 120 * t + b; img.data[o + 1] = 25 + 60 * t + b; img.data[o + 2] = 50 + 20 * t + b; img.data[o + 3] = 255; } c.putImageData(img, 0, 0); }
+  ctx.fillStyle = '#0a0d1a'; ctx.fillRect(0, 0, W, H); if (map && bg) { ctx.imageSmoothingEnabled = true; ctx.drawImage(bg, 0, 0, W, H); }
+  ctx.strokeStyle = '#ffffff22'; ctx.beginPath(); ctx.arc(cx, cy, s, 0, 7); ctx.stroke();
+  for (let k = 0; k < 6; k++) A.forEach(a => { const h = .004; const [ax, ay] = acc(a.x, a.y, a.vx, a.vy); a.vx += ax * h; a.vy += ay * h; a.x += a.vx * h; a.y += a.vy * h; });
+  A.forEach(a => { a.t.push([a.x, a.y]); if (a.t.length > 80) a.t.shift(); }); A = A.filter(a => Math.hypot(a.x, a.y) < 3 && Math.hypot(a.x - x1, a.y) > .05 && Math.hypot(a.x - x2, a.y) > .015);
+  A.forEach(a => { ctx.strokeStyle = '#bfae9866'; ctx.beginPath(); a.t.forEach(([x, y], i) => i ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y))); ctx.stroke(); ctx.fillStyle = '#efe6d2'; ctx.fillRect(X(a.x) - 1.5, Y(a.y) - 1.5, 3, 3); });
+  ctx.fillStyle = '#ffd84a'; ctx.beginPath(); ctx.arc(X(x1), Y(0), 12, 0, 7); ctx.fill(); ctx.fillStyle = '#4a8ad0'; ctx.beginPath(); ctx.arc(X(x2), Y(0), 6, 0, 7); ctx.fill();
+  ctx.font = '600 11px Inter,sans-serif'; ctx.textAlign = 'center'; LP.forEach(([x, y, n]) => { ctx.strokeStyle = '#ff6b57'; ctx.beginPath(); ctx.moveTo(X(x) - 4, Y(y) - 4); ctx.lineTo(X(x) + 4, Y(y) + 4); ctx.moveTo(X(x) + 4, Y(y) - 4); ctx.lineTo(X(x) - 4, Y(y) + 4); ctx.stroke(); ctx.fillStyle = '#ff6b57'; ctx.fillText(n, X(x), Y(y) - 9); }); });
+$('go').onclick = go; $('map').onclick = () => { map = !map; bg = null; $('map').textContent = 'Carte des « pentes » : ' + (map ? 'oui' : 'non'); }; go();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le tsunami</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Pourquoi un tsunami grandit en arrivant</h1>
+  <p class="sub">Au large, la vague d'un tsunami ne fait qu'un mètre de haut et passe inaperçue sous un bateau. Mais elle file à la vitesse d'un avion. En arrivant sur la côte, elle ralentit, se tasse, et se dresse.</p>
+  <div class="board"><div class="fig" style="--ar:1.6"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button id="go">Déclencher</button></div>
+  <div class="stats"><div class="st"><b id="sV">–</b><span>vitesse de la vague</span></div><div class="st"><b id="sH">–</b><span>hauteur de la vague</span></div><div class="st"><b id="sD">–</b><span>profondeur de l'eau</span></div></div>
+  <h2>Une vague qui touche le fond</h2>
+  <p>Un tsunami naît quand un séisme soulève brusquement le fond de la mer : toute la colonne d'eau, sur des kilomètres d'épaisseur, est poussée. Sa longueur d'onde fait des centaines de kilomètres, bien plus que la profondeur de l'océan. Sa vitesse dépend alors seulement de la profondeur : v = √(g × profondeur). Par 4 000 m de fond, environ 700 km/h.</p>
+  <p>Près de la côte, l'eau devient peu profonde : l'avant de la vague ralentit, l'arrière la rattrape, l'énergie se concentre sur une longueur plus courte et la vague monte (loi de Green : la hauteur augmente comme la profondeur à la puissance −1/4). Souvent, la mer se retire d'abord loin du rivage : c'est le signal pour fuir immédiatement vers les hauteurs. En 2004, une fillette anglaise, Tilly Smith, a sauvé une centaine de personnes sur une plage de Thaïlande parce qu'elle l'avait appris en cours de géographie.</p>
+  <p class="hint">Hauteurs selon la loi de Green ; échelle verticale très exagérée.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, x = .02;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const depth = u => u < .6 ? 4000 : u < .9 ? 4000 - (u - .6) / .3 * 3900 : Math.max(2, 100 - (u - .9) / .1 * 100);
+loop(dt => { if (!W) return; dt = Math.min(dt, .05); const sea = H * .35; if (x >= 0 && x < 1) x += dt * .05 * Math.sqrt(depth(x) / 4000) * 2.2 + .0004;
+  ctx.fillStyle = '#cfe6f8'; ctx.fillRect(0, 0, W, H); const D = u => sea + depth(u) / 4000 * (H - sea - 8);
+  ctx.fillStyle = '#2a5a90'; ctx.beginPath(); ctx.moveTo(0, sea); for (let i = 0; i <= W; i++) { const u = i / W; let y = sea; if (x >= 0) { const hh = Math.min(16, Math.pow(4000 / depth(Math.min(x, .999)), .25)) * 4, w = .08 * Math.sqrt(depth(Math.min(x, .999)) / 4000) + .012, d = (u - x) / w; y -= hh * Math.exp(-d * d) - (d > 0 && d < 3 ? hh * .3 * Math.exp(-((d - 1.5) ** 2)) : 0); } ctx.lineTo(i, Math.min(y, D(u))); } ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.fill();
+  ctx.fillStyle = '#6a5034'; ctx.beginPath(); ctx.moveTo(0, H); for (let i = 0; i <= W; i++) ctx.lineTo(i, D(i / W)); ctx.lineTo(W, sea - 20); ctx.lineTo(W, H); ctx.fill();
+  ctx.fillStyle = '#efe6d2'; ctx.fillRect(W * .96, sea - 34, 8, 14); ctx.fillStyle = '#333'; ctx.beginPath(); ctx.moveTo(W * .3 - 10, sea - 4); ctx.lineTo(W * .3 + 10, sea - 4); ctx.lineTo(W * .3 + 6, sea); ctx.lineTo(W * .3 - 6, sea); ctx.fill();
+  if (x >= 0 && x < 1) { const d = depth(x); $('sV').textContent = fr(Math.sqrt(9.81 * d) * 3.6, 0) + ' km/h'; $('sD').textContent = fr(d, 0) + ' m'; $('sH').textContent = fr(Math.min(30, Math.pow(4000 / d, .25)), 1) + ' m'; } });
+$('go').onclick = () => x = .02;
+}
+</script>
+</body>
+</html>

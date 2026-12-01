@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Se mettre d'accord sur un secret en public</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Partager un secret devant tout le monde</h1>
+  <p class="sub">Alice et Bob veulent une couleur secrète commune. Problème : Ève voit tout ce qu'ils s'échangent. Avec des pots de peinture, ils y arrivent quand même. C'est le principe qui protège chaque connexion https.</p>
+  <div class="board"><div class="fig" style="--ar:.95"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button id="next">Étape suivante</button><button class="ghost" id="rst">Recommencer</button></div>
+  <div class="note" id="msg"></div>
+  <h2>L'échange de clés de Diffie-Hellman</h2>
+  <p>1. Ils choisissent en public une couleur commune (jaune). 2. Chacun choisit en secret une couleur à lui. 3. Chacun mélange le jaune avec sa couleur secrète et envoie le mélange, en public. 4. Chacun ajoute sa propre couleur secrète au mélange reçu. Les deux obtiennent jaune + secret d'Alice + secret de Bob : la même couleur. Ève a vu le jaune et les deux mélanges, mais séparer un mélange de peinture est pratiquement impossible.</p>
+  <p>En mathématiques, le « mélange » est une opération facile dans un sens et extrêmement difficile à défaire (l'exponentiation modulaire, dont l'inverse est le « logarithme discret »). Whitfield Diffie et Martin Hellman l'ont publié en 1976 ; on a appris plus tard que des cryptographes du renseignement britannique l'avaient trouvé quelques années avant, en secret. À chaque cadenas de votre navigateur, une variante de cet échange a lieu.</p>
+  <p class="hint">Les mélanges sont calculés comme de vraies peintures (on fait la moyenne de ce que chaque pot absorbe).</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, step = 0, sa, sb;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const base = [235, 200, 40], mix = (...c) => [0, 1, 2].map(k => Math.round(255 - c.reduce((t, x) => t + 255 - x[k], 0) / c.length));
+const PAL = [[200, 40, 60], [40, 90, 200], [60, 170, 80], [150, 50, 170], [230, 110, 30], [30, 160, 170]];
+function rst() { step = 0; const i = R.int(6); sa = PAL[i]; sb = PAL[(i + 1 + R.int(5)) % 6]; msg(); }
+const T = ["Tout le monde voit ce qui passe au milieu, Ève comprise.", "1. Couleur publique : jaune. Ève la voit aussi.", "2. Chacun choisit une couleur secrète (jamais envoyée).", "3. Chacun envoie son mélange (jaune + secret). Ève voit les deux mélanges.", "4. Chacun ajoute son secret au mélange de l'autre.", "Même couleur des deux côtés ! Ève, avec ses trois pots, ne peut pas la refaire : en mélangeant ce qu'elle a vu, elle obtient une autre teinte."];
+function msg() { $('msg').textContent = T[step]; }
+function pot(x, y, c, lbl, r = 20) { ctx.fillStyle = `rgb(${c})`; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.strokeStyle = '#ffffff55'; ctx.stroke(); ctx.fillStyle = '#bfae98'; ctx.font = '10px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText(lbl, x, y + r + 12); }
+loop(() => { if (!W) return; ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); const xa = W * .17, xb = W * .83, xm = W * .5, rows = [H * .16, H * .36, H * .56, H * .78];
+  ctx.fillStyle = '#2a1f17'; ctx.fillRect(W * .32, 0, W * .36, H); ctx.font = '600 13px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#efe6d2'; ctx.fillText('Alice', xa, 18); ctx.fillText('Bob', xb, 18); ctx.fillStyle = '#ff6b57'; ctx.fillText('Ève (public)', xm, 18);
+  if (step >= 1) { pot(xm, rows[0], base, 'jaune public'); pot(xa, rows[0], base, ''); pot(xb, rows[0], base, ''); }
+  if (step >= 2) { pot(xa, rows[1], sa, 'secret A'); pot(xb, rows[1], sb, 'secret B'); }
+  const ma = mix(base, sa), mb = mix(base, sb);
+  if (step >= 3) { pot(xa, rows[2], ma, 'mélange A'); pot(xb, rows[2], mb, 'mélange B'); pot(xm - 26, rows[2], ma, 'vu', 16); pot(xm + 26, rows[2], mb, 'vu', 16); ctx.strokeStyle = '#e0b35488'; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(xa + 24, rows[2]); ctx.lineTo(xb - 24, rows[2] + 6); ctx.moveTo(xb - 24, rows[2] - 6); ctx.lineTo(xa + 24, rows[2]); ctx.stroke(); ctx.setLineDash([]); }
+  if (step >= 4) { pot(xa, rows[3], mix(base, sb, sa), 'secret commun', 26); pot(xb, rows[3], mix(base, sa, sb), 'secret commun', 26); }
+  if (step >= 5) pot(xm, rows[3], mix(base, ma, mb), 'essai d\'Ève', 20); });
+$('next').onclick = () => { if (step < 5) step++; msg(); }; $('rst').onclick = rst; rst();
+}
+</script>
+</body>
+</html>

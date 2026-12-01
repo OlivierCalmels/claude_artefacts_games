@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>L'analemme</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le Soleil dessine un 8 dans le ciel</h1>
+  <p class="sub">Photographiez le Soleil chaque jour de l'année à midi pile, depuis le même endroit. Il ne revient pas au même point : il trace un grand 8 penché. Midi au soleil et midi à la montre ne coïncident pas.</p>
+  <div class="board"><div class="fig" style="--ar:.8"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="ghost on" data-m="both">Réalité</button><button class="ghost" data-m="tilt">Seulement l'inclinaison</button><button class="ghost" data-m="ecc">Seulement l'orbite ovale</button></div>
+  <div class="stats"><div class="st"><b id="sD">–</b><span>date</span></div><div class="st"><b id="sE">–</b><span>avance ou retard du soleil sur la montre</span></div></div>
+  <h2>L'équation du temps</h2>
+  <p>La hauteur du Soleil à midi change avec les saisons, à cause de l'inclinaison de l'axe de la Terre (23,4°) : haut en juin, bas en décembre. Mais il se décale aussi à l'est ou à l'ouest, pour deux raisons. L'orbite de la Terre est un peu ovale : en janvier, plus près du Soleil, elle va plus vite. Et l'inclinaison fait que le Soleil se déplace en biais par rapport à l'équateur céleste. Chaque effet seul fait une boucle simple ; combinés, ils dessinent le 8.</p>
+  <p>Le soleil peut avancer de 16 minutes sur la montre début novembre et retarder de 14 minutes mi-février. C'est l'« équation du temps », gravée sur certains cadrans solaires. C'est aussi pourquoi le jour le plus court n'a ni le coucher le plus tôt ni le lever le plus tardif : les couchers commencent à retarder dès la mi-décembre.</p>
+  <p class="hint">Vue depuis Paris (48,9° N), en heure solaire moyenne. Formules approchées de l'équation du temps et de la déclinaison.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, mode = 'both', d = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const MO = ['janv.', 'févr.', 'mars', 'avril', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+function eot(n, m) { const B = 2 * Math.PI * (n - 81) / 365, M = 2 * Math.PI * (n - 3) / 365; const tilt = 9.87 * Math.sin(2 * B) - 1.5 * Math.sin(B) * 0, ecc = -7.66 * Math.sin(M); const full = 9.87 * Math.sin(2 * B) - 7.53 * Math.cos(B) - 1.5 * Math.sin(B); return m === 'both' ? full : m === 'tilt' ? 9.87 * Math.sin(2 * B) : ecc; }
+const dec = n => 23.44 * Math.sin(2 * Math.PI * (n - 81) / 365);
+loop(dt => { if (!W) return; d = (d + dt * 30) % 365; const lat = 48.9, X = e => W / 2 + e / 20 * W * .4, Y = alt => H - 30 - (alt - 12) / 60 * (H - 50);
+  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#2a5aa0'); g.addColorStop(1, '#9fc8e8'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#3a5a2a'; ctx.fillRect(0, H - 26, W, 26);
+  ctx.strokeStyle = '#ffffff33'; ctx.beginPath(); ctx.moveTo(W / 2, 0); ctx.lineTo(W / 2, H - 26); ctx.stroke();
+  for (let n = 0; n < 365; n += 7) { const alt = (mode === 'ecc' ? 0 : dec(n)) + 90 - lat, e = eot(n, mode); ctx.fillStyle = '#fff6c0'; ctx.beginPath(); ctx.arc(X(e), Y(alt), 3, 0, 7); ctx.fill(); }
+  const n = Math.floor(d), alt = (mode === 'ecc' ? 0 : dec(n)) + 90 - lat, e = eot(n, mode); ctx.fillStyle = '#ffd84a'; ctx.shadowColor = '#ffd84a'; ctx.shadowBlur = 16; ctx.beginPath(); ctx.arc(X(e), Y(alt), 9, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
+  ctx.fillStyle = '#fff'; ctx.font = '11px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText('sud, à midi à la montre', W / 2, H - 9); ctx.textAlign = 'left'; ctx.fillText('← soleil en retard', 6, 16); ctx.textAlign = 'right'; ctx.fillText('soleil en avance →', W - 6, 16);
+  const dt2 = new Date(2026, 0, 1 + n); $('sD').textContent = dt2.getDate() + ' ' + MO[dt2.getMonth()]; $('sE').textContent = (e >= 0 ? 'avance de ' : 'retard de ') + fr(Math.abs(e), 0) + ' min'; });
+seg('[data-m]', b => mode = b.dataset.m);
+}
+</script>
+</body>
+</html>

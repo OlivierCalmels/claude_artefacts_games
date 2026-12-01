@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le sablier</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Pourquoi le sablier coule régulièrement</h1>
+  <p class="sub">Une bouteille d'eau se vide de plus en plus lentement à mesure qu'elle se vide. Un sablier, lui, coule à vitesse constante, qu'il soit plein ou presque vide. Le sable n'est pas un liquide.</p>
+  <div class="board"><div class="fig" style="--ar:1.2"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button id="flip">Retourner</button></div>
+  <div class="stats"><div class="st"><b id="sS">–</b><span>débit du sable</span></div><div class="st"><b id="sW">–</b><span>débit de l'eau</span></div></div>
+  <h2>Les grains font des voûtes</h2>
+  <p>Dans l'eau, la pression au fond augmente avec la hauteur de liquide : plus il y en a, plus ça pousse, plus ça coule vite. Dans le sable, les grains se calent les uns contre les autres et forment des arches qui renvoient le poids vers les parois (l'effet Janssen, mesuré en 1895 dans des silos à grain). Au-dessus de l'orifice, la pression ne dépend presque plus de la hauteur de sable.</p>
+  <p>Le débit ne dépend alors que de la taille du trou et des grains (loi de Beverloo) : c'est ce qui a fait du sablier une horloge fiable pendant des siècles, à bord des navires notamment. Le même phénomène explique pourquoi les silos à grain peuvent se boucher net, quand une voûte se forme au-dessus de la sortie, et pourquoi leurs parois doivent être si solides.</p>
+  <p class="hint">À gauche le sablier, à droite une bouteille d'eau percée de même contenance (loi de Torricelli). Courbes : quantité restante au fil du temps.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, s = 1, w = 1, G = [], hist = [], t = 0;
+const ctx = fit(cv, (wd, h) => { W = wd; H = h; });
+function flip() { s = 1; w = 1; hist = []; t = 0; G = []; }
+loop(dt => { if (!W) return; dt = Math.min(dt, .05); t += dt; const Ts = 20; if (s > 0) s = Math.max(0, s - dt / Ts); if (w > 0) w = Math.max(0, w - dt * 2 * Math.sqrt(w) / Ts); if (t < 30) hist.push([t, s, w]);
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); const gh = H * .3, top = 10, hh = H - gh - 30, cx = W * .27, hw = W * .18;
+  ctx.strokeStyle = '#bfae98'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx - hw, top); ctx.lineTo(cx + hw, top); ctx.lineTo(cx + 3, top + hh / 2); ctx.lineTo(cx + hw, top + hh); ctx.lineTo(cx - hw, top + hh); ctx.lineTo(cx - 3, top + hh / 2); ctx.closePath(); ctx.stroke(); ctx.lineWidth = 1;
+  ctx.fillStyle = '#e0b354'; const ut = Math.sqrt(s), y1 = top + hh / 2 - ut * hh / 2 * .9; ctx.beginPath(); ctx.moveTo(cx - (top + hh / 2 - y1) / (hh / 2) * hw, y1); ctx.lineTo(cx + (top + hh / 2 - y1) / (hh / 2) * hw, y1); ctx.lineTo(cx, top + hh / 2); ctx.fill();
+  const lb = 1 - s, yb = top + hh - lb * hh * .42; ctx.beginPath(); ctx.moveTo(cx - hw + 2, top + hh - 1); ctx.lineTo(cx + hw - 2, top + hh - 1); ctx.lineTo(cx + hw * .6, yb); ctx.lineTo(cx, yb - 10 * lb); ctx.lineTo(cx - hw * .6, yb); ctx.fill();
+  if (s > 0) { ctx.fillRect(cx - 1, top + hh / 2, 2, hh / 2 - (top + hh - yb)); }
+  const bx = W * .73, bw = W * .2; ctx.strokeStyle = '#bfae98'; ctx.lineWidth = 2; ctx.strokeRect(bx - bw / 2, top, bw, hh * .7); ctx.lineWidth = 1; ctx.fillStyle = '#4a8ac4'; ctx.fillRect(bx - bw / 2 + 2, top + hh * .7 * (1 - w), bw - 4, hh * .7 * w - 1);
+  if (w > 0) { const v = Math.sqrt(w); ctx.strokeStyle = '#4a8ac4'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(bx, top + hh * .7); ctx.quadraticCurveTo(bx + v * 30, top + hh * .7 + 10, bx + v * 40, top + hh); ctx.stroke(); ctx.lineWidth = 1; }
+  const gy = H - 8, X = tt => 10 + tt / 30 * (W - 20), Y = v => gy - v * gh; ctx.strokeStyle = '#3d2e23'; ctx.beginPath(); ctx.moveTo(10, gy - gh); ctx.lineTo(10, gy); ctx.lineTo(W - 10, gy); ctx.stroke();
+  [[1, '#e0b354'], [2, '#4a8ac4']].forEach(([k, c]) => { ctx.strokeStyle = c; ctx.lineWidth = 2; ctx.beginPath(); hist.forEach((h, i) => i ? ctx.lineTo(X(h[0]), Y(h[k])) : ctx.moveTo(X(h[0]), Y(h[k]))); ctx.stroke(); }); ctx.lineWidth = 1;
+  $('sS').textContent = s > 0 ? 'constant' : 'vide'; $('sW').textContent = w > .01 ? 'ralentit : ' + Math.round(Math.sqrt(w) * 100) + ' %' : 'vide'; });
+$('flip').onclick = flip;
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Les décibels</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>L'échelle des décibels</h1>
+  <p class="sub">Une conversation fait 60 dB, un concert 110 dB. Ça ne semble pas presque le double : c'est 100 000 fois plus d'énergie sonore. Les décibels comptent en multiplications.</p>
+  <div class="board"><div class="fig" style="--ar:.75"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Niveau <input type="range" id="d" min="0" max="140" value="60"><b id="dv"></b></label></div>
+  <div class="stats"><div class="st"><b id="sE">–</b><span>énergie par rapport au seuil d'audition</span></div><div class="st"><b id="sT">–</b><span>exposition sans danger par jour</span></div></div>
+  <h2>Pourquoi une échelle logarithmique</h2>
+  <p>Notre oreille perçoit des sons dont l'énergie va de 1 à 100 000 milliards. Pour garder des nombres maniables, on compte en <strong>décibels</strong> : +10 dB = 10 fois plus d'énergie, +20 dB = 100 fois, +30 dB = 1 000 fois. Et +3 dB, c'est déjà le double : deux aspirateurs font 3 dB de plus qu'un seul, pas le double de décibels. Notre perception suit à peu près la même logique : il faut environ +10 dB pour qu'un son paraisse deux fois plus fort.</p>
+  <p>Pour l'oreille, c'est la dose qui compte : 8 heures à 80 dB sont tolérées, mais chaque +3 dB divise la durée sans danger par deux. À 100 dB (une boîte de nuit), un quart d'heure suffit à fatiguer les cellules ciliées de l'oreille interne, qui ne repoussent pas. Les acouphènes après un concert sont un signal d'alarme.</p>
+  <p class="hint">Durées selon la règle de 80 dB pendant 8 h, divisées par 2 tous les 3 dB (repères usuels de prévention).</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, d = 60;
+const ctx = fit(cv, (w, h) => { W = w; H = h; draw(); });
+const L = [[0, 'Seuil d\'audition'], [10, 'Respiration'], [20, 'Feuilles qui bruissent'], [30, 'Chuchotement'], [40, 'Bibliothèque'], [50, 'Frigo, pluie'], [60, 'Conversation'], [70, 'Aspirateur'], [80, 'Rue animée'], [90, 'Tondeuse'], [100, 'Boîte de nuit'], [110, 'Concert rock'], [120, 'Seuil de douleur'], [130, 'Marteau-piqueur de près'], [140, 'Avion au décollage']];
+function draw() { if (!W) return; ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); const Y = v => H - 14 - v / 140 * (H - 28), bx = 54, bw = 22;
+  for (let v = 0; v < 140; v++) { ctx.fillStyle = v < 80 ? '#4a8a4a' : v < 100 ? '#c8a040' : v < 120 ? '#d06a30' : '#c03030'; ctx.globalAlpha = v <= d ? 1 : .2; ctx.fillRect(bx, Y(v + 1), bw, Y(v) - Y(v + 1) + .5); } ctx.globalAlpha = 1;
+  ctx.font = '11px Inter,sans-serif'; L.forEach(([v, n]) => { ctx.fillStyle = Math.abs(v - d) < 5 ? '#efe6d2' : '#7a6a58'; ctx.textAlign = 'right'; ctx.fillText(v, bx - 6, Y(v) + 4); ctx.textAlign = 'left'; ctx.fillText(n, bx + bw + 10, Y(v) + 4); });
+  ctx.fillStyle = '#efe6d2'; ctx.beginPath(); ctx.moveTo(bx - 2, Y(d)); ctx.lineTo(bx - 12 + 30, Y(d)); ctx.stroke(); ctx.fillRect(bx - 4, Y(d) - 1, bw + 8, 2); }
+$('d').oninput = () => { d = +$('d').value; $('dv').textContent = d + ' dB'; const e = 10 ** (d / 10); $('sE').textContent = e < 1e6 ? '× ' + fr(e, 0) : '× ' + fr(e / 1e6, 0) + ' million' + (e >= 2e6 ? 's' : ''); if (e >= 1e9) $('sE').textContent = '× ' + fr(e / 1e9, 0) + ' milliard' + (e >= 2e9 ? 's' : '');
+  const t = 8 * 60 * 2 ** ((80 - d) / 3); $('sT').textContent = d <= 80 ? 'aucune limite' : t >= 60 ? fr(t / 60, t >= 120 ? 0 : 1) + ' h' : t >= 1 ? fr(t, 0) + ' min' : fr(t * 60, 0) + ' s'; draw(); }; $('d').oninput();
+}
+</script>
+</body>
+</html>

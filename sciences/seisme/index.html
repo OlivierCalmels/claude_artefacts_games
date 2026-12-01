@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Les ondes d'un séisme</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Où est le séisme ?</h1>
+  <p class="sub">Un séisme envoie deux sortes d'ondes : les P, rapides, et les S, plus lentes. Plus une station est loin, plus l'écart entre les deux s'allonge. Avec trois stations, on retrouve l'épicentre.</p>
+  <div class="board"><div class="fig" style="--ar:1.1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button id="go">Nouveau séisme</button><button class="ghost" id="show">Tracer les cercles</button></div>
+  <p class="hint">Touchez la carte pour déclencher un séisme à cet endroit.</p>
+  <div class="note" id="msg"></div>
+  <h2>Comme l'éclair et le tonnerre</h2>
+  <p>Les ondes P (primaires) compriment et dilatent la roche, comme le son : environ 6 km/s dans la croûte. Les ondes S (secondaires) la cisaillent de côté, et ne vont qu'à environ 3,5 km/s. Chaque station voit arriver la P puis la S ; l'écart en secondes, multiplié par environ 8, donne la distance en kilomètres. Un cercle par station : les trois cercles se croisent à l'épicentre.</p>
+  <p>Les ondes S ne traversent pas les liquides. En remarquant qu'elles ne passaient jamais de l'autre côté de la Terre, les sismologues ont découvert au début du XXᵉ siècle que le noyau externe est liquide. Inge Lehmann a montré en 1936, avec les ondes P, qu'il y avait en son centre une graine solide. Tout ce que nous savons de l'intérieur de la Terre vient de ces échos.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, ep = [.5, .5], t = 0, circles = false; const ST = [[.18, .22, 'A'], [.82, .3, 'B'], [.45, .85, 'C']], VP = 6, VS = 3.5, KM = 600;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+function quake(x, y) { ep = [x, y]; t = 0; circles = false; $('msg').textContent = 'Les ondes partent…'; }
+loop(dt => { if (!W) return; t += Math.max(0, Math.min(dt, .05)) * 20; const s = Math.min(W, H), ox = (W - s) / 2, oy = (H - s) / 2; ctx.fillStyle = '#2a3a28'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#34482f'; for (let i = 0; i < 10; i++) { ctx.beginPath(); ctx.arc(ox + ((i * 97) % 100) / 100 * s, oy + ((i * 61) % 100) / 100 * s, s * .12, 0, 7); ctx.fill(); }
+  const ex = ox + ep[0] * s, ey = oy + ep[1] * s, px = t * VP / KM * s, sx = t * VS / KM * s;
+  ctx.strokeStyle = '#6cc3e0'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(ex, ey, px, 0, 7); ctx.stroke(); ctx.strokeStyle = '#ff6b57'; ctx.beginPath(); ctx.arc(ex, ey, sx, 0, 7); ctx.stroke(); ctx.lineWidth = 1;
+  let done = 0, lines = []; ST.forEach(([x, y, n]) => { const X = ox + x * s, Y = oy + y * s, d = Math.hypot(x - ep[0], y - ep[1]) * KM, tp = d / VP, ts = d / VS; ctx.fillStyle = '#e0b354'; ctx.beginPath(); ctx.moveTo(X, Y - 9); ctx.lineTo(X - 7, Y + 5); ctx.lineTo(X + 7, Y + 5); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = '600 12px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText(n, X, Y + 20);
+    const sw = 70, sh = 18, bx = Math.min(W - sw - 4, Math.max(4, X - sw / 2)), by = Y - 34; ctx.fillStyle = '#16120ecc'; ctx.fillRect(bx, by, sw, sh); ctx.strokeStyle = '#efe6d2'; ctx.beginPath(); for (let i = 0; i < sw; i++) { const tt = (i / sw) * Math.min(t, 140), a = (tt > tp ? .3 * Math.exp(-(tt - tp) * .3) : 0) + (tt > ts ? 1 * Math.exp(-(tt - ts) * .12) : 0); const y = by + sh / 2 + Math.sin(i * 1.7) * a * sh * .45; i ? ctx.lineTo(bx + i, y) : ctx.moveTo(bx + i, y); } ctx.stroke();
+    if (t > ts) { done++; lines.push(`${n} : écart P–S de ${fr(ts - tp, 1)} s → ${fr(d, 0)} km`); if (circles) { ctx.strokeStyle = '#e0b354aa'; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.arc(X, Y, d / KM * s, 0, 7); ctx.stroke(); ctx.setLineDash([]); } } });
+  ctx.fillStyle = '#ff6b57'; if (circles && done === 3) { ctx.beginPath(); ctx.arc(ex, ey, 6, 0, 7); ctx.fill(); }
+  if (lines.length) $('msg').innerHTML = lines.join('<br>') + (done === 3 && !circles ? '<br>Touchez « Tracer les cercles ».' : done === 3 ? '<br><em>Les trois cercles se croisent à l\'épicentre.</em>' : ''); });
+cv.addEventListener('pointerdown', e => { const [x, y] = ptr(cv, e), s = Math.min(W, H); quake((x - (W - s) / 2) / s, (y - (H - s) / 2) / s); });
+$('go').onclick = () => quake(.15 + R.rand() * .7, .15 + R.rand() * .7); $('show').onclick = () => circles = true; quake(.62, .55);
+}
+</script>
+</body>
+</html>

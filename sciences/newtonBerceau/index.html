@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le pendule de Newton</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le berceau de Newton</h1>
+  <p class="sub">Lâchez une bille : une seule repart de l'autre côté. Lâchez-en deux : deux repartent. Jamais une bille qui partirait deux fois plus vite. Pourquoi ?</p>
+  <div class="board"><div class="fig" style="--ar:1.3"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="ghost on" data-k="1">Lâcher 1 bille</button><button class="ghost" data-k="2">2 billes</button><button class="ghost" data-k="3">3 billes</button><button class="ghost" data-k="-1">1 de chaque côté</button></div>
+  <h2>Deux lois à la fois</h2>
+  <p>Lors d'un choc entre billes d'acier, deux quantités sont conservées : la <strong>quantité de mouvement</strong> (masse × vitesse) et, presque entièrement, l'<strong>énergie</strong> (qui varie comme la masse × vitesse²). Deux billes à 1 m/s : une seule bille qui repartirait à 2 m/s aurait bien la même quantité de mouvement, mais deux fois trop d'énergie. La seule réponse qui respecte les deux lois : deux billes repartent à 1 m/s.</p>
+  <p>Le choc se transmet de bille en bille comme une onde de compression, en quelques dizaines de microsecondes. Au bout de quelques minutes, tout s'arrête : un peu d'énergie part à chaque choc en son, en chaleur et en petites vibrations. Le jouet a été popularisé dans les années 1960 ; il porte le nom de Newton en hommage à ses lois du mouvement.</p>
+  <p class="hint">Simulation de 5 pendules rigides avec chocs élastiques (98 % d'énergie conservée à chaque choc).</p>
+</div>
+<script>
+{
+const cv = $('cv'), N = 5; let W, H, th, om;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+function launch(k) { th = new Array(N).fill(0); om = new Array(N).fill(0); if (k > 0) for (let i = 0; i < k; i++) th[i] = -.6; else { th[0] = -.6; th[N - 1] = .6; } }
+loop(dt => { if (!W) return; const L = H * .62, r = Math.min(W / (N * 2 + 6), H * .08), d = 2 * r, cx = W / 2, top = H * .1; dt = Math.min(dt, .03);
+  for (let s = 0; s < 40; s++) { const h = dt / 40; for (let i = 0; i < N; i++) { om[i] -= 9.81 / (L / 100) * Math.sin(th[i]) * h * .25; th[i] += om[i] * h; }
+    for (let it = 0; it < N; it++) for (let i = 0; i < N - 1; i++) { const x1 = (i - 2) * d + Math.sin(th[i]) * L, x2 = (i - 1) * d + Math.sin(th[i + 1]) * L; if (x2 - x1 < d && om[i] > om[i + 1]) { const a = om[i], b = om[i + 1]; om[i] = b * .99; om[i + 1] = a * .99; const ov = d - (x2 - x1); th[i] -= ov / L / 2; th[i + 1] += ov / L / 2; } } }
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#5a4a3a'; ctx.fillRect(cx - 3 * d, top - 6, 6 * d, 6);
+  for (let i = 0; i < N; i++) { const ax = cx + (i - 2) * d, bx = ax + Math.sin(th[i]) * L, by = top + Math.cos(th[i]) * L; ctx.strokeStyle = '#bfae98'; ctx.beginPath(); ctx.moveTo(ax, top); ctx.lineTo(bx, by); ctx.stroke();
+    const g = ctx.createRadialGradient(bx - r * .3, by - r * .3, r * .1, bx, by, r); g.addColorStop(0, '#ffffff'); g.addColorStop(.4, '#b8bcc4'); g.addColorStop(1, '#4a4e56'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(bx, by, r, 0, 7); ctx.fill(); } });
+seg('[data-k]', b => launch(+b.dataset.k)); launch(1);
+}
+</script>
+</body>
+</html>

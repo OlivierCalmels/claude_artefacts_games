@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Compter en binaire</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Compter avec seulement 0 et 1</h1>
+  <p class="sub">Huit lampes, allumées ou éteintes. Chacune vaut le double de sa voisine : 1, 2, 4, 8, 16… Avec elles, on écrit tous les nombres de 0 à 255. C'est ainsi que votre téléphone compte, écrit et voit.</p>
+  <div class="board"><div class="fig" style="--ar:2.6"><canvas id="cv"></canvas></div></div>
+  <p class="hint">Touchez les lampes pour les allumer ou les éteindre.</p>
+  <div class="ctl"><button id="cnt">Compter tout seul</button><button class="ghost" id="clr">Tout éteindre</button></div>
+  <div class="stats"><div class="st"><b id="sD">0</b><span>en décimal</span></div><div class="st"><b id="sB">00000000</b><span>en binaire</span></div><div class="st"><b id="sC">–</b><span>lettre correspondante (code ASCII)</span></div></div>
+  <h2>Pourquoi deux chiffres suffisent</h2>
+  <p>En base dix, chaque position vaut dix fois la précédente : unités, dizaines, centaines. En binaire, chaque position vaut deux fois la précédente, et il n'y a que deux chiffres. 13 s'écrit 1101 : 8 + 4 + 0 + 1. Gottfried Leibniz a décrit ce système en 1703 ; il le trouvait si élégant qu'il y voyait une image de la création à partir de rien (0) et de l'unité (1).</p>
+  <p>Pour une machine, deux états sont faciles à distinguer sans erreur : courant ou pas, aimanté dans un sens ou dans l'autre, trou ou pas de trou sur un CD. Huit bits forment un octet : de quoi coder une lettre (65 = A), une nuance de rouge, de vert ou de bleu d'un pixel. Votre téléphone manipule des centaines de milliards de ces interrupteurs.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, v = 0, auto = false, acc = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+loop(dt => { if (!W) return; if (auto) { acc += dt; if (acc > .35) { acc = 0; v = (v + 1) % 256; } } ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); const bw = W / 8;
+  for (let i = 0; i < 8; i++) { const b = 7 - i, on = (v >> b) & 1, x = i * bw + bw / 2, y = H * .42, r = Math.min(bw * .36, H * .26); if (on) { const g = ctx.createRadialGradient(x, y, 2, x, y, r * 1.8); g.addColorStop(0, '#ffe68a'); g.addColorStop(1, 'rgba(255,200,80,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r * 1.8, 0, 7); ctx.fill(); }
+    ctx.fillStyle = on ? '#ffd84a' : '#3a2e24'; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.fillStyle = on ? '#16120e' : '#7a6a58'; ctx.font = `700 ${Math.round(r * .8)}px Inter,sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(on, x, y + 1); ctx.fillStyle = '#bfae98'; ctx.font = '12px Inter,sans-serif'; ctx.fillText(1 << b, x, H * .85); } ctx.textBaseline = 'alphabetic';
+  $('sD').textContent = v; $('sB').textContent = v.toString(2).padStart(8, '0'); $('sC').textContent = v >= 33 && v < 127 ? '« ' + String.fromCharCode(v) + ' »' : v === 32 ? 'espace' : '–'; });
+cv.addEventListener('pointerdown', e => { const [x] = ptr(cv, e), i = Math.floor(x / (W / 8)); v ^= 1 << (7 - i); auto = false; $('cnt').textContent = 'Compter tout seul'; });
+$('cnt').onclick = () => { auto = !auto; $('cnt').textContent = auto ? 'Arrêter' : 'Compter tout seul'; }; $('clr').onclick = () => v = 0;
+}
+</script>
+</body>
+</html>

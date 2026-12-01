@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pourquoi certaines notes vont bien ensemble</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Pourquoi certaines notes sonnent bien ensemble</h1>
+  <p class="sub">Jouez deux notes en même temps. Certaines paires sont douces (l'octave, la quinte), d'autres grincent. Ce n'est pas qu'une question de culture : c'est une question de rapports simples entre fréquences.</p>
+  <div class="board"><div class="fig" style="--ar:1.3"><canvas id="cv"></canvas></div></div>
+  <div class="ctl" id="btns"></div>
+  <div class="stats"><div class="st"><b id="sR">–</b><span>rapport des fréquences</span></div><div class="st"><b id="sN">–</b><span>intervalle</span></div></div>
+  <h2>Pythagore et les cordes</h2>
+  <p>On attribue à Pythagore la découverte que deux cordes sonnent bien ensemble quand leurs longueurs sont dans un rapport simple : 2/1 (l'octave), 3/2 (la quinte), 4/3 (la quarte), 5/4 (la tierce majeure). Les deux ondes se recalent alors régulièrement : la courbe de leur somme se répète vite, à intervalles courts. Pour un rapport compliqué comme 16/15 (le demi-ton), elles ne se rejoignent que rarement, et des battements rapides donnent une sensation rugueuse.</p>
+  <p>Notre gamme tempérée triche un peu : pour pouvoir jouer dans toutes les tonalités, chaque demi-ton vaut exactement la racine douzième de 2. La quinte du piano vaut donc 1,4983 au lieu de 1,5. Un chœur a cappella, lui, glisse naturellement vers les rapports purs.</p>
+  <p class="hint">La note de base est un la (220 Hz). Le graphique montre les deux ondes et leur somme.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, ac = null, r = 1.5, name = 'Quinte', o1, o2, g;
+const ctx = fit(cv, (w, h) => { W = w; H = h; draw(); });
+const I = [['Unisson', 1, 1], ['Octave', 2, 1], ['Quinte', 3, 2], ['Quarte', 4, 3], ['Tierce majeure', 5, 4], ['Tierce mineure', 6, 5], ['Triton', 45, 32], ['Seconde', 9, 8], ['Demi-ton', 16, 15]];
+I.forEach(([n, a, b]) => { const e = document.createElement('button'); e.className = 'ghost'; e.textContent = n; e.onclick = () => { r = a / b; name = n; $('sR').textContent = a + '/' + b; $('sN').textContent = n; play(); draw(); }; $('btns').appendChild(e); });
+function play() { if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); if (g) g.gain.setTargetAtTime(0, ac.currentTime, .03); g = ac.createGain(); g.gain.value = 0; g.connect(ac.destination); [220, 220 * r].forEach(f => { const o = ac.createOscillator(); o.type = 'triangle'; o.frequency.value = f; o.connect(g); o.start(); o.stop(ac.currentTime + 2.2); }); g.gain.setTargetAtTime(.12, ac.currentTime, .02); g.gain.setTargetAtTime(0, ac.currentTime + 1.6, .15); }
+function draw() { if (!W) return; ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); const row = (y, f, c, h) => { ctx.strokeStyle = c; ctx.lineWidth = 1.5; ctx.beginPath(); for (let i = 0; i <= W; i++) { const t = i / W * 6, v = f(t); i ? ctx.lineTo(i, y - v * h) : ctx.moveTo(i, y - v * h); } ctx.stroke(); };
+  const h = H / 8; row(H * .15, t => Math.sin(2 * Math.PI * t), '#6cc3e0', h * .8); row(H * .38, t => Math.sin(2 * Math.PI * t * r), '#e0b354', h * .8); row(H * .72, t => Math.sin(2 * Math.PI * t) + Math.sin(2 * Math.PI * t * r), '#ff6b57', h * .9);
+  ctx.lineWidth = 1; ctx.fillStyle = '#bfae98'; ctx.font = '11px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText('note de base', 6, H * .15 - h - 2); ctx.fillText('seconde note', 6, H * .38 - h - 2); ctx.fillText('ensemble', 6, H * .72 - h * 2 + 6); }
+$('sR').textContent = '3/2'; $('sN').textContent = 'Quinte';
+}
+</script>
+</body>
+</html>

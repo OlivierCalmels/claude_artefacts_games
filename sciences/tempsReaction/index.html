@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Votre temps de réaction</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Quelle est la vitesse de votre cerveau ?</h1>
+  <p class="sub">Touchez l'écran dès qu'il devient vert. Un quart de seconde, en moyenne. Pendant ce temps, à 130 km/h, une voiture parcourt 9 mètres.</p>
+  <div class="board"><div id="zone" style="height:240px;border-radius:12px;display:flex;align-items:center;justify-content:center;font:600 20px Inter,sans-serif;color:#16120e;background:#e0b354;cursor:pointer;user-select:none;text-align:center;padding:10px">Touchez pour commencer</div></div>
+  <div class="stats"><div class="st"><b id="sL">–</b><span>dernier essai</span></div><div class="st"><b id="sM">–</b><span>votre moyenne (5 derniers)</span></div><div class="st"><b id="sD">–</b><span>parcourus à 130 km/h pendant ce temps</span></div></div>
+  <div class="board"><div class="fig" style="--ar:2.4"><canvas id="cv"></canvas></div></div>
+  <h2>Ce qui prend du temps</h2>
+  <p>La lumière frappe la rétine, qui la convertit en signal nerveux (environ 20 à 40 millisecondes). Le signal remonte le nerf optique jusqu'au cortex visuel, à l'arrière du crâne. Le cerveau reconnaît le vert, décide d'agir, et le cortex moteur envoie l'ordre dans la moelle épinière puis jusqu'aux muscles du doigt. Les influx nerveux voyagent à environ 50 à 100 m/s, et chaque relais entre neurones coûte du temps.</p>
+  <p>Résultat : 200 à 300 millisecondes pour la plupart des gens, un peu moins pour un son que pour une image. En athlétisme, partir moins de 100 ms après le coup de pistolet est considéré comme un faux départ : c'est plus rapide que ce qu'on estime humainement possible, donc on a anticipé. La fatigue, l'alcool ou le téléphone au volant allongent fortement ce délai.</p>
+</div>
+<script>
+{
+const z = $('zone'), cv = $('cv'); let W, H, state = 0, t0 = 0, timer = null, res = [];
+const ctx = fit(cv, (w, h) => { W = w; H = h; draw(); });
+function set(bg, txt) { z.style.background = bg; z.textContent = txt; }
+z.addEventListener('pointerdown', () => { if (state === 0 || state === 3) { state = 1; set('#c03030', 'Attendez le vert…'); timer = setTimeout(() => { state = 2; t0 = performance.now(); set('#5ac85a', 'MAINTENANT !'); }, 1200 + R.rand() * 2800); }
+  else if (state === 1) { clearTimeout(timer); state = 3; set('#e0b354', 'Trop tôt ! Touchez pour réessayer.'); }
+  else if (state === 2) { const t = performance.now() - t0; res.push(t); state = 3; set('#e0b354', fr(t, 0) + ' ms. Touchez pour recommencer.'); const last = res.slice(-5), m = last.reduce((a, b) => a + b, 0) / last.length; $('sL').textContent = fr(t, 0) + ' ms'; $('sM').textContent = fr(m, 0) + ' ms'; $('sD').textContent = fr(130 / 3.6 * m / 1000, 1) + ' m'; draw(); } });
+function draw() { if (!W) return; ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); const X = t => 10 + t / 600 * (W - 20);
+  for (let t = 100; t <= 600; t += 1) { const v = Math.exp(-((Math.log(t) - Math.log(250)) ** 2) / (2 * .2 ** 2)); ctx.fillStyle = '#3d2e23'; ctx.fillRect(X(t), H - 18 - v * (H - 36), 1.2, v * (H - 36)); }
+  ctx.fillStyle = '#bfae98'; ctx.font = '11px Inter,sans-serif'; ctx.textAlign = 'center'; [100, 200, 300, 400, 500].forEach(t => ctx.fillText(t + ' ms', X(t), H - 4)); ctx.textAlign = 'left'; ctx.fillText('la plupart des gens', X(300), 14);
+  res.forEach((t, i) => { ctx.fillStyle = i === res.length - 1 ? '#ff6b57' : '#e0b354'; ctx.beginPath(); ctx.arc(X(Math.min(600, t)), H - 26 - (i % 4) * 8, 4, 0, 7); ctx.fill(); }); }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le code qui se répare</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Un message qui se répare tout seul</h1>
+  <p class="sub">Envoyez 4 bits. Le code de Hamming en ajoute 3 de contrôle. Un bit est abîmé en route ? Le récepteur trouve lequel et le corrige, sans rien redemander.</p>
+  <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <p class="hint">Touchez un des 7 bits du message reçu pour simuler une erreur de transmission.</p>
+  <div class="ctl"><button id="new">Nouveau message</button><button class="ghost" id="noise">Abîmer un bit au hasard</button><button class="ghost" id="fix">Corriger</button></div>
+  <div class="note" id="msg"></div>
+  <h2>Trois cercles qui se recoupent</h2>
+  <p>Les 4 bits de données (d1 à d4) sont placés dans les intersections de trois cercles. Chaque cercle reçoit un bit de contrôle (p1, p2, p3) choisi pour qu'il contienne un nombre pair de 1. À l'arrivée, on recompte : si un bit a changé, certains cercles deviennent impairs. La combinaison des cercles en erreur désigne un seul endroit possible : le bit coupable.</p>
+  <p>Richard Hamming a inventé ce code en 1950, agacé que les ordinateurs des Laboratoires Bell abandonnent ses calculs du week-end à la moindre erreur de lecture. Ses descendants sont partout : la mémoire des serveurs, les QR codes (lisibles même abîmés à 30 %), les CD rayés, les images des sondes spatiales envoyées depuis des milliards de kilomètres.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, d = [1, 0, 1, 1], sent = [], recv = [], fixed = -1;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const C = [[-.13, -.08], [.13, -.08], [0, .14]], RAD = .22;
+const POS = [[0, .01], [-.11, .1], [.11, .1], [0, -.17], [-.25, -.15], [.25, -.15], [0, .3]];
+const NAMES = ['d1', 'd2', 'd3', 'd4', 'p1', 'p2', 'p3'];
+const IN = [[1, 1, 1], [1, 0, 1], [0, 1, 1], [1, 1, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1]];
+function enc() { const b = [...d, 0, 0, 0]; for (let c = 0; c < 3; c++) { let s = 0; for (let i = 0; i < 4; i++) if (IN[i][c]) s ^= b[i]; b[4 + c] = s; } return b; }
+function syn() { return [0, 1, 2].map(c => recv.reduce((s, v, i) => s ^ (IN[i][c] ? v : 0), 0)); }
+function newMsg() { d = [0, 0, 0, 0].map(() => R.bit()); sent = enc(); recv = [...sent]; fixed = -1; info(); }
+function info() { const s = syn(), bad = s.some(x => x), idx = IN.findIndex(r => r.every((v, c) => v === s[c])); $('msg').innerHTML = `Données envoyées : <em>${d.join('')}</em>. ` + (!bad ? (fixed >= 0 ? `Erreur sur ${NAMES[fixed]} corrigée ! Message reçu intact : <em>${recv.slice(0, 4).join('')}</em>.` : 'Tous les cercles sont pairs : aucune erreur.') : `Cercles impairs : ${s.map((v, c) => v ? ['rouge', 'jaune', 'bleu'][c] : null).filter(Boolean).join(' et ')}. Le seul bit dans exactement ces cercles : <em>${NAMES[idx]}</em>.`); }
+loop(() => { if (!W) return; const s = Math.min(W, H) * 1.05, cx = W / 2, cy = H / 2, sy = syn(), cols = ['#ff6b57', '#e0b354', '#6cc3e0']; ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H);
+  C.forEach(([x, y], c) => { ctx.fillStyle = cols[c] + (sy[c] ? '55' : '22'); ctx.strokeStyle = cols[c]; ctx.lineWidth = sy[c] ? 4 : 2; ctx.beginPath(); ctx.arc(cx + x * s, cy + y * s, RAD * s, 0, 7); ctx.fill(); ctx.stroke(); }); ctx.lineWidth = 1;
+  POS.forEach(([x, y], i) => { const X = cx + x * s, Y = cy + y * s, err = recv[i] !== sent[i]; ctx.fillStyle = err ? '#ff2020' : i < 4 ? '#efe6d2' : '#bfae98'; ctx.beginPath(); ctx.arc(X, Y, 17, 0, 7); ctx.fill(); ctx.fillStyle = '#16120e'; ctx.font = '700 18px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(recv[i], X, Y + 1); ctx.fillStyle = '#bfae98'; ctx.font = '10px Inter,sans-serif'; ctx.fillText(NAMES[i], X, Y + 26); }); ctx.textBaseline = 'alphabetic'; });
+cv.addEventListener('pointerdown', e => { const [x, y] = ptr(cv, e), s = Math.min(W, H) * 1.05; POS.forEach(([px, py], i) => { if (Math.hypot(x - W / 2 - px * s, y - H / 2 - py * s) < 22) { recv[i] ^= 1; fixed = -1; info(); } }); });
+$('new').onclick = newMsg; $('noise').onclick = () => { recv = [...sent]; recv[R.int(7)] ^= 1; fixed = -1; info(); };
+$('fix').onclick = () => { const s = syn(); const idx = IN.findIndex(r => r.every((v, c) => v === s[c])); if (s.some(x => x) && idx >= 0) { recv[idx] ^= 1; fixed = idx; } info(); };
+newMsg();
+}
+</script>
+</body>
+</html>

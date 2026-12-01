@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Les cellules de convection</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Pourquoi la casserole fait des cellules</h1>
+  <p class="sub">Chauffez une fine couche de liquide par en dessous. D'abord rien ne bouge. Puis, au-delà d'un certain seuil, le liquide s'organise tout seul en rouleaux réguliers : le chaud monte, le froid descend.</p>
+  <div class="board"><div class="fig" style="--ar:1.6"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Chauffage <input type="range" id="h" min="0" max="100" value="70"><b id="hv"></b></label><button class="ghost" id="rst">Recommencer</button></div>
+  <h2>La convection de Rayleigh-Bénard</h2>
+  <p>Le liquide chauffé en bas se dilate et devient plus léger : il voudrait monter. Mais la viscosité freine et la chaleur se diffuse. Tant que le chauffage est faible, la chaleur passe simplement par conduction, sans mouvement. Au-delà d'un seuil (le nombre de Rayleigh critique, environ 1 708), le liquide se met en mouvement et s'organise en rouleaux qui tournent alternativement dans un sens et dans l'autre. Henri Bénard les a observés en 1900 ; Lord Rayleigh les a expliqués en 1916.</p>
+  <p>On retrouve ces cellules partout : à la surface du Soleil (la granulation, des cellules grandes comme la France), dans le manteau terrestre où elles déplacent les continents, dans les nuages en rangées des ciels de traîne, dans la soupe miso qui frémit. Et dans un radiateur, l'air chaud monte et l'air froid redescend vers le sol : une grande cellule de convection à l'échelle d'une pièce.</p>
+  <p class="hint">Simulation fluide simplifiée (approximation de Boussinesq sur une grille de 96 × 40). Couleur : température. Les particules suivent le courant.</p>
+</div>
+<script>
+{
+const cv = $('cv'), NX = 96, NY = 40; let W, H, heat = .7, T, U, V, P = [];
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const id = (i, j) => j * NX + ((i % NX) + NX) % NX;
+function rst() { T = new Float32Array(NX * NY); U = new Float32Array(NX * NY); V = new Float32Array(NX * NY); for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) T[id(i, j)] = 1 - j / (NY - 1) + (R.rand() - .5) * .1; P = Array.from({length: 400}, () => [R.rand() * NX, R.rand() * (NY - 1)]); }
+function samp(F, x, y) { y = Math.max(0, Math.min(NY - 1.001, y)); const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j; return F[id(i, j)] * (1 - fx) * (1 - fy) + F[id(i + 1, j)] * fx * (1 - fy) + F[id(i, j + 1)] * (1 - fx) * fy + F[id(i + 1, j + 1)] * fx * fy; }
+function step() { const dt = .4, nu = .08, ka = .08, Ra = 8e-3 * heat * heat;
+  const nT = new Float32Array(T), nU = new Float32Array(U), nV = new Float32Array(V);
+  for (let j = 1; j < NY - 1; j++) for (let i = 0; i < NX; i++) { const k = id(i, j), x = i - U[k] * dt, y = j - V[k] * dt; nT[k] = samp(T, x, y); nU[k] = samp(U, x, y); nV[k] = samp(V, x, y); }
+  for (let j = 1; j < NY - 1; j++) for (let i = 0; i < NX; i++) { const k = id(i, j), lap = F => F[id(i - 1, j)] + F[id(i + 1, j)] + F[id(i, j - 1)] + F[id(i, j + 1)] - 4 * F[k];
+    T[k] = nT[k] + ka * lap(nT) * dt; U[k] = nU[k] + nu * lap(nU) * dt; const tb = 1 - j / (NY - 1); V[k] = nV[k] + nu * lap(nV) * dt + Ra * (nT[k] - tb) * dt; }
+  for (let i = 0; i < NX; i++) { T[id(i, 0)] = 1; T[id(i, NY - 1)] = 0; U[id(i, 0)] = U[id(i, NY - 1)] = V[id(i, 0)] = V[id(i, NY - 1)] = 0; }
+  const p = new Float32Array(NX * NY), div = new Float32Array(NX * NY); for (let j = 1; j < NY - 1; j++) for (let i = 0; i < NX; i++) div[id(i, j)] = -.5 * (U[id(i + 1, j)] - U[id(i - 1, j)] + V[id(i, j + 1)] - V[id(i, j - 1)]);
+  for (let it = 0; it < 30; it++) for (let j = 1; j < NY - 1; j++) for (let i = 0; i < NX; i++) p[id(i, j)] = (div[id(i, j)] + p[id(i - 1, j)] + p[id(i + 1, j)] + p[id(i, j - 1)] + p[id(i, j + 1)]) / 4;
+  for (let j = 1; j < NY - 1; j++) for (let i = 0; i < NX; i++) { U[id(i, j)] -= .5 * (p[id(i + 1, j)] - p[id(i - 1, j)]); V[id(i, j)] -= .5 * (p[id(i, j + 1)] - p[id(i, j - 1)]); } }
+const off = document.createElement('canvas'); off.width = NX; off.height = NY; const oc = off.getContext('2d'), img = oc.createImageData(NX, NY);
+loop(() => { if (!W) return; for (let s = 0; s < 5; s++) step(); for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const t = Math.max(0, Math.min(1, T[id(i, j)])), o = ((NY - 1 - j) * NX + i) * 4; img.data[o] = 40 + 215 * t; img.data[o + 1] = 40 + 90 * t * (1 - t) * 4 * .5; img.data[o + 2] = 200 - 170 * t; img.data[o + 3] = 255; }
+  oc.putImageData(img, 0, 0); ctx.imageSmoothingEnabled = true; ctx.drawImage(off, 0, 0, W, H); ctx.fillStyle = '#ffffffcc';
+  P.forEach(p => { p[0] += samp(U, p[0], p[1]) * 2; p[1] += samp(V, p[0], p[1]) * 2; p[0] = (p[0] + NX) % NX; p[1] = Math.max(.5, Math.min(NY - 1.5, p[1])); ctx.fillRect(p[0] / NX * W, H - p[1] / (NY - 1) * H, 1.6, 1.6); });
+  ctx.fillStyle = '#ff6b57'; ctx.fillRect(0, H - 3, W, 3); ctx.fillStyle = '#6cc3e0'; ctx.fillRect(0, 0, W, 3); });
+$('h').oninput = () => { heat = $('h').value / 100; $('hv').textContent = heat < .15 ? 'faible : conduction seule' : heat < .6 ? 'moyen' : 'fort'; }; $('h').oninput(); $('rst').onclick = rst; rst();
+}
+</script>
+</body>
+</html>

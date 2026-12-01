@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le ruban de Möbius</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le ruban qui n'a qu'une face</h1>
+  <p class="sub">Prenez une bande de papier, faites-lui un demi-tour, collez les bouts. Une fourmi qui marche dessus revient à son point de départ… la tête en bas, sur « l'autre » face. Sauf qu'il n'y a pas d'autre face.</p>
+  <div class="board"><div class="fig" style="--ar:1.2"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="ghost on" data-t="1">Un demi-tour (Möbius)</button><button class="ghost" data-t="0">Sans torsion</button><button class="ghost" data-t="2">Deux demi-tours</button></div>
+  <p class="hint">Faites glisser pour tourner le ruban.</p>
+  <h2>Une surface à un seul côté</h2>
+  <p>Sur un anneau ordinaire, il y a un intérieur et un extérieur : on peut peindre l'un en rouge, l'autre en bleu. Sur le ruban de Möbius (August Möbius et Johann Listing, 1858), un pinceau qui avance sans jamais franchir le bord finit par tout peindre : il n'y a qu'une seule face, et un seul bord. Coupez-le en deux dans le sens de la longueur : vous obtenez… un seul ruban, deux fois plus long, avec deux demi-tours.</p>
+  <p>Ce n'est pas qu'une curiosité. Des courroies de transmission en forme de Möbius s'usent sur leurs deux « faces » et durent deux fois plus longtemps. Le symbole du recyclage en est un. Et les topologues, qui étudient les formes à déformation près, s'en servent pour comprendre des surfaces bien plus étranges.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, tw = 1, rx = .9, ry = 0, ant = 0, drag = null;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+function P(u, v) { const a = u, h = tw * u / 2, x = (1 + v * Math.cos(h)) * Math.cos(a), y = (1 + v * Math.cos(h)) * Math.sin(a), z = v * Math.sin(h); return rot(x, y, z); }
+function rot(x, y, z) { let c = Math.cos(ry), s = Math.sin(ry); [x, y] = [x * c - y * s, x * s + y * c]; c = Math.cos(rx); s = Math.sin(rx); [y, z] = [y * c - z * s, y * s + z * c]; return [x, y, z]; }
+loop(dt => { if (!W) return; if (!drag) ry += dt * .2; ant += dt * .5; ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); const sc = Math.min(W, H) * .3, cx = W / 2, cy = H / 2, NU = 120, NV = 6, Q = [];
+  for (let i = 0; i < NU; i++) for (let j = 0; j < NV; j++) { const u0 = i / NU * 2 * Math.PI, u1 = (i + 1) / NU * 2 * Math.PI, v0 = -.4 + j / NV * .8, v1 = v0 + .8 / NV, p = [P(u0, v0), P(u1, v0), P(u1, v1), P(u0, v1)], z = p.reduce((s, q) => s + q[2], 0) / 4;
+    const ax = p[1][0] - p[0][0], ay = p[1][1] - p[0][1], bx = p[3][0] - p[0][0], by = p[3][1] - p[0][1], nz = ax * by - ay * bx; Q.push({p, z, nz, i, j}); }
+  Q.sort((a, b) => a.z - b.z); Q.forEach(q => { const front = q.nz > 0, l = .45 + .4 * Math.min(1, Math.abs(q.nz) * 30); ctx.fillStyle = tw % 2 ? `hsl(${40 + q.i / NU * 40},70%,${l * 60}%)` : front ? `hsl(10,70%,${l * 60}%)` : `hsl(200,70%,${l * 60}%)`; ctx.beginPath(); q.p.forEach(([x, y], k) => k ? ctx.lineTo(cx + x * sc, cy + y * sc) : ctx.moveTo(cx + x * sc, cy + y * sc)); ctx.closePath(); ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,.15)'; ctx.stroke(); });
+  const u = ant % (4 * Math.PI), h = tw * u / 2, nx = Math.cos(h), off = .08; const pa = P(u, 0), n = (() => { const a = P(u, .01), b = P(u, -.01); return [(a[0] - b[0]) * 50, (a[1] - b[1]) * 50, (a[2] - b[2]) * 50]; })();
+  const x = u, base = [(1) * Math.cos(x), Math.sin(x), 0], nrm = [-Math.sin(h) * Math.cos(x), -Math.sin(h) * Math.sin(x), Math.cos(h)], side = Math.floor(u / (2 * Math.PI)) % 2 && tw % 2 ? -1 : 1, q = rot(base[0] + nrm[0] * off * side, base[1] + nrm[1] * off * side, base[2] + nrm[2] * off * side);
+  ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(cx + q[0] * sc, cy + q[1] * sc, 5, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(cx + q[0] * sc, cy + q[1] * sc, 2, 0, 7); ctx.fill();
+  ctx.fillStyle = '#bfae98'; ctx.font = '11px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText(tw % 2 ? 'une seule face (une seule couleur suffit)' : 'deux faces : rouge et bleue', W / 2, H - 8); });
+cv.addEventListener('pointerdown', e => { drag = ptr(cv, e); cv.setPointerCapture(e.pointerId); }); cv.addEventListener('pointermove', e => { if (!drag) return; const p = ptr(cv, e); ry += (p[0] - drag[0]) * .01; rx += (p[1] - drag[1]) * .01; drag = p; }); cv.addEventListener('pointerup', () => drag = null);
+seg('[data-t]', b => tw = +b.dataset.t);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Casser le code de César</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Casser un message secret</h1>
+  <p class="sub">Un message chiffré par décalage des lettres (le code de César). Il y a 25 clés possibles. Mais inutile de toutes les essayer : en français, le E est de loin la lettre la plus fréquente. Il trahit la clé.</p>
+  <div class="board" style="padding:14px"><textarea id="msg" rows="3" style="width:100%;box-sizing:border-box;background:#16120e;color:#efe6d2;border:1px solid #3d2e23;border-radius:8px;padding:8px;font:14px Inter,sans-serif"></textarea>
+  <div class="ctl" style="margin-top:8px"><button id="enc">Chiffrer avec une clé secrète</button></div>
+  <div id="cipher" class="note" style="font-family:monospace;word-break:break-all"></div></div>
+  <div class="board"><div class="fig" style="--ar:1.8"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Décalage essayé <input type="range" id="k" min="0" max="25" value="0"><b id="kv"></b></label><button class="ghost" id="auto">Analyse des fréquences</button></div>
+  <div id="plain" class="note" style="font-family:monospace;word-break:break-all"></div>
+  <h2>L'analyse des fréquences</h2>
+  <p>Jules César décalait chaque lettre de trois rangs : A devient D, B devient E… Le chiffrement cache le texte, mais pas la <strong>fréquence</strong> des lettres. En français, le E représente environ 15 % des lettres, suivi de A, S, I, N, T. Dans le message chiffré, la lettre la plus fréquente est donc très probablement un E déguisé : l'écart donne la clé.</p>
+  <p>Cette méthode a été décrite vers 850 par le savant arabe Al-Kindi. Elle a fait tomber tous les chiffrements par substitution, même quand chaque lettre est remplacée par n'importe quelle autre. Marie Stuart a été exécutée en 1587 parce que ses lettres chiffrées avaient été cassées ainsi. Les chiffrements modernes (comme celui qui protège votre connexion bancaire) sont conçus pour que le message chiffré ressemble à du pur hasard.</p>
+  <p class="hint">En bleu : fréquences du message ; en contour : fréquences du français. Quand le décalage est bon, les deux profils coïncident.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, k = 0, ct = ''; const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const FR = [7.6, .9, 3.3, 3.7, 14.7, 1.1, .9, .7, 7.5, .5, .1, 5.5, 3, 7.1, 5.8, 3, 1.4, 6.7, 7.9, 7.2, 6.3, 1.8, .1, .4, .3, .1];
+const ctx = fit(cv, (w, h) => { W = w; H = h; draw(); });
+const clean = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/Œ/g, 'OE');
+const shift = (s, d) => s.replace(/[A-Z]/g, c => A[(A.indexOf(c) + d + 26) % 26]);
+function freq(s) { const f = new Array(26).fill(0); let n = 0; for (const c of s) { const i = A.indexOf(c); if (i >= 0) { f[i]++; n++; } } return f.map(v => n ? v / n * 100 : 0); }
+function draw() { if (!W) return; ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); const f = freq(shift(ct, -k)), bw = (W - 10) / 26, Y = v => H - 16 - v / 18 * (H - 26);
+  f.forEach((v, i) => { ctx.fillStyle = '#6cc3e0'; ctx.fillRect(5 + i * bw + 1, Y(v), bw - 2, H - 16 - Y(v)); ctx.strokeStyle = '#e0b354'; ctx.strokeRect(5 + i * bw + 1, Y(FR[i]), bw - 2, H - 16 - Y(FR[i])); ctx.fillStyle = '#bfae98'; ctx.font = '10px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText(A[i], 5 + i * bw + bw / 2, H - 4); }); }
+function upd() { $('kv').textContent = k + ' (A → ' + A[k] + ')'; $('plain').textContent = shift(ct, -k); draw(); }
+$('msg').value = "Rendez-vous demain soir derrière la vieille église, quand les cloches sonneront onze heures. Apportez les plans et ne parlez de cette affaire à personne, même pas à votre frère.";
+$('enc').onclick = () => { const key = 1 + R.int(25); ct = shift(clean($('msg').value), key); $('cipher').textContent = ct; k = 0; $('k').value = 0; upd(); };
+$('k').oninput = () => { k = +$('k').value; upd(); };
+$('auto').onclick = () => { const f = freq(ct); let best = 0, bs = -1; for (let d = 0; d < 26; d++) { let s = 0; for (let i = 0; i < 26; i++) s += f[(i + d) % 26] * FR[i]; if (s > bs) { bs = s; best = d; } } k = best; $('k').value = k; upd(); };
+$('enc').onclick();
+}
+</script>
+</body>
+</html>

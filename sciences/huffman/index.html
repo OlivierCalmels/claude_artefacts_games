@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Comprimer un texte</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Comment on comprime un fichier</h1>
+  <p class="sub">Chaque lettre prend normalement 8 bits. Mais pourquoi donner autant de place au E, si fréquent, qu'au W, si rare ? Un code court pour les lettres fréquentes, long pour les rares : le texte rétrécit, sans rien perdre.</p>
+  <div class="board" style="padding:14px"><textarea id="t" rows="3" style="width:100%;box-sizing:border-box;background:#16120e;color:#efe6d2;border:1px solid #3d2e23;border-radius:8px;padding:8px;font:14px Inter,sans-serif">les chaussettes de l'archiduchesse sont elles seches archiseches</textarea></div>
+  <div class="stats"><div class="st"><b id="s8">–</b><span>bits sans compression (8 par lettre)</span></div><div class="st"><b id="sH">–</b><span>bits avec le code de Huffman</span></div><div class="st"><b id="sG">–</b><span>gain</span></div></div>
+  <div class="board"><div class="fig" style="--ar:1.1"><canvas id="cv"></canvas></div></div>
+  <div id="codes" class="note" style="font-family:monospace;font-size:12px"></div>
+  <h2>L'arbre de Huffman</h2>
+  <p>On prend les deux lettres les plus rares, on les relie sous un nœud commun, puis on recommence avec ce nœud comme s'il était une lettre, jusqu'à n'avoir plus qu'un arbre. Le code d'une lettre est le chemin depuis le sommet : 0 à gauche, 1 à droite. Les lettres fréquentes, ajoutées tard, restent près du sommet et ont des codes courts. Aucun code n'est le début d'un autre : on peut décoder sans séparateur.</p>
+  <p>David Huffman l'a trouvé en 1952, étudiant au MIT, pour échapper à un examen final : son professeur avait proposé ce problème en devoir, sans dire que personne n'avait su le résoudre de façon optimale. Son code est au cœur des fichiers ZIP, des images JPEG et PNG, et des MP3.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, tree = null;
+const ctx = fit(cv, (w, h) => { W = w; H = h; draw(); });
+function build() { const s = $('t').value; const f = {}; for (const c of s) f[c] = (f[c] || 0) + 1; let N = Object.entries(f).map(([c, n]) => ({c, n})); if (!N.length) { tree = null; draw(); return; } if (N.length === 1) N.push({c: '', n: 0});
+  while (N.length > 1) { N.sort((a, b) => a.n - b.n); const [a, b] = N.splice(0, 2); N.push({n: a.n + b.n, l: a, r: b}); } tree = N[0];
+  const codes = {}; const walk = (t, p) => { if (t.c !== undefined) { codes[t.c] = p || '0'; return; } walk(t.l, p + '0'); walk(t.r, p + '1'); }; walk(tree, '');
+  const bits = [...s].reduce((a, c) => a + codes[c].length, 0); $('s8').textContent = fr(s.length * 8); $('sH').textContent = fr(bits); $('sG').textContent = s.length ? '−' + Math.round((1 - bits / (s.length * 8)) * 100) + ' %' : '–';
+  $('codes').innerHTML = Object.entries(codes).filter(([c]) => c !== '').sort((a, b) => a[1].length - b[1].length || f[b[0]] - f[a[0]]).map(([c, k]) => `<span style="white-space:nowrap">« ${c === ' ' ? '␣' : c} » ${f[c]}× → <em>${k}</em></span>`).join(' · '); draw(); }
+function draw() { if (!W || !tree) return; ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); let leaves = 0, depth = 0; const lay = (t, d) => { depth = Math.max(depth, d); if (t.c !== undefined) { t.x = leaves++; t.d = d; return; } lay(t.l, d + 1); lay(t.r, d + 1); t.x = (t.l.x + t.r.x) / 2; t.d = d; }; lay(tree, 0);
+  const X = x => 12 + x / Math.max(1, leaves - 1) * (W - 24), Y = d => 14 + d / Math.max(1, depth) * (H - 40);
+  const dr = t => { if (t.c === undefined) { [[t.l, '0'], [t.r, '1']].forEach(([c, b]) => { ctx.strokeStyle = b === '0' ? '#6cc3e0' : '#e0b354'; ctx.beginPath(); ctx.moveTo(X(t.x), Y(t.d)); ctx.lineTo(X(c.x), Y(c.d)); ctx.stroke(); dr(c); }); ctx.fillStyle = '#5a4a3a'; ctx.beginPath(); ctx.arc(X(t.x), Y(t.d), 3, 0, 7); ctx.fill(); }
+    else if (t.c !== '') { ctx.fillStyle = '#efe6d2'; ctx.beginPath(); ctx.arc(X(t.x), Y(t.d), 8, 0, 7); ctx.fill(); ctx.fillStyle = '#16120e'; ctx.font = '700 11px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t.c === ' ' ? '␣' : t.c, X(t.x), Y(t.d) + 1); ctx.textBaseline = 'alphabetic'; } }; dr(tree);
+  ctx.fillStyle = '#bfae98'; ctx.font = '11px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText('bleu = 0, jaune = 1', 8, H - 6); }
+$('t').oninput = build; build();
+}
+</script>
+</body>
+</html>

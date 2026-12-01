@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Les tours de Hanoï</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Les tours de Hanoï et la fin du monde</h1>
+  <p class="sub">Déplacez la pile d'anneaux sur le piquet de droite. Un seul anneau à la fois, jamais un grand sur un petit. Avec 3 anneaux, 7 coups. Avec 64, la légende dit que le monde finira avant.</p>
+  <div class="board"><div class="fig" style="--ar:1.6"><canvas id="cv"></canvas></div></div>
+  <p class="hint">Touchez un piquet pour prendre son anneau du dessus, puis un autre pour le poser.</p>
+  <div class="ctl"><label class="row">Anneaux <input type="range" id="n" min="3" max="8" value="4"><b id="nv"></b></label><button class="ghost" id="solve">Solution automatique</button></div>
+  <div class="stats"><div class="st"><b id="sC">0</b><span>vos coups</span></div><div class="st"><b id="sM">–</b><span>minimum possible</span></div></div>
+  <h2>La récursivité</h2>
+  <p>Le secret : pour déplacer n anneaux, déplacez d'abord les n − 1 du dessus sur le piquet du milieu, puis le plus grand à droite, puis les n − 1 par-dessus. Et pour déplacer ces n − 1, on recommence la même idée. Le nombre de coups double (plus un) à chaque anneau ajouté : 2ⁿ − 1. C'est la <strong>récursivité</strong>, l'une des idées clés de la programmation.</p>
+  <p>Le mathématicien Édouard Lucas a inventé le jeu en 1883, avec une fausse légende : des moines d'un temple déplaceraient 64 disques d'or, et le monde s'achèverait quand ils auraient fini. À un coup par seconde, il leur faudrait 2⁶⁴ − 1 secondes : environ 585 milliards d'années, plus de 40 fois l'âge de l'Univers. On peut dormir tranquille.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, n = 4, P, held = null, moves = 0, queue = [], acc = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+function rst() { P = [Array.from({length: n}, (_, i) => n - i), [], []]; held = null; moves = 0; queue = []; $('sM').textContent = fr(2 ** n - 1); }
+function plan(k, a, b, c, q) { if (!k) return; plan(k - 1, a, c, b, q); q.push([a, c]); plan(k - 1, b, a, c, q); }
+loop(dt => { if (!W) return; if (queue.length) { acc += dt; if (acc > Math.max(.05, 1.2 / n)) { acc = 0; const [a, c] = queue.shift(); P[c].push(P[a].pop()); moves++; } }
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); const by = H * .9, ph = H * .62, dh = Math.min(22, ph / (n + 1));
+  for (let p = 0; p < 3; p++) { const x = W * (p + .5) / 3; ctx.fillStyle = '#6b4a2a'; ctx.fillRect(x - 3, by - ph, 6, ph); P[p].forEach((d, i) => disc(x, by - (i + 1) * dh, d, dh)); }
+  ctx.fillStyle = '#6b4a2a'; ctx.fillRect(8, by, W - 16, 8); if (held) disc(W * (held.from + .5) / 3, by - ph - dh * 1.2, held.d, dh);
+  $('sC').textContent = moves; if (P[2].length === n && !held) { ctx.fillStyle = '#8fd18a'; ctx.font = '600 15px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText(moves === 2 ** n - 1 ? 'Parfait, en un minimum de coups !' : 'Réussi !', W / 2, 22); } });
+function disc(x, y, d, dh) { const w = (W / 3 - 16) * (.25 + .75 * d / n); ctx.fillStyle = `hsl(${d / n * 300},65%,58%)`; ctx.beginPath(); ctx.roundRect(x - w / 2, y, w, dh - 2, 5); ctx.fill(); }
+cv.addEventListener('pointerdown', e => { if (queue.length) return; const [x] = ptr(cv, e), p = Math.min(2, Math.floor(x / (W / 3)));
+  if (!held) { if (P[p].length) held = {d: P[p].pop(), from: p}; } else { if (!P[p].length || P[p].at(-1) > held.d) { P[p].push(held.d); if (p !== held.from) moves++; held = null; } } });
+$('n').oninput = () => { n = +$('n').value; $('nv').textContent = n; rst(); }; $('n').oninput();
+$('solve').onclick = () => { rst(); plan(n, 0, 1, 2, queue); };
+}
+</script>
+</body>
+</html>

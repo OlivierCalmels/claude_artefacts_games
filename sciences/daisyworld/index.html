@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Daisyworld</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La planète des marguerites</h1>
+  <p class="sub">Une planète couverte de marguerites blanches et noires. Le soleil chauffe de plus en plus. Pourtant, la température reste presque stable pendant très longtemps. Personne ne pilote : les fleurs régulent leur planète sans le savoir.</p>
+  <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button id="play">Pause</button><button class="ghost" id="rst">Recommencer</button><button class="ghost" id="dead">Sans marguerites : non</button></div>
+  <div class="stats"><div class="st"><b id="sL">–</b><span>puissance du soleil</span></div><div class="st"><b id="sT">–</b><span>température de la planète</span></div></div>
+  <div class="board"><div class="fig" style="--ar:2.2"><canvas id="gr"></canvas></div></div>
+  <h2>L'hypothèse Gaïa</h2>
+  <p>Les marguerites noires absorbent la lumière et réchauffent leur entourage ; les blanches la renvoient et rafraîchissent. Quand le soleil est faible, les noires, mieux chauffées, poussent mieux et réchauffent la planète. Quand il devient fort, les blanches prennent le dessus et la refroidissent. Résultat : la température reste près de l'idéal des fleurs sur une large plage, alors qu'une planète nue (courbe en pointillés) chauffe régulièrement.</p>
+  <p>James Lovelock et Andrew Watson ont imaginé ce modèle en 1983 pour montrer qu'une régulation globale peut émerger de la vie sans aucune intention. Sur Terre, le plancton, les forêts et les roches participent à des boucles de ce genre. Mais la régulation a des limites : poussée trop loin, elle s'effondre brutalement.</p>
+  <p class="hint">Modèle de Watson et Lovelock (1983), avec ses équations d'origine.</p>
+</div>
+<script>
+{
+const cv = $('cv'), gr = $('gr'); let W, H, GW, GH, L, aw, ab, play = true, dead = false, hist = [], cells = [];
+const ctx = fit(cv, (w, h) => { W = w; H = h; }), gx = fit(gr, (w, h) => { GW = w; GH = h; });
+const S = 917, sig = 5.67e-8, q = 2.06e9, Ag = .5, Aw = .75, Ab = .25, gam = .3;
+function rst() { L = .6; aw = .01; ab = .01; hist = []; cells = Array.from({length: 900}, () => R.rand()); } rst();
+const beta = T => Math.max(0, 1 - .003265 * (295.5 - T) ** 2);
+loop(dt => { if (!W) return; if (play && L < 1.7) { for (let k = 0; k < 4; k++) { if (dead) { aw = ab = 0; } const ag = Math.max(0, 1 - aw - ab), A = ag * Ag + aw * Aw + ab * Ab, Te = Math.pow(S * L * (1 - A) / sig, .25), Tw = Math.pow(q * (A - Aw) + Te ** 4, .25), Tb = Math.pow(q * (A - Ab) + Te ** 4, .25);
+    if (!dead) { aw += (aw * (ag * beta(Tw) - gam)) * .05; ab += (ab * (ag * beta(Tb) - gam)) * .05; aw = Math.max(.01, aw); ab = Math.max(.01, ab); } L += .0006; hist.push([L, Te - 273.15, Math.pow(S * L * (1 - Ag) / sig, .25) - 273.15, aw, ab]); } }
+  const h = hist.at(-1) || [L, 0, 0, aw, ab]; ctx.fillStyle = '#0a0d1a'; ctx.fillRect(0, 0, W, H); const s = Math.min(W, H), r = s * .42, cx = W / 2, cy = H / 2;
+  ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.clip(); ctx.fillStyle = '#8a6a48'; ctx.fillRect(cx - r, cy - r, 2 * r, 2 * r); const n = 30, cs = 2 * r / n;
+  cells.forEach((v, i) => { const x = cx - r + (i % n) * cs, y = cy - r + Math.floor(i / n) * cs; if (dead) return; if (v < h[3]) { ctx.fillStyle = '#f4f0e6'; ctx.beginPath(); ctx.arc(x + cs / 2, y + cs / 2, cs * .45, 0, 7); ctx.fill(); } else if (v > 1 - h[4]) { ctx.fillStyle = '#1b1612'; ctx.beginPath(); ctx.arc(x + cs / 2, y + cs / 2, cs * .45, 0, 7); ctx.fill(); } });
+  const sh = ctx.createRadialGradient(cx - r * .3, cy - r * .3, r * .1, cx, cy, r); sh.addColorStop(0, 'rgba(255,255,255,.1)'); sh.addColorStop(1, 'rgba(0,0,0,.45)'); ctx.fillStyle = sh; ctx.fillRect(cx - r, cy - r, 2 * r, 2 * r); ctx.restore();
+  ctx.fillStyle = '#ffd84a'; ctx.globalAlpha = Math.min(1, h[0] / 1.6); ctx.beginPath(); ctx.arc(W - 20, 20, 8 + h[0] * 6, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+  $('sL').textContent = fr(h[0], 2); $('sT').textContent = fr(h[1], 1) + ' °C';
+  gx.fillStyle = '#16120e'; gx.fillRect(0, 0, GW, GH); const X = l => 8 + (l - .6) / 1.1 * (GW - 16), Y = t => GH - 10 - (t + 30) / 110 * (GH - 20);
+  gx.strokeStyle = '#3d2e23'; gx.beginPath(); gx.moveTo(8, Y(22.5)); gx.lineTo(GW - 8, Y(22.5)); gx.stroke(); gx.fillStyle = '#7a6a58'; gx.font = '10px Inter,sans-serif'; gx.fillText('22,5 °C : idéal des fleurs', 10, Y(22.5) - 3);
+  gx.setLineDash([4, 3]); gx.strokeStyle = '#bfae98'; gx.beginPath(); hist.forEach((p, i) => i ? gx.lineTo(X(p[0]), Y(p[2])) : gx.moveTo(X(p[0]), Y(p[2]))); gx.stroke(); gx.setLineDash([]);
+  gx.strokeStyle = '#ff6b57'; gx.lineWidth = 2; gx.beginPath(); hist.forEach((p, i) => i ? gx.lineTo(X(p[0]), Y(p[1])) : gx.moveTo(X(p[0]), Y(p[1]))); gx.stroke(); gx.lineWidth = 1; });
+$('play').onclick = () => { play = !play; $('play').textContent = play ? 'Pause' : 'Reprendre'; }; $('rst').onclick = rst; $('dead').onclick = () => { dead = !dead; $('dead').textContent = 'Sans marguerites : ' + (dead ? 'oui' : 'non'); rst(); };
+}
+</script>
+</body>
+</html>
