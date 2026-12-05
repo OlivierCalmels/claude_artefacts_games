@@ -48,5 +48,17 @@ try {
   if (id && id !== 'sciences' && parts[parts.length - 2] === 'sciences') {
     const vus = JSON.parse(localStorage.getItem('sciences-vus') || '[]');
     if (!vus.includes(id)) { vus.push(id); localStorage.setItem('sciences-vus', JSON.stringify(vus)); }
+    // Étoile « favori » à côté du lien de retour, et retour vers la catégorie d'où l'on vient
+    const star = () => {
+      const back = document.querySelector('a.back'); if (!back) return;
+      const bar = document.createElement('div'); bar.className = 'topbar'; back.replaceWith(bar); bar.appendChild(back);
+      const b = document.createElement('button'); b.className = 'favstar'; b.type = 'button';
+      const get = () => { try { return JSON.parse(localStorage.getItem('sciences-favoris') || '[]'); } catch (e) { return []; } };
+      const show = () => { const on = get().includes(id); b.textContent = on ? '★ Favori' : '☆ Ajouter aux favoris'; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); };
+      b.onclick = () => { let f = get(); f = f.includes(id) ? f.filter(x => x !== id) : [id, ...f]; try { localStorage.setItem('sciences-favoris', JSON.stringify(f)); } catch (e) {} show(); };
+      show(); bar.appendChild(b);
+      if (document.referrer && /\/sciences\/(index\.html)?(#.*)?$/.test(new URL(document.referrer).pathname + new URL(document.referrer).hash) && history.length > 1) back.addEventListener('click', e => { e.preventDefault(); history.back(); });
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', star); else star();
   }
 } catch (e) {}

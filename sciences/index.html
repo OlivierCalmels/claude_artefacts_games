@@ -7,18 +7,38 @@
 <link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="commun.css">
 <style>
+.search{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0 10px;margin:0 -2px}
+.search input{width:100%;box-sizing:border-box;font:16px Inter,sans-serif;min-height:48px;padding:0 44px 0 16px;border-radius:14px;border:1px solid var(--edge);background:var(--panel);color:var(--ink)}
+.search input:focus{outline:none;border-color:var(--brass)}
+.search button{position:absolute;right:6px;top:50%;transform:translateY(-50%);min-height:40px;min-width:40px;padding:0;border:0;background:transparent;color:var(--mute);font-size:20px;box-shadow:none}
+.search{position:sticky}.search .in{position:relative}
 .list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px;margin:10px 0 8px}
-.card{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;align-items:center;padding:12px;border-radius:14px;background:var(--panel);border:1px solid var(--edge);color:var(--ink);text-decoration:none;min-height:88px}
-.card:hover,.card:focus-visible{border-color:var(--brass);outline:none}
+.cw{position:relative}
+.card{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;align-items:center;padding:12px 44px 12px 12px;border-radius:14px;background:var(--panel);border:1px solid var(--edge);color:var(--ink);text-decoration:none;min-height:80px;box-sizing:border-box;height:100%}
+.card:hover,.card:focus-visible,.cat:hover,.cat:focus-visible{border-color:var(--brass);outline:none}
 .card svg{width:72px;height:56px;border-radius:10px;background:#1a120d}
 .card b{display:block;font:700 19px/1.15 Spectral,serif}
 .card span{color:var(--mute);font-size:14px;line-height:1.35;display:block;margin-top:3px}
+.card small{color:var(--brass);font-size:12px;display:block;margin-top:4px}
 .card.vu b::after{content:" ✓";color:var(--green);font:600 14px Inter,sans-serif}
+.star{position:absolute;top:4px;right:4px;width:40px;height:40px;min-height:0;padding:0;border:0;border-radius:50%;background:transparent;box-shadow:none;color:#7a6a58;font-size:22px;line-height:40px;cursor:pointer}
+.cw .star,.cw .star.on{background:transparent!important;box-shadow:none!important;border:0!important}
+.star.on{color:var(--brass)}
+.search input::-webkit-search-cancel-button{display:none;-webkit-appearance:none}
+.cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:8px 0 16px}
+.cat{display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:16px;background:var(--panel);border:1px solid var(--edge);color:var(--ink);text-decoration:none}
+.cat .ic{display:grid;grid-template-columns:1fr 1fr;gap:3px;border-radius:10px;overflow:hidden;background:#1a120d}
+.cat .ic svg{width:100%;height:auto;aspect-ratio:72/56;display:block;background:#1a120d}
+.cat .ic.one{grid-template-columns:1fr;place-items:center;aspect-ratio:144/112;font-size:44px}
+.cat b{font:700 17px/1.15 Spectral,serif}
+.cat span{color:var(--mute);font-size:13px}
+.bar{height:4px;border-radius:2px;background:#3d2e23;overflow:hidden}.bar i{display:block;height:100%;background:var(--green)}
+.cat.special{border-color:#5a4426}
+.favs{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;margin:6px 0 14px;scroll-snap-type:x mandatory}
+.favs .cw{flex:0 0 min(78%,300px);scroll-snap-align:start}
+.crumb{display:inline-flex;align-items:center;min-height:44px;color:var(--brass);background:none;border:0;padding:0;font:600 15px Inter,sans-serif;cursor:pointer;box-shadow:none}
 h2 small{font:400 15px Inter,sans-serif;color:var(--mute);margin-left:6px}
-.cats{display:flex;gap:8px;margin:6px 0 4px;padding-bottom:6px}
-.cats a{flex:none;padding:8px 14px;border-radius:999px;border:1px solid var(--edge);background:var(--panel);color:var(--ink);text-decoration:none;font-size:14px;white-space:nowrap}
-.cats a:first-child{border-color:var(--brass);color:var(--brass)}
-html{scroll-padding-top:16px}
+.empty{color:var(--mute);padding:14px 0}
 </style>
 </head>
 <body>
@@ -26,6 +46,7 @@ html{scroll-padding-top:16px}
   <a class="back" href="../">← Accueil</a>
   <h1>Sciences</h1>
   <p class="sub">200 expériences où une loi des maths ou de la physique apparaît en direct, en jouant.</p>
+  <div class="search"><div class="in"><input id="q" type="search" placeholder="Rechercher : pendule, clim, hasard…" autocomplete="off" enterkeyhint="search" aria-label="Rechercher une expérience"><button id="qx" type="button" aria-label="Effacer" hidden>✕</button></div></div>
   <div id="root"></div>
   <p class="hint">Toutes les expériences qui utilisent le hasard tirent leurs nombres de <code>crypto.getRandomValues</code>, le générateur cryptographique du navigateur.</p>
 </div>
@@ -459,14 +480,70 @@ const GROUPS = [
     ['huffman', 'Comment on comprime un fichier', 'L\'arbre de Huffman.'],
     ['secretPartage', 'Partager un secret en public', 'L\'échange de Diffie-Hellman.']]]
 ];
-let vus = []; try { vus = JSON.parse(localStorage.getItem('sciences-vus') || '[]'); } catch (e) {}
-const card = ([id, t, d]) => `<a class="card${vus.includes(id) ? ' vu' : ''}" href="${id}/" data-id="${id}"><svg viewBox="0 0 72 56" aria-hidden="true">${ICON[id]}</svg><div><b>${t}</b><span>${d}</span></div></a>`;
-const all = GROUPS.flatMap(g => g[1]), never = all.filter(([id]) => !vus.includes(id));
-const nav = `<nav class="cats scroll">${never.length ? '<a href="#jamais-vu">Jamais vu</a>' : ''}${GROUPS.map(([g], i) => `<a href="#cat-${i}">${g.split(' :')[0]}</a>`).join('')}</nav>`;
-document.getElementById('root').innerHTML = nav +
-  (never.length ? `<h2 id="jamais-vu">Jamais vu <small>${never.length} sur ${all.length}</small></h2><p class="hint">Les expériences que vous n'avez pas encore ouvertes sur cet appareil.</p><div class="list">${never.map(card).join('')}</div>` : `<h2 id="jamais-vu">Jamais vu</h2><p class="hint">Vous avez ouvert les ${all.length} expériences. Bravo !</p>`) +
-  GROUPS.map(([g, items], i) => `<h2 id="cat-${i}">${g} <small>${items.length}</small></h2><div class="list">${items.map(card).join('')}</div>`).join('');
-document.getElementById('root').addEventListener('click', e => { const a = e.target.closest('a.card'); if (!a) return; try { if (!vus.includes(a.dataset.id)) { vus.push(a.dataset.id); localStorage.setItem('sciences-vus', JSON.stringify(vus)); } } catch (er) {} });
+const KW = {
+  'Chaleur et froid': 'clim climatisation frigo refrigeration froid chaud chaleur temperature thermodynamique pompe a chaleur compresseur detendeur vapeur fluide frigorigene',
+  'Air et ventilation': 'aeration ventilation air vmc courant d air humidite pression vent',
+  'Phénomènes surprenants': 'etonnant bizarre curieux contre intuitif eau tension superficielle evaporation',
+  'Illusions et perception': 'cerveau oeil vision illusion optique couleur',
+  'Hasard et probabilités': 'probabilite aleatoire chance des pieces statistiques loi normale gauss',
+  'Paradoxes du hasard et des choix': 'paradoxe probabilite choix decision statistique biais',
+  "L'infini et ses vertiges": 'infini serie limite',
+  "Émergence : l'ordre qui naît tout seul": 'emergence auto organisation automate cellulaire complexite',
+  'Fractales': 'fractale autosimilaire mandelbrot',
+  'Nombres et géométrie': 'maths mathematiques nombres premiers geometrie theoreme',
+  'Courbes et mouvements': 'courbe trajectoire mouvement cycloide',
+  'Mécanique': 'force gravite pendule mouvement energie newton',
+  'Astronomie': 'espace soleil lune terre planete orbite etoile ciel',
+  'La Terre et le climat': 'climat rechauffement co2 meteo geologie ocean',
+  'Le vivant': 'biologie vie evolution epidemie animaux cerveau corps',
+  'Jeux et société': 'societe economie theorie des jeux cooperation argent',
+  'Physique': 'physique',
+  'Ondes et son': 'onde son musique frequence vibration acoustique note',
+  'Lumière et couleurs': 'lumiere optique couleur rayon reflexion refraction',
+  'Électricité et atomes': 'electricite courant tension magnetisme aimant atome electron',
+  'Chimie': 'chimie reaction molecule acide',
+  'Algorithmes': 'algorithme informatique programmation tri',
+  'Codes et information': 'code chiffrement cryptographie secret informatique bits'
+};
+const EMO = {'Jamais vu': '✨', 'Au hasard': '🎲'};
+const norm = t => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[’']/g, ' ');
+const ls = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || d); } catch (e) { return JSON.parse(d); } };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+let vus = ls('sciences-vus', '[]'), favs = ls('sciences-favoris', '[]');
+const ITEMS = GROUPS.flatMap(([g, items], gi) => items.map(([id, t, d]) => ({id, t, d, g, gi, k: norm([t, d, g, id, KW[g] || ''].join(' '))})));
+const BY = Object.fromEntries(ITEMS.map(x => [x.id, x]));
+const root = document.getElementById('root'), q = document.getElementById('q'), qx = document.getElementById('qx');
+const card = (x, showCat) => `<div class="cw"><a class="card${vus.includes(x.id) ? ' vu' : ''}" href="${x.id}/" data-id="${x.id}"><svg viewBox="0 0 72 56" aria-hidden="true">${ICON[x.id] || ''}</svg><div><b>${x.t}</b><span>${x.d}</span>${showCat ? `<small>${x.g.split(' :')[0]}</small>` : ''}</div></a><button class="star${favs.includes(x.id) ? ' on' : ''}" type="button" data-fav="${x.id}" aria-label="Favori">${favs.includes(x.id) ? '★' : '☆'}</button></div>`;
+const catCard = (href, name, n, done, icons, emo, special) => `<a class="cat${special ? ' special' : ''}" href="${href}"><div class="ic${emo ? ' one' : ''}">${emo || icons.slice(0, 4).map(id => `<svg viewBox="0 0 72 56" aria-hidden="true">${ICON[id] || ''}</svg>`).join('')}</div><b>${name}</b><span>${n} expérience${n > 1 ? 's' : ''}${done !== null ? ` · ${done} vue${done > 1 ? 's' : ''}` : ''}</span>${done !== null ? `<div class="bar"><i style="width:${n ? done / n * 100 : 0}%"></i></div>` : ''}</a>`;
+const back = () => `<button class="crumb" type="button" data-home>← Toutes les catégories</button>`;
+function home() {
+  const fv = favs.map(id => BY[id]).filter(Boolean), never = ITEMS.filter(x => !vus.includes(x.id));
+  return (fv.length ? `<h2>★ Favoris <small>${fv.length}</small></h2><div class="favs">${fv.map(x => card(x, true)).join('')}</div>` : `<p class="hint">Touchez ☆ sur une expérience pour la retrouver ici, en tête de page.</p>`) +
+    `<div class="cats">` + catCard('#jamais-vu', 'Jamais vu', never.length, null, [], '✨', true) + catCard('#hasard', 'Au hasard', ITEMS.length, null, [], '🎲', true) +
+    GROUPS.map(([g, items], i) => catCard('#c' + i, g.split(' :')[0], items.length, items.filter(([id]) => vus.includes(id)).length, items.map(it => it[0]))).join('') + `</div>`;
+}
+function view() {
+  const t = norm(q.value.trim()); qx.hidden = !q.value;
+  if (t) { const words = t.split(/\s+/), res = ITEMS.filter(x => words.every(w => x.k.includes(w)));
+    res.sort((a, b) => (norm(b.t).includes(t) - norm(a.t).includes(t)));
+    root.innerHTML = `<h2>${res.length} résultat${res.length > 1 ? 's' : ''}</h2>` + (res.length ? `<div class="list">${res.map(x => card(x, true)).join('')}</div>` : `<p class="empty">Rien trouvé pour « ${q.value.replace(/</g, '&lt;')} ». Essayez un autre mot.</p>`); return; }
+  const h = location.hash;
+  if (h === '#favoris') { const fv = favs.map(id => BY[id]).filter(Boolean); root.innerHTML = back() + `<h2>★ Favoris <small>${fv.length}</small></h2>` + (fv.length ? `<div class="list">${fv.map(x => card(x, true)).join('')}</div>` : `<p class="empty">Aucun favori pour l'instant.</p>`); }
+  else if (h === '#jamais-vu') { const nv = ITEMS.filter(x => !vus.includes(x.id)); root.innerHTML = back() + `<h2>✨ Jamais vu <small>${nv.length} sur ${ITEMS.length}</small></h2>` + (nv.length ? `<p class="hint">Les expériences que vous n'avez pas encore ouvertes sur cet appareil.</p><div class="list">${nv.map(x => card(x, true)).join('')}</div>` : `<p class="empty">Vous avez tout ouvert. Bravo !</p>`); }
+  else if (/^#c\d+$/.test(h) && GROUPS[+h.slice(2)]) { const [g, items] = GROUPS[+h.slice(2)]; root.innerHTML = back() + `<h2>${g} <small>${items.length}</small></h2><div class="list">${items.map(([id]) => card(BY[id])).join('')}</div>`; }
+  else root.innerHTML = home();
+}
+root.addEventListener('click', e => {
+  const st = e.target.closest('[data-fav]'); if (st) { e.preventDefault(); const id = st.dataset.fav; favs = favs.includes(id) ? favs.filter(x => x !== id) : [id, ...favs]; save('sciences-favoris', favs);
+    document.querySelectorAll(`[data-fav="${id}"]`).forEach(b => { const on = favs.includes(id); b.classList.toggle('on', on); b.textContent = on ? '★' : '☆'; }); if (!q.value && !location.hash) { const y = scrollY; view(); scrollTo(0, y); } return; }
+  if (e.target.closest('[data-home]')) { if (history.length > 1 && location.hash) history.back(); else { location.hash = ''; } return; }
+  const r = e.target.closest('a[href="#hasard"]'); if (r) { e.preventDefault(); location.href = ITEMS[crypto.getRandomValues(new Uint32Array(1))[0] % ITEMS.length].id + '/'; return; }
+  const a = e.target.closest('a.card'); if (a && !vus.includes(a.dataset.id)) { vus.push(a.dataset.id); save('sciences-vus', vus); }
+});
+q.addEventListener('input', view); qx.onclick = () => { q.value = ''; view(); q.focus(); };
+window.addEventListener('hashchange', () => { view(); scrollTo(0, 0); });
+window.addEventListener('pageshow', e => { if (e.persisted) { vus = ls('sciences-vus', '[]'); favs = ls('sciences-favoris', '[]'); view(); } });
+view();
 }
 </script>
 </body>

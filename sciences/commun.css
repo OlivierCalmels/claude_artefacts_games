@@ -41,3 +41,6 @@ th{color:var(--mute);font-weight:600;text-align:left}
 .bar b{text-align:right;font-variant-numeric:tabular-nums}
 code{background:#ffffff12;padding:1px 5px;border-radius:5px;font-size:.92em}
 [hidden]{display:none!important}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.topbar .favstar{flex:none;width:auto;min-width:0;box-shadow:none;background:transparent!important;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--edge);background:transparent;color:var(--mute);font:600 14px Inter,sans-serif;cursor:pointer}
+.topbar .favstar.on{color:var(--brass);border-color:var(--brass)}
