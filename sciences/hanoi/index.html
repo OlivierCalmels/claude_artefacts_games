@@ -14,8 +14,14 @@
   <h1>Les tours de Hanoï et la fin du monde</h1>
   <p class="sub">Déplacez la pile d'anneaux sur le piquet de droite. Un seul anneau à la fois, jamais un grand sur un petit. Avec 3 anneaux, 7 coups. Avec 64, la légende dit que le monde finira avant.</p>
   <div class="board"><div class="fig" style="--ar:1.6"><canvas id="cv"></canvas></div></div>
-  <p class="hint">Touchez un piquet pour prendre son anneau du dessus, puis un autre pour le poser.</p>
-  <div class="ctl"><label class="row">Anneaux <input type="range" id="n" min="3" max="8" value="4"><b id="nv"></b></label><button class="ghost" id="solve">Solution automatique</button></div>
+  <p class="hint">Touchez un piquet pour prendre son anneau du dessus, puis un autre pour le poser. But : tout amener de A à C.</p>
+  <div class="ctl"><label class="row">Anneaux <input type="range" id="n" min="3" max="8" value="4"><b id="nv"></b></label></div>
+  <div class="ctl"><button id="solve">Voir la solution</button><button class="ghost" id="reset">Recommencer</button></div>
+  <div id="solBar" hidden>
+    <div class="note" id="solTxt" style="min-height:2.6em"></div>
+    <div class="ctl"><button class="ghost" id="sFirst" aria-label="Revenir au début de la solution">⏮</button><button id="sPrev" aria-label="Coup précédent">◀ Précédent</button><button id="sNext" aria-label="Coup suivant">Suivant ▶</button><button class="ghost" id="sPlay">Lecture</button></div>
+    <p class="hint">Avancez à votre rythme avec les flèches (ou les touches ← et → du clavier).</p>
+  </div>
   <div class="stats"><div class="st"><b id="sC">0</b><span>vos coups</span></div><div class="st"><b id="sM">–</b><span>minimum possible</span></div></div>
   <h2>La récursivité</h2>
   <p>Le secret : pour déplacer n anneaux, déplacez d'abord les n − 1 du dessus sur le piquet du milieu, puis le plus grand à droite, puis les n − 1 par-dessus. Et pour déplacer ces n − 1, on recommence la même idée. Le nombre de coups double (plus un) à chaque anneau ajouté : 2ⁿ − 1. C'est la <strong>récursivité</strong>, l'une des idées clés de la programmation.</p>
@@ -23,20 +29,59 @@
 </div>
 <script>
 {
-const cv = $('cv'); let W, H, n = 4, P, held = null, moves = 0, queue = [], acc = 0;
+const cv = $('cv'); let W, H, n = 4, P, held = null, moves = 0;
 const ctx = fit(cv, (w, h) => { W = w; H = h; });
-function rst() { P = [Array.from({length: n}, (_, i) => n - i), [], []]; held = null; moves = 0; queue = []; $('sM').textContent = fr(2 ** n - 1); }
+const NAME = ['A', 'B', 'C'];
+// mode solution : liste des coups, position dans la liste, animation du coup en cours
+let sol = null, si = 0, anim = null, autoplay = false, acc = 0;
+function rst() { P = [Array.from({length: n}, (_, i) => n - i), [], []]; held = null; moves = 0; anim = null; $('sM').textContent = fr(2 ** n - 1); }
 function plan(k, a, b, c, q) { if (!k) return; plan(k - 1, a, c, b, q); q.push([a, c]); plan(k - 1, b, a, c, q); }
-loop(dt => { if (!W) return; if (queue.length) { acc += dt; if (acc > Math.max(.05, 1.2 / n)) { acc = 0; const [a, c] = queue.shift(); P[c].push(P[a].pop()); moves++; } }
-  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); const by = H * .9, ph = H * .62, dh = Math.min(22, ph / (n + 1));
-  for (let p = 0; p < 3; p++) { const x = W * (p + .5) / 3; ctx.fillStyle = '#6b4a2a'; ctx.fillRect(x - 3, by - ph, 6, ph); P[p].forEach((d, i) => disc(x, by - (i + 1) * dh, d, dh)); }
-  ctx.fillStyle = '#6b4a2a'; ctx.fillRect(8, by, W - 16, 8); if (held) disc(W * (held.from + .5) / 3, by - ph - dh * 1.2, held.d, dh);
-  $('sC').textContent = moves; if (P[2].length === n && !held) { ctx.fillStyle = '#8fd18a'; ctx.font = '600 15px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText(moves === 2 ** n - 1 ? 'Parfait, en un minimum de coups !' : 'Réussi !', W / 2, 22); } });
-function disc(x, y, d, dh) { const w = (W / 3 - 16) * (.25 + .75 * d / n); ctx.fillStyle = `hsl(${d / n * 300},65%,58%)`; ctx.beginPath(); ctx.roundRect(x - w / 2, y, w, dh - 2, 5); ctx.fill(); }
-cv.addEventListener('pointerdown', e => { if (queue.length) return; const [x] = ptr(cv, e), p = Math.min(2, Math.floor(x / (W / 3)));
+function exitSol() { sol = null; autoplay = false; $('solBar').hidden = true; $('solve').textContent = 'Voir la solution'; }
+function startSol() { rst(); sol = []; plan(n, 0, 1, 2, sol); si = 0; setAuto(false); $('solBar').hidden = false; $('solve').textContent = 'Revoir la solution du début'; solInfo(); }
+function finishAnim() { if (anim) { P[anim.to].push(anim.d); anim = null; } }
+function step(dir) {
+  if (!sol) return; finishAnim(); let d = 0;
+  if (dir > 0 && si < sol.length) { const [a, c] = sol[si]; d = P[a].at(-1); anim = {d: P[a].pop(), from: a, to: c, t: 0}; si++; moves++; }
+  else if (dir < 0 && si > 0) { si--; const [a, c] = sol[si]; anim = {d: P[c].pop(), from: c, to: a, t: 0}; moves--; }
+  if (si >= sol.length) setAuto(false);
+  solInfo(d || (anim && anim.d));
+}
+function toStart() { if (!sol) return; rst(); si = 0; setAuto(false); solInfo(); }
+function setAuto(v) { autoplay = v; $('sPlay').textContent = v ? 'Pause' : 'Lecture'; acc = 0; }
+function solInfo(d) {
+  $('sPrev').disabled = si === 0; $('sNext').disabled = si >= sol.length; $('sFirst').disabled = si === 0;
+  if (si === 0) { $('solTxt').innerHTML = `Départ : ${n} anneaux sur A. Il faudra <b>${fr(sol.length)}</b> coups. Appuyez sur « Suivant ».`; return; }
+  const [a, c] = sol[si - 1]; if (!d) d = P[c].at(-1);
+  const big = d === n ? ' C\'est le plus grand : tous les autres ont été rangés sur B pour lui laisser le passage.' : '';
+  $('solTxt').innerHTML = `Coup <b>${si}</b> sur ${fr(sol.length)} : l'anneau ${d} va de <b>${NAME[a]}</b> à <b>${NAME[c]}</b>.${big}${si === sol.length ? ' Terminé !' : ''}`;
+}
+function disc(x, y, d, dh) { const w = (W / 3 - 16) * (.25 + .75 * d / n); ctx.fillStyle = `hsl(${d / n * 300},65%,58%)`; ctx.beginPath(); ctx.roundRect(x - w / 2, y, w, dh - 2, 5); ctx.fill();
+  if (dh > 14) { ctx.fillStyle = '#16120ecc'; ctx.font = `600 ${Math.min(13, dh - 6)}px Inter,sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(d, x, y + dh / 2 - 1); } }
+loop(dt => { if (!W) return;
+  const by = H * .86, ph = H * .62, dh = Math.min(22, ph / (n + 1)), px = p => W * (p + .5) / 3;
+  if (anim) { anim.t += dt / .45; if (anim.t >= 1) finishAnim(); }
+  if (sol && autoplay && !anim) { acc += dt; if (acc > .35) { acc = 0; step(1); } }
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H);
+  for (let p = 0; p < 3; p++) { const x = px(p); ctx.fillStyle = '#6b4a2a'; ctx.fillRect(x - 3, by - ph, 6, ph); P[p].forEach((d, i) => disc(x, by - (i + 1) * dh, d, dh));
+    ctx.fillStyle = '#bfae98'; ctx.font = '600 14px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText(NAME[p], x, by + 12); }
+  ctx.fillStyle = '#6b4a2a'; ctx.fillRect(8, by, W - 16, 8);
+  if (held) disc(px(held.from), by - ph - dh * 1.2, held.d, dh);
+  if (anim) { // l'anneau monte, traverse, redescend
+    const top = by - ph - dh * 1.2, y0 = by - (P[anim.from].length + 1) * dh, y1 = by - (P[anim.to].length + 1) * dh, t = anim.t;
+    let x, y; if (t < .3) { x = px(anim.from); y = y0 + (top - y0) * (t / .3); } else if (t < .7) { const u = (t - .3) / .4, e = u * u * (3 - 2 * u); x = px(anim.from) + (px(anim.to) - px(anim.from)) * e; y = top; } else { x = px(anim.to); y = top + (y1 - top) * ((t - .7) / .3); }
+    disc(x, y, anim.d, dh); }
+  $('sC').textContent = moves;
+  if (P[2].length === n && !held && !anim) { ctx.fillStyle = '#8fd18a'; ctx.font = '600 15px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.fillText(sol ? 'Solution terminée !' : moves === 2 ** n - 1 ? 'Parfait, en un minimum de coups !' : 'Réussi !', W / 2, 22); } });
+cv.addEventListener('pointerdown', e => { if (sol) return; const [x] = ptr(cv, e), p = Math.min(2, Math.floor(x / (W / 3)));
   if (!held) { if (P[p].length) held = {d: P[p].pop(), from: p}; } else { if (!P[p].length || P[p].at(-1) > held.d) { P[p].push(held.d); if (p !== held.from) moves++; held = null; } } });
-$('n').oninput = () => { n = +$('n').value; $('nv').textContent = n; rst(); }; $('n').oninput();
-$('solve').onclick = () => { rst(); plan(n, 0, 1, 2, queue); };
+$('n').oninput = () => { n = +$('n').value; $('nv').textContent = n; exitSol(); rst(); }; $('n').oninput();
+$('solve').onclick = startSol;
+$('reset').onclick = () => { exitSol(); rst(); };
+$('sNext').onclick = () => { setAuto(false); step(1); };
+$('sPrev').onclick = () => { setAuto(false); step(-1); };
+$('sFirst').onclick = toStart;
+$('sPlay').onclick = () => { if (si >= sol.length) toStart(); setAuto(!autoplay); };
+addEventListener('keydown', e => { if (!sol) return; if (e.key === 'ArrowRight') { setAuto(false); step(1); e.preventDefault(); } else if (e.key === 'ArrowLeft') { setAuto(false); step(-1); e.preventDefault(); } });
 }
 </script>
 </body>
