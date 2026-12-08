@@ -26,6 +26,11 @@
 .demo .opts button{flex:none;min-height:40px;font-size:14px;background:#ffffff14;border:1px solid #ffffff30;color:#ffffffc0}
 .demo .opts button.on{background:#ffffffd0;color:#05040a}
 .demo.calm .opts{opacity:0;pointer-events:none}
+.demo .spd{display:flex;align-items:center;gap:8px;color:#ffffffc0;font:600 14px Inter,sans-serif;background:#ffffff14;border:1px solid #ffffff30;border-radius:12px;padding:0 12px;min-height:40px}
+.demo .spd input{width:120px;flex:none;min-height:30px}
+.demo .spd b{min-width:3.2em}
+.demo .opts{flex-wrap:wrap;right:70px}
+.demo .cap{padding:0 16px}
 </style>
 </head>
 <body>
@@ -39,6 +44,8 @@
   <div class="ctl"><label class="row">Points <input type="range" id="n" min="10" max="500" value="200"><b id="nv"></b></label></div>
   <div class="ctl"><button id="play">Défiler</button><button class="ghost" data-k="2">×2</button><button class="ghost" data-k="3">×3</button><button class="ghost" data-k="21">×21</button><button class="ghost" data-k="34">×34</button><button class="ghost" data-k="51">×51</button><button class="ghost" data-k="99">×99</button><button class="ghost" data-k="101">×101</button></div>
   <div class="note" id="msg"></div>
+  <p class="hint" style="margin:0 0 6px">Tables remarquables pour <b id="remN"></b> points :</p>
+  <div class="ctl" id="rem"></div>
 
   <h2>Comment c'est fait, pas à pas</h2>
   <p>Regardez la figure se construire trait par trait, avec peu de points pour bien suivre. Chaque trait part d'un point (en vert) et arrive au point « multiplié » (en orange).</p>
@@ -71,6 +78,7 @@
 
   <h2>Les étoiles et les surprises</h2>
   <p>Avec 200 points, certaines tables font apparaître des étoiles ou des carrés. La table de 51 : 51 = 1 + 50, et 50 est le quart de 200. Chaque point est donc envoyé sur lui-même, ou décalé d'un quart, d'un demi ou de trois quarts de tour selon son numéro : on voit des carrés et des croix. La table de 101 : les points pairs restent sur place et les impairs sont envoyés juste en face, ce qui dessine une étoile de diamètres.</p>
+  <p>Plus étonnant : avec 200 points, la table de 67 dessine exactement la même figure que la table de 3. En effet 67 × 3 = 201, qui retombe sur 1 : multiplier par 67, c'est « défaire » une multiplication par 3, donc les mêmes traits sont parcourus dans l'autre sens. La liste « Tables remarquables », sous la grande figure, calcule toutes ces tables pour le nombre de points choisi et explique chacune.</p>
   <p>Avec n points, les tables k et k + n donnent exactement le même dessin, puisqu'ajouter n revient à faire un tour de plus. Et la table de n − 1 relie chaque point à son symétrique : tous les traits sont parallèles.</p>
 
   <h2>Le café et Mandelbrot</h2>
@@ -80,7 +88,7 @@
 
 <div class="demo" id="demo" hidden>
   <canvas id="cv3"></canvas>
-  <div class="opts"><button id="dCol" class="on">Couleurs</button><button id="dTrail">Traînées</button></div>
+  <div class="opts"><button id="dCol" class="on">Couleurs</button><button id="dTrail">Traînées</button><label class="spd">Vitesse <input type="range" id="dSpd" min="-2" max="3" step="0.25" value="0" aria-label="Vitesse de la démo"><b id="dSpdV">×1</b></label></div>
   <button class="x" id="dX" aria-label="Quitter la démo">✕</button>
   <div class="cap" id="dCap"></div>
 </div>
@@ -101,6 +109,19 @@ function strokeTable(ctx, cx, cy, r, n, k, rot, colorOf, width) {
   paths.forEach((p, j) => { ctx.strokeStyle = colorOf(j / BUCKETS); ctx.stroke(p); });
 }
 
+// ---------- tables remarquables pour n points ----------
+// 1 + n/m : chaque point est décalé d'un m-ième de tour selon son numéro ; inverse de a : mêmes traits que la table de a ; etc.
+const PART = {2: 'demi-tour', 3: 'tiers de tour', 4: 'quart de tour'}, part = m => PART[m] || `${m}<sup>e</sup> de tour`;
+function remarkable(n) {
+  const out = new Map(), add = (k, why) => { if (k >= 2 && k < n && Number.isInteger(k) && !out.has(k)) out.set(k, why); };
+  add(n - 1, `${n} − 1 : chaque point est relié à son reflet, tous les traits sont parallèles`);
+  if (n % 2 === 0) add(n / 2, `la moitié de ${n} : tous les traits partent vers 2 points seulement`);
+  if (n % 2 === 0) add(1 + n / 2, `1 + ${n}/2 : les points pairs restent sur place, les impairs sont envoyés juste en face`);
+  for (let m = 3; m <= 25; m++) if (n % m === 0) add(1 + n / m, `1 + ${n}/${m} : selon son numéro, chaque point reste sur place ou avance d'un ${part(m)}, de deux… d'où un motif à ${m} branches`);
+  for (let a = 2; a <= 12; a++) for (let b = 13; b < n; b++) if (a * b % n === 1) { add(b, `${b} × ${a} = ${a * b}, qui retombe sur 1 avec ${n} points : exactement les mêmes traits que la table de ${a}`); break; }
+  for (let m = 2; m <= 8; m++) if (n % m === 0) add(n / m - 1, `${n}/${m} − 1 : ${m} familles de traits parallèles qui se croisent`);
+  return [...out.entries()].sort((x, y) => x[0] - y[0]);
+}
 // ---------- figure principale ----------
 const cv = $('cv'); let W, H, k = 2, n = 200, play = false;
 const ctx = fit(cv, (w, h) => { W = w; H = h; });
@@ -113,8 +134,15 @@ function draw() {
   strokeTable(ctx, cx, cy, r, n, k, 0, t => `hsla(${h0 + t * 90},80%,62%,.6)`, n > 300 ? .5 : .8);
   ctx.globalCompositeOperation = 'source-over';
 }
-function info() { $('kv').textContent = fr(k, 2); $('nv').textContent = n; $('k').value = k; const K = Math.round(k);
-  $('msg').innerHTML = Math.abs(k - K) < 0.005 ? (K === 2 ? 'Table de 2 : la <em>cardioïde</em>, en forme de cœur.' : K === 3 ? 'Table de 3 : la <em>néphroïde</em>, en forme de rein.' : `Table de ${K} : une fleur à <em>${K - 1} pétales</em>.`) : `Table de ${fr(k, 2)} : les fils glissent d'une figure à la suivante.`; }
+let remFor = 0, remMap = new Map();
+function showRem() { if (remFor === n) return; remFor = n; const L = remarkable(n); remMap = new Map(L); $('remN').textContent = n;
+  $('rem').innerHTML = L.map(([kk]) => `<button class="ghost" data-r="${kk}" style="flex:0 1 auto">×${kk}</button>`).join('');
+  $('rem').querySelectorAll('[data-r]').forEach(b => b.onclick = () => { k = +b.dataset.r; info(); }); }
+function info() { $('kv').textContent = fr(k, 2); $('nv').textContent = n; $('k').value = k; const K = Math.round(k); showRem();
+  const near = Math.abs(k - K) < 0.005;
+  $('msg').innerHTML = near && remMap.has(K) ? `Table de ${K} avec ${n} points : <em>${remMap.get(K)}</em>.`
+    : near ? (K === 2 ? 'Table de 2 : la <em>cardioïde</em>, en forme de cœur.' : K === 3 ? 'Table de 3 : la <em>néphroïde</em>, en forme de rein.' : K <= 30 ? `Table de ${K} : une fleur à <em>${K - 1} pétales</em>.` : `Table de ${K}.`)
+    : `Table de ${fr(k, 2)} : les fils glissent d'une figure à la suivante.`; }
 $('k').oninput = () => { k = +$('k').value; info(); };
 $('n').oninput = () => { n = +$('n').value; info(); };
 $('play').onclick = () => { play = !play; $('play').textContent = play ? 'Pause' : 'Défiler'; };
@@ -184,16 +212,32 @@ $('tbl').innerHTML = '<tr><th>Point</th>' + [...Array(10).keys()].map(i => `<td>
 // ---------- démo infinie ----------
 const demo = $('demo'), cv3 = $('cv3'); let W3, H3, D = null, wake = null;
 const c3 = fit(cv3, (w, h) => { W3 = w; H3 = h; if (D) D.clear = true; });
-const NICE = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 17, 21, 26, 29, 34, 41, 51];
+// La table glisse au plus de 0,01 par seconde (à vitesse ×1) : au-delà, les traits du bout du cercle filent trop vite.
+const KSPEED = 0.01, NS = [120, 144, 180, 200, 240, 252, 300, 360];
 const ease = x => x * x * (3 - 2 * x);
-function pickK() { return R.rand() < .7 ? NICE[R.int(NICE.length)] : 2 + R.rand() * 38; }
+let dSpeed = 1; try { dSpeed = +localStorage.getItem('cardioide-vitesse') || 1; } catch (e) {}
+function pickNear(k, n) { const base = Math.round(k), st = [1, 1, 1, 2, 2, 3], s = st[R.int(st.length)] * (R.rand() < .5 ? -1 : 1);
+  let t = base + s; if (t < 2) t = base + Math.abs(s); if (t > n - 2) t = base - Math.abs(s); return R.rand() < .2 ? t + .5 : t; }
 function startDemo() {
   demo.hidden = false;
-  D = {k: 2, k0: 2, k1: pickK(), t: 0, dur: 26, hold: 5, n: 240, n0: 240, n1: 240, hue: R.rand() * 360, rot: 0, colors: true, trail: false, clear: true, idle: 0};
-  calmSoon();
+  D = {mode: 'hold', t: 0, hold: 20, k: 2, k0: 2, k1: 2, dur: 1, n: 240, alpha: 1, why: '', hue: R.rand() * 360, rot: 0, colors: true, trail: false, clear: true};
+  showSpeed(); calmSoon();
   try { navigator.wakeLock && navigator.wakeLock.request('screen').then(l => wake = l).catch(() => {}); } catch (e) {}
   try { demo.requestFullscreen && demo.requestFullscreen().catch(() => {}); } catch (e) {}
 }
+function nextMove(d) {
+  if (R.rand() < .4) { d.mode = 'out'; d.t = 0; return; } // fondu vers une table remarquable
+  d.mode = 'slide'; d.t = 0; d.k0 = d.k; d.k1 = pickNear(d.k, d.n); d.dur = Math.abs(d.k1 - d.k0) / KSPEED; d.why = '';
+}
+function stepDemoState(d, dt) {
+  d.t += dt;
+  if (d.mode === 'slide') { d.k = d.k0 + (d.k1 - d.k0) * ease(Math.min(1, d.t / d.dur)); if (d.t >= d.dur) { d.k = d.k1; d.mode = 'hold'; d.t = 0; d.hold = Number.isInteger(d.k) ? 25 : 10; } }
+  else if (d.mode === 'hold') { if (d.t >= d.hold) nextMove(d); }
+  else if (d.mode === 'out') { d.alpha = 1 - ease(Math.min(1, d.t / 6)); if (d.t >= 6) {
+      d.n = NS[R.int(NS.length)]; const L = remarkable(d.n), [kk, why] = L[R.int(L.length)]; d.k = kk; d.why = why; d.mode = 'in'; d.t = 0; d.clear = true; } }
+  else if (d.mode === 'in') { d.alpha = ease(Math.min(1, d.t / 6)); if (d.t >= 6) { d.alpha = 1; d.mode = 'hold'; d.t = 0; d.hold = 35; } }
+}
+function showSpeed() { const v = Math.log2(dSpeed); $('dSpd').value = v; $('dSpdV').textContent = '×' + fr(dSpeed, dSpeed < 1 ? 2 : 1).replace(/,0+$/, ''); }
 function stopDemo() {
   demo.hidden = true; D = null;
   try { wake && wake.release(); } catch (e) {} wake = null;
@@ -208,17 +252,13 @@ $('dTrail').onclick = () => { D.trail = !D.trail; $('dTrail').classList.toggle('
 addEventListener('keydown', e => { if (e.key === 'Escape' && D) stopDemo(); });
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && D && !demo.hidden && document.fullscreenEnabled) {} });
 $('demoBtn').onclick = startDemo;
+$('dSpd').oninput = () => { dSpeed = Math.pow(2, +$('dSpd').value); try { localStorage.setItem('cardioide-vitesse', dSpeed); } catch (e) {} showSpeed(); calmSoon(); };
+['pointerdown', 'input'].forEach(ev => $('dSpd').addEventListener(ev, calmSoon));
 function stepDemo(dt) {
   if (!W3) return;
-  dt /= 4; // tout le mouvement de la démo est 4 fois plus lent
-  const d = D; d.t += dt;
-  // la table glisse lentement d'une valeur à la suivante, puis s'attarde
-  if (d.t < d.dur) d.k = d.k0 + (d.k1 - d.k0) * ease(d.t / d.dur);
-  else if (d.t > d.dur + d.hold) { d.k0 = d.k = d.k1; d.k1 = pickK(); if (Math.abs(d.k1 - d.k0) < 1) d.k1 = d.k0 + 3;
-    d.dur = 18 + Math.min(40, Math.abs(d.k1 - d.k0) * 1.2); d.hold = Number.isInteger(d.k0) ? 6 : 2; d.t = 0;
-    d.n0 = d.n; d.n1 = 160 + R.int(320); }
-  d.n = d.n0 + (d.n1 - d.n0) * ease(Math.min(1, d.t / Math.max(1, d.dur)));
-  d.hue = (d.hue + dt * 4) % 360; d.rot += dt * .02;
+  const d = D; dt *= dSpeed; const slow = dt / 4; // couleurs et rotation très lentes
+  stepDemoState(d, dt);
+  d.hue = (d.hue + slow * 4) % 360; d.rot += slow * .02;
   const cx = W3 / 2, cy = H3 / 2, br = 1 + .012 * Math.sin(performance.now() / 16000 * Math.PI), r = Math.min(W3, H3) / 2 * .9 * br;
   if (d.clear || !d.trail) { c3.fillStyle = '#05040a'; c3.fillRect(0, 0, W3, H3); d.clear = false; }
   else { c3.fillStyle = 'rgba(5,4,10,.16)'; c3.fillRect(0, 0, W3, H3); }
@@ -227,9 +267,11 @@ function stepDemo(dt) {
   c3.strokeStyle = `hsla(${d.hue},40%,60%,.12)`; c3.lineWidth = 1; c3.beginPath(); c3.arc(cx, cy, r, 0, 7); c3.stroke();
   c3.globalCompositeOperation = 'lighter';
   const span = 140 + 80 * Math.sin(performance.now() / 92000);
-  strokeTable(c3, cx, cy, r, d.n, d.k, d.rot, d.colors ? t => `hsla(${d.hue + t * span},75%,60%,.42)` : t => `hsla(40,30%,${70 + t * 15}%,.35)`, d.n > 380 ? .55 : .75);
+  const A = d.alpha;
+  strokeTable(c3, cx, cy, r, d.n, d.k, d.rot, d.colors ? t => `hsla(${d.hue + t * span},75%,60%,${(.42 * A).toFixed(3)})` : t => `hsla(40,30%,${70 + t * 15}%,${(.35 * A).toFixed(3)})`, d.n > 300 ? .55 : .75);
   c3.globalCompositeOperation = 'source-over';
-  $('dCap').textContent = `Table de ${fr(d.k, d.k % 1 ? 2 : 0)} · ${Math.round(d.n)} points`;
+  const cap = `Table de ${fr(d.k, Number.isInteger(d.k) ? 0 : 2)} · ${d.n} points` + (d.why && d.mode !== 'slide' ? ` — ${d.why}` : '');
+  if ($('dCap').innerHTML !== cap) $('dCap').innerHTML = cap;
 }
 
 loop(dt => {
