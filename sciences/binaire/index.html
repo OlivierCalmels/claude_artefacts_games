@@ -7,30 +7,114 @@
 <link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../commun.css">
 <script src="../commun.js"></script>
+<style>
+.flips{--d:.38s;display:flex;justify-content:center;gap:clamp(3px,1.2vw,8px);padding:18px 6px 4px}
+.flips .gap{flex:0 0 clamp(4px,2vw,14px)}
+.fp{flex:1 1 0;max-width:72px;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}
+.fp button{all:unset;cursor:pointer;display:block;width:100%;aspect-ratio:.68;perspective:420px;border-radius:10px;position:relative}
+.fp button:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+.card{position:absolute;inset:0;transform-style:preserve-3d;transition:transform var(--d) cubic-bezier(.3,.7,.35,1.25)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:10px;display:flex;align-items:center;justify-content:center;
+  font:700 clamp(24px,8vw,52px)/1 Spectral,serif;background:linear-gradient(#3a2c22,#2a1f18);color:#7a6a58;border:1px solid var(--edge);box-shadow:inset 0 1px 0 #ffffff12,0 6px 14px #0007}
+.face.b{transform:rotateX(180deg)}
+.face.one{background:linear-gradient(#ffe48a,#e0b354);color:#2a1a08;border-color:#f6d27a;box-shadow:0 0 22px #e0b35466,inset 0 1px 0 #fff8}
+.face::after{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:#0000002e}
+.pv{font:600 12px Inter,sans-serif;color:var(--mute)}
+.fp.active .pv{color:var(--brass)}
+.carry{position:absolute;top:-2px;left:50%;transform:translate(-50%,-100%);font:700 13px Inter,sans-serif;color:var(--blue);opacity:0;transition:opacity .2s;white-space:nowrap;pointer-events:none}
+.carry.show{opacity:1}
+.say{min-height:3.2em}
+.say b{color:var(--brass)}
+.big1{font-size:20px;min-height:56px}
+.odo{display:flex;gap:6px;justify-content:center;margin:8px 0 4px}
+.odo span{display:inline-flex;width:34px;height:46px;align-items:center;justify-content:center;border-radius:8px;background:var(--panel);border:1px solid var(--edge);font:700 26px Spectral,serif}
+</style>
 </head>
 <body>
 <div class="wrap">
   <a class="back" href="../">← Sciences</a>
   <h1>Compter avec seulement 0 et 1</h1>
-  <p class="sub">Huit lampes, allumées ou éteintes. Chacune vaut le double de sa voisine : 1, 2, 4, 8, 16… Avec elles, on écrit tous les nombres de 0 à 255. C'est ainsi que votre téléphone compte, écrit et voit.</p>
-  <div class="board"><div class="fig" style="--ar:2.6"><canvas id="cv"></canvas></div></div>
-  <p class="hint">Touchez les lampes pour les allumer ou les éteindre.</p>
-  <div class="ctl"><button id="cnt">Compter tout seul</button><button class="ghost" id="clr">Tout éteindre</button></div>
+  <p class="sub">Huit panneaux qui basculent entre 0 et 1. Chacun vaut le double de son voisin de droite : 1, 2, 4, 8, 16… Avec eux, on écrit tous les nombres de 0 à 255. C'est ainsi que votre téléphone compte.</p>
+  <div class="board"><div class="flips" id="flips" role="group" aria-label="Huit panneaux binaires"></div></div>
+  <div class="note say" id="say" aria-live="polite">Appuyez sur « + 1 » : le panneau de droite bascule.</div>
+  <div class="ctl"><button class="big1" id="plus">+ 1</button><button class="ghost" id="auto">Compter tout seul</button></div>
+  <div class="ctl"><label class="row">Vitesse <input type="range" id="spd" min="0.3" max="4" step="0.1" value="1"></label><button class="ghost" id="zero">Remettre à zéro</button></div>
+  <p class="hint">Vous pouvez aussi toucher un panneau pour le basculer à la main.</p>
   <div class="stats"><div class="st"><b id="sD">0</b><span>en décimal</span></div><div class="st"><b id="sB">00000000</b><span>en binaire</span></div><div class="st"><b id="sC">–</b><span>lettre correspondante (code ASCII)</span></div></div>
+
+  <h2>La règle du panneau qui bascule</h2>
+  <p>Pour ajouter 1, on bascule le panneau de droite :</p>
+  <ul>
+    <li>s'il montrait <b>0</b>, il passe à <b>1</b>, et c'est fini ;</li>
+    <li>s'il montrait <b>1</b>, il n'existe pas de chiffre « 2 » : il repasse à <b>0</b> et fait basculer son voisin de gauche. C'est la <strong>retenue</strong>. Le voisin suit la même règle, et ainsi de suite.</li>
+  </ul>
+  <p>Ainsi 1 + 1 s'écrit 10 (« un-zéro », qui vaut deux), et 0111 + 1 = 1000 : trois 1 basculent l'un après l'autre en cascade, et le quatrième panneau s'allume.</p>
+
+  <h2>Exactement comme un compteur kilométrique</h2>
+  <p>En base dix, c'est le même mécanisme, avec dix chiffres au lieu de deux. Quand une roue passe de 9 à 0, elle fait tourner sa voisine de gauche :</p>
+  <div class="odo" aria-label="0 1 9 9 devient 0 2 0 0"><span>0</span><span>1</span><span>9</span><span>9</span></div>
+  <p style="text-align:center;margin:0">+ 1 →</p>
+  <div class="odo"><span>0</span><span>2</span><span>0</span><span>0</span></div>
+  <p>En binaire, les roues n'ont que deux chiffres, alors elles « débordent » beaucoup plus souvent : une fois sur deux pour le panneau de droite, une fois sur quatre pour le suivant, etc. C'est pour cela que le panneau des unités bascule à chaque coup, celui des 2 tous les deux coups, celui des 128 seulement tous les 128 coups.</p>
+
+  <h2>Lire un nombre binaire</h2>
+  <p>Chaque panneau a une valeur, écrite dessous : 128, 64, 32, 16, 8, 4, 2, 1. Pour lire le nombre, on additionne les valeurs des panneaux qui montrent 1. 00001101, c'est 8 + 4 + 1 = 13. Avec huit panneaux, le plus grand nombre est 11111111 = 255. Un de plus, et tous les panneaux basculent à 0 en cascade : le nombre ne tient plus, c'est un <strong>dépassement</strong>, le même bug qui fait repartir à zéro certains vieux compteurs.</p>
+
   <h2>Pourquoi deux chiffres suffisent</h2>
-  <p>En base dix, chaque position vaut dix fois la précédente : unités, dizaines, centaines. En binaire, chaque position vaut deux fois la précédente, et il n'y a que deux chiffres. 13 s'écrit 1101 : 8 + 4 + 0 + 1. Gottfried Leibniz a décrit ce système en 1703 ; il le trouvait si élégant qu'il y voyait une image de la création à partir de rien (0) et de l'unité (1).</p>
-  <p>Pour une machine, deux états sont faciles à distinguer sans erreur : courant ou pas, aimanté dans un sens ou dans l'autre, trou ou pas de trou sur un CD. Huit bits forment un octet : de quoi coder une lettre (65 = A), une nuance de rouge, de vert ou de bleu d'un pixel. Votre téléphone manipule des centaines de milliards de ces interrupteurs.</p>
+  <p>En base dix, chaque position vaut dix fois la précédente : unités, dizaines, centaines. En binaire, chaque position vaut deux fois la précédente, et il n'y a que deux chiffres. Gottfried Leibniz a décrit ce système en 1703 ; il le trouvait si élégant qu'il y voyait une image de la création à partir de rien (0) et de l'unité (1).</p>
+  <p>Pour une machine, deux états sont faciles à distinguer sans erreur : courant ou pas, aimanté dans un sens ou dans l'autre, trou ou pas de trou sur un CD. Huit bits forment un octet : de quoi coder une lettre (65 = A), une nuance de rouge, de vert ou de bleu d'un pixel. Le circuit qui fait « + 1 » dans un processeur suit exactement la règle des panneaux : chaque retenue passe au voisin de gauche.</p>
 </div>
 <script>
 {
-const cv = $('cv'); let W, H, v = 0, auto = false, acc = 0;
-const ctx = fit(cv, (w, h) => { W = w; H = h; });
-loop(dt => { if (!W) return; if (auto) { acc += dt; if (acc > .35) { acc = 0; v = (v + 1) % 256; } } ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); const bw = W / 8;
-  for (let i = 0; i < 8; i++) { const b = 7 - i, on = (v >> b) & 1, x = i * bw + bw / 2, y = H * .42, r = Math.min(bw * .36, H * .26); if (on) { const g = ctx.createRadialGradient(x, y, 2, x, y, r * 1.8); g.addColorStop(0, '#ffe68a'); g.addColorStop(1, 'rgba(255,200,80,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r * 1.8, 0, 7); ctx.fill(); }
-    ctx.fillStyle = on ? '#ffd84a' : '#3a2e24'; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.fillStyle = on ? '#16120e' : '#7a6a58'; ctx.font = `700 ${Math.round(r * .8)}px Inter,sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(on, x, y + 1); ctx.fillStyle = '#bfae98'; ctx.font = '12px Inter,sans-serif'; ctx.fillText(1 << b, x, H * .85); } ctx.textBaseline = 'alphabetic';
-  $('sD').textContent = v; $('sB').textContent = v.toString(2).padStart(8, '0'); $('sC').textContent = v >= 33 && v < 127 ? '« ' + String.fromCharCode(v) + ' »' : v === 32 ? 'espace' : '–'; });
-cv.addEventListener('pointerdown', e => { const [x] = ptr(cv, e), i = Math.floor(x / (W / 8)); v ^= 1 << (7 - i); auto = false; $('cnt').textContent = 'Compter tout seul'; });
-$('cnt').onclick = () => { auto = !auto; $('cnt').textContent = auto ? 'Arrêter' : 'Compter tout seul'; }; $('clr').onclick = () => v = 0;
+const N = 8, box = $('flips'), P = [];
+let busy = false, auto = false, speed = 1;
+// panneaux : index 0 = gauche (128) … 7 = droite (1)
+for (let i = 0; i < N; i++) {
+  if (i === 4) { const g = document.createElement('span'); g.className = 'gap'; box.appendChild(g); }
+  const w = document.createElement('div'); w.className = 'fp';
+  w.innerHTML = `<button aria-label="Panneau de valeur ${1 << (N - 1 - i)}"><span class="carry">retenue ↰</span><span class="card"><span class="face f">0</span><span class="face b">0</span></span></button><span class="pv">${1 << (N - 1 - i)}</span>`;
+  box.appendChild(w);
+  const p = {w, btn: w.querySelector('button'), card: w.querySelector('.card'), f: w.querySelector('.f'), b: w.querySelector('.b'), carry: w.querySelector('.carry'), rot: 0, v: 0};
+  p.btn.onclick = () => { if (busy || auto) return; flip(i, 1 - p.v); p.btn.setAttribute("aria-label", `Panneau de valeur ${1 << (N - 1 - i)} : ${p.v}`); say(`Panneau ${1 << (N - 1 - i)} basculé à la main.`); };
+  P.push(p);
+}
+const val = () => P.reduce((s, p) => s * 2 + p.v, 0);
+const wait = ms => new Promise(r => setTimeout(r, ms / speed));
+function flip(i, v) { // le panneau tourne d'un demi-tour ; la face cachée reçoit la nouvelle valeur
+  const p = P[i]; p.rot += 180; const face = (p.rot / 180) % 2 ? p.b : p.f;
+  face.textContent = v; face.classList.toggle('one', v === 1);
+  p.card.style.transform = `rotateX(${-p.rot}deg)`; p.v = v; show();
+}
+function say(h) { $('say').innerHTML = h; }
+function show() {
+  const v = val(); $('sD').textContent = v; $('sB').textContent = v.toString(2).padStart(8, '0');
+  $('sC').textContent = v >= 33 && v < 127 ? '« ' + String.fromCharCode(v) + ' »' : v === 32 ? 'espace' : '–';
+}
+async function plusOne() {
+  if (busy) return; busy = true; const before = val();
+  let i = N - 1, steps = [];
+  while (i >= 0) {
+    const p = P[i], pv = 1 << (N - 1 - i); P.forEach(q => q.w.classList.remove('active')); p.w.classList.add('active');
+    if (p.v === 0) { flip(i, 1); steps.push(`le panneau <b>${pv}</b> passe à 1`); break; }
+    flip(i, 0); steps.push(`le <b>${pv}</b> retombe à 0`);
+    say(`Le panneau <b>${pv}</b> montrait 1 : il retombe à 0 ${i ? `et fait basculer son voisin <b>${pv * 2}</b> (retenue).` : '… et il n\'y a plus de voisin à gauche !'}`);
+    if (i) { P[i - 1].carry.classList.add('show'); await wait(420); P[i - 1].carry.classList.remove('show'); }
+    i--;
+  }
+  const after = val();
+  if (i < 0) say(`<b>Dépassement !</b> 255 + 1 = 256 ne tient pas sur 8 panneaux (il en faudrait un neuvième, qui vaudrait 256). Tout est repassé à 0.`);
+  else say(steps.length === 1 ? `${before} + 1 = <b>${after}</b> : le panneau <b>1</b> montrait 0, il passe à 1. Pas de retenue.`
+    : `${before} + 1 = <b>${after}</b> : ${steps.join(', ')}.`);
+  await wait(380); P.forEach(q => q.w.classList.remove('active'));
+  busy = false;
+}
+async function autoLoop() { while (auto) { await plusOne(); await wait(650); } }
+$('plus').onclick = () => { if (auto) setAuto(false); plusOne(); };
+function setAuto(v) { auto = v; $('auto').textContent = v ? 'Arrêter' : 'Compter tout seul'; $('auto').classList.toggle('on', v); if (v) autoLoop(); }
+$('auto').onclick = () => setAuto(!auto);
+$('spd').oninput = () => { speed = +$('spd').value; box.style.setProperty('--d', (0.38 / Math.sqrt(speed)).toFixed(2) + 's'); };
+$('zero').onclick = async () => { if (busy) return; setAuto(false); busy = true; for (let i = N - 1; i >= 0; i--) if (P[i].v) { flip(i, 0); await wait(90); } busy = false; say('Tous les panneaux sont à 0.'); };
+show();
 }
 </script>
 </body>
