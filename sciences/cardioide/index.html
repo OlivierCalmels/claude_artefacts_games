@@ -210,6 +210,7 @@ document.addEventListener('fullscreenchange', () => { if (!document.fullscreenEl
 $('demoBtn').onclick = startDemo;
 function stepDemo(dt) {
   if (!W3) return;
+  dt /= 4; // tout le mouvement de la démo est 4 fois plus lent
   const d = D; d.t += dt;
   // la table glisse lentement d'une valeur à la suivante, puis s'attarde
   if (d.t < d.dur) d.k = d.k0 + (d.k1 - d.k0) * ease(d.t / d.dur);
@@ -218,14 +219,14 @@ function stepDemo(dt) {
     d.n0 = d.n; d.n1 = 160 + R.int(320); }
   d.n = d.n0 + (d.n1 - d.n0) * ease(Math.min(1, d.t / Math.max(1, d.dur)));
   d.hue = (d.hue + dt * 4) % 360; d.rot += dt * .02;
-  const cx = W3 / 2, cy = H3 / 2, br = 1 + .012 * Math.sin(performance.now() / 4000 * Math.PI), r = Math.min(W3, H3) / 2 * .9 * br;
+  const cx = W3 / 2, cy = H3 / 2, br = 1 + .012 * Math.sin(performance.now() / 16000 * Math.PI), r = Math.min(W3, H3) / 2 * .9 * br;
   if (d.clear || !d.trail) { c3.fillStyle = '#05040a'; c3.fillRect(0, 0, W3, H3); d.clear = false; }
   else { c3.fillStyle = 'rgba(5,4,10,.16)'; c3.fillRect(0, 0, W3, H3); }
   const g = c3.createRadialGradient(cx, cy, 0, cx, cy, r * 1.2); g.addColorStop(0, `hsla(${d.hue},60%,14%,.35)`); g.addColorStop(1, 'rgba(0,0,0,0)');
   c3.fillStyle = g; c3.fillRect(0, 0, W3, H3);
   c3.strokeStyle = `hsla(${d.hue},40%,60%,.12)`; c3.lineWidth = 1; c3.beginPath(); c3.arc(cx, cy, r, 0, 7); c3.stroke();
   c3.globalCompositeOperation = 'lighter';
-  const span = 140 + 80 * Math.sin(performance.now() / 23000);
+  const span = 140 + 80 * Math.sin(performance.now() / 92000);
   strokeTable(c3, cx, cy, r, d.n, d.k, d.rot, d.colors ? t => `hsla(${d.hue + t * span},75%,60%,.42)` : t => `hsla(40,30%,${70 + t * 15}%,.35)`, d.n > 380 ? .55 : .75);
   c3.globalCompositeOperation = 'source-over';
   $('dCap').textContent = `Table de ${fr(d.k, d.k % 1 ? 2 : 0)} · ${Math.round(d.n)} points`;
