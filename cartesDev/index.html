@@ -57,6 +57,7 @@ pre.bad{border-left:4px solid var(--ko)}pre.good{border-left:4px solid var(--ok)
 .grade .ok{border-color:var(--ok);background:var(--ok);color:#06140e}
 .prog{height:6px;border-radius:3px;background:var(--edge);overflow:hidden;margin:6px 0 2px}.prog i{display:block;height:100%;background:var(--acc);transition:width .3s}
 .meta{display:flex;justify-content:space-between;color:var(--mute);font-size:13px}
+.lnk{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 12px;border-radius:10px;background:var(--c);color:#0b1020;font-weight:700;font-size:13px;text-decoration:none}
 .shr{min-height:36px;padding:0 10px;font-size:13px;border-radius:10px;background:transparent}
 .list{display:grid;gap:6px;margin:10px 0}
 .li{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--panel);border:1px solid var(--edge);text-align:left;width:100%;min-height:52px}
@@ -167,14 +168,14 @@ function cardHTML(c, back) {
   return head + `<div class="q2">${c.q}</div><div class="ans">${c.a}</div>` +
     (c.bad ? `<div class="lbl bad">✗ À éviter</div><pre class="bad">${esc(c.bad)}</pre>` : '') +
     (c.good ? `<div class="lbl good">✓ À préférer</div><pre class="good">${esc(c.good)}</pre>` : '') +
-    `<div class="k">${c.k}</div><div class="row" style="margin-top:12px"><button class="shr" data-share="${c.id}">⤴ Partager cette carte</button></div>`;
+    `<div class="k">${c.k}</div><div class="row" style="margin-top:12px">${c.x ? `<a class="lnk" href="../sciences/${c.x}/">▶ Voir en animation</a>` : ''}<button class="shr" data-share="${c.id}">⤴ Partager cette carte</button></div>`;
 }
 function next() {
   if (!Q.length) return finish();
   cur = Q.shift(); flipped = false;
   const c = DECK[cur.d].color; $('flip').style.setProperty('--c', c); $('front').style.setProperty('--c', c); $('back').style.setProperty('--c', c);
   $('flip').classList.remove('back'); $('front').innerHTML = cardHTML(cur, false);
-  setTimeout(() => { $('back').innerHTML = cardHTML(cur, true); }, 260); // le dos change quand il n'est plus visible
+  const c0 = cur; setTimeout(() => { if (cur === c0) $('back').innerHTML = cardHTML(c0, true); }, 260); // le dos change quand il n'est plus visible
   $('gradeBox').hidden = true; $('turn').hidden = false;
   $('sCount').textContent = `${done} / ${total} · ${Q.length + 1} restante${Q.length ? 's' : ''}`; $('sProg').style.width = (done / total * 100) + '%';
 }

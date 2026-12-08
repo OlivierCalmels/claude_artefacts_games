@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pirater un formulaire : l'injection SQL</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+<style>
+.form{display:grid;gap:8px;background:var(--panel);border:1px solid var(--edge);border-radius:14px;padding:14px}
+.form label{color:var(--mute);font-size:14px;display:grid;gap:4px}
+.form input{width:100%;box-sizing:border-box;font:16px ui-monospace,monospace}
+.sql{font:14px/1.6 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.sql .u{background:#ff6b5733;color:#ffb3a8;border-radius:3px}
+.sql .p{background:#6cc3e033;color:#bfe9f7;border-radius:3px}
+.sql .cm{color:#6b5a44;text-decoration:line-through}
+.res{font-size:17px;font-weight:600}
+.res.ok{color:var(--green)}.res.ko{color:var(--curve)}
+table.users td,table.users th{text-align:left}
+tr.hit td{background:#ff6b5722}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Entrer sans mot de passe : l'injection SQL</h1>
+  <p class="sub">Un formulaire de connexion construit sa requête en collant ce que vous tapez dans du SQL. Essayez d'entrer sans connaître le mot de passe, puis passez en requête paramétrée.</p>
+  <div class="ctl"><button id="mConcat" class="on">Requête par concaténation</button><button class="ghost" id="mParam">Requête paramétrée</button></div>
+  <div class="form">
+    <label>E-mail<input type="text" id="email" value="alice@site.fr" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+    <label>Mot de passe<input type="text" id="pass" value="" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+  </div>
+  <div class="ctl"><button class="ghost" data-try="0">' OR '1'='1</button><button class="ghost" data-try="1">admin@site.fr' --</button><button class="ghost" data-try="2">Une apostrophe seule</button></div>
+  <p class="hint">Les boutons remplissent le formulaire avec une attaque connue. Tout se passe dans votre navigateur : aucune vraie base n'est touchée.</p>
+  <div class="note sql" id="sql"></div>
+  <div class="note res" id="res"></div>
+  <div class="scroll"><table class="users" id="tbl"></table></div>
+  <h2>Ce qui s'est passé</h2>
+  <p>En concaténation, l'apostrophe que vous tapez <strong>ferme la chaîne</strong> prévue par le développeur. Ce qui suit n'est plus une donnée : c'est du SQL. <code>' OR '1'='1</code> ajoute une condition toujours vraie, et la requête renvoie tous les comptes : on est connecté comme le premier, souvent l'administrateur. <code>--</code> commence un commentaire : tout le reste de la requête, dont la vérification du mot de passe, est ignoré.</p>
+  <p>Avec une <strong>requête paramétrée</strong>, la requête est envoyée à la base d'un côté, avec des emplacements <code>$1</code> et <code>$2</code>, et les valeurs de l'autre. La base sait que ce sont des données : une apostrophe reste une apostrophe, jamais du code. C'est la seule protection fiable ; « échapper » les apostrophes à la main finit toujours par rater un cas.</p>
+  <p>Deux autres leçons cachées ici : un message d'erreur SQL affiché à l'utilisateur renseigne l'attaquant sur la structure de la requête, et les mots de passe ne devraient jamais être stockés en clair comme dans cette démonstration, mais hachés avec Argon2 ou bcrypt.</p>
+</div>
+<script>
+{
+const USERS = [
+  {id: 1, email: 'admin@site.fr', mdp: 'Zr!9-kQ2', nom: 'Administrateur', role: 'admin'},
+  {id: 2, email: 'alice@site.fr', mdp: 'soleil42', nom: 'Alice', role: 'client'},
+  {id: 3, email: 'bob@site.fr', mdp: 'azerty', nom: 'Bob', role: 'client'}];
+let param = false;
+const esc = s => s.replace(/[&<>]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;'}[c]));
+// Mini-moteur SQL : ne comprend que WHERE avec =, AND, OR, parenthèses, chaînes '…', nombres, colonnes et le commentaire --
+function lex(s) {
+  const t = []; let i = 0;
+  while (i < s.length) {
+    const c = s[i];
+    if (/\s/.test(c)) { i++; continue; }
+    if (s.startsWith('--', i)) break;
+    if (c === "'") { let j = i + 1, v = ''; for (;;) { if (j >= s.length) throw new Error('chaîne jamais fermée'); if (s[j] === "'") { if (s[j + 1] === "'") { v += "'"; j += 2; continue; } break; } v += s[j++]; } t.push({k: 'str', v}); i = j + 1; continue; }
+    if ('=()'.includes(c)) { t.push({k: c}); i++; continue; }
+    const m = /^[A-Za-z_][A-Za-z_0-9]*|^\d+/.exec(s.slice(i)); if (!m) throw new Error(`symbole inattendu « ${c} »`);
+    const w = m[0], up = w.toUpperCase(); t.push(up === 'AND' || up === 'OR' ? {k: up} : /^\d/.test(w) ? {k: 'num', v: +w} : {k: 'id', v: w.toLowerCase()}); i += w.length;
+  }
+  return t;
+}
+function parse(t) {
+  let p = 0; const peek = () => t[p], eat = k => { if (!t[p] || t[p].k !== k) throw new Error(`« ${k} » attendu`); return t[p++]; };
+  const term = () => { const x = t[p++]; if (!x) throw new Error('fin de requête inattendue'); if (x.k === '(') { const e = orE(); eat(')'); return e; } if (x.k === 'str' || x.k === 'num') return () => x.v; if (x.k === 'id') return r => { if (!(x.v in r)) throw new Error(`colonne inconnue ${x.v}`); return r[x.v]; }; throw new Error('erreur de syntaxe'); };
+  const cmp = () => { const a = term(); if (peek() && peek().k === '=') { p++; const b = term(); return r => String(a(r)) === String(b(r)); } return r => !!a(r); };
+  const andE = () => { let a = cmp(); while (peek() && peek().k === 'AND') { p++; const b = cmp(), l = a; a = r => l(r) && b(r); } return a; };
+  const orE = () => { let a = andE(); while (peek() && peek().k === 'OR') { p++; const b = andE(), l = a; a = r => l(r) || b(r); } return a; };
+  const e = orE(); if (p < t.length) throw new Error('erreur de syntaxe près de la fin'); return e;
+}
+function run() {
+  const e = $('email').value, m = $('pass').value; let rows = [], err = null;
+  if (param) {
+    $('sql').innerHTML = `SELECT * FROM users\nWHERE email = <span class="p">$1</span> AND mdp = <span class="p">$2</span>\n\n$1 = <span class="p">${esc(JSON.stringify(e))}</span>\n$2 = <span class="p">${esc(JSON.stringify(m))}</span>`;
+    rows = USERS.filter(u => u.email === e && u.mdp === m);
+  } else {
+    const where = `email = '${e}' AND mdp = '${m}'`;
+    // affichage : ce que l'utilisateur a tapé en rouge, la partie neutralisée par -- barrée
+    let shown = `email = '<span class="u">${esc(e)}</span>' AND mdp = '<span class="u">${esc(m)}</span>'`;
+    const ci = (() => { let q = false; for (let i = 0; i < where.length; i++) { if (where[i] === "'") q = !q; else if (!q && where.startsWith('--', i)) return i; } return -1; })();
+    if (ci >= 0) { // reconstruire l'affichage avec la fin commentée
+      const before = where.slice(0, ci), after = where.slice(ci); shown = esc(before) + `<span class="cm">${esc(after)}</span>`; }
+    $('sql').innerHTML = `SELECT * FROM users\nWHERE ${shown}`;
+    try { const f = parse(lex(where)); rows = USERS.filter(u => f(u)); } catch (x) { err = x.message; }
+  }
+  const r = $('res');
+  if (err) { r.className = 'note res ko'; r.innerHTML = `Erreur SQL : ${esc(err)}. <span style="font-weight:400">Afficher cette erreur renseigne déjà l'attaquant.</span>`; }
+  else if (!rows.length) { r.className = 'note res ko'; r.textContent = 'Connexion refusée.'; }
+  else { const u = rows[0], legit = u.email === e && u.mdp === m; r.className = 'note res ' + (legit ? 'ok' : 'ko');
+    r.innerHTML = legit ? `Connecté en tant que ${u.nom} (mot de passe correct).` : `Connecté en tant que <u>${u.nom}</u> (${u.role}) sans connaître son mot de passe ! La requête renvoie ${rows.length} ligne${rows.length > 1 ? 's' : ''}.`; }
+  const ids = new Set(rows.map(u => u.id));
+  $('tbl').innerHTML = '<tr><th>id</th><th>email</th><th>mdp</th><th>rôle</th></tr>' + USERS.map(u => `<tr class="${ids.has(u.id) ? 'hit' : ''}"><td>${u.id}</td><td>${u.email}</td><td>${u.mdp}</td><td>${u.role}</td></tr>`).join('');
+}
+const TRY = [["bob@site.fr", "' OR '1'='1"], ["admin@site.fr' --", "n'importe quoi"], ["l'apostrophe@site.fr", "x"]];
+document.querySelectorAll('[data-try]').forEach(b => b.onclick = () => { const [e, m] = TRY[+b.dataset.try]; $('email').value = e; $('pass').value = m; run(); });
+$('email').oninput = $('pass').oninput = run;
+const mode = v => { param = v; $('mParam').classList.toggle('on', v); $('mConcat').classList.toggle('on', !v); $('mParam').classList.toggle('ghost', !v); $('mConcat').classList.toggle('ghost', v); run(); };
+$('mConcat').onclick = () => mode(false); $('mParam').onclick = () => mode(true);
+run();
+}
+</script>
+</body>
+</html>

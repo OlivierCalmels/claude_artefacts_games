@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Récursion et mémoïsation</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Récursion et mémoïsation</h1>
+  <p class="sub">fib(n) = fib(n − 1) + fib(n − 2). Écrit tel quel, le programme recalcule les mêmes valeurs des centaines de fois. Regardez l'arbre des appels pousser, puis donnez-lui une mémoire.</p>
+  <pre class="note" style="font:13px/1.5 ui-monospace,monospace;white-space:pre;overflow-x:auto">function fib(n) {
+  if (n &lt; 2) return n;
+  <span id="memoLine1" style="opacity:.35">if (memo.has(n)) return memo.get(n);</span>
+  const r = fib(n - 1) + fib(n - 2);
+  <span id="memoLine2" style="opacity:.35">memo.set(n, r);</span>
+  return r;
+}</pre>
+  <div class="board"><div class="fig" style="--ar:1.2"><canvas id="cv"></canvas></div></div>
+  <div class="stats"><div class="st"><b id="sCalls">0</b><span>appels de fonction</span></div><div class="st"><b id="sRes">–</b><span>résultat</span></div><div class="st"><b id="sDepth">0</b><span>profondeur de la pile</span></div></div>
+  <div class="ctl"><label class="row">n = <input type="range" id="n" min="2" max="9" value="6"><b id="nv"></b></label></div>
+  <div class="ctl"><button id="play">Lancer</button><button class="ghost" id="step">Un appel</button><button class="ghost" id="memo" aria-pressed="false">Mémoïsation : non</button></div>
+  <div class="note" id="msg"></div>
+  <h2>Pourquoi c'est si lent sans mémoire</h2>
+  <p>fib(6) appelle fib(5) et fib(4) ; fib(5) appelle à son tour fib(4)… qui sera donc calculé deux fois, fib(3) trois fois, fib(2) cinq fois. Le nombre d'appels grandit comme les nombres de Fibonacci eux-mêmes, environ ×1,6 à chaque n : <span id="tbl"></span>.</p>
+  <p>La <strong>mémoïsation</strong> garde chaque résultat dans un tableau la première fois qu'on le calcule. Les branches déjà connues ne sont plus explorées (en vert dans l'arbre) : le nombre d'appels devient proportionnel à n. C'est l'idée de base de la <strong>programmation dynamique</strong>, et le même principe qu'un cache.</p>
+  <p>Autre limite de la récursion : chaque appel en cours occupe une place sur la <strong>pile d'appels</strong>. Une récursion trop profonde la fait déborder : c'est le fameux <em>stack overflow</em>. La version avec une simple boucle n'a aucun de ces deux problèmes.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, n = 6, memo = false, nodes = [], order = [], k = 0, play = false, acc = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const fibv = x => { let a = 0, b = 1; for (let i = 0; i < x; i++) [a, b] = [b, a + b]; return a; };
+// construit l'arbre des appels, dans l'ordre d'exécution
+function build() {
+  nodes = []; order = []; const M = new Map();
+  const rec = (v, depth, parent) => {
+    const nd = {v, depth, parent, kids: [], cached: false}; nodes.push(nd); order.push(nd); if (parent) parent.kids.push(nd);
+    if (v < 2) { nd.r = v; return v; }
+    if (memo && M.has(v)) { nd.cached = true; nd.r = M.get(v); return nd.r; }
+    const r = rec(v - 1, depth + 1, nd) + rec(v - 2, depth + 1, nd); nd.r = r; if (memo) M.set(v, r); return r;
+  };
+  rec(n, 0, null);
+  // placement : les feuilles de gauche à droite
+  let leaf = 0; const place = nd => { if (!nd.kids.length) { nd.x = leaf++; } else { nd.kids.forEach(place); nd.x = (nd.kids[0].x + nd.kids[nd.kids.length - 1].x) / 2; } };
+  place(nodes[0]); nodes.leaves = leaf; nodes.maxD = Math.max(...nodes.map(d => d.depth));
+  k = 0; play = false; $('play').textContent = 'Lancer'; info();
+}
+function info() {
+  $('sCalls').textContent = k; const cur = order[k - 1];
+  let d = 0; if (cur) { for (let p = cur; p; p = p.parent) d++; }
+  $('sDepth').textContent = d; $('sRes').textContent = k >= order.length ? fr(fibv(n)) : '–';
+  $('msg').innerHTML = k >= order.length ? `fib(${n}) = <em>${fr(fibv(n))}</em> en <em>${order.length}</em> appels${memo ? ', grâce à la mémoire' : ''}. ${memo ? '' : `Avec la mémoïsation : ${2 * n - 1} appels.`}`
+    : cur ? `Appel fib(${cur.v})${cur.cached ? ' : déjà en mémoire, réponse immédiate.' : cur.v < 2 ? ' : cas de base.' : '.'}` : 'Appuyez sur « Lancer » ou avancez appel par appel.';
+}
+$('n').oninput = () => { n = +$('n').value; $('nv').textContent = n; build(); };
+$('memo').onclick = () => { memo = !memo; $('memo').textContent = 'Mémoïsation : ' + (memo ? 'oui' : 'non'); $('memo').classList.toggle('on', memo); $('memo').setAttribute('aria-pressed', memo);
+  $('memoLine1').style.opacity = $('memoLine2').style.opacity = memo ? 1 : .35; build(); };
+$('play').onclick = () => { if (k >= order.length) k = 0; play = !play; $('play').textContent = play ? 'Pause' : 'Lancer'; };
+$('step').onclick = () => { play = false; $('play').textContent = 'Lancer'; if (k < order.length) k++; info(); };
+$('tbl').textContent = [10, 20, 30, 40].map(x => `fib(${x}) : ${fr(2 * fibv(x + 1) - 1)} appels`).join(', ');
+loop(dt => {
+  if (!W) return;
+  if (play) { acc += dt; const sp = Math.max(.02, .5 - order.length / 300); if (acc > sp) { acc = 0; if (k < order.length) { k++; info(); } else { play = false; $('play').textContent = 'Lancer'; } } }
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H);
+  const L = nodes.leaves, D = nodes.maxD, px = x => 16 + (x + .5) / L * (W - 32), py = d => 18 + d / Math.max(1, D) * (H - 40), r = Math.max(5, Math.min(14, (W - 32) / L * .42));
+  const shown = new Set(order.slice(0, k)), cur = order[k - 1], path = new Set(); for (let p = cur; p; p = p.parent) path.add(p);
+  ctx.lineWidth = 1.5;
+  for (const nd of nodes) if (nd.parent && shown.has(nd)) { ctx.strokeStyle = path.has(nd) ? '#e0b354' : '#5a4426'; ctx.beginPath(); ctx.moveTo(px(nd.parent.x), py(nd.parent.depth)); ctx.lineTo(px(nd.x), py(nd.depth)); ctx.stroke(); }
+  for (const nd of nodes) {
+    if (!shown.has(nd)) continue;
+    ctx.fillStyle = nd === cur ? '#fff4d6' : nd.cached ? '#8fd18a' : path.has(nd) ? '#e0b354' : nd.v < 2 ? '#6b5a44' : '#a8792c';
+    ctx.beginPath(); ctx.arc(px(nd.x), py(nd.depth), r, 0, 7); ctx.fill();
+    if (r >= 8) { ctx.fillStyle = '#16120e'; ctx.font = `700 ${Math.min(12, r)}px Inter,sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(nd.v, px(nd.x), py(nd.depth) + .5); }
+  }
+});
+$('n').oninput();
+}
+</script>
+</body>
+</html>

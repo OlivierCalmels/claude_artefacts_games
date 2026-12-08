@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La boucle d'événements JavaScript</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+<style>
+.code{font:13.5px/1.65 ui-monospace,monospace;background:#120d0a;border:1px solid var(--edge);border-radius:12px;padding:8px 0;overflow-x:auto;margin:0 0 10px}
+.code div{padding:0 12px;white-space:pre;border-left:3px solid transparent}
+.code div.on{background:#e0b35422;border-left-color:var(--brass)}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.col{background:var(--panel);border:1px solid var(--edge);border-radius:12px;padding:8px;min-height:120px;display:flex;flex-direction:column;gap:5px}
+.col h3{margin:0 0 2px;font:700 12px Inter,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+.col.stack{flex-direction:column-reverse;justify-content:flex-end}.col.stack h3{order:99}
+.it{font:12px/1.3 ui-monospace,monospace;padding:5px 6px;border-radius:7px;background:#3a2c22;overflow-wrap:anywhere;animation:pop .25s}
+.stack .it{background:#e0b354;color:#2a1a08}.micro .it{background:#6cc3e0;color:#0d2430}.macro .it{background:#c879ff;color:#22102e}
+@keyframes pop{from{transform:scale(.8);opacity:0}}
+.out{font:600 16px ui-monospace,monospace;letter-spacing:.1em;min-height:1.4em}
+.guess{display:flex;gap:6px;flex-wrap:wrap}
+.guess button{flex:0 0 auto;min-width:46px;font-family:ui-monospace,monospace}
+@media (max-width:420px){.cols{gap:5px}.col{padding:6px}.it{font-size:11px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Dans quel ordre ça s'affiche ?</h1>
+  <p class="sub">La boucle d'événements de JavaScript, pas à pas : la pile d'appels, la file des microtâches (promesses) et la file des tâches (setTimeout). Devinez l'ordre, puis vérifiez.</p>
+  <div class="ctl"><label class="row">Programme <select id="pick"><option value="0">1. setTimeout contre Promise</option><option value="1">2. async / await</option><option value="2">3. Promesses imbriquées</option></select></label></div>
+  <div class="code" id="code"></div>
+  <div class="note"><b>Votre pronostic</b> : touchez les sorties dans l'ordre où vous pensez les voir.<div class="guess" id="guess" style="margin-top:8px"></div><div class="out" id="myGuess" style="margin-top:6px"></div></div>
+  <div class="cols"><div class="col stack" id="cStack"><h3>Pile d'appels</h3></div><div class="col micro" id="cMicro"><h3>Microtâches</h3></div><div class="col macro" id="cMacro"><h3>Tâches</h3></div></div>
+  <div class="note">Console : <span class="out" id="out"></span></div>
+  <div class="note" id="say"></div>
+  <div class="ctl"><button class="ghost" id="prev">◀ Précédent</button><button id="next">Suivant ▶</button><button class="ghost" id="restart">Recommencer</button></div>
+  <h2>La règle</h2>
+  <p>JavaScript n'exécute qu'une chose à la fois, sur une seule <strong>pile d'appels</strong>. Quand la pile se vide, la boucle d'événements :</p>
+  <ol><li>exécute <strong>toutes</strong> les microtâches en attente (suites de promesses, <code>await</code>, <code>queueMicrotask</code>), y compris celles ajoutées entre-temps ;</li><li>puis prend <strong>une seule</strong> tâche (un <code>setTimeout</code>, un clic, un message réseau) ;</li><li>le navigateur peut redessiner la page, et on recommence.</li></ol>
+  <p>D'où les surprises : <code>setTimeout(f, 0)</code> ne veut pas dire « tout de suite » mais « après tout le reste, et après les promesses ». Et une boucle de microtâches sans fin, ou un long calcul sur la pile, bloque tout : plus de clics, plus d'affichage. Pour un gros calcul, on le découpe en morceaux ou on le confie à un Web Worker.</p>
+</div>
+<script>
+{
+// Chaque étape : [ligne surlignée, pile, microtâches, tâches, sortie, explication]
+const P = [
+ {code: [`console.log('A');`, `setTimeout(() => console.log('B'), 0);`, `Promise.resolve().then(() => console.log('C'));`, `console.log('D');`], out: ['A', 'B', 'C', 'D'], steps: [
+  [-1, [], [], [], '', 'Avant de commencer : dans quel ordre A, B, C et D vont-ils s\'afficher ?'],
+  [0, ['script', "log('A')"], [], [], 'A', 'Le script s\'exécute ligne par ligne. A s\'affiche.'],
+  [1, ['script', 'setTimeout'], [], ["log('B')"], 'A', 'setTimeout confie la fonction au navigateur. Après 0 ms, elle rejoint la file des <b>tâches</b>. Elle n\'est pas exécutée maintenant.'],
+  [2, ['script', 'then'], ["log('C')"], ["log('B')"], 'A', 'La promesse est déjà résolue : la suite (then) rejoint la file des <b>microtâches</b>.'],
+  [3, ['script', "log('D')"], ["log('C')"], ["log('B')"], 'A D', 'Le script continue jusqu\'au bout : D s\'affiche.'],
+  [-1, [], ["log('C')"], ["log('B')"], 'A D', 'Le script est terminé, la pile est vide. La boucle vide d\'abord <b>toutes</b> les microtâches.'],
+  [2, ["log('C')"], [], ["log('B')"], 'A D C', 'C s\'affiche.'],
+  [-1, [], [], ["log('B')"], 'A D C', 'Plus de microtâches : la boucle prend <b>une</b> tâche dans la file.'],
+  [1, ["log('B')"], [], [], 'A D C B', 'B s\'affiche en dernier, malgré son délai de 0 ms.']]},
+ {code: [`console.log('1');`, `setTimeout(() => console.log('2'), 0);`, `(async () => {`, `  console.log('3');`, `  await null;`, `  console.log('4');`, `})();`, `queueMicrotask(() => console.log('5'));`, `console.log('6');`], out: ['1', '2', '3', '4', '5', '6'], steps: [
+  [-1, [], [], [], '', 'Où s\'intercalent la fonction async et son await ?'],
+  [0, ['script', "log('1')"], [], [], '1', '1 s\'affiche.'],
+  [1, ['script', 'setTimeout'], [], ["log('2')"], '1', 'La fonction du setTimeout rejoint la file des tâches.'],
+  [2, ['script', 'async ()'], [], ["log('2')"], '1', 'Une fonction async s\'exécute <b>tout de suite</b>, normalement, jusqu\'à son premier await.'],
+  [3, ['script', 'async ()', "log('3')"], [], ["log('2')"], '1 3', '3 s\'affiche, avant même la fin du script.'],
+  [4, ['script'], ['suite après await'], ["log('2')"], '1 3', 'await range la suite de la fonction dans les microtâches et rend la main au script.'],
+  [7, ['script', 'queueMicrotask'], ['suite après await', "log('5')"], ["log('2')"], '1 3', 'queueMicrotask ajoute une microtâche, derrière la suite de la fonction async.'],
+  [8, ['script', "log('6')"], ['suite après await', "log('5')"], ["log('2')"], '1 3 6', '6 s\'affiche. Le script est fini.'],
+  [5, ['async ()', "log('4')"], ["log('5')"], ["log('2')"], '1 3 6 4', 'Les microtâches passent dans l\'ordre d\'arrivée : la fonction async reprend après son await, 4 s\'affiche.'],
+  [7, ["log('5')"], [], ["log('2')"], '1 3 6 4 5', '5 s\'affiche.'],
+  [1, ["log('2')"], [], [], '1 3 6 4 5 2', 'Enfin la tâche du setTimeout : 2.']]},
+ {code: [`setTimeout(() => console.log('T1'), 0);`, `Promise.resolve().then(() => {`, `  console.log('P1');`, `  setTimeout(() => console.log('T2'), 0);`, `  Promise.resolve().then(() => console.log('P2'));`, `});`, `console.log('S');`], out: ['P1', 'P2', 'S', 'T1', 'T2'], steps: [
+  [-1, [], [], [], '', 'Une microtâche qui crée une tâche et une microtâche : qui passe en premier ?'],
+  [0, ['script', 'setTimeout'], [], ["log('T1')"], '', 'T1 rejoint la file des tâches.'],
+  [1, ['script', 'then'], ['() => { P1 … }'], ["log('T1')"], '', 'La suite de la promesse rejoint les microtâches.'],
+  [6, ['script', "log('S')"], ['() => { P1 … }'], ["log('T1')"], 'S', 'S s\'affiche. Script terminé.'],
+  [2, ['() => { P1 … }', "log('P1')"], [], ["log('T1')"], 'S P1', 'On vide les microtâches : P1 s\'affiche.'],
+  [3, ['() => { P1 … }', 'setTimeout'], [], ["log('T1')", "log('T2')"], 'S P1', 'T2 rejoint la file des tâches, <b>derrière</b> T1.'],
+  [4, ['() => { P1 … }', 'then'], ["log('P2')"], ["log('T1')", "log('T2')"], 'S P1', 'Une nouvelle microtâche P2 est ajoutée pendant qu\'on vide les microtâches…'],
+  [4, ["log('P2')"], [], ["log('T1')", "log('T2')"], 'S P1 P2', '… elle passe donc <b>avant</b> toutes les tâches : P2 s\'affiche.'],
+  [0, ["log('T1')"], [], ["log('T2')"], 'S P1 P2 T1', 'Microtâches vides : première tâche, T1.'],
+  [3, ["log('T2')"], [], [], 'S P1 P2 T1 T2', 'Puis T2.']]}];
+let cur = 0, k = 0, guess = [];
+const it = t => `<div class="it">${t}</div>`;
+function render() {
+  const p = P[cur], s = p.steps[k];
+  $('code').innerHTML = p.code.map((l, i) => `<div class="${i === s[0] ? 'on' : ''}">${l.replace(/</g, '&lt;')}</div>`).join('');
+  $('cStack').innerHTML = '<h3>Pile d\'appels</h3>' + s[1].map(it).join('');
+  $('cMicro').innerHTML = '<h3>Microtâches</h3>' + s[2].map(it).join(''); $('cMacro').innerHTML = '<h3>Tâches</h3>' + s[3].map(it).join('');
+  $('out').textContent = s[4] || '…'; let say = s[5];
+  if (k === p.steps.length - 1 && guess.length) { const ok = guess.join(' ') === s[4]; say += ok ? ' <em>Votre pronostic était juste !</em>' : ` Votre pronostic : ${guess.join(' ')}. <em>Raté, mais vous savez pourquoi maintenant.</em>`; }
+  $('say').innerHTML = say; $('prev').disabled = k === 0; $('next').disabled = k === p.steps.length - 1;
+  const left = p.out.filter(o => !guess.includes(o));
+  $('guess').innerHTML = left.map(o => `<button class="ghost" data-g="${o}">${o}</button>`).join('') + (guess.length ? '<button class="ghost" data-g="">Effacer</button>' : '');
+  $('myGuess').textContent = guess.join(' ');
+  $('guess').querySelectorAll('[data-g]').forEach(b => b.onclick = () => { if (b.dataset.g) guess.push(b.dataset.g); else guess = []; render(); });
+}
+$('pick').onchange = () => { cur = +$('pick').value; k = 0; guess = []; render(); };
+$('next').onclick = () => { if (k < P[cur].steps.length - 1) k++; render(); };
+$('prev').onclick = () => { if (k > 0) k--; render(); };
+$('restart').onclick = () => { k = 0; render(); };
+addEventListener('keydown', e => { if (e.key === 'ArrowRight') $('next').click(); else if (e.key === 'ArrowLeft') $('prev').click(); });
+render();
+}
+</script>
+</body>
+</html>

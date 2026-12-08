@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le cache : garder ce qui servira</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+<style>
+.pages{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0}
+.pages button{min-height:52px;font-size:20px;font-family:Spectral,serif}
+.slots{display:flex;gap:8px;align-items:stretch;margin:6px 0 4px}
+.slot{flex:1;min-width:0;height:64px;border-radius:12px;border:2px dashed var(--edge);display:flex;align-items:center;justify-content:center;font:700 26px Spectral,serif;transition:background .3s,border-color .3s}
+.slot.full{border-style:solid;border-color:#6b5a44;background:#3a2c22}
+.slot.hit{background:#8fd18a;color:#122a10;border-color:#8fd18a}
+.slot.in{background:#e0b354;color:#2a1a08;border-color:#e0b354}
+.lbls{display:flex;justify-content:space-between;color:var(--mute);font-size:12px;margin-bottom:10px}
+.ev{font-size:16px;min-height:1.6em}
+.ev .out{color:var(--curve);font-weight:700}
+.trail{font:600 15px ui-monospace,monospace;letter-spacing:.08em;overflow-wrap:anywhere}
+.trail .h{color:var(--green)}.trail .m{color:var(--curve)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le cache : garder ce qui servira</h1>
+  <p class="sub">La base de données est lente (1 seconde), le cache est rapide mais tout petit. Demandez des pages : quand le cache est plein, laquelle faut-il jeter ?</p>
+  <div class="ctl"><label class="row">Places dans le cache <input type="range" id="cap" min="2" max="6" value="3"><b id="capv"></b></label></div>
+  <div class="ctl"><button id="pLRU" class="on">Jeter la moins récemment utilisée (LRU)</button><button class="ghost" id="pFIFO">Jeter la plus ancienne arrivée (FIFO)</button></div>
+  <div class="slots" id="slots"></div>
+  <div class="lbls"><span id="lblL">← plus récente</span><span id="lblR">prochaine à sortir →</span></div>
+  <div class="note ev" id="ev">Touchez une page pour la demander.</div>
+  <div class="pages" id="pages"></div>
+  <div class="stats"><div class="st"><b id="sHit">0 %</b><span>taux de succès (hits)</span></div><div class="st"><b id="sTime">0 s</b><span>temps total d'attente</span></div><div class="st"><b id="sReq">0</b><span>demandes</span></div></div>
+  <div class="note trail" id="trail"></div>
+  <div class="ctl"><button class="ghost" id="real">100 demandes réalistes</button><button class="ghost" id="scan">Un balayage A→H répété</button><button class="ghost" id="reset">Vider</button></div>
+  <h2>Pourquoi « le moins récemment utilisé » ?</h2>
+  <p>Un cache garde une copie des données souvent demandées pour éviter un aller-retour lent. Quand il est plein, il faut en jeter une. La stratégie <strong>LRU</strong> (Least Recently Used) jette celle qu'on n'a pas touchée depuis le plus longtemps, en pariant que le passé récent prédit le futur proche. Dans la réalité, quelques éléments sont demandés très souvent (la page d'accueil, les produits phares) : LRU les garde naturellement, alors que FIFO finit par les jeter juste parce qu'ils sont arrivés tôt.</p>
+  <p>Mais aucune stratégie n'est parfaite. Essayez le « balayage » avec 3 places : lire 8 pages en boucle fait rater LRU à 100 %, chaque page étant jetée juste avant d'être redemandée. C'est pourquoi les vrais systèmes (bases de données, processeurs, CDN) utilisent des variantes plus malines. Et il reste l'autre difficulté des caches : savoir quand une copie est périmée.</p>
+</div>
+<script>
+{
+const ALL = 'ABCDEFGH'.split('');
+let cap = 3, pol = 'LRU', C = [], hits = 0, req = 0, time = 0, trail = [], flash = {};
+function show() {
+  $('capv').textContent = cap;
+  $('slots').innerHTML = Array.from({length: cap}, (_, i) => { const p = C[i]; return `<div class="slot ${p ? 'full ' + (flash[p] || '') : ''}">${p || ''}</div>`; }).join('');
+  $('lblL').textContent = pol === 'LRU' ? '← plus récemment utilisée' : '← dernière arrivée'; $('lblR').textContent = 'prochaine à sortir →';
+  $('sHit').textContent = req ? fr(hits / req * 100, 0) + ' %' : '0 %'; $('sTime').textContent = fr(time, 1) + ' s'; $('sReq').textContent = req;
+  $('trail').innerHTML = trail.slice(-60).map(([p, h]) => `<span class="${h ? 'h' : 'm'}">${p}</span>`).join('') || 'Historique : vert = trouvé dans le cache, rouge = raté.';
+}
+function ask(p, quiet) {
+  req++; flash = {}; let say;
+  const i = C.indexOf(p);
+  if (i >= 0) { hits++; time += .001; if (pol === 'LRU') { C.splice(i, 1); C.unshift(p); } flash[p] = 'hit'; trail.push([p, 1]); say = `<b>${p}</b> est dans le cache : réponse en 1 ms.${pol === 'LRU' ? ' Elle repasse en tête.' : ''}`; }
+  else { time += 1; let out = null; if (C.length >= cap) out = C.pop(); C.unshift(p); flash[p] = 'in'; trail.push([p, 0]);
+    say = `<b>${p}</b> n'est pas dans le cache : 1 s pour la chercher en base.${out ? ` Cache plein : <span class="out">${out}</span> est jetée.` : ''}`; }
+  if (!quiet) { $('ev').innerHTML = say; show(); }
+}
+$('pages').innerHTML = ALL.map(p => `<button class="ghost" data-p="${p}">${p}</button>`).join('');
+$('pages').onclick = e => { const b = e.target.closest('[data-p]'); if (b) ask(b.dataset.p); };
+const reset = () => { C = []; hits = req = time = 0; trail = []; flash = {}; $('ev').textContent = 'Touchez une page pour la demander.'; show(); };
+$('reset').onclick = reset;
+$('cap').oninput = () => { cap = +$('cap').value; reset(); };
+const setPol = p => { pol = p; $('pLRU').classList.toggle('on', p === 'LRU'); $('pLRU').classList.toggle('ghost', p !== 'LRU'); $('pFIFO').classList.toggle('on', p === 'FIFO'); $('pFIFO').classList.toggle('ghost', p !== 'FIFO'); reset(); };
+$('pLRU').onclick = () => setPol('LRU'); $('pFIFO').onclick = () => setPol('FIFO');
+// demandes réalistes : A et B très demandées, les autres rarement (loi de Zipf)
+$('real').onclick = () => { const w = ALL.map((_, i) => 1 / (i + 1) ** 1.2), s = w.reduce((a, b) => a + b);
+  for (let k = 0; k < 100; k++) { let r = R.rand() * s, i = 0; while (r > w[i]) r -= w[i++]; ask(ALL[Math.min(i, 7)], true); }
+  $('ev').innerHTML = `100 demandes où A et B sont très populaires. Comparez le taux de succès en ${pol === 'LRU' ? 'FIFO' : 'LRU'}.`; show(); };
+$('scan').onclick = () => { for (let k = 0; k < 4; k++) ALL.forEach(p => ask(p, true)); $('ev').innerHTML = `Balayage A→H quatre fois de suite : avec ${cap} places, chaque page est jetée juste avant d'être redemandée.`; show(); };
+show();
+}
+</script>
+</body>
+</html>

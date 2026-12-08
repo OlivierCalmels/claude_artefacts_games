@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Les branches Git</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+<style>.cmd{font:14px/1.5 ui-monospace,monospace}.cmd b{color:var(--brass)}</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Les branches Git, en vrai</h1>
+  <p class="sub">Faites des commits, créez des branches, fusionnez ou rebasez, et regardez le graphe se dessiner. Chaque bouton affiche la commande Git correspondante.</p>
+  <div class="board"><div class="fig" style="--ar:1.1"><canvas id="cv"></canvas></div></div>
+  <div class="note cmd" id="cmd">Vous êtes sur <b>main</b>. Faites un commit.</div>
+  <div class="ctl"><button id="commit">Commit</button><button class="ghost" id="branch">Nouvelle branche</button></div>
+  <div class="ctl"><label class="row">Aller sur <select id="co"></select></label></div>
+  <div class="ctl"><label class="row">Autre branche <select id="other"></select></label><button class="ghost" id="merge">Fusionner dans la branche actuelle</button><button class="ghost" id="rebase">Rebaser la branche actuelle dessus</button></div>
+  <div class="ctl"><button class="ghost" id="reset">Recommencer</button></div>
+  <h2>Ce qu'est vraiment une branche</h2>
+  <p>Un commit est une photo du projet, qui pointe vers son ou ses parents. Une <strong>branche</strong> n'est qu'une étiquette mobile posée sur un commit ; <strong>HEAD</strong> indique la branche sur laquelle vous êtes. Faire un commit crée une nouvelle photo et avance l'étiquette de la branche actuelle.</p>
+  <h2>Fusionner ou rebaser ?</h2>
+  <p><strong>Fusionner</strong> (<code>merge</code>) crée un commit à deux parents qui réunit les deux histoires : rien n'est réécrit, le graphe garde la trace des deux branches. Si la branche actuelle n'a pas avancé, Git se contente d'avancer l'étiquette : c'est un <em>fast-forward</em>.</p>
+  <p><strong>Rebaser</strong> (<code>rebase</code>) rejoue vos commits un par un au bout de l'autre branche. L'histoire devient une ligne droite, mais ce sont de <strong>nouveaux commits</strong> (marqués d'une apostrophe) ; les anciens sont abandonnés (en pointillé). D'où la règle d'or : ne jamais rebaser des commits déjà partagés avec d'autres, car leur copie ne correspondrait plus à la vôtre.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const COLORS = ['#e0b354', '#6cc3e0', '#ff6b57', '#8fd18a', '#c879ff', '#f0a050'];
+let C, B, head, lanes, nextId, nextBr, flash;
+function reset() { C = [{id: 'c0', parents: [], lane: 0, t: 0, dead: false}]; B = {main: 'c0'}; head = 'main'; lanes = {main: 0}; nextId = 1; nextBr = 1; flash = null; ui(); say('Dépôt créé : un premier commit <b>c0</b> sur <b>main</b>.'); }
+const get = id => C.find(c => c.id === id);
+const say = h => { $('cmd').innerHTML = h; };
+function ancestors(id) { const s = new Set(), st = [id]; while (st.length) { const x = st.pop(); if (s.has(x)) continue; s.add(x); st.push(...get(x).parents); } return s; }
+function newCommit(parents, label) { const c = {id: label || 'c' + nextId++, parents, lane: lanes[head], t: C.length, dead: false}; C.push(c); B[head] = c.id; flash = c.id; return c; }
+function ui() {
+  const names = Object.keys(B);
+  $('co').innerHTML = names.map(n => `<option ${n === head ? 'selected' : ''}>${n}</option>`).join('');
+  const others = names.filter(n => n !== head); $('other').innerHTML = others.map(n => `<option>${n}</option>`).join('');
+  $('merge').disabled = $('rebase').disabled = !others.length;
+}
+$('commit').onclick = () => { const c = newCommit([B[head]]); say(`<b>git commit</b><br>Nouveau commit ${c.id} sur ${head} ; l'étiquette ${head} avance.`); };
+$('branch').onclick = () => { const name = 'idee-' + nextBr++; B[name] = B[head]; lanes[name] = Math.max(...Object.values(lanes)) + 1; head = name; ui(); say(`<b>git switch -c ${name}</b><br>Une nouvelle étiquette sur le même commit ${B[name]}, et HEAD passe dessus. Rien n'est copié.`); };
+$('co').onchange = () => { head = $('co').value; ui(); say(`<b>git switch ${head}</b><br>HEAD pointe maintenant sur ${head} (commit ${B[head]}). Vos fichiers redeviennent ceux de ce commit.`); };
+$('merge').onclick = () => {
+  const o = $('other').value, a = B[head], b = B[o];
+  if (ancestors(a).has(b)) return say(`<b>git merge ${o}</b><br>Déjà à jour : ${o} est déjà contenu dans ${head}.`);
+  if (ancestors(b).has(a)) { B[head] = b; flash = b; return say(`<b>git merge ${o}</b><br>Fast-forward : ${head} n'avait pas avancé, Git déplace simplement l'étiquette sur ${b}. Aucun nouveau commit.`); }
+  const c = newCommit([a, b], 'm' + nextId++); say(`<b>git merge ${o}</b><br>Commit de fusion ${c.id} avec deux parents : ${a} et ${b}. Les deux histoires sont conservées.`);
+};
+$('rebase').onclick = () => {
+  const o = $('other').value, onto = B[o], mine = B[head], keep = ancestors(onto);
+  const list = []; for (let x = mine; x && !keep.has(x); ) { const c = get(x); list.unshift(c); x = c.parents[0]; }
+  if (!list.length) return say(`<b>git rebase ${o}</b><br>Rien à rejouer : ${head} est déjà sur ${o}.`);
+  let base = onto; const made = [];
+  for (const c of list) { c.dead = true; const n = {id: c.id.replace(/'+$/, '') + "'", parents: [base], lane: lanes[head], t: C.length, dead: false}; C.push(n); base = n.id; made.push(n.id); }
+  B[head] = base; flash = base;
+  say(`<b>git rebase ${o}</b><br>${list.length} commit${list.length > 1 ? 's' : ''} rejoué${list.length > 1 ? 's' : ''} au bout de ${o} : ${made.join(', ')}. Ce sont de nouveaux commits ; les anciens sont abandonnés (pointillés).`);
+};
+$('reset').onclick = reset;
+loop(() => {
+  if (!W) return; ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H);
+  const nl = Math.max(...Object.values(lanes)) + 1, maxT = C.length, y = t => H - 24 - t / Math.max(6, maxT - 1) * (H - 56), x = l => 30 + l * Math.min(70, (W - 140) / Math.max(1, nl - 1 || 1));
+  const live = new Set(); Object.values(B).forEach(id => ancestors(id).forEach(a => live.add(a)));
+  for (const c of C) for (const p of c.parents) { const q = get(p), dead = !live.has(c.id); ctx.strokeStyle = dead ? '#5a4426' : COLORS[c.lane % 6]; ctx.lineWidth = 2.5; ctx.setLineDash(dead ? [4, 4] : []);
+    ctx.beginPath(); ctx.moveTo(x(q.lane), y(q.t)); ctx.bezierCurveTo(x(q.lane), (y(q.t) + y(c.t)) / 2, x(c.lane), (y(q.t) + y(c.t)) / 2, x(c.lane), y(c.t)); ctx.stroke(); }
+  ctx.setLineDash([]);
+  for (const c of C) { const dead = !live.has(c.id), X = x(c.lane), Y = y(c.t);
+    ctx.fillStyle = dead ? '#3a2e24' : COLORS[c.lane % 6]; ctx.beginPath(); ctx.arc(X, Y, c.id === flash ? 10 : 8, 0, 7); ctx.fill();
+    if (c.parents.length > 1) { ctx.strokeStyle = '#fff4d6'; ctx.lineWidth = 2; ctx.stroke(); }
+    ctx.fillStyle = dead ? '#6b5a44' : '#bfae98'; ctx.font = '600 11px Inter,sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillText(c.id, X - 13, Y); }
+  // étiquettes de branches
+  const byC = {}; for (const [n, id] of Object.entries(B)) (byC[id] = byC[id] || []).push(n);
+  for (const [id, ns] of Object.entries(byC)) { const c = get(id); let X = x(c.lane) + 14; const Y = y(c.t);
+    for (const n of ns) { const t = (n === head ? 'HEAD → ' : '') + n; ctx.font = '700 12px Inter,sans-serif'; const w = ctx.measureText(t).width + 12;
+      ctx.fillStyle = n === head ? '#fff4d6' : COLORS[lanes[n] % 6]; ctx.beginPath(); ctx.roundRect(X, Y - 10, w, 20, 6); ctx.fill();
+      ctx.fillStyle = '#16120e'; ctx.textAlign = 'left'; ctx.fillText(t, X + 6, Y + 1); X += w + 4; } }
+});
+reset();
+}
+</script>
+</body>
+</html>

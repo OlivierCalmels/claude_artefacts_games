@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Deux retraits en même temps</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+<style>
+.th{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.tcol{background:var(--panel);border:1px solid var(--edge);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.tcol h3{margin:0;font:700 15px Inter,sans-serif}
+.ins{font:13px/1.35 ui-monospace,monospace;padding:6px 8px;border-radius:8px;background:#241a14;border:1px solid transparent;color:var(--mute)}
+.ins.done{color:#6b5a44;text-decoration:line-through}
+.ins.next{border-color:var(--brass);color:var(--ink);background:#e0b35418}
+.ins.wait{border-color:var(--curve);color:#ffb3a8}
+.reg{font:600 13px Inter,sans-serif;color:var(--blue)}
+.bank{display:flex;align-items:center;justify-content:center;gap:12px;background:var(--panel);border:1px solid var(--edge);border-radius:14px;padding:12px;font:700 28px Spectral,serif}
+.bank small{font:600 13px Inter,sans-serif;color:var(--mute)}
+.lock{font-size:22px}
+.go button{min-height:54px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Deux retraits en même temps</h1>
+  <p class="sub">Un compte contient 100 €. Deux distributeurs retirent chacun 30 € au même moment. Vous jouez l'ordonnanceur : c'est vous qui choisissez quel programme avance d'une instruction.</p>
+  <div class="bank"><small>Solde en base</small><span id="bal">100 €</span><span class="lock" id="lk" title="verrou"></span></div>
+  <div class="th"><div class="tcol" id="t0"></div><div class="tcol" id="t1"></div></div>
+  <div class="ctl go"><button id="s0">Avancer le distributeur 1</button><button id="s1">Avancer le distributeur 2</button></div>
+  <div class="note" id="msg"></div>
+  <div class="ctl"><button class="ghost" id="lock" aria-pressed="false">Verrou : non</button><button class="ghost" id="reset">Recommencer</button></div>
+  <div class="ctl"><button class="ghost" id="many">Laisser le hasard choisir 10 000 fois</button></div>
+  <div class="bars" id="hist"></div>
+  <h2>La mise à jour perdue</h2>
+  <p>Chaque retrait fait trois choses : <strong>lire</strong> le solde, <strong>calculer</strong> le nouveau, <strong>écrire</strong>. Si les deux distributeurs lisent 100 avant que l'un ait écrit, chacun calcule 70 et écrit 70 : un retrait a disparu, la banque a perdu 30 €. C'est une <strong>situation de concurrence</strong> (race condition). Le pire : dans la plupart des ordres, tout se passe bien, si bien que le bug n'apparaît qu'en production, sous forte charge, et presque jamais pendant les tests.</p>
+  <p>Avec un <strong>verrou</strong>, un distributeur doit le prendre avant de lire et le rendre après avoir écrit ; l'autre attend. Les trois étapes deviennent indivisibles (atomiques). En base de données, on obtient le même effet avec une seule instruction <code>UPDATE comptes SET solde = solde − 30 WHERE id = 1 AND solde &gt;= 30</code>, une transaction avec <code>SELECT … FOR UPDATE</code>, ou un numéro de version vérifié à l'écriture (verrouillage optimiste).</p>
+</div>
+<script>
+{
+let useLock = false, st;
+const prog = () => useLock ? ['prendre le verrou', 'x ← lire le solde', 'x ← x − 30', 'écrire x dans le solde', 'rendre le verrou'] : ['x ← lire le solde', 'x ← x − 30', 'écrire x dans le solde'];
+function reset() { st = {bal: 100, pc: [0, 0], x: [null, null], lock: -1}; render(''); }
+function canStep(t) { const P = prog(); if (st.pc[t] >= P.length) return false; return !(P[st.pc[t]] === 'prendre le verrou' && st.lock !== -1 && st.lock !== t); }
+function exec(s, t) { const P = prog(), ins = P[s.pc[t]];
+  if (ins === 'prendre le verrou') s.lock = t; else if (ins === 'rendre le verrou') s.lock = -1;
+  else if (ins.startsWith('x ← lire')) s.x[t] = s.bal; else if (ins.startsWith('x ← x')) s.x[t] -= 30; else s.bal = s.x[t];
+  s.pc[t]++; return ins; }
+function render(say) {
+  const P = prog();
+  for (const t of [0, 1]) {
+    const blocked = P[st.pc[t]] === 'prendre le verrou' && st.lock !== -1 && st.lock !== t;
+    $('t' + t).innerHTML = `<h3>Distributeur ${t + 1}</h3>` + P.map((s, i) => `<div class="ins ${i < st.pc[t] ? 'done' : i === st.pc[t] ? (blocked ? 'wait' : 'next') : ''}">${s}</div>`).join('') + `<div class="reg">x = ${st.x[t] === null ? '?' : st.x[t] + ' €'}${blocked ? ' · bloqué, attend le verrou' : ''}</div>`;
+    $('s' + t).disabled = !canStep(t);
+  }
+  $('bal').textContent = st.bal + ' €'; $('lk').textContent = useLock ? (st.lock === -1 ? '🔓' : '🔒' + (st.lock + 1)) : '';
+  const end = st.pc[0] >= P.length && st.pc[1] >= P.length;
+  $('msg').innerHTML = end ? (st.bal === 40 ? 'Solde final : <em>40 €</em>. Correct : 100 − 30 − 30.' : `Solde final : <em>${st.bal} €</em> au lieu de 40 € ! Un retrait de 30 € a été perdu : les deux distributeurs ont lu 100 avant que l'autre n'écrive.`)
+    : say || 'Choisissez quel distributeur avance. Essayez de faire lire 100 aux deux avant toute écriture.';
+}
+const step = t => { if (!canStep(t)) return; const ins = exec(st, t); render(`Distributeur ${t + 1} : ${ins}.`); };
+$('s0').onclick = () => step(0); $('s1').onclick = () => step(1);
+$('reset').onclick = reset;
+$('lock').onclick = () => { useLock = !useLock; $('lock').textContent = 'Verrou : ' + (useLock ? 'oui' : 'non'); $('lock').classList.toggle('on', useLock); $('lock').setAttribute('aria-pressed', useLock); $('hist').innerHTML = ''; reset(); };
+$('many').onclick = () => {
+  const res = {};
+  for (let r = 0; r < 10000; r++) {
+    const s = {bal: 100, pc: [0, 0], x: [null, null], lock: -1}, P = prog(), save = st; st = s;
+    while (s.pc[0] < P.length || s.pc[1] < P.length) { const ok = [0, 1].filter(canStep); exec(s, ok[ok.length > 1 ? R.int(2) : 0]); }
+    st = save; res[s.bal] = (res[s.bal] || 0) + 1;
+  }
+  $('hist').innerHTML = Object.entries(res).sort((a, b) => a[0] - b[0]).map(([b, c]) => `<div class="bar"><span>Solde ${b} €</span><i style="width:${c / 100}%;background:${b == 40 ? 'linear-gradient(90deg,#4f8a48,#8fd18a)' : 'linear-gradient(90deg,#a8392c,#ff6b57)'}"></i><b>${fr(c / 100, 1)} %</b></div>`).join('');
+  $('msg').innerHTML = useLock ? 'Avec le verrou, les 10 000 ordres possibles donnent tous 40 €.' : `Sans verrou, <em>${fr((10000 - (res[40] || 0)) / 100, 1)} %</em> des exécutions perdent un retrait.`;
+};
+reset();
+}
+</script>
+</body>
+</html>

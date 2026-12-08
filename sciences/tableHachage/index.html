@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La table de hachage</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+<style>
+.buckets{display:grid;gap:5px;margin:6px 0 12px}
+.bk{display:flex;align-items:center;gap:6px;min-height:34px;padding:3px 6px;border-radius:10px;background:var(--panel);border:1px solid var(--edge);overflow-x:auto}
+.bk .ix{flex:none;width:2.2em;color:var(--mute);font:600 13px Inter,sans-serif;text-align:right}
+.bk.hot{border-color:var(--brass);box-shadow:0 0 0 1px var(--brass)}
+.chip{flex:none;padding:4px 9px;border-radius:8px;background:#3a2c22;font:600 14px Inter,sans-serif;transition:background .3s}
+.chip.new{background:#e0b354;color:#2a1a08}.chip.seen{background:#6cc3e0;color:#10202a}.chip.found{background:#8fd18a;color:#122a10}
+.calc{font:14px/1.5 ui-monospace,monospace;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La table de hachage</h1>
+  <p class="sub">Comment un dictionnaire retrouve une clé parmi des millions en un seul coup d'œil : on calcule directement le tiroir où elle doit être.</p>
+  <div class="ctl"><input type="text" id="key" placeholder="Un mot, par exemple chat" maxlength="16" autocomplete="off" aria-label="Clé"><button id="add">Ranger</button><button class="ghost" id="find">Chercher</button></div>
+  <div class="note calc" id="calc">Tapez un mot puis « Ranger ».</div>
+  <div class="buckets" id="bk"></div>
+  <div class="stats"><div class="st"><b id="sN">0</b><span>clés rangées</span></div><div class="st"><b id="sM">8</b><span>tiroirs</span></div><div class="st"><b id="sL">0</b><span>taux de remplissage</span></div><div class="st"><b id="sC">0</b><span>plus long tiroir</span></div></div>
+  <div class="ctl"><button class="ghost" id="ten">Ranger 10 prénoms</button><button class="ghost" id="bad">Mauvaise fonction : la longueur du mot</button><button class="ghost" id="clr">Vider</button></div>
+  <h2>Le principe</h2>
+  <p>Une <strong>fonction de hachage</strong> transforme la clé en un nombre, toujours le même pour la même clé. On garde le reste de la division par le nombre de tiroirs : c'est le numéro du tiroir. Pour retrouver la clé, on refait le calcul et on va directement au bon tiroir, sans parcourir les autres. En moyenne, c'est O(1), quel que soit le nombre de clés.</p>
+  <p>Deux clés peuvent tomber dans le même tiroir : c'est une <strong>collision</strong>. Ici, elles s'empilent dans une petite liste qu'il faut parcourir. Pour que ces listes restent courtes, il faut une fonction qui répartit bien (essayez la « mauvaise fonction » : tous les mots de 5 lettres s'entassent), et agrandir la table quand elle se remplit. Ici, dès que le taux de remplissage dépasse 0,75, le nombre de tiroirs double et toutes les clés sont rangées à nouveau.</p>
+  <p>C'est ce qu'il y a derrière <code>Map</code> et les objets en JavaScript, <code>dict</code> en Python, <code>HashMap</code> en Java, les index de hachage des bases de données et les caches. Revers de la médaille : si un attaquant connaît la fonction, il peut envoyer des milliers de clés qui tombent toutes dans le même tiroir et ralentir le serveur ; c'est pourquoi beaucoup de langages ajoutent un sel aléatoire à leur fonction de hachage.</p>
+</div>
+<script>
+{
+let m = 8, T = [], bad = false, hot = -1, mark = {};
+const NAMES = ['Léa','Hugo','Emma','Louis','Jade','Gabriel','Alice','Arthur','Lina','Jules','Chloé','Adam','Rose','Nathan','Inès','Paul','Zoé','Tom','Mila','Noé','Anna','Léo','Sacha','Lou'];
+const reset = () => { T = Array.from({length: m}, () => []); };
+function h(k) { if (bad) return {v: k.length, s: `longueur("${k}") = ${k.length}`}; let v = 0; for (const c of k) v = (v * 31 + c.codePointAt(0)) >>> 0; return {v, s: `h("${k}") = ${fr(v)}`}; }
+const count = () => T.reduce((s, b) => s + b.length, 0);
+function render() {
+  $('bk').innerHTML = T.map((b, i) => `<div class="bk${i === hot ? ' hot' : ''}"><span class="ix">${i}</span>${b.map(k => `<span class="chip ${mark[k] || ''}">${k}</span>`).join('')}</div>`).join('');
+  const n = count(); $('sN').textContent = n; $('sM').textContent = m; $('sL').textContent = fr(n / m, 2); $('sC').textContent = Math.max(0, ...T.map(b => b.length));
+}
+function add(k, quiet) {
+  k = k.trim(); if (!k) return; mark = {};
+  const {v, s} = h(k), i = v % m; hot = i;
+  if (T[i].includes(k)) { mark[k] = 'found'; if (!quiet) $('calc').innerHTML = `${s}<br>${fr(v)} mod ${m} = <b>${i}</b> → « ${k} » est déjà dans le tiroir ${i}.`; render(); return; }
+  const col = T[i].length; T[i].push(k); mark[k] = 'new';
+  let txt = `${s}<br>${fr(v)} mod ${m} = <b>${i}</b> → tiroir ${i}${col ? ` : collision avec ${col} clé${col > 1 ? 's' : ''} déjà là` : ''}.`;
+  if (count() / m > 0.75) { const all = T.flat(); m *= 2; reset(); for (const x of all) T[h(x).v % m].push(x); hot = h(k).v % m; txt += `<br>Remplissage &gt; 0,75 : la table passe à <b>${m}</b> tiroirs et chaque clé est rangée à nouveau.`; }
+  if (!quiet) $('calc').innerHTML = txt; render();
+}
+function find(k) {
+  k = k.trim(); if (!k) return; mark = {};
+  const {v, s} = h(k), i = v % m; hot = i; let steps = 0, ok = false;
+  for (const x of T[i]) { steps++; mark[x] = 'seen'; if (x === k) { mark[x] = 'found'; ok = true; break; } }
+  $('calc').innerHTML = `${s}<br>${fr(v)} mod ${m} = <b>${i}</b> → on ouvre seulement le tiroir ${i} : ${steps} comparaison${steps > 1 ? 's' : ''}. ${ok ? 'Trouvé.' : 'Absent.'} Une liste simple aurait demandé jusqu'à ${count()} comparaisons.`;
+  render();
+}
+$('add').onclick = () => { add($('key').value); $('key').select(); };
+$('find').onclick = () => find($('key').value);
+$('key').onkeydown = e => { if (e.key === 'Enter') { add($('key').value); $('key').select(); } };
+$('ten').onclick = () => { for (let j = 0; j < 10; j++) add(NAMES[R.int(NAMES.length)], true); $('calc').textContent = '10 prénoms rangés. Cherchez-en un.'; };
+$('bad').onclick = () => { bad = !bad; $('bad').classList.toggle('on', bad); const all = T.flat(); reset(); all.forEach(x => T[h(x).v % m].push(x)); hot = -1; mark = {};
+  $('calc').innerHTML = bad ? 'Mauvaise fonction : le tiroir dépend seulement de la longueur. Les prénoms de 4 ou 5 lettres s\'entassent, les autres tiroirs restent vides.' : 'Bonne fonction : chaque lettre compte, les clés se répartissent.'; render(); };
+$('clr').onclick = () => { m = 8; reset(); hot = -1; mark = {}; $('calc').textContent = 'Tapez un mot puis « Ranger ».'; render(); };
+reset(); render();
+}
+</script>
+</body>
+</html>

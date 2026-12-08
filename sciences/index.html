@@ -48,7 +48,7 @@ h2 small{font:400 15px Inter,sans-serif;color:var(--mute);margin-left:6px}
 <div class="wrap">
   <div class="topbar"><a class="back" href="../">← Accueil</a><button class="favstar" type="button" id="shareAll" aria-label="Partager : copier le lien de la page Sciences">⤴ Partager</button></div>
   <h1>Sciences</h1>
-  <p class="sub">200 expériences où une loi des maths ou de la physique apparaît en direct, en jouant.</p>
+  <p class="sub"><span id="nbx">210</span> expériences où une loi des maths ou de la physique apparaît en direct, en jouant.</p>
   <div class="search"><div class="in"><input id="q" type="search" placeholder="Rechercher : pendule, clim, hasard…" autocomplete="off" enterkeyhint="search" aria-label="Rechercher une expérience"><button id="qx" type="button" aria-label="Effacer" hidden>✕</button></div></div>
   <div id="root"></div>
   <p class="hint">Toutes les expériences qui utilisent le hasard tirent leurs nombres de <code>crypto.getRandomValues</code>, le générateur cryptographique du navigateur.</p>
@@ -257,6 +257,16 @@ const ICON = {
   binaire: `<text x='36' y='34' font-size='14' text-anchor='middle' fill='${G}' font-family='monospace'>01000001</text>`,
   huffman: `<path d='M36 8L20 24L12 40M20 24L28 40M36 8L52 24L44 40M52 24L60 40M44 40L40 50M44 40L48 50' stroke='${B}' fill='none'/><circle cx='12' cy='40' r='3' fill='#efe6d2'/><circle cx='28' cy='40' r='3' fill='#efe6d2'/><circle cx='60' cy='40' r='3' fill='#efe6d2'/>`,
   secretPartage: `<circle cx='16' cy='28' r='9' fill='rgb(140,85,50)'/><circle cx='56' cy='28' r='9' fill='rgb(140,85,50)'/><circle cx='36' cy='14' r='6' fill='rgb(235,200,40)'/><circle cx='36' cy='42' r='6' fill='#ff6b57' opacity='.6'/>`,
+  dichotomie: `${Array.from({length: 8}, (_, i) => `<rect x='${6 + i * 8}' y='22' width='6' height='12' rx='1.5' fill='${i < 4 ? '#33261d' : i === 5 ? G : '#8b5530'}'/>`).join('')}<path d='M42 14v-6M42 42v6' stroke='${C}' stroke-width='2'/>`,
+  grandO: `<path d='M8 48H66M8 48V6' stroke='#5a4426'/><path d='M8 46H66' stroke='${V}' stroke-width='2'/><path d='M8 46L66 30' stroke='${G}' stroke-width='2'/><path d='M8 46Q40 44 52 6' stroke='${C}' stroke-width='2' fill='none'/>`,
+  tableHachage: `${[0,1,2,3].map(i => `<rect x='8' y='${6 + i * 12}' width='10' height='9' rx='2' fill='#33261d'/>`).join('')}<rect x='22' y='6' width='16' height='9' rx='2' fill='${G}'/><rect x='22' y='30' width='16' height='9' rx='2' fill='${G}'/><rect x='41' y='30' width='16' height='9' rx='2' fill='${C}'/>`,
+  memoisation: `<path d='M36 8L20 24L12 40M20 24L28 40M36 8L52 24' stroke='#8a6a3c' fill='none'/><circle cx='36' cy='8' r='5' fill='${G}'/><circle cx='20' cy='24' r='5' fill='${G}'/><circle cx='52' cy='24' r='5' fill='${V}'/><circle cx='12' cy='40' r='4' fill='#6b5a44'/><circle cx='28' cy='40' r='4' fill='#6b5a44'/>`,
+  git: `<path d='M14 48V8' stroke='${G}' stroke-width='3'/><path d='M14 38C14 30 40 32 40 24V14C40 10 14 12 14 8' stroke='${B}' stroke-width='3' fill='none'/>${[48,38,28,18,8].map(y => `<circle cx='14' cy='${y}' r='4' fill='${G}'/>`).join('')}<circle cx='40' cy='24' r='4' fill='${B}'/><circle cx='40' cy='14' r='4' fill='${B}'/>`,
+  injectionSql: `<rect x='6' y='16' width='60' height='22' rx='4' fill='#33261d'/><text x='36' y='31' font-size='9' text-anchor='middle' fill='${C}' font-family='monospace'>' OR 1=1</text>`,
+  forceBrute: `<rect x='18' y='24' width='36' height='26' rx='4' fill='${G}'/><path d='M26 24v-8a10 10 0 0 1 20 0v8' stroke='${G}' stroke-width='4' fill='none'/><text x='36' y='42' font-size='9' text-anchor='middle' fill='#2a1a08' font-family='monospace'>***</text>`,
+  boucleEvenements: `<path d='M36 10a18 18 0 1 1-17 12' stroke='${G}' stroke-width='3' fill='none'/><path d='M14 16l5 7 6-5' stroke='${G}' stroke-width='3' fill='none'/><rect x='28' y='22' width='16' height='5' rx='2' fill='${B}'/><rect x='28' y='30' width='16' height='5' rx='2' fill='#c879ff'/>`,
+  concurrence: `<rect x='8' y='10' width='22' height='36' rx='4' fill='#33261d' stroke='${G}'/><rect x='42' y='10' width='22' height='36' rx='4' fill='#33261d' stroke='${B}'/><path d='M30 28h12' stroke='${C}' stroke-width='3'/><text x='36' y='54' font-size='8' text-anchor='middle' fill='${C}' font-family='Inter'>70 € ?</text>`,
+  cacheLru: `${['C','A','B'].map((t, i) => `<rect x='${8 + i * 20}' y='18' width='16' height='20' rx='3' fill='${i === 0 ? V : '#8b5530'}'/><text x='${16 + i * 20}' y='32' font-size='11' text-anchor='middle' fill='#16120e' font-family='Spectral'>${t}</text>`).join('')}<path d='M58 28h10' stroke='${C}' stroke-width='2'/>`
 };
 const GROUPS = [
   ['Chaleur et froid', [
@@ -476,6 +486,17 @@ const GROUPS = [
     ['labyrinthe', 'Labyrinthe', 'Creuser un labyrinthe, puis l\'inonder pour sortir.'],
     ['voyageur', 'Voyageur de commerce', 'La plus courte tournée, démêlée sous vos yeux.'],
     ['hanoi', 'Les tours de Hanoï', 'La récursivité et la fin du monde.']]],
+  ['Développement', [
+    ['dichotomie', 'Trouver en 10 coups parmi 1 000', 'La recherche dichotomique, en ouvrant des boîtes.'],
+    ['grandO', 'La complexité en grand O', 'Six programmes, et n qui grandit.'],
+    ['tableHachage', 'La table de hachage', 'Ranger des clés dans des tiroirs calculés.'],
+    ['memoisation', 'Récursion et mémoïsation', 'L\'arbre des appels de Fibonacci, avec et sans mémoire.'],
+    ['git', 'Les branches Git', 'Commit, branche, merge et rebase, en dessin.'],
+    ['injectionSql', 'Entrer sans mot de passe', 'L\'injection SQL et la requête paramétrée.'],
+    ['forceBrute', 'Casser un mot de passe', 'Longueur, dictionnaire, MD5 contre Argon2.'],
+    ['boucleEvenements', 'Dans quel ordre ça s\'affiche ?', 'La boucle d\'événements JavaScript, pas à pas.'],
+    ['concurrence', 'Deux retraits en même temps', 'La situation de concurrence et le verrou.'],
+    ['cacheLru', 'Le cache LRU', 'Quelle page jeter quand le cache est plein ?']]],
   ['Codes et information', [
     ['cesar', 'Casser un message secret', 'Le code de César et l\'analyse des fréquences.'],
     ['hamming', 'Un message qui se répare', 'Le code de Hamming.'],
@@ -506,6 +527,7 @@ const KW = {
   'Électricité et atomes': 'electricite courant tension magnetisme aimant atome electron',
   'Chimie': 'chimie reaction molecule acide',
   'Algorithmes': 'algorithme informatique programmation tri',
+  'Développement': 'developpement dev programmation code informatique algorithme securite web base de donnees javascript git cache',
   'Codes et information': 'code chiffrement cryptographie secret informatique bits'
 };
 const EMO = {'Jamais vu': '✨', 'Au hasard': '🎲'};
@@ -513,6 +535,7 @@ const norm = t => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().repla
 const ls = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || d); } catch (e) { return JSON.parse(d); } };
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 let vus = ls('sciences-vus', '[]'), favs = ls('sciences-favoris', '[]');
+setTimeout(() => { const e = document.getElementById('nbx'); if (e) e.textContent = ITEMS.length; });
 const ITEMS = GROUPS.flatMap(([g, items], gi) => items.map(([id, t, d]) => ({id, t, d, g, gi, k: norm([t, d, g, id, KW[g] || ''].join(' '))})));
 const BY = Object.fromEntries(ITEMS.map(x => [x.id, x]));
 const root = document.getElementById('root'), q = document.getElementById('q'), qx = document.getElementById('qx');

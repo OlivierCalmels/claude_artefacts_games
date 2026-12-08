@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La complexité en grand O</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+<style>
+.race{display:grid;gap:8px;margin:8px 0 14px}
+.lane{display:grid;grid-template-columns:6.2em minmax(0,1fr) 7.5em;gap:8px;align-items:center;font-size:14px}
+.lane .tr{height:26px;border-radius:8px;background:#241a14;position:relative;overflow:hidden;border:1px solid var(--edge)}
+.lane .tr i{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:7px}
+.lane b{font:600 14px Inter,sans-serif;text-align:right;font-variant-numeric:tabular-nums}
+.lane code{font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La complexité en grand O</h1>
+  <p class="sub">Six programmes traitent les mêmes n éléments. Augmentez n : certains suivent sans effort, d'autres s'effondrent.</p>
+  <div class="ctl"><label class="row">n = <input type="range" id="n" min="0" max="6" step="0.01" value="1"><b id="nv"></b></label></div>
+  <div class="race" id="race"></div>
+  <p class="hint">Durées en supposant une opération par microseconde (un million par seconde).</p>
+  <div class="ctl"><button id="go">Lancer la course</button></div>
+  <div class="note" id="msg">La barre montre la durée sur une échelle logarithmique : chaque cran vaut 10 fois plus.</div>
+  <h2>Ce que mesure le grand O</h2>
+  <p>Le grand O ne donne pas un temps, mais la façon dont le travail <strong>grandit</strong> quand les données grandissent. O(n) : deux fois plus de données, deux fois plus de travail. O(n²) : deux fois plus de données, quatre fois plus de travail. Les constantes et les détails sont ignorés, car pour de grands n seule la forme de la croissance compte.</p>
+  <ul>
+    <li><b>O(1)</b> : lire une case d'un tableau, chercher dans une table de hachage.</li>
+    <li><b>O(log n)</b> : recherche dichotomique, index de base de données.</li>
+    <li><b>O(n)</b> : parcourir une liste une fois.</li>
+    <li><b>O(n log n)</b> : les bons tris (tri fusion, tri rapide en moyenne).</li>
+    <li><b>O(n²)</b> : deux boucles imbriquées sur les mêmes données, par exemple comparer chaque élément à tous les autres.</li>
+    <li><b>O(2ⁿ)</b> : essayer toutes les combinaisons, comme toutes les sous-listes possibles.</li>
+  </ul>
+  <p>En pratique, le piège le plus courant est le O(n²) caché : un <code>includes</code> ou un <code>find</code> dans une boucle. Avec 100 éléments, personne ne le remarque ; avec 100 000, la page se fige. Remplacer la recherche par un <code>Set</code> ou un <code>Map</code> ramène souvent l'ensemble à O(n).</p>
+</div>
+<script>
+{
+const F = [
+  ['O(1)', n => 1, '#8fd18a'], ['O(log n)', n => Math.max(1, Math.log2(n)), '#6cc3e0'], ['O(n)', n => n, '#e0b354'],
+  ['O(n log n)', n => n * Math.max(1, Math.log2(n)), '#f0a050'], ['O(n²)', n => n * n, '#ff6b57'], ['O(2ⁿ)', n => Math.pow(2, n), '#c879ff']];
+const UNI = 4.35e17; // âge de l'Univers en secondes, environ
+function dur(s) {
+  if (!isFinite(s) || s > UNI * 1000) return 'bien plus que l\'âge de l\'Univers';
+  if (s > UNI) return fr(s / UNI, 0) + ' × l\'âge de l\'Univers';
+  if (s < 1e-3) return fr(s * 1e6, 0) + ' µs'; if (s < 1) return fr(s * 1e3, 0) + ' ms'; if (s < 60) return fr(s, 1) + ' s';
+  if (s < 3600) return fr(s / 60, 0) + ' min'; if (s < 86400) return fr(s / 3600, 1) + ' h'; if (s < 3.15e7) return fr(s / 86400, 0) + ' jours';
+  return fr(s / 3.15e7, 0) + ' ans';
+}
+$('race').innerHTML = F.map(([t], i) => `<div class="lane"><code>${t}</code><div class="tr"><i id="b${i}" style="background:${F[i][2]}"></i></div><b id="t${i}"></b></div>`).join('');
+let n = 10, anim = 0, run = false;
+const pct = s => Math.max(1, Math.min(100, (Math.log10(Math.max(s, 1e-6)) + 6) / (Math.log10(UNI) + 6) * 100));
+function upd() {
+  n = Math.round(Math.pow(10, +$('n').value)); $('nv').textContent = fr(n);
+  F.forEach(([t, f], i) => { const s = f(n) * 1e-6; $('t' + i).textContent = dur(s); $('b' + i).style.width = (run ? Math.min(pct(s), anim) : pct(s)) + '%'; });
+  const s2 = n * n * 1e-6, sl = n * Math.log2(Math.max(2, n)) * 1e-6;
+  $('msg').innerHTML = n >= 1000 ? `Avec ${fr(n)} éléments, deux boucles imbriquées (O(n²)) prennent <em>${dur(s2)}</em>, un bon tri (O(n log n)) <em>${dur(sl)}</em>.` : 'Faites glisser n vers la droite.';
+}
+$('n').oninput = upd;
+$('go').onclick = () => { run = true; anim = 0; };
+loop(dt => { if (!run) return; anim += dt * 25; if (anim >= 100) { run = false; } upd(); });
+upd();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Combien de temps pour casser un mot de passe ?</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+<style>
+#pw{width:100%;box-sizing:border-box;font:20px ui-monospace,monospace}
+.odo{font:600 20px ui-monospace,monospace;letter-spacing:.06em;color:var(--brass);min-height:1.5em;overflow:hidden;white-space:nowrap}
+.bar{grid-template-columns:9.5em minmax(0,1fr) 9em}
+.bar b{font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Combien de temps pour casser un mot de passe ?</h1>
+  <p class="sub">Tapez un mot de passe d'exemple (n'utilisez pas un vrai). On calcule combien d'essais il faudrait pour le deviner, et combien de temps selon la façon dont le site l'a stocké.</p>
+  <div class="ctl"><input type="text" id="pw" value="soleil42" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Mot de passe d'exemple"></div>
+  <div class="note" id="what"></div>
+  <div class="board" style="padding:12px 14px"><div class="odo" id="odo" aria-hidden="true"></div><p class="hint" style="margin:4px 0 0">Un attaquant essaie les combinaisons une à une…</p></div>
+  <div class="bars" id="bars" style="margin-top:14px"></div>
+  <div class="stats"><div class="st"><b id="sLen">0</b><span>caractères</span></div><div class="st"><b id="sSet">0</b><span>symboles possibles par caractère</span></div><div class="st"><b id="sBits">0</b><span>bits d'entropie (au mieux)</span></div></div>
+  <h2>Deux leviers : la longueur, et la lenteur du hachage</h2>
+  <p>Le nombre de combinaisons vaut (symboles possibles)<sup>longueur</sup>. Ajouter un caractère multiplie le travail de l'attaquant ; varier les symboles aussi, mais moins. Quatre mots au hasard (« cheval agrafe pile correct ») battent souvent un court mot de passe tordu. Mais attention : ce calcul suppose un mot de passe tiré <strong>au hasard</strong>. Un mot du dictionnaire, un prénom suivi d'une année ou « azerty » est essayé dans les premières secondes, quelle que soit sa longueur.</p>
+  <p>Côté développeur, ce qui compte est la fonction de hachage. MD5 ou SHA-256 sont faits pour être rapides : une seule carte graphique en teste des milliards par seconde. Argon2id, scrypt ou bcrypt sont <strong>volontairement lents</strong> (et gourmands en mémoire pour Argon2 et scrypt) : la même carte n'en teste plus que quelques milliers. Les vitesses affichées sont des ordres de grandeur pour une carte graphique récente.</p>
+</div>
+<script>
+{
+const COMMON = ['123456', 'password', '123456789', 'azerty', 'qwerty', '111111', '12345678', 'motdepasse', 'soleil', 'bonjour', 'loulou', 'doudou', 'chouchou', 'marseille', 'iloveyou', 'admin', '000000', 'abc123', 'password1', 'azertyuiop', 'football', 'nicolas', 'jetaime'];
+const RATES = [['MD5', 1e11, '#ff6b57'], ['SHA-256', 1e10, '#f0a050'], ['bcrypt (coût 12)', 2e3, '#8fd18a'], ['Argon2id', 1e3, '#6cc3e0']];
+const UNI = 4.35e17;
+function dur(s) {
+  if (s < 1) return 'instantané'; if (s < 60) return fr(s, 0) + ' s'; if (s < 3600) return fr(s / 60, 0) + ' min'; if (s < 86400) return fr(s / 3600, 0) + ' h';
+  if (s < 3.15e7) return fr(s / 86400, 0) + ' jours'; if (s < 3.15e13) return fr(s / 3.15e7, 0) + ' ans'; if (s < 3.15e16) return fr(s / 3.15e13, 0) + ' millions d\'années'; if (s < UNI) return fr(s / 3.15e16, 1) + ' milliards d\'années';
+  return '> âge de l\'Univers';
+}
+$('bars').innerHTML = RATES.map(([n], i) => `<div class="bar"><span>${n}</span><i id="g${i}"></i><b id="d${i}"></b></div>`).join('');
+let guesses = 1, set = '';
+function upd() {
+  const p = $('pw').value, low = p.toLowerCase();
+  let n = 0; const parts = [];
+  if (/[a-z]/.test(p)) { n += 26; parts.push('minuscules'); } if (/[A-Z]/.test(p)) { n += 26; parts.push('majuscules'); }
+  if (/[0-9]/.test(p)) { n += 10; parts.push('chiffres'); } if (/[^a-zA-Z0-9]/.test(p)) { n += 33; parts.push('symboles'); }
+  const dict = COMMON.includes(low) || COMMON.some(w => low.startsWith(w) && /^\d{0,4}!?$/.test(low.slice(w.length)));
+  const bits = p.length * Math.log2(Math.max(1, n));
+  guesses = dict ? 1e5 : Math.pow(2, bits) / 2; // en moyenne, on trouve à mi-chemin
+  $('sLen').textContent = p.length; $('sSet').textContent = n; $('sBits').textContent = fr(bits, 0);
+  $('what').innerHTML = !p ? 'Tapez un mot de passe.' : dict ? `« ${p.replace(/[<>&]/g, '')} » est dans les listes de mots de passe courants (ou un mot courant + quelques chiffres) : il est essayé <em>parmi les premiers</em>, en une fraction de seconde.`
+    : `${parts.join(', ')} : ${n} symboles possibles, ${p.length} caractères, soit environ <em>${guesses >= 1e15 ? '10<sup>' + Math.round(Math.log10(guesses * 2)) + '</sup>' : fr(guesses * 2)}</em> combinaisons.`;
+  RATES.forEach(([, r], i) => { const s = guesses / r; $('d' + i).textContent = p ? dur(s) : '–'; $('g' + i).style.width = p ? Math.max(2, Math.min(100, (Math.log10(Math.max(s, 1)) / Math.log10(UNI)) * 100)) + '%' : '0';
+    $('g' + i).style.background = RATES[i][2]; });
+  set = (/[a-z]/.test(p) ? 'abcdefghijklmnopqrstuvwxyz' : '') + (/[A-Z]/.test(p) ? 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' : '') + (/[0-9]/.test(p) ? '0123456789' : '') + (/[^a-zA-Z0-9]/.test(p) ? '!#$%&*+-=?@^_~' : '');
+}
+$('pw').oninput = upd; upd();
+// compteur qui défile : l'attaquant essaie des combinaisons
+loop(() => { const p = $('pw').value; if (!p || !set) { $('odo').textContent = ''; return; } let s = ''; for (let i = 0; i < p.length; i++) s += set[R.int(set.length)]; $('odo').textContent = s; });
+}
+</script>
+</body>
+</html>

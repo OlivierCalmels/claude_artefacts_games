@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Recherche dichotomique</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Trouver en 10 coups parmi 1 000</h1>
+  <p class="sub">Les boîtes sont rangées dans l'ordre croissant, mais fermées. Trouvez celle qui contient le nombre cible en ouvrant le moins de boîtes possible.</p>
+  <div class="note" id="goal"></div>
+  <div class="board"><div class="fig" style="--ar:1.25"><canvas id="cv"></canvas></div></div>
+  <div class="note" id="msg">Touchez une boîte pour l'ouvrir.</div>
+  <div class="stats"><div class="st"><b id="sN">0</b><span>boîtes ouvertes</span></div><div class="st"><b id="sMax">–</b><span>au pire, en coupant en deux</span></div><div class="st"><b id="sLin">–</b><span>au pire, une par une</span></div></div>
+  <div class="ctl"><label class="row">Boîtes <select id="size"><option>16</option><option selected>64</option><option>256</option><option>1024</option></select></label></div>
+  <div class="ctl"><button id="auto">Laisser l'ordinateur couper en deux</button><button class="ghost" id="neu">Nouvelle partie</button></div>
+  <h2>Couper en deux, encore et encore</h2>
+  <p>La meilleure stratégie : ouvrir la boîte du <strong>milieu</strong>. Si son nombre est trop petit, toute la moitié gauche est éliminée d'un coup ; s'il est trop grand, c'est la moitié droite. À chaque ouverture, il reste deux fois moins de candidates. Avec 1 024 boîtes : 512, 256, 128… 1, soit au plus 11 ouvertures. Avec un milliard de boîtes, 30 suffisent.</p>
+  <p>Le nombre d'étapes est le <strong>logarithme en base 2</strong> de la taille : on note la complexité O(log n). Lire les boîtes une par une coûte O(n) : jusqu'à 1 024 ouvertures. La condition indispensable : que les données soient <strong>triées</strong>. C'est ce que font les index des bases de données (des arbres B), la commande <code>git bisect</code> pour trouver le commit qui a introduit un bug, ou vous-même dans un dictionnaire.</p>
+  <h2>Le piège classique</h2>
+  <p>Écrire une recherche dichotomique sans bug est réputé difficile : bornes incluses ou exclues, boucle infinie quand il reste deux cases, et même un dépassement d'entier dans <code>(lo + hi) / 2</code> sur de très grands tableaux, un bug resté des années dans la bibliothèque standard de Java. On écrit plutôt <code>lo + (hi − lo) / 2</code>.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, n = 64, V = [], target = 0, ti = 0, lo = 0, hi = 0, open = new Set(), done = false, auto = false, acc = 0, opened = 0, last = -1;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+function neu() {
+  n = +$('size').value; V = []; let v = R.int(5) + 1; for (let i = 0; i < n; i++) { V.push(v); v += 1 + R.int(n > 256 ? 3 : 6); }
+  ti = R.int(n); target = V[ti]; lo = 0; hi = n - 1; open = new Set(); done = false; opened = 0; last = -1; setAuto(false);
+  $('goal').innerHTML = `Cible : la boîte qui contient <em>${fr(target)}</em> (entre ${fr(V[0])} et ${fr(V[n - 1])}).`;
+  $('sMax').textContent = Math.ceil(Math.log2(n + 1)); $('sLin').textContent = fr(n); $('sN').textContent = 0; $('msg').textContent = 'Touchez une boîte pour l\'ouvrir.';
+}
+function layout() { const cols = Math.ceil(Math.sqrt(n * W / H)), rows = Math.ceil(n / cols), cw = W / cols, ch = H / rows; return {cols, rows, cw, ch}; }
+function openBox(i) {
+  if (done || i < 0 || i >= n || open.has(i)) return;
+  open.add(i); opened++; last = i; $('sN').textContent = opened;
+  if (V[i] === target) { done = true; setAuto(false); $('msg').innerHTML = `Trouvé en <em>${opened}</em> ouverture${opened > 1 ? 's' : ''} ! ${opened <= Math.ceil(Math.log2(n + 1)) ? 'C\'est le rythme de la dichotomie.' : 'En coupant toujours au milieu, ' + Math.ceil(Math.log2(n + 1)) + ' suffisent au pire.'}`; return; }
+  const before = Math.max(0, hi - lo + 1);
+  if (V[i] < target) { if (i >= lo) lo = i + 1; $('msg').innerHTML = `${fr(V[i])} &lt; ${fr(target)} : la cible est à droite. ${before - Math.max(0, hi - lo + 1)} boîtes éliminées d'un coup, il en reste <em>${Math.max(0, hi - lo + 1)}</em>.`; }
+  else { if (i <= hi) hi = i - 1; $('msg').innerHTML = `${fr(V[i])} &gt; ${fr(target)} : la cible est à gauche. ${before - Math.max(0, hi - lo + 1)} boîtes éliminées d'un coup, il en reste <em>${Math.max(0, hi - lo + 1)}</em>.`; }
+}
+function setAuto(v) { auto = v; $('auto').textContent = v ? 'Pause' : 'Laisser l\'ordinateur couper en deux'; }
+cv.addEventListener('pointerdown', e => { const [x, y] = ptr(cv, e), L = layout(), i = Math.floor(y / L.ch) * L.cols + Math.floor(x / L.cw); setAuto(false); openBox(i); });
+$('auto').onclick = () => { if (done) neu(); setAuto(!auto); };
+$('neu').onclick = neu; $('size').onchange = neu;
+loop(dt => {
+  if (!W) return;
+  if (auto && !done) { acc += dt; if (acc > .8) { acc = 0; openBox(lo + Math.floor((hi - lo) / 2)); } }
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H);
+  const L = layout(), pad = Math.min(3, L.cw * .08);
+  for (let i = 0; i < n; i++) {
+    const x = (i % L.cols) * L.cw, y = Math.floor(i / L.cols) * L.ch, out = i < lo || i > hi, isO = open.has(i);
+    ctx.fillStyle = done && i === ti ? '#8fd18a' : isO ? (i === last ? '#f0c96b' : '#6b5a44') : out ? '#241b15' : '#8b5530';
+    ctx.beginPath(); ctx.roundRect(x + pad, y + pad, L.cw - 2 * pad, L.ch - 2 * pad, Math.min(6, L.cw * .15)); ctx.fill();
+    if ((isO || (done && i === ti)) && L.cw > 22) { ctx.fillStyle = '#16120e'; ctx.font = `600 ${Math.min(14, L.cw * .32)}px Inter,sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(V[i], x + L.cw / 2, y + L.ch / 2); }
+  }
+  if (!done && lo <= hi) { // zone restante
+    ctx.strokeStyle = '#e0b354'; ctx.lineWidth = 2;
+    for (const i of [lo, hi]) { const x = (i % L.cols) * L.cw, y = Math.floor(i / L.cols) * L.ch; ctx.strokeRect(x + 1, y + 1, L.cw - 2, L.ch - 2); }
+  }
+});
+neu();
+}
+</script>
+</body>
+</html>
