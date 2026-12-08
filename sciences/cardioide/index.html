@@ -2,47 +2,240 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Tables de multiplication sur un cercle</title>
 <link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../commun.css">
 <script src="../commun.js"></script>
+<style>
+.big-demo{width:100%;margin:4px 0 2px;min-height:54px;font-size:17px}
+.steps{counter-reset:s;list-style:none;padding:0;margin:8px 0 16px;display:grid;gap:8px}
+.steps li{background:var(--panel);border:1px solid var(--edge);border-radius:12px;padding:10px 14px 10px 50px;position:relative}
+.steps li::before{counter-increment:s;content:counter(s);position:absolute;left:12px;top:10px;width:26px;height:26px;border-radius:50%;background:var(--brass);color:#2a1a08;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:14px}
+.calc{font:600 18px/1.4 Inter,sans-serif;min-height:3.2em}
+.calc .a{color:#8fd18a}.calc .b{color:#ff8f6b}.calc small{display:block;font-weight:400;font-size:14px;color:var(--mute)}
+.tbl td,.tbl th{text-align:center}
+.tbl .hl{background:#e0b35433}
+.demo{position:fixed;inset:0;z-index:100;background:#05040a;cursor:none}
+.demo canvas{position:absolute;inset:0;width:100%;height:100%}
+.demo .cap{position:absolute;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom,0px));text-align:center;color:#ffffff70;font:500 15px Inter,sans-serif;letter-spacing:.04em;pointer-events:none;transition:opacity 2s}
+.demo .x{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:calc(12px + env(safe-area-inset-right,0px));flex:none;width:46px;min-height:46px;padding:0;border-radius:50%;
+  background:#ffffff14;border:1px solid #ffffff30;color:#ffffffb0;font-size:20px;transition:opacity 1.5s}
+.demo.calm{cursor:none}.demo.calm .x{opacity:0}.demo.calm .cap{opacity:.0}
+.demo .opts{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));left:calc(12px + env(safe-area-inset-left,0px));display:flex;gap:8px;transition:opacity 1.5s}
+.demo .opts button{flex:none;min-height:40px;font-size:14px;background:#ffffff14;border:1px solid #ffffff30;color:#ffffffc0}
+.demo .opts button.on{background:#ffffffd0;color:#05040a}
+.demo.calm .opts{opacity:0;pointer-events:none}
+</style>
 </head>
 <body>
 <div class="wrap">
   <a class="back" href="../">← Sciences</a>
   <h1>Les tables de multiplication sur un cercle</h1>
-  <p class="sub">On place des points autour d'un cercle et on relie chaque point n au point k × n. Des cœurs, des fleurs et des étoiles apparaissent.</p>
+  <p class="sub">On place des points autour d'un cercle et on relie chaque point n au point k × n. Avec de simples traits droits, des cœurs, des fleurs et des étoiles apparaissent.</p>
+  <button class="big-demo" id="demoBtn">✦ Démo infinie, lente et apaisante</button>
   <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
-  <div class="ctl"><label class="row">Table de <input type="range" id="k" min="2" max="100" step="0.01" value="2"><b id="kv"></b></label></div>
+  <div class="ctl"><label class="row">Table de <input type="range" id="k" min="2" max="200" step="0.01" value="2"><b id="kv"></b></label></div>
   <div class="ctl"><label class="row">Points <input type="range" id="n" min="10" max="500" value="200"><b id="nv"></b></label></div>
-  <div class="ctl"><button id="play">Défiler</button><button class="ghost" data-k="2">×2</button><button class="ghost" data-k="3">×3</button><button class="ghost" data-k="21">×21</button><button class="ghost" data-k="34">×34</button><button class="ghost" data-k="99">×99</button></div>
+  <div class="ctl"><button id="play">Défiler</button><button class="ghost" data-k="2">×2</button><button class="ghost" data-k="3">×3</button><button class="ghost" data-k="21">×21</button><button class="ghost" data-k="34">×34</button><button class="ghost" data-k="51">×51</button><button class="ghost" data-k="99">×99</button><button class="ghost" data-k="101">×101</button></div>
   <div class="note" id="msg"></div>
-  <h2>D'où viennent ces courbes ?</h2>
-  <p>Avec la table de 2 et 200 points, on relie 1 à 2, 2 à 4, 3 à 6… en faisant le tour du cercle quand on dépasse 200. Les fils s'accumulent et dessinent leur enveloppe : une <strong>cardioïde</strong>, en forme de cœur. C'est la même courbe que la lumière dessine au fond d'une tasse de café.</p>
-  <p>La table de 3 donne une néphroïde (deux lobes), la table de k donne une fleur à k − 1 pétales. Quand le multiplicateur est proche d'une fraction du nombre de points, les fils se regroupent en étoiles régulières.</p>
+
+  <h2>Comment c'est fait, pas à pas</h2>
+  <p>Regardez la figure se construire trait par trait, avec peu de points pour bien suivre. Chaque trait part d'un point (en vert) et arrive au point « multiplié » (en orange).</p>
+  <div class="board"><div class="fig" style="--ar:1"><canvas id="cv2"></canvas></div></div>
+  <div class="note calc" id="calc"></div>
+  <div class="ctl"><button id="b2play">Lecture</button><button class="ghost" id="b2step">Un trait de plus</button><button class="ghost" id="b2reset">Recommencer</button></div>
+  <div class="ctl"><label class="row">Points <select id="s2n"><option>10</option><option selected>20</option><option>36</option><option>60</option><option>120</option></select>
+    Table de <select id="s2k"><option>2</option><option>3</option><option>4</option><option>5</option></select></label></div>
+  <div class="ctl"><label class="row">Vitesse <input type="range" id="s2v" min="0.3" max="6" step="0.1" value="1"></label>
+    <button class="ghost" id="b2env" aria-pressed="false">Montrer la courbe cachée</button></div>
+
+  <h2>La règle, en quatre étapes</h2>
+  <ol class="steps">
+    <li><strong>On pose des points</strong> régulièrement autour d'un cercle et on les numérote 0, 1, 2… comme les heures d'une horloge.</li>
+    <li><strong>On choisit une table</strong>, par exemple celle de 2. Chaque numéro est multiplié : 1 donne 2, 2 donne 4, 3 donne 6…</li>
+    <li><strong>On fait le tour quand on dépasse.</strong> Avec 10 points, 7 × 2 = 14, mais il n'y a pas de point 14 : on continue de compter après le 9, comme une horloge qui repasse par midi. 14 tombe donc sur 4. En maths, on dit « 14 modulo 10 = 4 ».</li>
+    <li><strong>On relie</strong> chaque point à son résultat par un trait droit. C'est tout : il n'y a aucune courbe dans le dessin, seulement des traits.</li>
+  </ol>
+  <p>Avec 10 points et la table de 2, voici tous les traits :</p>
+  <div class="scroll"><table class="tbl" id="tbl"></table></div>
+
+  <h2>Pourquoi un cœur apparaît</h2>
+  <p>Aucun trait n'est courbe. Pourtant notre œil voit une courbe, parce que les traits se serrent tous contre une même ligne invisible sans jamais la traverser. Chaque trait la <strong>touche</strong> en un seul point, comme une règle posée contre un rond. Cette courbe que tous les traits effleurent s'appelle leur <strong>enveloppe</strong>. Avec la table de 2, c'est une <strong>cardioïde</strong>, du grec <em>kardia</em>, le cœur.</p>
+  <p>Plus il y a de points, plus les traits sont serrés, et plus la courbe paraît nette. Avec 10 points on devine à peine quelque chose ; avec 200, le cœur est évident. Le bouton « Montrer la courbe cachée » ci-dessus dessine l'enveloppe exacte par-dessus les traits.</p>
+  <p>On peut comprendre la forme ainsi : quand un point fait un tour, son partenaire (le point × 2) fait deux tours, il va deux fois plus vite. Près du point 0, les deux sont presque confondus, d'où la pointe du cœur. À l'opposé, le partenaire a pris un demi-tour d'avance et les traits sont longs : c'est le gros du cœur.</p>
+
+  <h2>Une famille de fleurs</h2>
+  <p>La table de 3 donne une <strong>néphroïde</strong> (en forme de rein, avec 2 lobes), la table de 4 trois pétales, la table de 5 quatre pétales… La table de k donne une fleur à <strong>k − 1 pétales</strong>. Ce sont des <strong>épicycloïdes</strong> : les courbes que trace un point d'une petite roue qui roule autour d'une grande. Pour la cardioïde, la petite roue a la même taille que la grande.</p>
+  <p>Entre deux tables entières, par exemple 2,5, la règle marche toujours (2,5 × 4 = 10). Les traits glissent alors en douceur d'une fleur à la suivante : c'est ce qu'on voit en faisant défiler.</p>
+
+  <h2>Les étoiles et les surprises</h2>
+  <p>Avec 200 points, certaines tables font apparaître des étoiles ou des carrés. La table de 51 : 51 = 1 + 50, et 50 est le quart de 200. Chaque point est donc envoyé sur lui-même, ou décalé d'un quart, d'un demi ou de trois quarts de tour selon son numéro : on voit des carrés et des croix. La table de 101 : les points pairs restent sur place et les impairs sont envoyés juste en face, ce qui dessine une étoile de diamètres.</p>
+  <p>Avec n points, les tables k et k + n donnent exactement le même dessin, puisqu'ajouter n revient à faire un tour de plus. Et la table de n − 1 relie chaque point à son symétrique : tous les traits sont parallèles.</p>
+
+  <h2>Le café et Mandelbrot</h2>
+  <p>Ces courbes apparaissent ailleurs. Au fond d'une tasse au soleil, la lumière réfléchie par la paroi dessine une néphroïde, la courbe de la table de 3. Si la lumière part d'un point du bord de la tasse, on obtient une cardioïde. Et le gros corps de l'ensemble de Mandelbrot, la célèbre fractale, est exactement une cardioïde.</p>
   <p class="hint">Inspiré de la vidéo de Mathologer « Times Tables, Mandelbrot and the Heart of Mathematics ».</p>
 </div>
+
+<div class="demo" id="demo" hidden>
+  <canvas id="cv3"></canvas>
+  <div class="opts"><button id="dCol" class="on">Couleurs</button><button id="dTrail">Traînées</button></div>
+  <button class="x" id="dX" aria-label="Quitter la démo">✕</button>
+  <div class="cap" id="dCap"></div>
+</div>
+
 <script>
 {
+// Couleurs : les traits sont rangés en paquets de teintes voisines pour dessiner vite
+const BUCKETS = 36;
+function strokeTable(ctx, cx, cy, r, n, k, rot, colorOf, width) {
+  const paths = Array.from({length: BUCKETS}, () => new Path2D());
+  const nn = Math.floor(n);
+  for (let i = 0; i < nn; i++) {
+    const a = Math.PI + rot + i / n * 2 * Math.PI, b = Math.PI + rot + (i * k % n) / n * 2 * Math.PI;
+    const p = paths[Math.min(BUCKETS - 1, Math.floor(i / nn * BUCKETS))];
+    p.moveTo(cx + r * Math.cos(a), cy + r * Math.sin(a)); p.lineTo(cx + r * Math.cos(b), cy + r * Math.sin(b));
+  }
+  ctx.lineWidth = width;
+  paths.forEach((p, j) => { ctx.strokeStyle = colorOf(j / BUCKETS); ctx.stroke(p); });
+}
+
+// ---------- figure principale ----------
 const cv = $('cv'); let W, H, k = 2, n = 200, play = false;
 const ctx = fit(cv, (w, h) => { W = w; H = h; });
 function draw() {
   if (!W) return; ctx.fillStyle = '#0f0b08'; ctx.fillRect(0, 0, W, H);
-  const r = Math.min(W, H) / 2 - 10, cx = W / 2, cy = H / 2, P = i => { const a = Math.PI + i / n * 2 * Math.PI; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; };
-  ctx.strokeStyle = '#3d2e23'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.stroke();
-  ctx.lineWidth = n > 300 ? .5 : .8; ctx.strokeStyle = `hsla(${(k * 37) % 360},80%,65%,.75)`; ctx.beginPath();
-  for (let i = 0; i < n; i++) { const [x1, y1] = P(i), [x2, y2] = P(i * k % n); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); }
-  ctx.stroke(); ctx.lineWidth = 1;
+  const r = Math.min(W, H) / 2 - 10, cx = W / 2, cy = H / 2;
+  ctx.strokeStyle = '#3d2e23'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.stroke();
+  const h0 = (k * 37) % 360;
+  ctx.globalCompositeOperation = 'lighter';
+  strokeTable(ctx, cx, cy, r, n, k, 0, t => `hsla(${h0 + t * 90},80%,62%,.6)`, n > 300 ? .5 : .8);
+  ctx.globalCompositeOperation = 'source-over';
 }
 function info() { $('kv').textContent = fr(k, 2); $('nv').textContent = n; $('k').value = k; const K = Math.round(k);
-  $('msg').innerHTML = Math.abs(k - K) < 0.005 ? (K === 2 ? 'Table de 2 : la <em>cardioïde</em>.' : K === 3 ? 'Table de 3 : la <em>néphroïde</em>.' : `Table de ${K} : une fleur à <em>${K - 1} pétales</em>.`) : `Table de ${fr(k, 2)} : les fils glissent d'une figure à la suivante.`; }
-loop(dt => { if (play) { k += dt * 0.15; if (k > 100) k = 2; info(); } draw(); });
+  $('msg').innerHTML = Math.abs(k - K) < 0.005 ? (K === 2 ? 'Table de 2 : la <em>cardioïde</em>, en forme de cœur.' : K === 3 ? 'Table de 3 : la <em>néphroïde</em>, en forme de rein.' : `Table de ${K} : une fleur à <em>${K - 1} pétales</em>.`) : `Table de ${fr(k, 2)} : les fils glissent d'une figure à la suivante.`; }
 $('k').oninput = () => { k = +$('k').value; info(); };
 $('n').oninput = () => { n = +$('n').value; info(); };
 $('play').onclick = () => { play = !play; $('play').textContent = play ? 'Pause' : 'Défiler'; };
 document.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { k = +b.dataset.k; info(); });
 info();
+
+// ---------- construction pas à pas ----------
+const cv2 = $('cv2'); let W2, H2;
+const c2 = fit(cv2, (w, h) => { W2 = w; H2 = h; });
+const S = {n: 20, k: 2, i: 0, p: 0, play: false, speed: 1, env: false, done: false};
+function target(i) { return i * S.k % S.n; }
+function explain() {
+  const i = Math.min(S.i, S.n - 1), m = i * S.k, j = m % S.n, t = Math.floor(m / S.n);
+  if (S.done) { $('calc').innerHTML = `Les ${S.n} traits sont posés. ${S.n < 60 ? 'Avec si peu de points, la forme se devine à peine : essayez 60 ou 120 points.' : 'Les traits se serrent contre une courbe qu\'aucun d\'eux ne dessine vraiment.'}<small>Appuyez sur « Montrer la courbe cachée » pour voir l'enveloppe exacte.</small>`; return; }
+  let why;
+  if (t === 0) why = `${m} existe sur le cercle (de 0 à ${S.n - 1}) : pas besoin de faire le tour.`;
+  else if (t === 1) why = `Il n'y a que ${S.n} points : on fait un tour complet. ${m} − ${S.n} = ${j}.`;
+  else why = `On fait ${t} tours complets : ${m} − ${t} × ${S.n} = ${j}.`;
+  $('calc').innerHTML = `Point <span class="a">${i}</span> : ${i} × ${S.k} = ${m}${j !== m ? ` → point <span class="b">${j}</span>` : ''}<small>${why} On relie ${i} à ${j}.</small>`;
+}
+function reset2() { S.n = +$('s2n').value; S.k = +$('s2k').value; S.i = 0; S.p = 0; S.done = false; explain(); }
+function pos(i, cx, cy, r) { const a = Math.PI + i / S.n * 2 * Math.PI; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; }
+function draw2() {
+  if (!W2) return; c2.fillStyle = '#0f0b08'; c2.fillRect(0, 0, W2, H2);
+  const lab = S.n <= 36, r = Math.min(W2, H2) / 2 - (lab ? 30 : 14), cx = W2 / 2, cy = H2 / 2;
+  c2.strokeStyle = '#3d2e23'; c2.lineWidth = 1; c2.beginPath(); c2.arc(cx, cy, r, 0, 7); c2.stroke();
+  // traits déjà posés
+  c2.strokeStyle = 'rgba(224,179,84,.7)'; c2.lineWidth = S.n > 60 ? .8 : 1.3; c2.beginPath();
+  for (let i = 0; i < Math.min(S.i, S.n); i++) { const [x1, y1] = pos(i, cx, cy, r), [x2, y2] = pos(target(i), cx, cy, r); c2.moveTo(x1, y1); c2.lineTo(x2, y2); }
+  c2.stroke();
+  // trait en cours, tracé progressivement
+  if (!S.done) {
+    const i = S.i, j = target(i), [x1, y1] = pos(i, cx, cy, r), [x2, y2] = pos(j, cx, cy, r), q = Math.min(1, S.p);
+    c2.strokeStyle = '#fff4d6'; c2.lineWidth = 2.5; c2.beginPath(); c2.moveTo(x1, y1); c2.lineTo(x1 + (x2 - x1) * q, y1 + (y2 - y1) * q); c2.stroke();
+    for (const [x, y, col] of [[x1, y1, '#8fd18a'], [x2, y2, '#ff8f6b']]) { c2.fillStyle = col; c2.beginPath(); c2.arc(x, y, 7, 0, 7); c2.fill(); }
+  }
+  // points et numéros
+  for (let i = 0; i < S.n; i++) {
+    const [x, y] = pos(i, cx, cy, r); c2.fillStyle = '#bfae98'; c2.beginPath(); c2.arc(x, y, lab ? 3 : 1.6, 0, 7); c2.fill();
+    if (lab) { const [lx, ly] = pos(i, cx, cy, r + 17); c2.fillStyle = '#bfae98'; c2.font = '600 12px Inter,sans-serif'; c2.textAlign = 'center'; c2.textBaseline = 'middle'; c2.fillText(i, lx, ly); }
+  }
+  // enveloppe exacte : épicycloïde (k·e^{iφ} + e^{ikφ}) / (k + 1)
+  if (S.env) {
+    c2.strokeStyle = '#6cc3e0'; c2.lineWidth = 2.5; c2.setLineDash([7, 5]); c2.beginPath();
+    for (let s = 0; s <= 720; s++) { const f = s / 720 * 2 * Math.PI, K = S.k, x = cx - r * (K * Math.cos(f) + Math.cos(K * f)) / (K + 1), y = cy - r * (K * Math.sin(f) + Math.sin(K * f)) / (K + 1); s ? c2.lineTo(x, y) : c2.moveTo(x, y); }
+    c2.stroke(); c2.setLineDash([]);
+  }
+}
+function advance(dt) {
+  if (!S.play || S.done) return;
+  const perLine = S.n > 60 ? .25 : 1.1;
+  S.p += dt * S.speed / perLine;
+  if (S.p >= 1.25) { S.p = 0; S.i++; if (S.i >= S.n) { S.done = true; S.play = false; $('b2play').textContent = 'Lecture'; } explain(); }
+}
+$('b2play').onclick = () => { if (S.done) reset2(); S.play = !S.play; $('b2play').textContent = S.play ? 'Pause' : 'Lecture'; };
+$('b2step').onclick = () => { if (S.done) return; S.play = false; $('b2play').textContent = 'Lecture'; S.p = 0; S.i++; if (S.i >= S.n) S.done = true; explain(); };
+$('b2reset').onclick = () => { reset2(); };
+$('s2n').onchange = $('s2k').onchange = () => { reset2(); };
+$('s2v').oninput = () => { S.speed = +$('s2v').value; };
+$('b2env').onclick = () => { S.env = !S.env; $('b2env').classList.toggle('on', S.env); $('b2env').setAttribute('aria-pressed', S.env); $('b2env').textContent = S.env ? 'Cacher la courbe' : 'Montrer la courbe cachée'; };
+reset2();
+
+// tableau des traits pour 10 points
+$('tbl').innerHTML = '<tr><th>Point</th>' + [...Array(10).keys()].map(i => `<td>${i}</td>`).join('') + '</tr><tr><th>× 2</th>' + [...Array(10).keys()].map(i => `<td>${i * 2}</td>`).join('') +
+  '</tr><tr><th>Relié à</th>' + [...Array(10).keys()].map(i => `<td class="${i * 2 >= 10 ? 'hl' : ''}">${i * 2 % 10}</td>`).join('') + '</tr>';
+
+// ---------- démo infinie ----------
+const demo = $('demo'), cv3 = $('cv3'); let W3, H3, D = null, wake = null;
+const c3 = fit(cv3, (w, h) => { W3 = w; H3 = h; if (D) D.clear = true; });
+const NICE = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 17, 21, 26, 29, 34, 41, 51];
+const ease = x => x * x * (3 - 2 * x);
+function pickK() { return R.rand() < .7 ? NICE[R.int(NICE.length)] : 2 + R.rand() * 38; }
+function startDemo() {
+  demo.hidden = false;
+  D = {k: 2, k0: 2, k1: pickK(), t: 0, dur: 26, hold: 5, n: 240, n0: 240, n1: 240, hue: R.rand() * 360, rot: 0, colors: true, trail: false, clear: true, idle: 0};
+  calmSoon();
+  try { navigator.wakeLock && navigator.wakeLock.request('screen').then(l => wake = l).catch(() => {}); } catch (e) {}
+  try { demo.requestFullscreen && demo.requestFullscreen().catch(() => {}); } catch (e) {}
+}
+function stopDemo() {
+  demo.hidden = true; D = null;
+  try { wake && wake.release(); } catch (e) {} wake = null;
+  try { document.fullscreenElement && document.exitFullscreen(); } catch (e) {}
+}
+let calmT = 0;
+function calmSoon() { demo.classList.remove('calm'); clearTimeout(calmT); calmT = setTimeout(() => demo.classList.add('calm'), 3500); }
+demo.addEventListener('pointermove', calmSoon); demo.addEventListener('pointerdown', e => { if (e.target === cv3) calmSoon(); });
+$('dX').onclick = stopDemo;
+$('dCol').onclick = () => { D.colors = !D.colors; $('dCol').classList.toggle('on', D.colors); calmSoon(); };
+$('dTrail').onclick = () => { D.trail = !D.trail; $('dTrail').classList.toggle('on', D.trail); D.clear = true; calmSoon(); };
+addEventListener('keydown', e => { if (e.key === 'Escape' && D) stopDemo(); });
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && D && !demo.hidden && document.fullscreenEnabled) {} });
+$('demoBtn').onclick = startDemo;
+function stepDemo(dt) {
+  if (!W3) return;
+  const d = D; d.t += dt;
+  // la table glisse lentement d'une valeur à la suivante, puis s'attarde
+  if (d.t < d.dur) d.k = d.k0 + (d.k1 - d.k0) * ease(d.t / d.dur);
+  else if (d.t > d.dur + d.hold) { d.k0 = d.k = d.k1; d.k1 = pickK(); if (Math.abs(d.k1 - d.k0) < 1) d.k1 = d.k0 + 3;
+    d.dur = 18 + Math.min(40, Math.abs(d.k1 - d.k0) * 1.2); d.hold = Number.isInteger(d.k0) ? 6 : 2; d.t = 0;
+    d.n0 = d.n; d.n1 = 160 + R.int(320); }
+  d.n = d.n0 + (d.n1 - d.n0) * ease(Math.min(1, d.t / Math.max(1, d.dur)));
+  d.hue = (d.hue + dt * 4) % 360; d.rot += dt * .02;
+  const cx = W3 / 2, cy = H3 / 2, br = 1 + .012 * Math.sin(performance.now() / 4000 * Math.PI), r = Math.min(W3, H3) / 2 * .9 * br;
+  if (d.clear || !d.trail) { c3.fillStyle = '#05040a'; c3.fillRect(0, 0, W3, H3); d.clear = false; }
+  else { c3.fillStyle = 'rgba(5,4,10,.16)'; c3.fillRect(0, 0, W3, H3); }
+  const g = c3.createRadialGradient(cx, cy, 0, cx, cy, r * 1.2); g.addColorStop(0, `hsla(${d.hue},60%,14%,.35)`); g.addColorStop(1, 'rgba(0,0,0,0)');
+  c3.fillStyle = g; c3.fillRect(0, 0, W3, H3);
+  c3.strokeStyle = `hsla(${d.hue},40%,60%,.12)`; c3.lineWidth = 1; c3.beginPath(); c3.arc(cx, cy, r, 0, 7); c3.stroke();
+  c3.globalCompositeOperation = 'lighter';
+  const span = 140 + 80 * Math.sin(performance.now() / 23000);
+  strokeTable(c3, cx, cy, r, d.n, d.k, d.rot, d.colors ? t => `hsla(${d.hue + t * span},75%,60%,.42)` : t => `hsla(40,30%,${70 + t * 15}%,.35)`, d.n > 380 ? .55 : .75);
+  c3.globalCompositeOperation = 'source-over';
+  $('dCap').textContent = `Table de ${fr(d.k, d.k % 1 ? 2 : 0)} · ${Math.round(d.n)} points`;
+}
+
+loop(dt => {
+  if (D) { stepDemo(dt); return; }
+  if (play) { k += dt * 0.15; if (k > 200) k = 2; info(); }
+  draw(); advance(dt); draw2();
+});
 }
 </script>
 </body>
