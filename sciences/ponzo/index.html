@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Les rails de Ponzo</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Les rails de Ponzo</h1>
+  <p class="sub">Deux barres entre deux rails qui se rejoignent au loin. Réglez la barre du bas pour qu'elle ait la même longueur que celle du haut.</p>
+<div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Longueur de la barre du bas <input type="range" id="l" min="0.6" max="1.6" step="0.005" value="1.2"></label></div>
+  <div class="ctl"><button id="check">Vérifier</button><button class="ghost" id="rails">Enlever les rails</button></div>
+  <div class="note" id="msg">Faites confiance à vos yeux.</div>
+  <h2>Le cerveau corrige la distance</h2>
+  <p>Deux lignes qui convergent sont, pour le cerveau, deux lignes parallèles qui s'éloignent, comme des rails. La barre du haut est donc « plus loin ». Un objet lointain qui fait la même taille sur la rétine qu'un objet proche doit être plus grand en réalité : le cerveau l'agrandit. On règle donc la barre du bas trop longue.</p>
+  <p>Mario Ponzo a décrit l'illusion en 1911. Elle explique en partie pourquoi la Lune paraît énorme à l'horizon : avec le paysage, le cerveau la juge plus lointaine qu'au zénith, et l'agrandit. Les peuples qui vivent sans lignes droites ni perspective dans leur environnement y seraient moins sensibles.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, rails = true, shown = false;
+const ctx = fit(cv, (w, h) => { W = w; H = h; draw(); });
+function draw() { if (!W) return; ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); const L = W * .22, k = +$('l').value;
+  if (rails) { ctx.strokeStyle = '#8b7357'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(W * .12, H * .97); ctx.lineTo(W * .45, H * .03); ctx.moveTo(W * .88, H * .97); ctx.lineTo(W * .55, H * .03); ctx.stroke();
+    ctx.lineWidth = 3; for (let i = 1; i < 12; i++) { const f = i / 12, y = H * (.97 - .94 * Math.pow(f, .8)), xl = W * (.12 + .33 * Math.pow(f, .8)), xr = W - xl; ctx.beginPath(); ctx.moveTo(xl - 6, y); ctx.lineTo(xr + 6, y); ctx.stroke(); } }
+  ctx.fillStyle = '#ff6b57'; ctx.fillRect(W / 2 - L / 2, H * .25, L, 9); ctx.fillRect(W / 2 - L * k / 2, H * .75, L * k, 9);
+  if (shown) { ctx.strokeStyle = '#8fd18a'; ctx.lineWidth = 2; ctx.setLineDash([5, 4]); ctx.strokeRect(W / 2 - L / 2, H * .75 - 3, L, 15); ctx.setLineDash([]); } }
+$('l').oninput = () => { shown = false; draw(); };
+$('check').onclick = () => { shown = true; draw(); const k = +$('l').value; $('msg').innerHTML = Math.abs(k - 1) < .03 ? '<em>Bravo</em>, longueurs égales.' : `Votre barre est ${k > 1 ? 'trop longue' : 'trop courte'} de <em>${fr(Math.abs(k - 1) * 100, 0)} %</em>. Le cadre vert montre la bonne longueur.`; };
+$('rails').onclick = () => { rails = !rails; $('rails').textContent = rails ? 'Enlever les rails' : 'Remettre les rails'; draw(); };
+}
+</script>
+</body>
+</html>

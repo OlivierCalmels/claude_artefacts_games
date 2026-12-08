@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Les bandes de Mach</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Les bandes de Mach</h1>
+  <p class="sub">Chaque bande grise est parfaitement uniforme. Pourtant, chacune paraît plus claire du côté de sa voisine sombre, et plus sombre du côté de sa voisine claire.</p>
+<div class="board"><div class="fig" style="--ar:1.6"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button id="iso">Isoler une bande</button><button class="ghost" id="prof">Afficher le vrai profil de luminosité</button></div>
+  <div class="ctl"><label class="row">Nombre de marches <input type="range" id="n" min="4" max="14" value="8"></label></div>
+  <h2>La rétine accentue les bords</h2>
+  <p>Ernst Mach, physicien et philosophe autrichien, a décrit cet effet en 1865. Comme pour la grille d'Hermann, il vient de l'<strong>inhibition latérale</strong> : chaque cellule de la rétine est freinée par ses voisines. Près d'un bord avec une zone plus claire, une cellule est davantage freinée et paraît plus sombre ; près d'un bord plus sombre, elle l'est moins et paraît plus claire. Le profil que vous percevez a des « dents » qui n'existent pas dans l'image.</p>
+  <p>Cette accentuation des contours est utile : elle rend les bords des objets plus nets. Les logiciels de retouche font la même chose avec le filtre « accentuation » (netteté), et les radiologues doivent s'en méfier, car une bande de Mach peut ressembler à une lésion sur une radiographie.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, iso = false, prof = false;
+const ctx = fit(cv, (w, h) => { W = w; H = h; draw(); });
+function draw() { if (!W) return; const n = +$('n').value, bw = W / n; ctx.fillStyle = '#7f7f7f'; ctx.fillRect(0, 0, W, H);
+  const g = i => Math.round(30 + i * (200 / (n - 1)));
+  for (let i = 0; i < n; i++) { if (iso && i !== Math.floor(n / 2)) continue; ctx.fillStyle = `rgb(${g(i)},${g(i)},${g(i)})`; ctx.fillRect(i * bw, 0, Math.ceil(bw), H * (prof ? .62 : 1)); }
+  if (prof) { ctx.fillStyle = '#16120e'; ctx.fillRect(0, H * .62, W, H * .38); ctx.strokeStyle = '#8fd18a'; ctx.lineWidth = 2.5; ctx.beginPath();
+    for (let i = 0; i < n; i++) { const y = H * .97 - g(i) / 255 * H * .3; i ? ctx.lineTo(i * bw, y) : ctx.moveTo(0, y); ctx.lineTo((i + 1) * bw, y); } ctx.stroke();
+    ctx.strokeStyle = '#ff6b57'; ctx.setLineDash([4, 3]); ctx.beginPath();
+    for (let i = 0; i < n; i++) { const y = H * .97 - g(i) / 255 * H * .3, d = 9; ctx.moveTo(i * bw, y + (i ? -d : 0)); ctx.quadraticCurveTo(i * bw + bw * .15, y, i * bw + bw / 2, y); ctx.quadraticCurveTo((i + 1) * bw - bw * .15, y, (i + 1) * bw, y + (i < n - 1 ? d : 0)); } ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = '#bfae98'; ctx.font = '12px Inter,sans-serif'; ctx.fillText('vert : la vraie luminosité · rouge : ce que l\'on perçoit', 8, H * .66); } }
+$('n').oninput = draw;
+$('iso').onclick = () => { iso = !iso; $('iso').textContent = iso ? 'Remettre les voisines' : 'Isoler une bande'; draw(); };
+$('prof').onclick = () => { prof = !prof; $('prof').textContent = prof ? 'Cacher le profil' : 'Afficher le vrai profil de luminosité'; draw(); };
+}
+</script>
+</body>
+</html>

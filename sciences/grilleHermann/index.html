@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Les points noirs qui clignotent</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Les points noirs qui clignotent</h1>
+  <p class="sub">Regardez la grille. Des taches sombres apparaissent aux croisements… sauf à celui que vous fixez. Activez les points blancs : ils se mettent à clignoter en noir.</p>
+<div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button id="dots">Ajouter les points blancs</button><button class="ghost" id="tilt">Tordre les lignes</button></div>
+  <div class="ctl"><label class="row">Largeur des allées <input type="range" id="g" min="0.08" max="0.45" step="0.01" value="0.18"></label></div>
+  <h2>Ce que fait la rétine avant le cerveau</h2>
+  <p>La grille d'Hermann (1870) : aux croisements des allées blanches, on voit des taches grises fantômes. L'explication classique vient de l'<strong>inhibition latérale</strong> dans la rétine : chaque cellule est freinée par ses voisines éclairées. Un croisement est entouré de blanc des quatre côtés, il est donc plus « freiné » qu'une allée et paraît plus sombre. Au centre du regard, les champs récepteurs sont si petits que l'effet disparaît : la tache n'est jamais là où on regarde.</p>
+  <p>La version avec des points blancs, la <strong>grille scintillante</strong>, a été découverte par hasard en 1994 : les points paraissent clignoter en noir quand on bouge les yeux, ce que l'explication rétinienne ne prédit pas entièrement. Tordre légèrement les lignes fait disparaître les deux effets, preuve que des mécanismes du cerveau, sensibles à l'alignement, sont aussi en jeu.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, dots = false, tilt = false;
+const ctx = fit(cv, (w, h) => { W = w; H = h; draw(); });
+function draw() { if (!W) return; const g = +$('g').value, n = 6, cell = Math.min(W, H) / n, sq = cell * (1 - g), ox = (W - n * cell) / 2 + cell * g / 2, oy = (H - n * cell) / 2 + cell * g / 2;
+  ctx.fillStyle = dots ? '#7d7d7d' : '#fff'; ctx.fillRect(0, 0, W, H);
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) { ctx.save(); const x = ox + c * cell, y = oy + r * cell; if (tilt) { ctx.translate(x + sq / 2, y + sq / 2); ctx.rotate(Math.sin(r * 1.7 + c) * .12); ctx.translate(-x - sq / 2, -y - sq / 2); }
+    ctx.fillStyle = '#000'; ctx.fillRect(x, y, sq, sq); ctx.restore(); }
+  if (dots) { ctx.fillStyle = '#fff'; for (let r = 1; r < n; r++) for (let c = 1; c < n; c++) { ctx.beginPath(); ctx.arc(ox + c * cell - cell * g / 2, oy + r * cell - cell * g / 2, cell * g * .38, 0, 7); ctx.fill(); } } }
+$('g').oninput = draw;
+$('dots').onclick = () => { dots = !dots; $('dots').textContent = dots ? 'Enlever les points blancs' : 'Ajouter les points blancs'; draw(); };
+$('tilt').onclick = () => { tilt = !tilt; $('tilt').textContent = tilt ? 'Redresser les lignes' : 'Tordre les lignes'; draw(); };
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>L'image immobile qui se met à bouger</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>L'image immobile qui se met à bouger</h1>
+  <p class="sub">Fixez le centre de la spirale pendant 30 secondes sans bouger les yeux. Quand elle s'arrête, regardez le motif immobile, ou votre main : il semble rétrécir ou gonfler.</p>
+<div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button id="go">Lancer 30 secondes</button><button class="ghost" id="dir">Sens : vers l'extérieur</button></div>
+  <div class="note" id="msg">Gardez les yeux sur le point central.</div>
+  <h2>Des détecteurs de mouvement fatigués</h2>
+  <p>Le cerveau détecte le mouvement avec des neurones spécialisés, chacun sensible à une direction. Quand rien ne bouge, ceux qui voient « vers le haut » et ceux qui voient « vers le bas » s'équilibrent. Après 30 secondes de mouvement dans un sens, les détecteurs de ce sens sont <strong>fatigués</strong> (on dit « adaptés ») : face à une image fixe, ils répondent moins que leurs opposés, et le cerveau conclut que l'image bouge dans l'autre sens.</p>
+  <p>Aristote l'avait déjà remarqué. Le nom anglais, <em>waterfall illusion</em>, vient d'un récit de 1834 : après avoir longtemps regardé une chute d'eau, les rochers à côté semblaient remonter. Bizarrement, l'image paraît bouger sans changer de place, ce qui montre que mouvement et position sont calculés par des circuits différents.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, t = -1, dir = 1, ph = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+$('go').onclick = () => { t = 0; $('msg').textContent = 'Fixez le point central…'; };
+$('dir').onclick = () => { dir = -dir; $('dir').textContent = 'Sens : ' + (dir > 0 ? 'vers l\'extérieur' : 'vers l\'intérieur'); };
+loop(dt => { if (!W) return; const running = t >= 0 && t < 30; if (t >= 0) t += dt; if (running) ph += dt * 1.4 * dir;
+  if (t >= 30 && t < 30 + dt * 1.5) $('msg').innerHTML = '<em>Stop !</em> Regardez le motif immobile, ou votre main : ' + (dir > 0 ? 'il semble rétrécir.' : 'il semble gonfler.');
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); const cx = W / 2, cy = H / 2, R = Math.min(W, H) * .48;
+  for (let k = 0; k < 4; k++) { ctx.strokeStyle = k % 2 ? '#e0b354' : '#6b4a2a'; ctx.lineWidth = R * .07; ctx.beginPath();
+    for (let a = 0; a < 6 * Math.PI; a += .05) { const r = R * a / (6 * Math.PI), ang = a + k * Math.PI / 2 - ph; const x = cx + r * Math.cos(ang), y = cy + r * Math.sin(ang); a ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke(); }
+  ctx.fillStyle = '#ff6b57'; ctx.beginPath(); ctx.arc(cx, cy, 6, 0, 7); ctx.fill();
+  if (t >= 0 && t < 30) { ctx.fillStyle = '#f3eadb'; ctx.font = '600 16px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText(Math.ceil(30 - t) + ' s', 10, 24); } });
+}
+</script>
+</body>
+</html>

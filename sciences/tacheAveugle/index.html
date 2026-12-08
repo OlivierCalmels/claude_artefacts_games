@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trouver sa tache aveugle</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+<style>
+.blind{position:relative;height:150px;background:#efe6d2;border-radius:14px;margin:8px 0;overflow:hidden}.blind .x{position:absolute;top:50%;transform:translate(-50%,-50%);font:700 34px Inter,sans-serif;color:#111}.blind .dot{position:absolute;top:50%;width:26px;height:26px;border-radius:50%;background:#d8322e;transform:translate(-50%,-50%)}.blind .line{position:absolute;left:0;right:0;top:50%;height:6px;margin-top:-3px;background:#2d6be4}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Trouver sa tache aveugle</h1>
+  <p class="sub">Chaque œil a un trou dans son champ de vision, là où le nerf optique quitte la rétine. Vous ne l'avez jamais remarqué. Voici comment le trouver.</p>
+  <div class="ctl"><button id="mode1" class="on">Le point qui disparaît</button><button class="ghost" id="mode2">La ligne qui se répare</button></div>
+  <div class="ctl"><label class="row">Écartement <input type="range" id="d" min="30" max="80" value="62"><b id="dv"></b></label></div>
+  <div class="blind" id="bl"><span class="x" id="x">+</span><span class="dot" id="dot"></span></div>
+  <ol>
+    <li>Tenez l'écran à environ 30 cm, à bout de bras plié.</li>
+    <li>Fermez l'œil <b>gauche</b>. Avec l'œil droit, fixez la croix <b>+</b> (ne regardez jamais le point).</li>
+    <li>Rapprochez ou éloignez lentement l'écran : à une certaine distance, le point rouge <b>disparaît</b>.</li>
+  </ol>
+  <div class="note">Rien ne se passe ? Changez l'écartement, ou tournez le téléphone en mode paysage.</div>
+  <h2>Pourquoi on ne voit pas le trou</h2>
+  <p>Au fond de l'œil, toutes les fibres nerveuses de la rétine se rassemblent pour former le nerf optique. À cet endroit, la <strong>papille</strong>, il n'y a aucun capteur de lumière : c'est la tache aveugle, environ 15° à côté du centre du regard, assez grande pour cacher une tête humaine à quelques mètres. Edme Mariotte l'a découverte vers 1660.</p>
+  <p>Nous ne la voyons jamais, pour deux raisons : l'autre œil voit ce qui manque, et le cerveau <strong>remplit</strong> le trou avec ce qui l'entoure. Essayez la version « ligne » : à la place du point, la ligne bleue semble continue, alors qu'elle est coupée au niveau de la tache. Le cerveau n'affiche pas ce que l'œil voit, mais ce qui est le plus probable.</p>
+</div>
+<script>
+{
+let m2 = false;
+function upd() { const d = +$('d').value; $('dv').textContent = d + ' %';
+  $('bl').innerHTML = m2 ? `<span class="line" style="clip-path:polygon(0 0,${50 + d / 2 - 4}% 0,${50 + d / 2 - 4}% 100%,0 100%,0 0,${50 + d / 2 + 4}% 0,100% 0,100% 100%,${50 + d / 2 + 4}% 100%)"></span><span class="x" style="left:${50 - d / 2}%">+</span>`
+    : `<span class="x" id="x" style="left:${50 - d / 2}%">+</span><span class="dot" id="dot" style="left:${50 + d / 2}%"></span>`; }
+$('d').oninput = upd;
+$('mode1').onclick = () => { m2 = false; $('mode1').className = 'on'; $('mode2').className = 'ghost'; upd(); };
+$('mode2').onclick = () => { m2 = true; $('mode2').className = 'on'; $('mode1').className = 'ghost'; upd(); };
+upd();
+}
+</script>
+</body>
+</html>

@@ -287,6 +287,16 @@ const ICON = {
   jevons: `<path d='M10 44q14-30 26-6t26-30' stroke='${C}' stroke-width='2.5' fill='none'/><path d='M10 14l52 30' stroke='${V}' stroke-width='2' stroke-dasharray='3 3'/><circle cx='36' cy='38' r='4' fill='${G}'/>`,
   fermi: `${Array.from({length: 40}, (_, i) => { const a = i * 0.7, r = i * 0.7; return `<circle cx='${36 + Math.cos(a) * r}' cy='${28 + Math.sin(a) * r * 0.6}' r='1' fill='${I}'/>`; }).join('')}<circle cx='48' cy='20' r='2.5' fill='${V}'/><text x='14' y='50' font-size='12' fill='${G}' font-family='Spectral'>?</text>`,
   seriesHasard: `<text x='36' y='22' font-size='10' text-anchor='middle' fill='${G}' font-family='monospace'>PFPFFPFP</text><text x='36' y='42' font-size='10' text-anchor='middle' fill='${B}' font-family='monospace'>PPPPFFPF</text>`,
+  ebbinghaus: `<circle cx='20' cy='28' r='6' fill='${C}'/>${[0,1,2,3,4,5].map(i => `<circle cx='${20 + Math.cos(i * 1.05) * 15}' cy='${28 + Math.sin(i * 1.05) * 15}' r='6.5' fill='#6b5a44'/>`).join('')}<circle cx='52' cy='28' r='6' fill='${C}'/>${[0,1,2,3,4,5,6,7].map(i => `<circle cx='${52 + Math.cos(i * .785) * 10}' cy='${28 + Math.sin(i * .785) * 10}' r='2.2' fill='#6b5a44'/>`).join('')}`,
+  murCafe: `${[0,1,2,3,4].map(r => [0,1,2,3].map(c => `<rect x='${4 + c * 18 + (r % 2) * 7}' y='${6 + r * 9}' width='9' height='8' fill='#111'/>`).join('')).join('')}${[0,1,2,3,4,5].map(r => `<path d='M2 ${5.5 + r * 9}H70' stroke='#888' stroke-width='1'/>`).join('')}`,
+  grilleHermann: `${[0,1,2].map(r => [0,1,2,3].map(c => `<rect x='${6 + c * 16}' y='${4 + r * 17}' width='13' height='14' fill='#111'/>`).join('')).join('')}<rect x='2' y='2' width='68' height='52' fill='none'/>${[[20,19],[36,19],[52,19],[20,36],[36,36],[52,36]].map(([x,y]) => `<circle cx='${x - 0.5}' cy='${y - 0.5}' r='2' fill='#fff'/>`).join('')}`,
+  kanizsa: `${[[36,8],[14,46],[58,46]].map(([x,y], i) => `<circle cx='${x}' cy='${y}' r='8' fill='${I}'/>`).join('')}<path d='M36 14L19 42H53z' fill='#1a120d'/>`,
+  tacheAveugle: `<text x='16' y='34' font-size='16' text-anchor='middle' fill='${I}' font-family='Inter'>+</text><circle cx='54' cy='28' r='6' fill='${C}'/><path d='M6 46H66' stroke='${B}' stroke-width='3'/>`,
+  cascade: `<path d='M36 28m-3 0a3 3 0 1 1 6 0a7 7 0 1 1-14 0a11 11 0 1 1 22 0a15 15 0 1 1-30 0' stroke='${G}' stroke-width='3' fill='none'/>`,
+  ponzo: `<path d='M24 52L34 4M48 52L38 4' stroke='#6b5a44' stroke-width='2.5'/><path d='M30 14h12' stroke='${C}' stroke-width='3'/><path d='M30 42h12' stroke='${C}' stroke-width='3'/>`,
+  ceciteChangement: `<rect x='6' y='10' width='26' height='34' rx='3' fill='#2f4f3a'/><rect x='40' y='10' width='26' height='34' rx='3' fill='#2f4f3a'/><circle cx='19' cy='22' r='5' fill='${G}'/><circle cx='53' cy='22' r='5' fill='#2f4f3a'/><path d='M12 40h14M46 40h14' stroke='${I}' stroke-width='2'/>`,
+  daltonisme: `${Array.from({length: 30}, (_, i) => { const a = i * 2.4, r = 3 + (i * 7) % 20; return `<circle cx='${36 + Math.cos(a) * r}' cy='${28 + Math.sin(a) * r * .9}' r='2.6' fill='${i % 3 ? '#c9a23a' : '#d0573a'}'/>`; }).join('')}`,
+  bandesMach: `${[0,1,2,3,4,5,6,7].map(i => `<rect x='${4 + i * 8}' y='10' width='8' height='36' fill='rgb(${40 + i * 25},${40 + i * 25},${40 + i * 25})'/>`).join('')}`,
 };
 const GROUPS = [
   ['Chaleur et froid', [
@@ -538,6 +548,17 @@ const GROUPS = [
     ['jevons', 'L\'effet rebond', 'Le paradoxe de Jevons : économiser l\'énergie fait consommer plus.'],
     ['fermi', 'Où sont-ils tous ?', 'Le paradoxe de Fermi et l\'équation de Drake.'],
     ['seriesHasard', 'Le vrai hasard fait des séries', 'Tapez pile ou face « au hasard » : on vous démasque.']]],
+  ['Encore des illusions', [
+    ['ebbinghaus', 'Les cercles d\'Ebbinghaus', 'Un même cercle paraît grand ou petit selon ses voisins.'],
+    ['murCafe', 'Le mur du café', 'Des lignes parfaitement parallèles qui semblent pencher.'],
+    ['grilleHermann', 'Les points noirs qui clignotent', 'La grille d\'Hermann et la grille scintillante.'],
+    ['kanizsa', 'Le triangle qui n\'existe pas', 'Le triangle de Kanizsa : des contours inventés par le cerveau.'],
+    ['tacheAveugle', 'Trouver sa tache aveugle', 'Un trou dans votre vision, que le cerveau rebouche.'],
+    ['cascade', 'L\'image immobile qui bouge', 'L\'effet cascade : fixez la spirale, puis regardez ailleurs.'],
+    ['ponzo', 'Les rails de Ponzo', 'La perspective allonge ce qui paraît loin.'],
+    ['ceciteChangement', 'Trouvez la différence… si vous pouvez', 'La cécité au changement : un gros détail disparaît sous vos yeux.'],
+    ['daltonisme', 'Voir comme un daltonien', 'Les couleurs vues par les 8 % d\'hommes daltoniens.'],
+    ['bandesMach', 'Les bandes de Mach', 'Des marches grises unies qui semblent dégradées.']]],
   ['Codes et information', [
     ['cesar', 'Casser un message secret', 'Le code de César et l\'analyse des fréquences.'],
     ['hamming', 'Un message qui se répare', 'Le code de Hamming.'],
@@ -570,6 +591,7 @@ const KW = {
   'Algorithmes': 'algorithme informatique programmation tri',
   'Développement': 'developpement dev programmation code informatique algorithme securite web base de donnees javascript git cache',
   'Encore des paradoxes': 'paradoxe contre intuitif surprise statistique biais relativite pourcentage moyenne election',
+  'Encore des illusions': 'illusion perception oeil cerveau vision couleur daltonisme optique',
   'Codes et information': 'code chiffrement cryptographie secret informatique bits'
 };
 const EMO = {'Jamais vu': '✨', 'Au hasard': '🎲'};

@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le mur du café</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le mur du café</h1>
+  <p class="sub">Toutes les lignes grises horizontales sont parfaitement droites et parallèles. Elles semblent pourtant pencher. Jouez avec le décalage des briques et la couleur du joint.</p>
+<div class="board"><div class="fig" style="--ar:1.3"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Décalage d'une rangée à l'autre <input type="range" id="o" min="0" max="0.5" step="0.01" value="0.25"><b id="ov"></b></label></div>
+  <div class="ctl"><label class="row">Joint <select id="m"><option value="#888888">gris</option><option value="#000000">noir</option><option value="#ffffff">blanc</option></select></label><button class="ghost" id="rule">Poser une règle</button></div>
+  <h2>Pourquoi les lignes penchent</h2>
+  <p>L'illusion a été repérée sur la façade d'un café de Bristol, d'où son nom. Elle n'apparaît que si les briques claires et sombres sont décalées d'environ un quart de brique d'une rangée à l'autre, et si le joint est d'un gris intermédiaire. Avec un joint noir ou blanc, ou sans décalage, l'effet disparaît : essayez.</p>
+  <p>Le contraste local entre un joint gris et une brique noire ou blanche crée de petits coins clairs et sombres, que les neurones de la vision interprètent comme de minuscules segments inclinés. Ils s'additionnent le long du joint, qui paraît se tordre en coin. Les illusions de ce type montrent que notre vision ne voit pas des lignes entières : elle les reconstruit à partir de détecteurs de bords très locaux.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, rule = false;
+const ctx = fit(cv, (w, h) => { W = w; H = h; draw(); });
+function draw() { if (!W) return; const o = +$('o').value, m = $('m').value; $('ov').textContent = fr(o * 100, 0) + ' %'; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+  const rows = 9, bh = H / rows, bw = bh * 1.6, mortar = Math.max(1.5, bh * .06), off = [0, o, 0, -o].map(v => v * 2 * bw);
+  for (let r = 0; r < rows; r++) { const shift = off[r % 4]; for (let c = -2; c * bw < W + bw; c++) { if (c % 2 === 0) { ctx.fillStyle = '#000'; ctx.fillRect(c * bw + shift, r * bh, bw, bh); } } }
+  ctx.fillStyle = m; for (let r = 1; r < rows; r++) ctx.fillRect(0, r * bh - mortar / 2, W, mortar);
+  if (rule) { ctx.strokeStyle = '#ff2d2d'; ctx.lineWidth = 2; for (let r = 1; r < rows; r += 2) { ctx.beginPath(); ctx.moveTo(0, r * bh); ctx.lineTo(W, r * bh); ctx.stroke(); } } }
+$('o').oninput = $('m').onchange = draw;
+$('rule').onclick = () => { rule = !rule; $('rule').textContent = rule ? 'Enlever la règle' : 'Poser une règle'; draw(); };
+}
+</script>
+</body>
+</html>

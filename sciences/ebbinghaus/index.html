@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Les cercles d'Ebbinghaus</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Les cercles d'Ebbinghaus</h1>
+  <p class="sub">Deux cercles orange : réglez celui de droite pour qu'il ait exactement la même taille que celui de gauche.</p>
+<div class="board"><div class="fig" style="--ar:1.6"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Taille du cercle de droite <input type="range" id="r" min="0.6" max="1.4" step="0.005" value="0.82"></label></div>
+  <div class="ctl"><button id="check">Vérifier</button><button class="ghost" id="ctx">Retirer les cercles autour</button></div>
+  <div class="note" id="msg">Ajustez à l'œil, sans tricher.</div>
+  <h2>Le cerveau mesure par comparaison</h2>
+  <p>Nous ne jugeons presque jamais une taille dans l'absolu, mais par rapport à ce qui l'entoure. Entouré de grands cercles, le cercle orange paraît petit ; entouré de petits, il paraît grand. La plupart des gens règlent le cercle de droite trop petit, d'environ 10 %.</p>
+  <p>L'effet a été décrit par le psychologue Hermann Ebbinghaus à la fin du XIX<sup>e</sup> siècle. Fait étonnant : quand on demande d'attraper le disque avec les doigts, l'ouverture de la main est souvent moins trompée que l'œil, comme si la vision « pour agir » et la vision « pour reconnaître » passaient par des circuits un peu différents. Les designers en jouent : le même bouton paraît plus gros dans une barre d'outils aérée.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, ctxOn = true, shown = false;
+const ctx = fit(cv, (w, h) => { W = w; H = h; draw(); });
+function draw() { if (!W) return; const r0 = Math.min(W, H) * .09, k = +$('r').value; ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H);
+  const L = [W * .27, H / 2], Rr = [W * .73, H / 2];
+  if (ctxOn) { ctx.fillStyle = '#7c6a55'; for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; ctx.beginPath(); ctx.arc(L[0] + Math.cos(a) * r0 * 2.6, L[1] + Math.sin(a) * r0 * 2.6, r0 * 1.25, 0, 7); ctx.fill(); }
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; ctx.beginPath(); ctx.arc(Rr[0] + Math.cos(a) * r0 * 1.75, Rr[1] + Math.sin(a) * r0 * 1.75, r0 * .35, 0, 7); ctx.fill(); } }
+  ctx.fillStyle = '#f08a3c'; ctx.beginPath(); ctx.arc(L[0], L[1], r0, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(Rr[0], Rr[1], r0 * k, 0, 7); ctx.fill();
+  if (shown) { ctx.strokeStyle = '#8fd18a'; ctx.setLineDash([5, 4]); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(Rr[0], Rr[1], r0, 0, 7); ctx.stroke(); ctx.setLineDash([]); } }
+$('r').oninput = () => { shown = false; draw(); };
+$('check').onclick = () => { shown = true; draw(); const k = +$('r').value; $('msg').innerHTML = Math.abs(k - 1) < .025 ? '<em>Parfait</em>, vous n\'êtes pas tombé dans le piège.' : `Votre cercle est ${k < 1 ? 'trop petit' : 'trop grand'} de <em>${fr(Math.abs(1 - k) * 100, 0)} %</em>. Le pointillé vert montre la bonne taille.`; };
+$('ctx').onclick = () => { ctxOn = !ctxOn; $('ctx').textContent = ctxOn ? 'Retirer les cercles autour' : 'Remettre les cercles autour'; draw(); };
+}
+</script>
+</body>
+</html>

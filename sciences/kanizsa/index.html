@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le triangle qui n'existe pas</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le triangle qui n'existe pas</h1>
+  <p class="sub">Vous voyez un triangle blanc, plus blanc que le fond, avec des bords nets. Il n'y en a aucun : seulement trois disques noirs entamés et trois angles. Faites-les tourner.</p>
+<div class="board"><div class="fig" style="--ar:1.1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Rotation des disques <input type="range" id="a" min="0" max="180" value="0"><b id="av"></b></label></div>
+  <div class="ctl"><label class="row">Taille des disques <input type="range" id="s" min="0.08" max="0.2" step="0.005" value="0.14"></label></div>
+  <div class="ctl"><button class="ghost" id="sq">Version carré</button></div>
+  <h2>Des contours « illusoires »</h2>
+  <p>Gaetano Kanizsa a présenté cette figure en 1955. Le cerveau préfère l'explication la plus simple : plutôt que trois disques entamés exactement au bon endroit (une coïncidence improbable), un triangle blanc posé par-dessus. Il trace alors des bords là où il n'y a aucun changement de lumière, et rend même la surface un peu plus brillante que le fond.</p>
+  <p>Des neurones du cortex visuel réagissent à ces contours illusoires presque comme à de vrais bords. C'est la même capacité qui nous fait voir un objet caché en partie derrière un autre comme un objet entier, et qui permet aux logos de jouer avec l'espace négatif.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, sq = false;
+const ctx = fit(cv, (w, h) => { W = w; H = h; draw(); });
+function draw() { if (!W) return; const a = +$('a').value * Math.PI / 180, s = +$('s').value * Math.min(W, H), cx = W / 2, cy = H / 2 + (sq ? 0 : H * .05), R = Math.min(W, H) * .34; $('av').textContent = $('a').value + '°';
+  ctx.fillStyle = '#f4efe4'; ctx.fillRect(0, 0, W, H);
+  const n = sq ? 4 : 3, pts = Array.from({length: n}, (_, i) => { const t = -Math.PI / 2 + i * 2 * Math.PI / n + (sq ? Math.PI / 4 : 0); return [cx + R * Math.cos(t), cy + R * Math.sin(t)]; });
+  pts.forEach(([x, y], i) => { const [px, py] = pts[(i + n - 1) % n], [nx, ny] = pts[(i + 1) % n], a1 = Math.atan2(py - y, px - x), a2 = Math.atan2(ny - y, nx - x);
+    const d = ((a2 - a1 + 3 * Math.PI) % (2 * Math.PI)) - Math.PI; ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(x, y, s, 0, 7); ctx.fill(); ctx.fillStyle = '#f4efe4'; ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, s + 1, a1 + a, a1 + d + a, d < 0); ctx.closePath(); ctx.fill(); });
+  if (!sq) { ctx.strokeStyle = '#111'; ctx.lineWidth = 3; pts.forEach(([x, y], i) => { const t = Math.PI / 2 + i * 2 * Math.PI / 3; const vx = cx + R * .9 * Math.cos(t), vy = cy + R * .9 * Math.sin(t);
+    const [ax, ay] = [cx + R * .9 * Math.cos(t + 2.09), cy + R * .9 * Math.sin(t + 2.09)], [bx, by] = [cx + R * .9 * Math.cos(t - 2.09), cy + R * .9 * Math.sin(t - 2.09)];
+    ctx.beginPath(); ctx.moveTo(vx + (ax - vx) * .28, vy + (ay - vy) * .28); ctx.lineTo(vx, vy); ctx.lineTo(vx + (bx - vx) * .28, vy + (by - vy) * .28); ctx.stroke(); }); } }
+$('a').oninput = $('s').oninput = draw;
+$('sq').onclick = () => { sq = !sq; $('sq').textContent = sq ? 'Version triangle' : 'Version carré'; draw(); };
+}
+</script>
+</body>
+</html>

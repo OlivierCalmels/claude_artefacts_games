@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trouvez ce qui change</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Trouvez ce qui change</h1>
+  <p class="sub">Deux images alternent, séparées par un bref écran gris. Un élément important change à chaque fois. Touchez-le dès que vous le voyez.</p>
+<div class="board"><div class="fig" style="--ar:1.4"><canvas id="cv"></canvas></div></div>
+  <div class="stats"><div class="st"><b id="sT">0,0 s</b><span>temps de recherche</span></div><div class="st"><b id="sS">0</b><span>trouvés</span></div></div>
+  <div class="ctl"><button id="neu">Nouvelle image</button><button class="ghost" id="flick">Sans écran gris</button></div>
+  <div class="note" id="msg">Cherchez…</div>
+  <h2>Nous voyons bien moins que nous le croyons</h2>
+  <p>Sans le flash gris, le changement saute aux yeux : l'élément qui apparaît crée un mouvement que la vision périphérique repère aussitôt. Avec le flash, tout l'écran change à chaque fois, et ce signal est noyé. Il faut alors examiner les objets un par un, ce qui peut prendre de longues secondes, même pour un changement énorme.</p>
+  <p>C'est la <strong>cécité au changement</strong>. Notre impression de voir toute la scène en détail est une illusion : le cerveau ne garde qu'un résumé et ne remarque que ce sur quoi porte l'attention. Dans une expérience célèbre de Daniel Simons, la moitié des passants renseignant un inconnu ne remarquaient pas qu'il avait été remplacé par une autre personne pendant qu'une porte passait entre eux. Les monteurs de films comptent dessus pour les faux raccords.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, scene = [], hide = 0, t = 0, found = 0, flicker = true, done = false;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const COL = ['#e0b354', '#ff6b57', '#6cc3e0', '#8fd18a', '#c879ff', '#efe6d2', '#f0a050'];
+function neu() { scene = []; for (let i = 0; i < 26; i++) { let o; do { o = {x: .06 + R.rand() * .88, y: .08 + R.rand() * .84, r: .03 + R.rand() * .04, c: COL[R.int(COL.length)], k: R.int(3)}; } while (scene.some(s => Math.hypot(s.x - o.x, (s.y - o.y) / 1.4) < s.r + o.r + .02)); scene.push(o); }
+  hide = R.int(scene.length); t = 0; done = false; $('msg').textContent = 'Cherchez…'; }
+function shape(o, s) { const x = o.x * W, y = o.y * H, r = o.r * Math.min(W, H) * 1.4; ctx.fillStyle = o.c; ctx.beginPath(); if (o.k === 0) ctx.arc(x, y, r, 0, 7); else if (o.k === 1) ctx.rect(x - r, y - r, 2 * r, 2 * r); else { ctx.moveTo(x, y - r); ctx.lineTo(x + r, y + r); ctx.lineTo(x - r, y + r); } ctx.fill(); }
+loop(dt => { if (!W) return; if (!done) t += dt; $('sT').textContent = fr(t, 1) + ' s';
+  const cyc = (performance.now() / 1000) % 1.2, phase = cyc < .5 ? 0 : cyc < .6 ? 1 : cyc < 1.1 ? 2 : 3;
+  ctx.fillStyle = '#1f2a22'; ctx.fillRect(0, 0, W, H);
+  if (flicker && (phase === 1 || phase === 3)) { ctx.fillStyle = '#777'; ctx.fillRect(0, 0, W, H); return; }
+  scene.forEach((o, i) => { if (i === hide && (phase >= 2) && !done) return; shape(o); });
+  if (done) { const o = scene[hide]; ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(o.x * W, o.y * H, o.r * Math.min(W, H) * 1.4 + 8, 0, 7); ctx.stroke(); } });
+cv.addEventListener('pointerdown', e => { if (done) return; const [x, y] = ptr(cv, e), o = scene[hide], d = Math.hypot(x - o.x * W, y - o.y * H);
+  if (d < o.r * Math.min(W, H) * 1.4 + 18) { done = true; found++; $('sS').textContent = found; $('msg').innerHTML = `Trouvé en <em>${fr(t, 1)} s</em>. Essayez « sans écran gris » : la différence saute aux yeux.`; } else $('msg').textContent = 'Non, pas là. Continuez…'; });
+$('neu').onclick = neu; $('flick').onclick = () => { flicker = !flicker; $('flick').textContent = flicker ? 'Sans écran gris' : 'Avec écran gris'; };
+neu();
+}
+</script>
+</body>
+</html>

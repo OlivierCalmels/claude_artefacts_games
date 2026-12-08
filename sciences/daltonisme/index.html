@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Voir comme un daltonien</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Voir comme un daltonien</h1>
+  <p class="sub">Un test de couleurs façon Ishihara et une palette de fruits. Choisissez un type de daltonisme : l'image est recalculée telle qu'une personne concernée la voit.</p>
+<div class="board"><div class="fig" style="--ar:1.6"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button id="t0" class="on">Vision normale</button><button class="ghost" id="t1">Protanopie</button><button class="ghost" id="t2">Deutéranopie</button><button class="ghost" id="t3">Tritanopie</button></div>
+  <div class="ctl"><button class="ghost" id="neu">Autre chiffre</button></div>
+  <div class="note" id="msg"></div>
+  <h2>Trois sortes de cônes</h2>
+  <p>La rétine voit les couleurs grâce à trois sortes de cônes, sensibles surtout au rouge (L), au vert (M) et au bleu (S). Quand un type manque ou fonctionne mal, deux couleurs qui ne diffèrent que pour lui deviennent identiques. Protanopie (pas de cônes L) et deutéranopie (pas de cônes M) confondent rouges, verts, oranges et bruns ; la tritanopie, très rare, confond bleus et verts.</p>
+  <p>Les gènes des cônes rouge et vert sont sur le chromosome X : environ 8 % des hommes d'origine européenne ont une forme de daltonisme rouge-vert, contre 0,5 % des femmes. D'où une règle d'accessibilité pour les interfaces : ne jamais faire porter une information par la couleur seule (un graphique en rouge et vert, un champ en erreur seulement coloré). Ajoutez une forme, un motif, une icône ou un texte. La simulation utilise les matrices de Machado et ses collègues (2009).</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, type = 0, digit = 0, dots = [];
+const ctx = fit(cv, (w, h) => { W = w; H = h; build(); });
+const M = [null, [[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.099216], [-0.003882, -0.048116, 1.051998]],
+  [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.011820, 0.042940, 0.968881]],
+  [[1.255528, -0.076749, -0.178779], [-0.078411, 0.930809, 0.147602], [0.004733, 0.691367, 0.303900]]];
+const lin = c => { c /= 255; return c <= .04045 ? c / 12.92 : Math.pow((c + .055) / 1.055, 2.4); }, gam = c => 255 * (c <= .0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - .055);
+const LUT = Array.from({length: 256}, (_, i) => lin(i));
+function build() { if (!W) return; digit = 2 + R.int(8); const off = document.createElement('canvas'), S = Math.round(H * .8); off.width = off.height = S; const o = off.getContext('2d');
+  o.fillStyle = '#000'; o.font = `700 ${S * .7}px Inter,sans-serif`; o.textAlign = 'center'; o.textBaseline = 'middle'; o.fillText(digit, S / 2, S * .54); const im = o.getImageData(0, 0, S, S).data;
+  const A = ['#d0573a', '#e07a3c', '#c9473f', '#e0874e'], B = ['#9aa64a', '#b2a845', '#8f9e52', '#a9b25a']; dots = [];
+  const cx = W * .3, cy = H / 2, R0 = H * .42;
+  for (let k = 0; k < 2600 && dots.length < 900; k++) { const a = R.rand() * 6.283, r = Math.sqrt(R.rand()) * R0, x = cx + r * Math.cos(a), y = cy + r * Math.sin(a), s = 3 + R.rand() * H * .022;
+    if (dots.some(d => Math.hypot(d[0] - x, d[1] - y) < d[2] + s + 1)) continue; const ix = Math.round((x - cx) / R0 * S / 2 * 1.0 + S / 2), iy = Math.round((y - cy) / R0 * S / 2 + S / 2);
+    const inside = ix >= 0 && iy >= 0 && ix < S && iy < S && im[(iy * S + ix) * 4 + 3] > 128; dots.push([x, y, s, (inside ? A : B)[R.int(4)]]); }
+  draw(); }
+function draw() { if (!W) return; ctx.fillStyle = '#f2ede2'; ctx.fillRect(0, 0, W, H);
+  for (const [x, y, s, c] of dots) { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, s, 0, 7); ctx.fill(); }
+  const F = [['#d8322e', 'pomme rouge'], ['#3f9b3a', 'pomme verte'], ['#f0a020', 'orange'], ['#f6dd38', 'citron'], ['#7b3fa0', 'raisin'], ['#2d6be4', 'myrtille'], ['#8b5a2b', 'châtaigne'], ['#ff8ab0', 'fraise rose']];
+  F.forEach(([c, n], i) => { const x = W * .64 + (i % 2) * W * .17, y = H * .14 + Math.floor(i / 2) * H * .23; ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, H * .075, 0, 7); ctx.fill(); ctx.fillStyle = '#333'; ctx.font = '11px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText(n, x, y + H * .11); });
+  if (type) { const d = cv.width / W, img = ctx.getImageData(0, 0, cv.width, cv.height), p = img.data, m = M[type];
+    for (let i = 0; i < p.length; i += 4) { const r = LUT[p[i]], g = LUT[p[i + 1]], b = LUT[p[i + 2]];
+      p[i] = Math.max(0, Math.min(255, gam(Math.max(0, Math.min(1, m[0][0] * r + m[0][1] * g + m[0][2] * b))))); p[i + 1] = Math.max(0, Math.min(255, gam(Math.max(0, Math.min(1, m[1][0] * r + m[1][1] * g + m[1][2] * b))))); p[i + 2] = Math.max(0, Math.min(255, gam(Math.max(0, Math.min(1, m[2][0] * r + m[2][1] * g + m[2][2] * b))))); }
+    ctx.putImageData(img, 0, 0); }
+  $('msg').innerHTML = type === 0 ? 'Voyez-vous le chiffre caché dans les points ?' : type < 3 ? `Le chiffre <em>${digit}</em> se confond avec le fond : orange et vert-olive deviennent les mêmes jaunes. Comparez aussi les pommes rouge et verte.` : 'En tritanopie, le test rouge-vert reste lisible, mais bleus et verts, jaunes et roses se confondent.'; }
+[0, 1, 2, 3].forEach(i => $('t' + i).onclick = () => { type = i; [0, 1, 2, 3].forEach(j => $('t' + j).className = j === i ? 'on' : 'ghost'); draw(); });
+$('neu').onclick = build;
+}
+</script>
+</body>
+</html>
