@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le train qui roule en reculant</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le train qui roule en reculant</h1>
+  <p class="sub">Quand une roue roule, ses points ne vont pas tous à la même vitesse : le haut file, le point de contact est immobile. Et sur une roue de train, une partie roule même… en arrière.</p>
+  <div class="board"><div class="fig" style="--ar:1.5"><canvas id="cv"></canvas></div></div>
+  <p class="hint">Touchez un point de la roue pour voir sa vitesse et sa trajectoire.</p>
+  <div class="ctl"><label class="row">Rebord (boudin) <input type="range" id="f" min="0" max="0.35" step="0.01" value="0.25"><b id="fv"></b></label></div>
+  <div class="ctl"><button id="play">Pause</button><button class="ghost" id="arrows" aria-pressed="true">Flèches de vitesse : oui</button><button class="ghost" id="clear">Effacer les traces</button></div>
+  <div class="note" id="msg">À tout instant, la roue tourne autour de son point de contact avec le rail.</div>
+  <h2>Tourner autour du point de contact</h2>
+  <p>Une roue qui roule sans glisser ne glisse pas sur le rail : son point de contact est <strong>immobile</strong> à cet instant. Toute la roue tourne autour de lui, et la vitesse de chaque point est proportionnelle à sa distance à ce point. Le centre avance à la vitesse du train ; le haut de la roue, deux fois plus loin du contact, va <strong>deux fois plus vite</strong>. C'est pour ça que sur une photo de vélo, les rayons du haut sont flous et ceux du bas nets.</p>
+  <p>Les roues de train ont un rebord, le <strong>boudin</strong>, plus grand que la partie qui roule, pour les guider entre les rails. Ce rebord descend sous le niveau du rail, donc sous le point de contact. Là, la rotation autour du contact l'emmène vers l'arrière : à chaque instant, un petit morceau du train recule, en dessinant une boucle (une trochoïde).</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, x = 0, play = true, arrows = true, sel = [], trails = [];
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+cv.addEventListener('pointerdown', e => { const [px, py] = ptr(cv, e), r = H * .22, cx = W * .3 + ((x % (W * .4))), cy = H * .52, rr = Math.hypot(px - cx, py - cy) / r, a = Math.atan2(py - cy, px - cx);
+  if (rr > 1 + +$('f').value + .1) return; sel.push({rr: Math.min(rr, 1 + +$('f').value), a0: a + x / r}); trails.push([]); });
+loop(dt => {
+  if (!W) return; const r = H * .22, f = +$('f').value, cy = H * .52, railY = cy + r, v = 60; if (play) x += v * dt;
+  const span = W * .4, cx = W * .3 + (x % span); if (x % span < v * dt * 1.5) trails.forEach(t => t.length = 0);
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#7c7f88'; ctx.fillRect(0, railY, W, 8); ctx.fillStyle = '#4a4d55'; ctx.fillRect(0, railY + 8, W, 4);
+  const th = -x / r; // angle de rotation
+  // boudin et roue
+  ctx.fillStyle = '#3a2c22'; ctx.beginPath(); ctx.arc(cx, cy, r * (1 + f), 0, 7); ctx.fill();
+  ctx.fillStyle = '#6b5a44'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#a8792c'; ctx.lineWidth = 3; for (let k = 0; k < 6; k++) { const a = th + k * Math.PI / 3; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + r * Math.cos(a), cy + r * Math.sin(a)); ctx.stroke(); }
+  // vitesses : v_point = ω × (point − contact), ω = v / r
+  const vel = (px, py) => { const dx = px - cx, dy = py - railY; return [-(dy) * v / r, dx * v / r]; };
+  const arrow = (px, py, col) => { const [vx, vy] = vel(px, py), s = .5; ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + vx * s, py + vy * s); ctx.stroke();
+    const a = Math.atan2(vy, vx), L = Math.hypot(vx, vy) * s; if (L > 6) { ctx.beginPath(); ctx.moveTo(px + vx * s, py + vy * s); ctx.lineTo(px + vx * s - 8 * Math.cos(a - .4), py + vy * s - 8 * Math.sin(a - .4)); ctx.lineTo(px + vx * s - 8 * Math.cos(a + .4), py + vy * s - 8 * Math.sin(a + .4)); ctx.fill(); } };
+  if (arrows) { arrow(cx, cy - r, '#8fd18a'); arrow(cx, cy, '#e0b354'); if (f > .02) arrow(cx, cy + r * (1 + f), '#ff6b57');
+    ctx.fillStyle = '#bfae98'; ctx.font = '12px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText('2 v', cx + 2 * v * .5 + 6, cy - r + 4); ctx.fillText('v', cx + v * .5 + 6, cy + 4); if (f > .02) ctx.fillText('recule', cx - f * v * .5 - 52, cy + r * (1 + f) + 4); }
+  ctx.fillStyle = '#fff4d6'; ctx.beginPath(); ctx.arc(cx, railY, 4, 0, 7); ctx.fill();
+  sel.forEach((s, i) => { const a = s.a0 + th, px = cx + s.rr * r * Math.cos(a), py = cy + s.rr * r * Math.sin(a); trails[i].push([px, py]); if (trails[i].length > 900) trails[i].shift();
+    ctx.strokeStyle = '#6cc3e0'; ctx.lineWidth = 1.5; ctx.beginPath(); trails[i].forEach(([a1, b1], k) => k ? ctx.lineTo(a1, b1) : ctx.moveTo(a1, b1)); ctx.stroke();
+    ctx.fillStyle = '#6cc3e0'; ctx.beginPath(); ctx.arc(px, py, 5, 0, 7); ctx.fill(); if (arrows) arrow(px, py, '#6cc3e0');
+    if (i === sel.length - 1) { const [vx] = vel(px, py), sp = Math.hypot(...vel(px, py)) / v; $('msg').innerHTML = `Point choisi : vitesse <em>${fr(sp, 2)} × celle du train</em>${vx < -0.5 ? ', <em>vers l\'arrière</em>' : ''}.`; } });
+});
+$('f').oninput = () => { $('fv').textContent = fr(+$('f').value * 100, 0) + ' % du rayon'; sel = sel.filter(s => s.rr <= 1 + +$('f').value); trails.length = sel.length; }; $('f').oninput();
+$('play').onclick = () => { play = !play; $('play').textContent = play ? 'Pause' : 'Rouler'; };
+$('arrows').onclick = () => { arrows = !arrows; $('arrows').textContent = 'Flèches de vitesse : ' + (arrows ? 'oui' : 'non'); $('arrows').setAttribute('aria-pressed', arrows); };
+$('clear').onclick = () => { sel = []; trails = []; };
+}
+</script>
+</body>
+</html>

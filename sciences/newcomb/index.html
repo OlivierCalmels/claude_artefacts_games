@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Une boîte ou deux ? Le paradoxe de Newcomb</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+<style>
+.boxes{display:grid;grid-template-columns:1fr 1fr;gap:10px}.bx{border-radius:14px;padding:16px 8px;text-align:center;font:700 22px Spectral,serif;min-height:92px;display:flex;flex-direction:column;justify-content:center}.bx small{font:600 13px Inter,sans-serif;opacity:.8}.bx.a{background:#6cc3e033;border:2px solid #6cc3e0}.bx.b{background:#8b5530;border:2px solid #c99633}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Une boîte ou deux ? Le paradoxe de Newcomb</h1>
+  <p class="sub">Devant vous, une boîte transparente avec 1 000 € et une boîte opaque. Un devin, qui se trompe rarement, a prédit votre choix hier : s'il a prévu que vous prendriez seulement la boîte opaque, il y a mis 1 000 000 €. S'il a prévu que vous prendriez les deux, il l'a laissée vide.</p>
+  <div class="boxes"><div class="bx a">1 000 €<small>boîte transparente</small></div><div class="bx b" id="bb">?<small>boîte opaque</small></div></div>
+  <div class="ctl"><button id="one">Prendre seulement la boîte opaque</button><button id="two">Prendre les deux boîtes</button></div>
+  <div class="ctl"><label class="row">Le devin a raison <input type="range" id="acc" min="0.5" max="1" step="0.01" value="0.9"><b id="accv"></b></label></div>
+  <div class="note" id="msg">Choisissez. On rejouera 1 000 fois pour voir qui s'enrichit.</div>
+  <div class="stats"><div class="st"><b id="s1">–</b><span>gain moyen « une boîte »</span></div><div class="st"><b id="s2">–</b><span>gain moyen « deux boîtes »</span></div></div>
+  <h2>Deux raisonnements imparables</h2>
+  <p><strong>Prenez les deux</strong> : la boîte opaque est déjà remplie ou vide, le devin a joué hier. Quoi qu'elle contienne, prendre aussi la boîte transparente vous donne 1 000 € de plus. C'est le principe de dominance.</p>
+  <p><strong>Prenez-en une</strong> : regardez les résultats. Les gens qui prennent une seule boîte repartent presque toujours millionnaires, ceux qui prennent les deux repartent avec 1 000 €. Ici, prendre une seule boîte gagne en moyenne dès que le devin a raison un peu plus d'une fois sur deux (50,05 %).</p>
+  <p>Proposé par le physicien William Newcomb et popularisé par le philosophe Robert Nozick en 1969, le problème divise toujours : dans les sondages, les avis se partagent à peu près à moitié. Il oppose deux façons de décider : choisir l'action qui <em>cause</em> le meilleur résultat, ou celle qui est <em>associée</em> au meilleur résultat.</p>
+</div>
+<script>
+{
+let acc = .9;
+$('acc').oninput = () => { acc = +$('acc').value; $('accv').textContent = fr(acc * 100, 0) + ' %'; sim(); };
+function play(one) { const correct = R.rand() < acc, predOne = correct ? one : !one, full = predOne; return (full ? 1e6 : 0) + (one ? 0 : 1000); }
+function sim() { let a = 0, b = 0; for (let i = 0; i < 1000; i++) { a += play(true); b += play(false); } $('s1').textContent = fr(a / 1000) + ' €'; $('s2').textContent = fr(b / 1000) + ' €'; }
+function choose(one) { const g = play(one), full = one ? g > 0 : g > 1000; $('bb').innerHTML = (full ? '1 000 000 €' : '0 €') + '<small>boîte opaque</small>';
+  $('msg').innerHTML = `Vous prenez ${one ? 'la boîte opaque' : 'les deux boîtes'} : <em>${fr(g)} €</em>. Le devin ${(one === full) ? 'avait prévu votre choix' : 's\'était trompé'}. Regardez les moyennes sur 1 000 parties.`; sim(); }
+$('one').onclick = () => choose(true); $('two').onclick = () => choose(false);
+$('acc').oninput();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le bateau de Thésée</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le bateau de Thésée</h1>
+  <p class="sub">On remplace les planches du bateau de Thésée une par une, à mesure qu'elles pourrissent. On garde les vieilles planches… et un jour, quelqu'un reconstruit un bateau avec. Lequel est le bateau de Thésée ?</p>
+  <div class="board"><div class="fig" style="--ar:1.4"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button id="rep">Remplacer une planche</button><button class="ghost" id="all">Tout remplacer</button><button class="ghost" id="build">Reconstruire avec les vieilles</button><button class="ghost" id="reset">Recommencer</button></div>
+  <div class="note" id="msg">Le bateau a 24 planches d'origine.</div>
+  <div class="ctl"><button class="ghost" data-v="0">Le bateau du port est le vrai</button><button class="ghost" data-v="1">Le bateau reconstruit est le vrai</button><button class="ghost" data-v="2">Les deux, ou aucun</button></div>
+  <div class="note" id="vote"></div>
+  <h2>Qu'est-ce qui fait l'identité d'une chose ?</h2>
+  <p>Plutarque raconte que les Athéniens conservaient le navire de Thésée en remplaçant ses planches, et que les philosophes se disputaient pour savoir si c'était encore le même. Thomas Hobbes a ajouté le second bateau, fait des planches d'origine. Si c'est la <strong>matière</strong> qui compte, le vrai est le reconstruit ; si c'est la <strong>continuité</strong> (il n'a jamais cessé de naviguer, d'être réparé au même endroit), c'est celui du port.</p>
+  <p>La question est très concrète. La plupart des cellules de votre corps sont remplacées au fil des années, mais pas toutes, et vous restez vous. Un groupe de musique qui a changé tous ses membres a-t-il le droit de garder son nom ? Un logiciel réécrit fichier par fichier, avec le même dépôt Git, est-il encore le même programme ? Le droit a dû trancher pour les voitures de collection, les marques et les cathédrales restaurées.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, newP, old, rebuilt;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const N = 24, order = Array.from({length: N}, (_, i) => i).sort(() => R.rand() - .5);
+function reset() { newP = new Set(); old = 0; rebuilt = false; $('msg').textContent = 'Le bateau a 24 planches d\'origine.'; }
+function ship(x0, y0, w, colorOf, label) {
+  const h = w * .22; ctx.save(); ctx.translate(x0, y0);
+  for (let i = 0; i < N; i++) { const r = Math.floor(i / 8), c = i % 8, bw = w / 8, x = c * bw, y = r * h / 3, inset = r * w * .04;
+    const col = colorOf(i); if (!col) continue; ctx.fillStyle = col; ctx.fillRect(x * (1 - r * .08) + inset + 1, y, bw * (1 - r * .08) - 2, h / 3 - 2); }
+  ctx.strokeStyle = '#bfae98'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(w / 2, 0); ctx.lineTo(w / 2, -w * .45); ctx.stroke();
+  ctx.fillStyle = '#efe6d2'; ctx.beginPath(); ctx.moveTo(w / 2 + 3, -w * .43); ctx.lineTo(w / 2 + w * .28, -w * .08); ctx.lineTo(w / 2 + 3, -w * .08); ctx.fill();
+  ctx.fillStyle = '#bfae98'; ctx.font = '600 13px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText(label, w / 2, h + 20); ctx.restore(); }
+loop(() => {
+  if (!W) return; ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#1f3a52'; ctx.fillRect(0, H * .68, W, H * .32);
+  const w = W * .4;
+  ship(W * .05, H * .52, w, i => newP.has(i) ? '#c99633' : '#6b4a2a', `Bateau du port (${N - newP.size} d'origine)`);
+  if (rebuilt) ship(W * .55, H * .52, w, () => '#6b4a2a', 'Reconstruit (24 d\'origine)');
+  else { ctx.fillStyle = '#6b4a2a'; for (let k = 0; k < old; k++) ctx.fillRect(W * .58 + (k % 6) * (w / 7), H * .62 - Math.floor(k / 6) * 9, w / 8, 7); ctx.fillStyle = '#bfae98'; ctx.font = '600 13px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText(old ? 'Vieilles planches : ' + old : '', W * .75, H * .7 + 20); }
+});
+$('rep').onclick = () => { if (newP.size >= N) return; newP.add(order[newP.size]); old++; const k = newP.size;
+  $('msg').innerHTML = k === 1 ? 'Une planche neuve : c\'est évidemment encore le bateau de Thésée.' : k === 12 ? 'La moitié des planches sont neuves. Toujours le même bateau ?' : k === N ? 'Plus aucune planche d\'origine. Est-ce encore le bateau de Thésée ?' : `${k} planches neuves.`; };
+$('all').onclick = () => { while (newP.size < N) $('rep').onclick(); };
+$('build').onclick = () => { if (old < N) { $('msg').textContent = 'Il faut d\'abord récupérer les 24 vieilles planches.'; return; } rebuilt = true; $('msg').innerHTML = 'Deux bateaux. L\'un a navigué sans interruption, l\'autre est fait de toutes les planches d\'origine. <em>Lequel est le bateau de Thésée ?</em>'; };
+$('reset').onclick = reset;
+document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { const T = ['Vous privilégiez la continuité : c\'est la position la plus répandue, et celle du droit pour les objets réparés.', 'Vous privilégiez la matière : un collectionneur paierait sans doute plus cher pour les planches d\'origine.', 'Vous pensez que la question n\'a pas de vraie réponse : « le même » a plusieurs sens. Beaucoup de philosophes vous donneraient raison.']; $('vote').textContent = T[+b.dataset.v]; });
+reset();
+}
+</script>
+</body>
+</html>

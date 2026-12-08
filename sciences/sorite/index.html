@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quand un tas de sable n'est-il plus un tas ?</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Quand un tas de sable n'est-il plus un tas ?</h1>
+  <p class="sub">Un million de grains forment un tas. Enlever un grain ne transforme pas un tas en non-tas. Pourtant, en recommençant, on finit avec un seul grain… qui n'est pas un tas. Enlevez des grains et dites stop.</p>
+  <div class="board"><div class="fig" style="--ar:1.6"><canvas id="cv"></canvas></div></div>
+  <div class="stats"><div class="st"><b id="sN">10 000</b><span>grains</span></div></div>
+  <div class="ctl"><button class="ghost" id="m1">− 1 grain</button><button class="ghost" id="m10">− 10 %</button><button class="ghost" id="reset">Remettre 10 000 grains</button></div>
+  <div class="ctl"><button id="stop">Ce n'est plus un tas !</button></div>
+  <div class="note" id="msg">Retirez des grains, et appuyez sur « Ce n'est plus un tas » au moment où vous le pensez.</div>
+  <div class="bars" id="votes"></div>
+  <h2>Le flou n'est pas une erreur</h2>
+  <p>Le paradoxe sorite (du grec <em>sôros</em>, « tas ») date d'Eubulide de Milet, au IV<sup>e</sup> siècle avant notre ère. Chaque étape semble évidente, et la conclusion absurde. La même chaîne marche pour « chauve » (un cheveu de moins ne rend pas chauve), « grand », « vieux », « riche ».</p>
+  <p>Les réponses proposées : il y a bien une limite exacte mais on ne la connaît pas ; ou bien « tas » est vrai à des degrés différents (c'est l'idée de la <strong>logique floue</strong>, utilisée dans les régulateurs de machines à laver ou de climatisation) ; ou encore, comme votre réponse change si vous recommencez, que le mot dépend du contexte. Pour le droit, on tranche arbitrairement : majorité à 18 ans, pas 17 ans et 364 jours.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, n = 10000, mine = [];
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+// réponses simulées d'autres visiteurs : un seuil flou, de quelques grains à quelques centaines
+const others = Array.from({length: 300}, () => Math.round(Math.exp(1.5 + R.gauss() * 1.3 + 1.6)));
+const bucket = v => v < 10 ? 'moins de 10' : v < 50 ? '10 à 49' : v < 200 ? '50 à 199' : v < 1000 ? '200 à 999' : '1 000 et plus';
+function votes() { const B = ['moins de 10', '10 à 49', '50 à 199', '200 à 999', '1 000 et plus'], c = {}; others.concat(mine).forEach(v => c[bucket(v)] = (c[bucket(v)] || 0) + 1);
+  const tot = others.length + mine.length; $('votes').innerHTML = B.map(b => `<div class="bar"><span>${b}</span><i style="width:${(c[b] || 0) / tot * 100}%"></i><b>${fr((c[b] || 0) / tot * 100, 0)} %</b></div>`).join(''); }
+const pts = Array.from({length: 4000}, () => { const u = R.rand(), v = R.rand(); return [u, v]; });
+loop(() => {
+  if (!W) return; ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); $('sN').textContent = fr(n);
+  const show = Math.min(n, 4000), base = H * .92, hmax = H * .8 * Math.min(1, Math.cbrt(n / 10000)), half = W * .42 * Math.min(1, Math.cbrt(n / 10000)) + 6;
+  ctx.fillStyle = '#c99633';
+  for (let i = 0; i < show; i++) { const [u, v] = pts[i], x = (u * 2 - 1) * half, y = v * hmax * (1 - Math.abs(x) / half); ctx.fillRect(W / 2 + x, base - y, 2, 2); }
+  ctx.fillStyle = '#5a4426'; ctx.fillRect(0, base + 2, W, 3);
+});
+$('m1').onclick = () => { if (n > 1) n--; };
+$('m10').onclick = () => { n = Math.max(1, Math.floor(n * .9)); };
+$('reset').onclick = () => { n = 10000; };
+$('stop').onclick = () => { mine.push(n); votes(); $('msg').innerHTML = `Pour vous, ${fr(n)} grain${n > 1 ? 's' : ''} ne font plus un tas. Mais ${fr(n + 1)} en faisaient un ? Voici les réponses de 300 autres visiteurs (simulées) : la limite est floue.`; };
+votes();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le tonneau qui explose avec un litre d'eau</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le tonneau qui explose avec un litre d'eau</h1>
+  <p class="sub">Trois récipients de formes très différentes, remplis à la même hauteur : lequel pousse le plus fort sur son fond ? Puis versez de l'eau dans le tube de Pascal.</p>
+  <div class="board"><div class="fig" style="--ar:1.5"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Hauteur d'eau <input type="range" id="h" min="0.1" max="1" step="0.01" value="0.6"><b id="hv"></b></label></div>
+  <div class="note" id="msg"></div>
+  <h2>Seule la hauteur compte</h2>
+  <p>La pression au fond d'un liquide vaut ρ × g × h : la masse volumique, la gravité et la <strong>hauteur</strong> d'eau au-dessus, rien d'autre. Ni la forme ni la quantité d'eau n'interviennent. Les trois récipients, qui contiennent des volumes très différents, ont la même pression au fond : les parois inclinées portent une partie du poids, ou au contraire appuient sur l'eau.</p>
+  <p>Blaise Pascal l'aurait démontré vers 1646 (l'histoire est peut-être embellie) : sur un tonneau plein, il fixe un tube fin de 10 mètres. Quelques litres suffisent à le remplir, mais la pression au fond grimpe d'une atmosphère, et chaque décimètre carré du couvercle subit une force de 100 kg : le tonneau éclate. C'est le même principe qui fait fonctionner les châteaux d'eau, les freins hydrauliques et qui oblige les barrages à être plus épais en bas qu'en haut.</p>
+  <div class="ctl"><label class="row">Hauteur du tube de Pascal <input type="range" id="t" min="0" max="10" step="0.1" value="0"><b id="tv"></b></label></div>
+  <div class="stats"><div class="st"><b id="sV">0 L</b><span>eau versée dans le tube (diamètre 2 cm)</span></div><div class="st"><b id="sF">0 kg</b><span>force sur le couvercle (diamètre 60 cm)</span></div></div>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+function upd() {
+  const h = +$('h').value, t = +$('t').value; $('hv').textContent = fr(h, 2) + ' m'; $('tv').textContent = fr(t, 1) + ' m';
+  const p = 1000 * 9.81 * h; $('msg').innerHTML = `Pression au fond : <em>${fr(p / 1000, 1)} kPa</em> dans les trois récipients, alors qu'ils contiennent des volumes très différents.`;
+  const vol = Math.PI * 0.01 ** 2 * t * 1000, F = 1000 * 9.81 * t * Math.PI * 0.3 ** 2 / 9.81; $('sV').textContent = fr(vol, 1) + ' L'; $('sF').textContent = fr(F, 0) + ' kg';
+}
+$('h').oninput = $('t').oninput = upd; upd();
+loop(() => {
+  if (!W) return; const h = +$('h').value, t = +$('t').value; ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H);
+  const by = H * .9, top = H * .2, hh = (by - top) * h, wy = by - hh, cw = W / 3;
+  const shapes = [[-.32, .32, -.32, .32], [-.12, .12, -.42, .42], [-.42, .42, -.1, .1]]; // [bas g, bas d, haut g, haut d] en fraction de cw
+  shapes.forEach((s, i) => {
+    const cx = cw * (i + .5), L = x => cx + x * cw;
+    const at = y => { const f = (by - y) / (by - top); return [L(s[0] + (s[2] - s[0]) * f), L(s[1] + (s[3] - s[1]) * f)]; };
+    const [wl, wr] = at(wy);
+    ctx.fillStyle = '#2f6e9e'; ctx.beginPath(); ctx.moveTo(L(s[0]), by); ctx.lineTo(L(s[1]), by); ctx.lineTo(wr, wy); ctx.lineTo(wl, wy); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#bfae98'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(L(s[2]), top); ctx.lineTo(L(s[0]), by); ctx.lineTo(L(s[1]), by); ctx.lineTo(L(s[3]), top); ctx.stroke();
+    // manomètre au fond
+    ctx.fillStyle = '#e0b354'; ctx.beginPath(); ctx.arc(cx, by + 2, 6, 0, 7); ctx.fill();
+    const g = Math.min(1, h); ctx.strokeStyle = '#ff6b57'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(cx, by - 4); ctx.lineTo(cx, by - 4 - 40 * g); ctx.stroke();
+  });
+  ctx.strokeStyle = '#ff6b57'; ctx.setLineDash([5, 5]); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, wy); ctx.lineTo(W, wy); ctx.stroke(); ctx.setLineDash([]);
+  if (t > 0) { ctx.fillStyle = '#ff6b57'; ctx.font = '600 13px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText(t >= 9.5 ? 'Tube de 10 m : le couvercle du tonneau supporte plus de 2,8 tonnes !' : 'Tube de Pascal : ' + fr(t, 1) + ' m', W / 2, 20); }
+});
+}
+</script>
+</body>
+</html>

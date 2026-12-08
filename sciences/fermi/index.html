@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Où sont-ils tous ? Le paradoxe de Fermi</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+<style>
+.dk{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;margin:6px 0}.dk label{font-size:14px;color:var(--mute)}.dk b{font:600 14px Inter,sans-serif;text-align:right}.dk input{grid-column:1/-1;width:100%}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Où sont-ils tous ? Le paradoxe de Fermi</h1>
+  <p class="sub">Notre galaxie compte des centaines de milliards d'étoiles, souvent entourées de planètes. Réglez votre optimisme sur chaque étape de l'équation de Drake : combien de civilisations devraient nous parler en ce moment ?</p>
+  <div class="board"><div class="fig" style="--ar:1.6"><canvas id="cv"></canvas></div></div>
+  <div class="note" id="res"></div>
+  <div id="sl"></div>
+  <div class="ctl"><button class="ghost" id="pess">Pessimiste</button><button class="ghost" id="opt">Optimiste</button></div>
+  <h2>Le paradoxe</h2>
+  <p>En 1950, à table avec des collègues, Enrico Fermi aurait lancé : « Mais où sont-ils donc ? ». Même avec des hypothèses prudentes, la galaxie est assez vieille (plus de 10 milliards d'années) pour qu'une civilisation qui voyage, même lentement, l'ait colonisée plusieurs fois. Or nous ne voyons ni signal, ni sonde, ni trace.</p>
+  <p>Frank Drake a écrit en 1961 son équation : le nombre de civilisations qui émettent aujourd'hui est le produit de ces facteurs. Le problème est qu'on ne connaît vraiment que les premiers : selon les choix, on trouve des millions de voisins ou une Terre seule dans la galaxie. Les explications proposées : la vie est extrêmement rare (hypothèse de la Terre rare), un « grand filtre » détruit presque toutes les civilisations (devant ou derrière nous ?), elles restent silencieuses, ou les distances et les durées sont simplement trop grandes pour se croiser.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, stars = [];
+const ctx = fit(cv, (w, h) => { W = w; H = h; stars = Array.from({length: 900}, () => { const a = R.rand() * 6.28 * 3, r = Math.sqrt(R.rand()); return [a, r, R.rand()]; }); });
+const F = [ // [nom, min, max, valeur, log ?, format]
+  ['Étoiles qui naissent par an dans la galaxie', .5, 10, 1.5, false, v => fr(v, 1)],
+  ['Part des étoiles avec des planètes', .1, 1, 1, false, v => fr(v * 100, 0) + ' %'],
+  ['Planètes habitables par système', .01, 1, .2, true, v => fr(v, 2)],
+  ['Part où la vie apparaît', 1e-6, 1, .1, true, v => v < .001 ? '1 sur ' + fr(1 / v, 0) : fr(v * 100, 1) + ' %'],
+  ['Part où apparaît l\'intelligence', 1e-6, 1, .01, true, v => v < .001 ? '1 sur ' + fr(1 / v, 0) : fr(v * 100, 1) + ' %'],
+  ['Part qui émet des signaux détectables', .01, 1, .1, true, v => fr(v * 100, 0) + ' %'],
+  ['Durée pendant laquelle une civilisation émet (années)', 100, 1e8, 1e4, true, v => fr(v, 0)]];
+$('sl').innerHTML = F.map((f, i) => `<div class="dk"><label for="f${i}">${f[0]}</label><b id="b${i}"></b><input type="range" id="f${i}" min="0" max="1" step="0.001"></div>`).join('');
+const toV = (f, t) => f[4] ? Math.exp(Math.log(f[1]) + t * (Math.log(f[2]) - Math.log(f[1]))) : f[1] + t * (f[2] - f[1]);
+const toT = (f, v) => f[4] ? (Math.log(v) - Math.log(f[1])) / (Math.log(f[2]) - Math.log(f[1])) : (v - f[1]) / (f[2] - f[1]);
+F.forEach((f, i) => { $('f' + i).value = toT(f, f[3]); $('f' + i).oninput = upd; });
+let N = 0;
+function upd() { N = F.reduce((p, f, i) => { const v = toV(f, +$('f' + i).value); $('b' + i).textContent = f[5](v); return p * v; }, 1);
+  $('res').innerHTML = N < 1 ? `Résultat : <em>${fr(N, N < .01 ? 4 : 2)}</em> civilisation qui émet en ce moment. Nous serions probablement seuls dans la galaxie.` : `Résultat : environ <em>${fr(N, 0)}</em> civilisations qui émettent en ce moment dans la galaxie${N > 100 ? ', la plus proche à environ ' + fr(100000 / Math.sqrt(N) * 0.5, 0) + ' années-lumière' : ''}. Et pourtant, silence.`; }
+$('pess').onclick = () => { [1, .2, .01, 1e-5, 1e-4, .05, 300].forEach((v, i) => $('f' + i).value = toT(F[i], v)); upd(); };
+$('opt').onclick = () => { [3, 1, .5, .8, .3, .5, 1e7].forEach((v, i) => $('f' + i).value = toT(F[i], v)); upd(); };
+upd();
+loop(() => { if (!W) return; ctx.fillStyle = '#05040a'; ctx.fillRect(0, 0, W, H); const cx = W / 2, cy = H / 2, R0 = Math.min(W, H * 1.6) * .46, t = performance.now() / 60000;
+  for (const [a, r, b] of stars) { const ang = a + r * 4 + t; ctx.fillStyle = `rgba(255,240,220,${.25 + b * .5})`; ctx.fillRect(cx + Math.cos(ang) * r * R0, cy + Math.sin(ang) * r * R0 * .45, 1.5, 1.5); }
+  const k = Math.min(300, Math.round(N)); for (let i = 0; i < k; i++) { const [a, r] = stars[(i * 37) % stars.length], ang = a + r * 4 + t; ctx.fillStyle = '#8fd18a'; ctx.beginPath(); ctx.arc(cx + Math.cos(ang) * r * R0, cy + Math.sin(ang) * r * R0 * .45, 2.6, 0, 7); ctx.fill(); }
+  ctx.fillStyle = '#6cc3e0'; ctx.beginPath(); ctx.arc(cx + R0 * .55, cy + 6, 3.5, 0, 7); ctx.fill(); ctx.fillStyle = '#bfae98'; ctx.font = '12px Inter,sans-serif'; ctx.fillText('nous', cx + R0 * .55 + 6, cy + 10); });
+}
+</script>
+</body>
+</html>

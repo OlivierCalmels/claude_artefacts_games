@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La malédiction du vainqueur</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La malédiction du vainqueur</h1>
+  <p class="sub">Un bocal contient des pièces : sa vraie valeur est la même pour tous. Chaque enchérisseur l'estime à l'œil, honnêtement, puis mise son estimation. Celui qui gagne… a presque toujours perdu.</p>
+  <div class="board"><div class="fig" style="--ar:1.6"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Enchérisseurs <input type="range" id="n" min="1" max="30" value="10"><b id="nv"></b></label></div>
+  <div class="ctl"><label class="row">Prudence (on mise moins que son estimation) <input type="range" id="s" min="0" max="40" value="0"><b id="sv"></b></label></div>
+  <div class="ctl"><button id="one">Une enchère</button><button class="ghost" id="many">1 000 enchères</button></div>
+  <div class="stats"><div class="st"><b id="sG">–</b><span>gain moyen du gagnant</span></div><div class="st"><b id="sP">–</b><span>enchères où le gagnant perd de l'argent</span></div></div>
+  <h2>Gagner, c'est avoir été le plus optimiste</h2>
+  <p>Chaque estimation est juste en moyenne : certains surestiment, d'autres sous-estiment. Mais l'enchère est remportée par celui qui a <strong>le plus surestimé</strong>. Plus il y a d'enchérisseurs, plus le gagnant est un optimiste extrême, et plus il paie trop cher. Pour éviter la malédiction, il faut miser nettement moins que son estimation, d'autant moins qu'on est nombreux.</p>
+  <p>Des ingénieurs pétroliers l'ont décrite en 1971 : les compagnies qui remportaient les enchères pour des concessions dans le golfe du Mexique gagnaient peu ou perdaient de l'argent. On la retrouve dans les transferts de footballeurs, les rachats d'entreprises, les licences 3G vendues aux enchères, et les appels d'offres où l'entreprise la moins chère a souvent sous-estimé le chantier.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, last = null, V = 100;
+const ctx = fit(cv, (w, h) => { W = w; H = h; draw(); });
+const auc = () => { const n = +$('n').value, s = +$('s').value / 100, est = Array.from({length: n}, () => V * (1 + .25 * R.gauss())), bids = est.map(e => e * (1 - s)); const w = bids.indexOf(Math.max(...bids)); return {est, bids, w, gain: V - bids[w]}; };
+function draw() {
+  if (!W) return; ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); const x = v => 20 + (v / 200) * (W - 40), y0 = H * .55;
+  ctx.strokeStyle = '#5a4426'; ctx.beginPath(); ctx.moveTo(20, y0); ctx.lineTo(W - 20, y0); ctx.stroke();
+  ctx.fillStyle = '#bfae98'; ctx.font = '12px Inter,sans-serif'; ctx.textAlign = 'center'; for (const v of [0, 50, 100, 150, 200]) ctx.fillText(v + ' €', x(v), y0 + 18);
+  ctx.strokeStyle = '#8fd18a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x(V), 14); ctx.lineTo(x(V), y0); ctx.stroke(); ctx.fillStyle = '#8fd18a'; ctx.fillText('vraie valeur', x(V), 12 + 0);
+  if (!last) return;
+  last.bids.forEach((b, i) => { ctx.fillStyle = i === last.w ? '#ff6b57' : '#e0b354'; ctx.beginPath(); ctx.arc(x(Math.max(0, Math.min(200, b))), y0 - 14 - (i % 5) * 10, i === last.w ? 7 : 4.5, 0, 7); ctx.fill(); });
+  const b = last.bids[last.w]; ctx.fillStyle = '#ff6b57'; ctx.fillText(`gagnant : ${fr(b, 0)} €`, x(Math.min(185, b)), y0 - 74);
+}
+const lbl = () => { $('nv').textContent = $('n').value; $('sv').textContent = $('s').value + ' %'; };
+$('n').oninput = $('s').oninput = lbl; lbl();
+$('one').onclick = () => { last = auc(); draw(); $('sG').textContent = (last.gain >= 0 ? '+' : '') + fr(last.gain, 0) + ' €'; $('sP').textContent = last.gain < 0 ? 'perdu' : 'gagné'; };
+$('many').onclick = () => { let g = 0, l = 0; for (let i = 0; i < 1000; i++) { const a = auc(); g += a.gain; if (a.gain < 0) l++; last = a; } draw(); $('sG').textContent = (g >= 0 ? '+' : '') + fr(g / 1000, 1) + ' €'; $('sP').textContent = fr(l / 10, 0) + ' %'; };
+}
+</script>
+</body>
+</html>

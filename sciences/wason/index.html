@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Les quatre cartes de Wason</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+<style>
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0}.cards button{min-height:110px;font:700 34px Spectral,serif;background:#efe6d2;color:#2a1a08;border:3px solid transparent}.cards button.sel{border-color:var(--curve);box-shadow:0 0 0 2px var(--curve)}.cards button small{display:block;font:600 12px Inter,sans-serif}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Les quatre cartes de Wason</h1>
+  <p class="sub">Chaque carte a une lettre d'un côté et un nombre de l'autre. Règle à vérifier : « si une carte a une voyelle d'un côté, alors elle a un nombre pair de l'autre ». Quelles cartes faut-il retourner, et seulement celles-là, pour savoir si la règle est respectée ?</p>
+  <div class="ctl"><button id="v1" class="on">Version lettres</button><button class="ghost" id="v2">Version bar</button></div>
+  <div class="note" id="rule"></div>
+  <div class="cards" id="cards"></div>
+  <div class="ctl"><button id="check">Retourner les cartes choisies</button></div>
+  <div class="note" id="msg">Touchez les cartes à retourner.</div>
+  <h2>Pourquoi on se trompe</h2>
+  <p>Dans la version abstraite, la plupart des gens choisissent E et 4, ou E seul. La bonne réponse est <strong>E et 7</strong>. Le 4 est inutile : la règle ne dit rien de ce qu'il y a derrière un nombre pair (une consonne ne la viole pas). En revanche, le 7 peut cacher une voyelle, ce qui violerait la règle. Pour tester « si A alors B », il faut chercher les cas « A et pas B », pas les cas qui confirment.</p>
+  <p>Peter Wason a publié ce test en 1966 : environ 10 % de réussite. Mais la version « bar », logiquement identique, est réussie par la majorité : vérifier qui boit de la bière et qui a moins de 18 ans est naturel. Notre cerveau est bien meilleur pour détecter les tricheurs que pour la logique abstraite. Côté développeur, c'est la même erreur que de ne tester que les cas qui doivent marcher.</p>
+</div>
+<script>
+{
+const V = [
+  {rule: 'Règle : « si une carte a une <em>voyelle</em> d\'un côté, elle a un <em>nombre pair</em> de l\'autre. »', cards: [['E', '7'], ['K', '4'], ['4', 'U'], ['7', 'A']], good: [0, 3]},
+  {rule: 'Règle : « si une personne <em>boit de l\'alcool</em>, elle a <em>18 ans ou plus</em>. » Chaque carte : la boisson d\'un côté, l\'âge de l\'autre.', cards: [['🍺 bière', '16 ans'], ['🥤 soda', '15 ans'], ['25 ans', '🍷 vin'], ['16 ans', '🍺 bière']], good: [0, 3]}];
+let v = 0, sel = new Set(), shown = false;
+function render() { const c = V[v]; $('rule').innerHTML = c.rule;
+  $('cards').innerHTML = c.cards.map(([f, b], i) => `<button class="${sel.has(i) ? 'sel' : ''}" data-i="${i}" style="${v ? 'font-size:18px' : ''}">${shown && sel.has(i) ? b + '<small>(dos)</small>' : f}</button>`).join('');
+  $('cards').querySelectorAll('[data-i]').forEach(b => b.onclick = () => { if (shown) { shown = false; } const i = +b.dataset.i; sel.has(i) ? sel.delete(i) : sel.add(i); render(); }); }
+$('check').onclick = () => { shown = true; render(); const g = V[v].good, ok = sel.size === g.length && g.every(i => sel.has(i));
+  $('msg').innerHTML = ok ? '<em>Exact !</em> Ce sont les deux seules cartes qui peuvent prouver que la règle est violée.' : `Pas tout à fait. Il fallait retourner <em>${g.map(i => V[v].cards[i][0]).join(' et ')}</em> : ${v ? 'celui qui boit de l\'alcool (a-t-il 18 ans ?) et celui qui a 16 ans (boit-il de l\'alcool ?)' : 'la voyelle (y a-t-il un nombre impair derrière ?) et le nombre impair (y a-t-il une voyelle derrière ?)'}.`; };
+$('v1').onclick = () => { v = 0; sel.clear(); shown = false; $('v1').className = 'on'; $('v2').className = 'ghost'; $('msg').textContent = 'Touchez les cartes à retourner.'; render(); };
+$('v2').onclick = () => { v = 1; sel.clear(); shown = false; $('v2').className = 'on'; $('v1').className = 'ghost'; $('msg').textContent = 'Touchez les cartes à retourner.'; render(); };
+render();
+}
+</script>
+</body>
+</html>

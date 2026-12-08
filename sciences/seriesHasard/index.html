@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le vrai hasard fait des séries</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+<style>
+.seq{font:600 15px ui-monospace,monospace;letter-spacing:.12em;overflow-wrap:anywhere;line-height:1.8}.seq .run{background:#e0b35444;border-radius:3px}.big2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.big2 button{min-height:64px;font:700 26px Spectral,serif}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le vrai hasard fait des séries</h1>
+  <p class="sub">Inventez 60 lancers de pièce « au hasard » en touchant P et F, le plus naturellement possible. Puis comparez avec une vraie pièce.</p>
+  <div class="big2"><button id="bP">P</button><button id="bF">F</button></div>
+  <div class="ctl"><button class="ghost" id="undo">Effacer le dernier</button><button class="ghost" id="reset">Recommencer</button></div>
+  <div class="note seq" id="you">Vous : </div>
+  <div class="note seq" id="coin" hidden></div>
+  <div class="stats"><div class="st"><b id="sY">–</b><span>votre plus longue série</span></div><div class="st"><b id="sC">–</b><span>plus longue série d'une vraie pièce</span></div><div class="st"><b id="sA">–</b><span>vos changements P↔F (attendu ≈ 30)</span></div></div>
+  <div class="note" id="msg">0 / 60</div>
+  <h2>Le hasard paraît trop régulier… quand il est faux</h2>
+  <p>Sur 60 vrais lancers, on obtient presque toujours une série de 5 identiques ou plus. Les humains, eux, évitent les séries : après trois piles, « il faut bien » un face. Ils alternent trop (bien plus de 30 changements sur 60) et ne font presque jamais plus de 4 identiques. C'est l'<strong>erreur du joueur</strong> : croire que la pièce se souvient de ses lancers précédents.</p>
+  <p>Des professeurs de statistique font l'expérience en classe : la moitié des élèves lance une vraie pièce, l'autre invente, et le professeur devine qui a triché en cherchant la plus longue série. Les fraudeurs aux chiffres inventés se font prendre de la même façon, et c'est pour cela qu'un ordinateur n'utilise jamais un humain comme source de hasard. L'effet inverse existe aussi : voir des « séries chanceuses » au basket ou au casino là où il n'y a que du hasard.</p>
+</div>
+<script>
+{
+let you = [], coin = [];
+const longest = a => { let b = 0, c = 0; a.forEach((x, i) => { c = i && x === a[i - 1] ? c + 1 : 1; b = Math.max(b, c); }); return b; };
+const changes = a => a.reduce((s, x, i) => s + (i && x !== a[i - 1] ? 1 : 0), 0);
+const fmt = a => { const L = longest(a); let out = '', i = 0; while (i < a.length) { let j = i; while (j < a.length && a[j] === a[i]) j++; const s = a.slice(i, j).join(''); out += j - i === L && L >= 4 ? `<span class="run">${s}</span>` : s; i = j; } return out; };
+function render() {
+  $('you').innerHTML = 'Vous : ' + fmt(you); $('msg').textContent = `${you.length} / 60`;
+  if (you.length >= 60) { if (!coin.length) coin = Array.from({length: 60}, () => R.bit() ? 'P' : 'F'); $('coin').hidden = false; $('coin').innerHTML = 'Vraie pièce : ' + fmt(coin);
+    $('sY').textContent = longest(you); $('sC').textContent = longest(coin); $('sA').textContent = changes(you);
+    const fake = longest(you) < 5 || changes(you) > 36; $('msg').innerHTML = fake ? '<em>Démasqué :</em> pas assez de longues séries, trop d\'alternances. Un vrai hasard se « répète » davantage.' : '<em>Bien joué</em> : votre suite ressemble à du vrai hasard. Rare !'; }
+}
+const add = c => { if (you.length < 60) { you.push(c); render(); } };
+$('bP').onclick = () => add('P'); $('bF').onclick = () => add('F'); $('undo').onclick = () => { you.pop(); coin = []; $('coin').hidden = true; render(); };
+$('reset').onclick = () => { you = []; coin = []; $('coin').hidden = true; ['sY', 'sC', 'sA'].forEach(i => $(i).textContent = '–'); render(); };
+addEventListener('keydown', e => { if (e.key === 'p' || e.key === 'P') add('P'); if (e.key === 'f' || e.key === 'F') add('F'); });
+render();
+}
+</script>
+</body>
+</html>
