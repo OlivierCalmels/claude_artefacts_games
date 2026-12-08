@@ -44,3 +44,6 @@ code{background:#ffffff12;padding:1px 5px;border-radius:5px;font-size:.92em}
 .topbar{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .topbar .favstar{flex:none;width:auto;min-width:0;box-shadow:none;background:transparent!important;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--edge);background:transparent;color:var(--mute);font:600 14px Inter,sans-serif;cursor:pointer}
 .topbar .favstar.on{color:var(--brass);border-color:var(--brass)}
+
+.topbar .tbtns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:#2a1a08;font:700 15px Inter,sans-serif;padding:10px 16px;border-radius:12px;z-index:200;box-shadow:0 8px 24px #0008}

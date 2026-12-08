@@ -6,6 +6,7 @@
 <title>Sciences</title>
 <link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="commun.css">
+<script src="commun.js"></script>
 <style>
 .search{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0 10px;margin:0 -2px}
 .search input{width:100%;box-sizing:border-box;font:16px Inter,sans-serif;min-height:48px;padding:0 44px 0 16px;border-radius:14px;border:1px solid var(--edge);background:var(--panel);color:var(--ink)}
@@ -24,6 +25,8 @@
 .star{position:absolute;top:4px;right:4px;width:40px;height:40px;min-height:0;padding:0;border:0;border-radius:50%;background:transparent;box-shadow:none;color:#7a6a58;font-size:22px;line-height:40px;cursor:pointer}
 .cw .star,.cw .star.on{background:transparent!important;box-shadow:none!important;border:0!important}
 .star.on{color:var(--brass)}
+.shr{position:absolute;bottom:4px;right:4px;width:40px;height:40px;min-height:0;padding:0;border:0;border-radius:50%;background:transparent!important;box-shadow:none!important;color:#7a6a58;font-size:19px;line-height:40px;cursor:pointer}
+.shr:hover,.shr:focus-visible{color:var(--brass)}
 .search input::-webkit-search-cancel-button{display:none;-webkit-appearance:none}
 .cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:8px 0 16px}
 .cat{display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:16px;background:var(--panel);border:1px solid var(--edge);color:var(--ink);text-decoration:none}
@@ -43,7 +46,7 @@ h2 small{font:400 15px Inter,sans-serif;color:var(--mute);margin-left:6px}
 </head>
 <body>
 <div class="wrap">
-  <a class="back" href="../">← Accueil</a>
+  <div class="topbar"><a class="back" href="../">← Accueil</a><button class="favstar" type="button" id="shareAll" aria-label="Partager : copier le lien de la page Sciences">⤴ Partager</button></div>
   <h1>Sciences</h1>
   <p class="sub">200 expériences où une loi des maths ou de la physique apparaît en direct, en jouant.</p>
   <div class="search"><div class="in"><input id="q" type="search" placeholder="Rechercher : pendule, clim, hasard…" autocomplete="off" enterkeyhint="search" aria-label="Rechercher une expérience"><button id="qx" type="button" aria-label="Effacer" hidden>✕</button></div></div>
@@ -513,7 +516,7 @@ let vus = ls('sciences-vus', '[]'), favs = ls('sciences-favoris', '[]');
 const ITEMS = GROUPS.flatMap(([g, items], gi) => items.map(([id, t, d]) => ({id, t, d, g, gi, k: norm([t, d, g, id, KW[g] || ''].join(' '))})));
 const BY = Object.fromEntries(ITEMS.map(x => [x.id, x]));
 const root = document.getElementById('root'), q = document.getElementById('q'), qx = document.getElementById('qx');
-const card = (x, showCat) => `<div class="cw"><a class="card${vus.includes(x.id) ? ' vu' : ''}" href="${x.id}/" data-id="${x.id}"><svg viewBox="0 0 72 56" aria-hidden="true">${ICON[x.id] || ''}</svg><div><b>${x.t}</b><span>${x.d}</span>${showCat ? `<small>${x.g.split(' :')[0]}</small>` : ''}</div></a><button class="star${favs.includes(x.id) ? ' on' : ''}" type="button" data-fav="${x.id}" aria-label="Favori">${favs.includes(x.id) ? '★' : '☆'}</button></div>`;
+const card = (x, showCat) => `<div class="cw"><a class="card${vus.includes(x.id) ? ' vu' : ''}" href="${x.id}/" data-id="${x.id}"><svg viewBox="0 0 72 56" aria-hidden="true">${ICON[x.id] || ''}</svg><div><b>${x.t}</b><span>${x.d}</span>${showCat ? `<small>${x.g.split(' :')[0]}</small>` : ''}</div></a><button class="star${favs.includes(x.id) ? ' on' : ''}" type="button" data-fav="${x.id}" aria-label="Favori">${favs.includes(x.id) ? '★' : '☆'}</button><button class="shr" type="button" data-share="${x.id}" aria-label="Partager : copier le lien de ${x.t.replace(/"/g, '')}">⤴</button></div>`;
 const catCard = (href, name, n, done, icons, emo, special) => `<a class="cat${special ? ' special' : ''}" href="${href}"><div class="ic${emo ? ' one' : ''}">${emo || icons.slice(0, 4).map(id => `<svg viewBox="0 0 72 56" aria-hidden="true">${ICON[id] || ''}</svg>`).join('')}</div><b>${name}</b><span>${n} expérience${n > 1 ? 's' : ''}${done !== null ? ` · ${done} vue${done > 1 ? 's' : ''}` : ''}</span>${done !== null ? `<div class="bar"><i style="width:${n ? done / n * 100 : 0}%"></i></div>` : ''}</a>`;
 const back = () => `<button class="crumb" type="button" data-home>← Toutes les catégories</button>`;
 function home() {
@@ -534,6 +537,7 @@ function view() {
   else root.innerHTML = home();
 }
 root.addEventListener('click', e => {
+  const sh = e.target.closest('[data-share]'); if (sh) { e.preventDefault(); copyLink(new URL(sh.dataset.share + '/', location.href.split('#')[0]).href); return; }
   const st = e.target.closest('[data-fav]'); if (st) { e.preventDefault(); const id = st.dataset.fav; favs = favs.includes(id) ? favs.filter(x => x !== id) : [id, ...favs]; save('sciences-favoris', favs);
     document.querySelectorAll(`[data-fav="${id}"]`).forEach(b => { const on = favs.includes(id); b.classList.toggle('on', on); b.textContent = on ? '★' : '☆'; }); if (!q.value && !location.hash) { const y = scrollY; view(); scrollTo(0, y); } return; }
   if (e.target.closest('[data-home]')) { if (history.length > 1 && location.hash) history.back(); else { location.hash = ''; } return; }
@@ -546,5 +550,6 @@ window.addEventListener('pageshow', e => { if (e.persisted) { vus = ls('sciences
 view();
 }
 </script>
+<script>document.getElementById('shareAll').onclick = () => copyLink(location.href.split('#')[0]);</script>
 </body>
 </html>

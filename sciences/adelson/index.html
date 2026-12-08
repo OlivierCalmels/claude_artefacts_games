@@ -13,33 +13,90 @@
   <a class="back" href="../">← Sciences</a>
   <h1>Les deux cases sont de la même couleur</h1>
   <p class="sub">La case A paraît sombre, la case B paraît claire. Pourtant, elles ont exactement le même gris. Votre cerveau vous ment… pour votre bien.</p>
-  <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
-  <div class="ctl"><button id="bridge">Relier les deux cases</button><button class="ghost" id="mask">Cacher le reste</button></div>
-  <div class="note" id="msg">Les cases A et B ont-elles la même couleur ?</div>
+  <div class="board"><div class="fig" style="--ar:1.45"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button id="bridge">Relier A et B par une bande</button><button class="ghost" id="mask">Cacher le reste</button></div>
+  <div class="ctl"><button class="ghost" id="shadowBtn">Retirer l'ombre</button></div>
+  <div class="note" id="msg">Les cases A et B ont-elles la même couleur ? Touchez l'image : la pipette affiche la couleur exacte de l'endroit touché.</div>
+  <div class="stats"><div class="st"><b id="pipA">–</b><span>pipette 1</span></div><div class="st"><b id="pipB">–</b><span>pipette 2</span></div></div>
   <h2>Le cerveau corrige l'ombre</h2>
   <p>Edward Adelson, chercheur au MIT, a publié cette image en 1995. La case B est dans l'ombre du cylindre. Votre cerveau sait qu'une ombre assombrit tout : il « éclaircit » mentalement ce qui est dans l'ombre pour retrouver la vraie couleur des objets. Il sait aussi que le damier alterne cases claires et foncées. Résultat : il voit B comme une case claire dans l'ombre, et A comme une case foncée au soleil.</p>
   <p>Ce n'est pas un défaut : c'est ce qui nous permet de reconnaître qu'une feuille blanche reste blanche à l'ombre comme au soleil (la « constance des couleurs »). Mais pour juger une couleur brute, sur un écran ou en peinture, il faut isoler la zone. Le célèbre débat de 2015 sur la robe « bleue et noire ou blanche et dorée » vient du même mécanisme : chacun corrigeait un éclairage différent.</p>
-  <p class="hint">Image redessinée ici : les deux cases ont la valeur exacte rgb(120, 120, 120).</p>
+  <p class="hint">Image redessinée ici, pixel par pixel : les cases claires valent 205, les foncées 120, et l'ombre multiplie par 0,585. Au cœur de l'ombre, 205 × 0,585 ≈ 120 : A et B ont la valeur exacte rgb(120, 120, 120).</p>
 </div>
 <script>
 {
-const cv = $('cv'); let W, H, bridge = false, mask = false;
-const ctx = fit(cv, (w, h) => { W = w; H = h; });
-const SAME = 'rgb(120,120,120)';
-loop(() => { if (!W) return; ctx.fillStyle = '#d8d0c0'; ctx.fillRect(0, 0, W, H); const n = 5, s = Math.min(W, H) * .17, ox = W / 2, oy = H * .2;
-  const P = (i, j) => [ox + (i - j) * s * .9, oy + (i + j) * s * .5]; const shadow = (i, j) => { const dx = i - 3.2, dy = j - 1.6; return Math.hypot(dx * .8, dy) < 1.6 || (i >= 2.5 && j <= 2.2 && i - j > .3); };
-  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const light = (i + j) % 2 === 0; let c = light ? 205 : 120; if (shadow(i, j)) c = Math.round(c * .585);
-    const isA = i === 1 && j === 2, isB = i === 3 && j === 1; const [a, b] = P(i, j), [c1, d1] = P(i + 1, j), [e, f] = P(i + 1, j + 1), [g, h] = P(i, j + 1);
-    ctx.fillStyle = `rgb(${c},${c},${c})`; ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c1, d1); ctx.lineTo(e, f); ctx.lineTo(g, h); ctx.fill();
-    if (isA || isB) { ctx.fillStyle = '#000'; ctx.font = `700 ${s * .32}px Inter,sans-serif`; ctx.textAlign = 'center'; ctx.fillText(isA ? 'A' : 'B', (a + e) / 2, (b + f) / 2 + s * .12); } }
-  // cylindre et son ombre douce
-  const cxp = ox + s * 2.6, cyp = oy + s * 2.2, g = ctx.createLinearGradient(cxp - s * .5, 0, cxp + s * .5, 0); g.addColorStop(0, '#5a8a4a'); g.addColorStop(.5, '#8ac87a'); g.addColorStop(1, '#3a6a2a');
-  ctx.fillStyle = g; ctx.fillRect(cxp - s * .5, cyp - s * 1.6, s, s * 1.6); ctx.beginPath(); ctx.ellipse(cxp, cyp, s * .5, s * .22, 0, 0, Math.PI); ctx.fill(); ctx.fillStyle = '#9ad88a'; ctx.beginPath(); ctx.ellipse(cxp, cyp - s * 1.6, s * .5, s * .22, 0, 0, 7); ctx.fill();
-  const [ax, ay] = P(1.5, 2.5), [bx, by] = P(3.5, 1.5);
-  if (bridge) { ctx.fillStyle = SAME; ctx.fillRect(Math.min(ax, bx), ay - s * .12, Math.abs(bx - ax), s * .24); ctx.save(); ctx.translate(ax, ay); ctx.rotate(Math.atan2(by - ay, bx - ax)); ctx.fillRect(0, -s * .12, Math.hypot(bx - ax, by - ay), s * .24); ctx.restore(); }
-  if (mask) { ctx.fillStyle = '#d8d0c0'; ctx.fillRect(0, 0, W, H); [[ax, ay, 'A'], [bx, by, 'B']].forEach(([x, y, l]) => { ctx.fillStyle = SAME; ctx.fillRect(x - s * .3, y - s * .2, s * .6, s * .4); ctx.fillStyle = '#000'; ctx.font = `700 ${s * .3}px Inter,sans-serif`; ctx.fillText(l, x, y + s * .1); }); } });
-$('bridge').onclick = () => { bridge = !bridge; $('bridge').textContent = bridge ? 'Retirer la bande' : 'Relier les deux cases'; $('msg').innerHTML = bridge ? 'La bande grise a la même couleur que A et B, d\'un bout à l\'autre : <em>A et B sont identiques</em>.' : 'Les cases A et B ont-elles la même couleur ?'; };
-$('mask').onclick = () => { mask = !mask; $('mask').textContent = mask ? 'Montrer tout' : 'Cacher le reste'; $('msg').innerHTML = mask ? 'Sans le contexte, les deux gris sont <em>évidemment identiques</em>.' : 'Les cases A et B ont-elles la même couleur ?'; };
+// Damier en perspective, éclairé par la droite. Le cylindre projette une ombre douce.
+// Pixel par pixel : couleur = case (205 claire, 120 foncée) × ombre. Au cœur de l'ombre, 205 × 0,585 = 120 :
+// la case claire B dans l'ombre a exactement la même valeur que la case foncée A au soleil.
+const cv = $('cv'); let W, H, bridge = false, mask = false, noShadow = false, pips = [], img = null;
+const ctx = fit(cv, (w, h) => { W = w; H = h; draw(); });
+const N = 7, LIGHT = 205, DARK = 120, CORE = 0.585;
+const A = [1, 4], B = [4, 2];                       // cases (i, j)
+const S0 = [5.5, 1.0], S1 = [3.8, 3.2], R0 = 1.0, FALL = 0.8;   // ombre : segment, rayon du cœur, flou du bord
+const smooth = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
+function shade(i, j) { // 1 = plein soleil, CORE = cœur de l'ombre
+  if (noShadow) return 1;
+  const dx = S1[0] - S0[0], dy = S1[1] - S0[1], t = Math.max(0, Math.min(1, ((i - S0[0]) * dx + (j - S0[1]) * dy) / (dx * dx + dy * dy)));
+  const d = Math.hypot(i - (S0[0] + t * dx), j - (S0[1] + t * dy)), k = 1 - smooth((d - R0) / FALL);
+  return 1 - (1 - CORE) * k;
+}
+let G;
+function geom() { const sx = Math.min(W / (2 * N + 1), H / ((2 * N + 4) * 0.58)), sy = sx * 0.58; return {sx, sy, ox: W / 2, oy: (H - 2 * N * sy) / 2 + sy * 0.6}; }
+const scr = (i, j) => [G.ox + (i - j) * G.sx, G.oy + (i + j) * G.sy];
+function draw() {
+  if (!W) return; G = geom(); const d = cv.width / W, PW = cv.width, PH = cv.height;
+  const id = ctx.createImageData(PW, PH), px = id.data;
+  for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) {
+    const X = x / d, Y = y / d, u = (X - G.ox) / G.sx, v = (Y - G.oy) / G.sy, i = (u + v) / 2, j = (v - u) / 2, o = (y * PW + x) * 4;
+    let r, g, b;
+    if (i >= 0 && j >= 0 && i < N && j < N) {
+      const fi = Math.floor(i), fj = Math.floor(j), base = (fi + fj) % 2 ? DARK : LIGHT, c = Math.round(base * shade(i, j));
+      r = g = b = c;
+      if (mask && !((fi === A[0] && fj === A[1]) || (fi === B[0] && fj === B[1]))) { r = 216; g = 208; b = 192; }
+    } else {
+      // bord du plateau puis mur beige
+      const fr = Y - (G.oy + (i + j) * G.sy), onEdge = i < N + .001 && j < N + .001 && (i >= N - 0.0001 || j >= N - 0.0001);
+      r = 216; g = 208; b = 192;
+      const ui = Math.min(i, N), uj = Math.min(j, N);
+      if (!mask && i >= -0.01 && j >= -0.01 && ((i >= N && j < N && j >= 0) || (j >= N && i < N && i >= 0))) { r = 216; g = 208; b = 192; }
+    }
+    px[o] = r; px[o + 1] = g; px[o + 2] = b; px[o + 3] = 255;
+  }
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.putImageData(id, 0, 0); ctx.restore();
+  if (!mask) {
+    // épaisseur du plateau (faces avant)
+    const p0 = scr(N, 0), p1 = scr(N, N), p2 = scr(0, N), th = G.sy * 0.9;
+    ctx.fillStyle = '#7d7568'; ctx.beginPath(); ctx.moveTo(...p0); ctx.lineTo(...p1); ctx.lineTo(p1[0], p1[1] + th); ctx.lineTo(p0[0], p0[1] + th); ctx.fill();
+    ctx.fillStyle = '#5d564b'; ctx.beginPath(); ctx.moveTo(...p1); ctx.lineTo(...p2); ctx.lineTo(p2[0], p2[1] + th); ctx.lineTo(p1[0], p1[1] + th); ctx.fill();
+    // cylindre vert, éclairé par la droite
+    const [cx, cy] = scr(S0[0], S0[1] - 0.2), rw = G.sx * 0.62, rh = rw * 0.45, hh = G.sy * 5.2;
+    const gr = ctx.createLinearGradient(cx - rw, 0, cx + rw, 0); gr.addColorStop(0, '#2f5a2a'); gr.addColorStop(.55, '#5f9a52'); gr.addColorStop(.85, '#8fcf7f'); gr.addColorStop(1, '#6fae60');
+    ctx.fillStyle = gr; ctx.beginPath(); ctx.moveTo(cx - rw, cy - hh); ctx.lineTo(cx - rw, cy); ctx.ellipse(cx, cy, rw, rh, 0, Math.PI, 0, true); ctx.lineTo(cx + rw, cy - hh); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#9fdc8f'; ctx.beginPath(); ctx.ellipse(cx, cy - hh, rw, rh, 0, 0, 7); ctx.fill();
+  }
+  // lettres A et B
+  for (const [c, L] of [[A, 'A'], [B, 'B']]) { const [x, y] = scr(c[0] + .5, c[1] + .5); ctx.fillStyle = mask ? '#000' : '#000'; ctx.font = `700 ${G.sx * .6}px Inter,sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(L, x, y + G.sy * .05); }
+  if (bridge) { // deux bandes du même gris, de A à B
+    const [ax, ay] = scr(A[0] + .5, A[1] + .5), [bx, by] = scr(B[0] + .5, B[1] + .5), w = G.sx * .22;
+    ctx.fillStyle = 'rgb(120,120,120)';
+    ctx.fillRect(ax - w / 2, Math.min(ay, by) - G.sy * 2.2, w, Math.abs(ay - by) + G.sy * 2.2 + G.sy * .3);
+    ctx.fillRect(bx - w / 2, Math.min(ay, by) - G.sy * 2.2, w, Math.abs(ay - by) + G.sy * .3 + G.sy * 2.2 - Math.abs(ay - by));
+    ctx.fillRect(Math.min(ax, bx), Math.min(ay, by) - G.sy * 2.2, Math.abs(bx - ax) + w / 2, w);
+  }
+  img = ctx.getImageData(0, 0, cv.width, cv.height);
+  pips.forEach((p, k) => { ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(p[0], p[1], 9, 0, 7); ctx.stroke(); ctx.strokeStyle = '#000'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(p[0], p[1], 9, 0, 7); ctx.stroke();
+    ctx.fillStyle = '#000'; ctx.font = '700 12px Inter,sans-serif'; ctx.fillText(k + 1, p[0], p[1] - 17); });
+}
+function readPip(p) { if (!img) return '–'; const d = cv.width / W, x = Math.round(p[0] * d), y = Math.round(p[1] * d), o = (y * img.width + x) * 4, D = img.data; return `rgb(${D[o]}, ${D[o + 1]}, ${D[o + 2]})`; }
+cv.addEventListener('pointerdown', e => {
+  const p = ptr(cv, e); pips = pips.length >= 2 ? [p] : [...pips, p]; draw();
+  const v = pips.map(readPip); $('pipA').textContent = v[0] || '–'; $('pipB').textContent = v[1] || '–';
+  if (v.length === 2) $('msg').innerHTML = v[0] === v[1] ? `Les deux endroits touchés ont <em>exactement la même couleur</em> : ${v[0]}.` : `Couleurs différentes : ${v[0]} et ${v[1]}. Essayez une pipette sur A et l'autre sur B.`;
+});
+const reset = () => { pips = []; $('pipA').textContent = '–'; $('pipB').textContent = '–'; };
+$('bridge').onclick = () => { bridge = !bridge; reset(); draw(); $('bridge').textContent = bridge ? 'Retirer la bande' : 'Relier A et B par une bande'; $('msg').innerHTML = bridge ? 'La bande a le même gris d\'un bout à l\'autre, et elle touche A et B : <em>A et B sont identiques</em>.' : 'Les cases A et B ont-elles la même couleur ?'; };
+$('mask').onclick = () => { mask = !mask; reset(); draw(); $('mask').textContent = mask ? 'Montrer tout' : 'Cacher le reste'; $('msg').innerHTML = mask ? 'Sans le damier ni l\'ombre, les deux gris sont <em>évidemment identiques</em>.' : 'Les cases A et B ont-elles la même couleur ?'; };
+$('shadowBtn').onclick = () => { noShadow = !noShadow; reset(); draw(); $('shadowBtn').textContent = noShadow ? 'Remettre l\'ombre' : 'Retirer l\'ombre'; $('msg').innerHTML = noShadow ? 'Sans ombre, B redevient une case claire (205) : c\'est l\'ombre qui l\'assombrit jusqu\'à 120, la valeur de A.' : 'Les cases A et B ont-elles la même couleur ?'; };
 }
 </script>
 </body>

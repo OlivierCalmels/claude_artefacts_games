@@ -42,6 +42,11 @@ window.seg = (sel, cb) => { const bs = [...document.querySelectorAll(sel)]; bs.f
 window.ptr = (cv, e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
 
 // Mémorise les expériences ouvertes, pour la section « Jamais vu » de l'accueil Sciences
+// Copier un lien dans le presse-papiers, avec un petit message de confirmation
+window.copyLink = async url => {
+  const toast = t => { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 1700); };
+  try { await navigator.clipboard.writeText(url); toast('Lien copié'); } catch (e) { prompt('Copiez ce lien :', url); }
+};
 try {
   const parts = location.pathname.split('/').filter(Boolean); if (/\.html$/.test(parts[parts.length - 1] || '')) parts.pop();
   const id = parts[parts.length - 1];
@@ -56,7 +61,10 @@ try {
       const get = () => { try { return JSON.parse(localStorage.getItem('sciences-favoris') || '[]'); } catch (e) { return []; } };
       const show = () => { const on = get().includes(id); b.textContent = on ? '★ Favori' : '☆ Ajouter aux favoris'; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); };
       b.onclick = () => { let f = get(); f = f.includes(id) ? f.filter(x => x !== id) : [id, ...f]; try { localStorage.setItem('sciences-favoris', JSON.stringify(f)); } catch (e) {} show(); };
-      show(); bar.appendChild(b);
+      show();
+      const sh = document.createElement('button'); sh.className = 'favstar'; sh.type = 'button'; sh.textContent = '⤴ Partager'; sh.setAttribute('aria-label', 'Partager : copier le lien de cette expérience');
+      sh.onclick = () => copyLink(location.href.split('#')[0]);
+      const grp = document.createElement('div'); grp.className = 'tbtns'; grp.append(sh, b); bar.appendChild(grp);
       if (document.referrer && /\/sciences\/(index\.html)?(#.*)?$/.test(new URL(document.referrer).pathname + new URL(document.referrer).hash) && history.length > 1) back.addEventListener('click', e => { e.preventDefault(); history.back(); });
     };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', star); else star();

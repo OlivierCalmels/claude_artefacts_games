@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Cartes du développeur</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0f1117;--panel:#181b24;--panel2:#1f2330;--edge:#2b3142;--ink:#e8ebf3;--mute:#99a1b5;--ok:#5fd3a8;--ko:#ff6b6b;--acc:#7aa2ff}
+[hidden]{display:none!important}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:680px;margin:0 auto;padding:max(12px,env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom))}
+a{color:var(--acc)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px}
+.top a{text-decoration:none;font-weight:600}
+h1{font-size:28px;line-height:1.15;margin:8px 0 4px}
+.sub{color:var(--mute);margin:0 0 16px}
+button{font:600 15px Inter,sans-serif;min-height:46px;padding:0 16px;border-radius:12px;border:1px solid var(--edge);background:var(--panel2);color:var(--ink);cursor:pointer}
+button.pri{background:var(--acc);border-color:var(--acc);color:#0b1020}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,.deck:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.decks{display:grid;gap:10px;margin:0 0 14px}
+.deck{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;padding:12px 14px;border-radius:14px;background:var(--panel);border:1px solid var(--edge);text-align:left;min-height:72px;width:100%}
+.deck.on{border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c)}
+.deck .ic{font-size:26px;width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--c) 18%,transparent)}
+.deck b{display:block;font-size:17px}
+.deck small{color:var(--mute);font-weight:400;font-size:13px}
+.deck .bar{height:5px;border-radius:3px;background:var(--edge);margin-top:6px;overflow:hidden}.deck .bar i{display:block;height:100%;background:var(--c)}
+.deck .chk{width:24px;height:24px;border-radius:7px;border:2px solid var(--edge);display:flex;align-items:center;justify-content:center;font-size:15px;color:#0b1020}
+.deck.on .chk{background:var(--c);border-color:var(--c)}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1 1 auto}
+.hint{color:var(--mute);font-size:14px}
+/* carte */
+.stage{perspective:1400px;margin:8px 0 12px}
+.flip{position:relative;transition:transform .5s cubic-bezier(.3,.7,.3,1);transform-style:preserve-3d;display:grid}
+.flip.back{transform:rotateY(180deg)}
+.side{grid-area:1/1;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:var(--panel);border:1px solid var(--edge);border-top:4px solid var(--c);border-radius:18px;padding:18px 18px 16px;min-height:360px;display:flex;flex-direction:column;box-shadow:0 18px 40px #0008}
+.side.b{transform:rotateY(180deg)}
+.tag{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--c)}
+.tag .n{color:var(--mute);font-weight:600;letter-spacing:0;text-transform:none}
+.side h2{font-size:22px;line-height:1.2;margin:10px 0 0}
+.side .q{font-size:19px;line-height:1.45;margin:auto 0;padding:20px 0}
+.side .tap{color:var(--mute);font-size:13px;text-align:center}
+.side.b .q2{font-size:14px;color:var(--mute);margin:6px 0 10px}
+.ans{font-size:15.5px;line-height:1.55}
+.ans code,.k code{font:13.5px 'JetBrains Mono',ui-monospace,monospace;background:#0b0d13;border:1px solid var(--edge);border-radius:6px;padding:1px 5px;overflow-wrap:anywhere}
+pre{margin:10px 0 0;padding:10px 12px;border-radius:10px;background:#0b0d13;border:1px solid var(--edge);overflow-x:auto;font:12.5px/1.5 'JetBrains Mono',ui-monospace,monospace;white-space:pre}
+pre.bad{border-left:4px solid var(--ko)}pre.good{border-left:4px solid var(--ok)}
+.lbl{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;margin-top:12px}
+.lbl.bad{color:var(--ko)}.lbl.good{color:var(--ok)}
+.k{margin-top:14px;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--c) 14%,transparent);font-weight:600;font-size:15px}
+.k::before{content:"À retenir · ";color:var(--c)}
+.grade{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grade .ko{border-color:var(--ko);color:var(--ko);background:transparent}
+.grade .ok{border-color:var(--ok);background:var(--ok);color:#06140e}
+.prog{height:6px;border-radius:3px;background:var(--edge);overflow:hidden;margin:6px 0 2px}.prog i{display:block;height:100%;background:var(--acc);transition:width .3s}
+.meta{display:flex;justify-content:space-between;color:var(--mute);font-size:13px}
+.shr{min-height:36px;padding:0 10px;font-size:13px;border-radius:10px;background:transparent}
+.list{display:grid;gap:6px;margin:10px 0}
+.li{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--panel);border:1px solid var(--edge);text-align:left;width:100%;min-height:52px}
+.li .dot{flex:none;width:10px;height:10px;border-radius:50%;background:var(--c)}
+.li span{flex:1}.li small{color:var(--mute);font-weight:400}
+.lv{display:inline-flex;gap:2px}.lv i{width:6px;height:12px;border-radius:2px;background:var(--edge)}.lv i.on{background:var(--ok)}
+input[type=search]{width:100%;font:16px Inter,sans-serif;min-height:46px;padding:0 14px;border-radius:12px;border:1px solid var(--edge);background:var(--panel);color:var(--ink)}
+.done{text-align:center;padding:30px 10px}
+.done b{font-size:44px;display:block}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#0b1020;font-weight:700;padding:10px 16px;border-radius:12px;z-index:20}
+@media (prefers-reduced-motion:reduce){.flip{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a href="../">← Accueil</a><button class="shr" id="shareApp">⤴ Partager</button></div>
+
+  <section id="home">
+    <h1>Cartes du développeur</h1>
+    <p class="sub">Des principes à retenir, surtout de sécurité. Lisez la question, réfléchissez, retournez la carte, puis dites honnêtement si vous saviez : les cartes ratées reviennent vite, les cartes sues de plus en plus rarement.</p>
+    <div class="decks" id="decks"></div>
+    <div class="row"><button class="pri" id="go">Réviser</button><button id="browse">Toutes les cartes</button></div>
+    <p class="hint" id="homeInfo"></p>
+  </section>
+
+  <section id="study" hidden>
+    <div class="meta"><span id="sCount"></span><button class="shr" id="sQuit">Terminer</button></div>
+    <div class="prog"><i id="sProg"></i></div>
+    <div class="stage"><div class="flip" id="flip" role="button" tabindex="0" aria-label="Retourner la carte">
+      <div class="side f" id="front"></div>
+      <div class="side b" id="back"></div>
+    </div></div>
+    <div id="gradeBox" hidden>
+      <div class="grade"><button class="ko" id="ko">✗ À revoir</button><button class="ok" id="ok">✓ Je savais</button></div>
+    </div>
+    <button id="turn" style="width:100%">Retourner la carte</button>
+    <p class="hint">Clavier : Espace pour retourner, 1 = à revoir, 2 = je savais.</p>
+  </section>
+
+  <section id="fin" hidden>
+    <div class="done"><b>🎉</b><h2 id="finT">Séance terminée</h2><p class="sub" id="finS"></p></div>
+    <div class="row"><button class="pri" id="again">Continuer</button><button id="toHome">Accueil</button></div>
+  </section>
+
+  <section id="all" hidden>
+    <div class="meta"><span id="aCount"></span><button class="shr" id="aBack">← Retour</button></div>
+    <input type="search" id="q" placeholder="Chercher : XSS, JWT, cache…" aria-label="Chercher une carte">
+    <div class="list" id="list"></div>
+  </section>
+
+  <section id="one" hidden>
+    <div class="meta"><span></span><button class="shr" id="oBack">← Retour</button></div>
+    <div class="side" id="oneCard" style="min-height:0"></div>
+  </section>
+</div>
+<script src="cartes.js"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const esc = s => s.replace(/[&<>]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;'}[c]));
+const slug = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const DECK = Object.fromEntries(DECKS.map(d => [d.id, d]));
+CARDS.forEach(c => c.id = c.d + '-' + slug(c.t));
+const BYID = Object.fromEntries(CARDS.map(c => [c.id, c]));
+
+// Répétition espacée (boîtes de Leitner) : boîte 0 à 5, prochaine révision après 0, 1, 3, 7, 16, 35 jours
+const DAYS = [0, 1, 3, 7, 16, 35], DAY = 864e5;
+let S = {box: {}, due: {}, decks: ['secu']};
+try { const s = JSON.parse(localStorage.getItem('cartesDev') || 'null'); if (s) S = Object.assign(S, s); } catch (e) {}
+const store = () => { try { localStorage.setItem('cartesDev', JSON.stringify(S)); } catch (e) {} };
+const isNew = c => !(c.id in S.box), isDue = c => !isNew(c) && (S.due[c.id] || 0) <= Date.now(), learned = c => (S.box[c.id] || 0) >= 3;
+
+function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 1700); }
+async function copyLink(url) {
+  try { await navigator.clipboard.writeText(url); toast('Lien copié'); }
+  catch (e) { prompt('Copiez ce lien :', url); }
+}
+const baseUrl = () => location.href.split('#')[0];
+$('shareApp').onclick = () => copyLink(baseUrl());
+
+function show(id) { ['home', 'study', 'fin', 'all', 'one'].forEach(s => $(s).hidden = s !== id); scrollTo(0, 0); }
+
+// ---------- accueil ----------
+function renderHome() {
+  $('decks').innerHTML = DECKS.map(d => {
+    const cs = CARDS.filter(c => c.d === d.id), l = cs.filter(learned).length, due = cs.filter(isDue).length, nw = cs.filter(isNew).length, on = S.decks.includes(d.id);
+    return `<button class="deck${on ? ' on' : ''}" data-d="${d.id}" style="--c:${d.color}" aria-pressed="${on}"><span class="ic">${d.icon}</span><span><b>${d.name}</b><small>${cs.length} cartes · ${l} bien sues · ${due} à revoir · ${nw} nouvelles</small><span class="bar"><i style="width:${l / cs.length * 100}%"></i></span></span><span class="chk">${on ? '✓' : ''}</span></button>`;
+  }).join('');
+  $('decks').querySelectorAll('[data-d]').forEach(b => b.onclick = () => { const d = b.dataset.d; S.decks = S.decks.includes(d) ? S.decks.filter(x => x !== d) : [...S.decks, d]; store(); renderHome(); });
+  const sel = CARDS.filter(c => S.decks.includes(c.d)), due = sel.filter(isDue).length, nw = sel.filter(isNew).length;
+  $('go').disabled = !S.decks.length;
+  $('homeInfo').textContent = !S.decks.length ? 'Choisissez au moins un paquet.' : `Séance : ${due} carte${due > 1 ? 's' : ''} à revoir et jusqu'à ${Math.min(10, nw)} nouvelle${nw > 1 ? 's' : ''}.`;
+}
+
+// ---------- révision ----------
+let Q = [], cur = null, flipped = false, total = 0, done = 0, okN = 0;
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function startSession() {
+  const sel = CARDS.filter(c => S.decks.includes(c.d));
+  let due = shuffle(sel.filter(isDue)), nw = sel.filter(isNew).slice(0, 10);
+  if (!due.length && !nw.length) due = shuffle(sel.slice()).sort((a, b) => (S.due[a.id] || 0) - (S.due[b.id] || 0)).slice(0, 10); // tout est su : on avance les plus proches
+  Q = [...due, ...nw]; total = Q.length; done = 0; okN = 0; show('study'); next();
+}
+function cardHTML(c, back) {
+  const d = DECK[c.d], lvl = S.box[c.id] || 0;
+  const head = `<div class="tag"><span>${d.icon} ${d.name}</span><span class="n">${isNew(c) ? 'nouvelle' : 'niveau ' + lvl + '/5'}</span></div><h2>${c.t}</h2>`;
+  if (!back) return head + `<div class="q">${c.q}</div><div class="tap">Touchez pour retourner</div>`;
+  return head + `<div class="q2">${c.q}</div><div class="ans">${c.a}</div>` +
+    (c.bad ? `<div class="lbl bad">✗ À éviter</div><pre class="bad">${esc(c.bad)}</pre>` : '') +
+    (c.good ? `<div class="lbl good">✓ À préférer</div><pre class="good">${esc(c.good)}</pre>` : '') +
+    `<div class="k">${c.k}</div><div class="row" style="margin-top:12px"><button class="shr" data-share="${c.id}">⤴ Partager cette carte</button></div>`;
+}
+function next() {
+  if (!Q.length) return finish();
+  cur = Q.shift(); flipped = false;
+  const c = DECK[cur.d].color; $('flip').style.setProperty('--c', c); $('front').style.setProperty('--c', c); $('back').style.setProperty('--c', c);
+  $('flip').classList.remove('back'); $('front').innerHTML = cardHTML(cur, false);
+  setTimeout(() => { $('back').innerHTML = cardHTML(cur, true); }, 260); // le dos change quand il n'est plus visible
+  $('gradeBox').hidden = true; $('turn').hidden = false;
+  $('sCount').textContent = `${done} / ${total} · ${Q.length + 1} restante${Q.length ? 's' : ''}`; $('sProg').style.width = (done / total * 100) + '%';
+}
+function turn() { if (!cur) return; flipped = !flipped; if (flipped) $('back').innerHTML = cardHTML(cur, true); $('flip').classList.toggle('back', flipped); $('gradeBox').hidden = !flipped; $('turn').hidden = flipped; }
+function grade(ok) {
+  if (!cur || !flipped) return;
+  const b = ok ? Math.min(5, (S.box[cur.id] || 0) + (isNew(cur) ? 1 : 1)) : 0;
+  S.box[cur.id] = b; S.due[cur.id] = Date.now() + DAYS[b] * DAY; store();
+  if (ok) { done++; okN++; } else { Q.splice(Math.min(Q.length, 3), 0, cur); } // une carte ratée revient 3 cartes plus loin
+  next();
+}
+function finish() { cur = null; show('fin'); $('finS').textContent = `${okN} carte${okN > 1 ? 's' : ''} validée${okN > 1 ? 's' : ''}. Les cartes ratées sont revenues jusqu'à être sues ; elles reviendront demain.`; }
+$('flip').onclick = e => { if (e.target.closest('[data-share]')) return; turn(); };
+$('flip').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); turn(); } };
+$('turn').onclick = turn; $('ok').onclick = () => grade(true); $('ko').onclick = () => grade(false);
+$('go').onclick = startSession; $('again').onclick = startSession; $('toHome').onclick = () => { renderHome(); show('home'); };
+$('sQuit').onclick = () => { cur = null; renderHome(); show('home'); };
+addEventListener('keydown', e => {
+  if ($('study').hidden || e.target.tagName === 'INPUT') return;
+  if (e.key === ' ') { e.preventDefault(); turn(); } else if (e.key === '1') grade(false); else if (e.key === '2') grade(true);
+});
+
+// ---------- toutes les cartes ----------
+function renderList() {
+  const q = slug($('q').value), sel = CARDS.filter(c => !q || slug(c.t + ' ' + c.q + ' ' + c.a.replace(/<[^>]+>/g, '')).includes(q));
+  $('aCount').textContent = `${sel.length} carte${sel.length > 1 ? 's' : ''}`;
+  $('list').innerHTML = sel.map(c => `<button class="li" data-o="${c.id}" style="--c:${DECK[c.d].color}"><span class="dot"></span><span>${c.t}<br><small>${DECK[c.d].name}</small></span><span class="lv" aria-label="niveau ${S.box[c.id] || 0} sur 5">${[1, 2, 3, 4, 5].map(i => `<i class="${(S.box[c.id] || 0) >= i ? 'on' : ''}"></i>`).join('')}</span></button>`).join('');
+}
+$('browse').onclick = () => { show('all'); renderList(); };
+$('q').oninput = renderList;
+$('aBack').onclick = () => { renderHome(); show('home'); };
+let backTo = 'all';
+function openOne(id, from) { const c = BYID[id]; if (!c) return false; backTo = from; show('one'); $('oneCard').style.setProperty('--c', DECK[c.d].color); $('oneCard').innerHTML = cardHTML(c, true); return true; }
+$('list').onclick = e => { const b = e.target.closest('[data-o]'); if (b) { openOne(b.dataset.o, 'all'); history.replaceState(null, '', '#' + b.dataset.o); } };
+$('oBack').onclick = () => { history.replaceState(null, '', location.pathname); if (backTo === 'all') { show('all'); renderList(); } else { renderHome(); show('home'); } };
+document.addEventListener('click', e => { const b = e.target.closest('[data-share]'); if (b) { e.stopPropagation(); copyLink(baseUrl() + '#' + b.dataset.share); } }, true);
+
+renderHome();
+// lien direct vers une carte : …/cartesDev/#secu-injection-sql
+if (location.hash.length > 1 && !openOne(decodeURIComponent(location.hash.slice(1)), 'home')) show('home');
+</script>
+</body>
+</html>
