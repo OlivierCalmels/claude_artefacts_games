@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Où blinder les avions ?</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Où blinder les avions ?</h1>
+  <p class="sub">1943. Les bombardiers qui rentrent de mission sont criblés d'impacts, surtout sur les ailes et le fuselage. Le blindage est lourd : on ne peut en mettre que sur une zone. Laquelle ?</p>
+  <div class="board"><div class="fig" style="--ar:1.15"><canvas id="cv"></canvas></div></div>
+  <p class="hint">Touchez la zone à blinder.</p>
+  <div class="note" id="msg">Chaque point rouge est un impact relevé sur un avion revenu.</div>
+  <div class="ctl"><button class="ghost" id="lost">Montrer les avions qui ne sont pas revenus</button><button class="ghost" id="more">50 missions de plus</button></div>
+  <h2>Le raisonnement d'Abraham Wald</h2>
+  <p>Le statisticien Abraham Wald a retourné la question : les avions sont touchés à peu près partout, au hasard. Si on ne voit presque jamais d'impact sur les moteurs chez les avions revenus, ce n'est pas que les moteurs sont épargnés : c'est que les avions touchés au moteur <strong>ne sont pas revenus</strong>. Il faut blinder là où les survivants n'ont pas de trous.</p>
+  <p>C'est le <strong>biais du survivant</strong> : on tire des conclusions en ne regardant que ce qui a passé un filtre. « Les vieux meubles étaient plus solides » (les fragiles ont disparu), « ce fondateur a quitté l'université et a réussi » (on n'entend pas parler des milliers qui ont échoué), « cette stratégie de bourse marche » (les fonds perdants ont fermé et sortent des statistiques).</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, hits = [], showLost = false, pick = null;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+// zones de l'avion en coordonnées 0..1 ; risque de chute si touché
+const Z = [['moteurs', .85], ['cockpit', .75], ['ailes', .08], ['fuselage', .1], ['queue', .15]];
+function zoneAt(x, y) { // vue de dessus : fuselage vertical au centre, ailes horizontales
+  if (Math.abs(x - .5) < .06 && y < .2) return 1;
+  if ((Math.abs(x - .3) < .045 || Math.abs(x - .7) < .045) && y > .36 && y < .5) return 0;
+  if (y > .38 && y < .52 && Math.abs(x - .5) < .45) return 2;
+  if (y > .8 && Math.abs(x - .5) < .18) return 4;
+  if (Math.abs(x - .5) < .06) return 3;
+  return -1; }
+function mission(n) { for (let k = 0; k < n; k++) { const h = []; for (let j = 0; j < 4; j++) { let x, y, z; do { x = R.rand(); y = R.rand(); z = zoneAt(x, y); } while (z < 0); h.push([x, y, z]); }
+  const back = h.every(([, , z]) => R.rand() > Z[z][1] * .5); h.forEach(p => hits.push([...p, back])); } }
+function shape(sx, sy, S) {
+  ctx.fillStyle = '#5d6270';
+  ctx.beginPath(); ctx.roundRect(sx + (.44) * S, sy, .12 * S, S * .98, S * .06); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(sx + .05 * S, sy + .5 * S); ctx.lineTo(sx + .5 * S, sy + .38 * S); ctx.lineTo(sx + .95 * S, sy + .5 * S); ctx.lineTo(sx + .95 * S, sy + .52 * S); ctx.lineTo(sx + .05 * S, sy + .52 * S); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(sx + .32 * S, sy + .92 * S); ctx.lineTo(sx + .5 * S, sy + .82 * S); ctx.lineTo(sx + .68 * S, sy + .92 * S); ctx.lineTo(sx + .68 * S, sy + .95 * S); ctx.lineTo(sx + .32 * S, sy + .95 * S); ctx.fill();
+  ctx.fillStyle = '#8b8f9a'; for (const ex of [.3, .7]) { ctx.beginPath(); ctx.roundRect(sx + (ex - .045) * S, sy + .36 * S, .09 * S, .14 * S, 5); ctx.fill(); }
+  ctx.fillStyle = '#6cc3e0'; ctx.beginPath(); ctx.ellipse(sx + .5 * S, sy + .09 * S, .04 * S, .07 * S, 0, 0, 7); ctx.fill(); }
+loop(() => {
+  if (!W) return; ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H);
+  const S = Math.min(W, H) * .94, sx = (W - S) / 2, sy = (H - S) / 2;
+  shape(sx, sy, S);
+  if (pick !== null) { ctx.strokeStyle = '#8fd18a'; ctx.lineWidth = 3; ctx.font = '700 14px Inter,sans-serif'; ctx.fillStyle = '#8fd18a'; ctx.textAlign = 'center'; ctx.fillText('blindage : ' + Z[pick][0], W / 2, H - 8); }
+  for (const [x, y, z, back] of hits) { if (!back && !showLost) continue; ctx.fillStyle = back ? '#ff6b57' : '#ffffff'; ctx.globalAlpha = back ? .9 : .55; ctx.beginPath(); ctx.arc(sx + x * S, sy + y * S, 2.4, 0, 7); ctx.fill(); }
+  ctx.globalAlpha = 1;
+});
+cv.addEventListener('pointerdown', e => { const [x, y] = ptr(cv, e), S = Math.min(W, H) * .94, z = zoneAt((x - (W - S) / 2) / S, (y - (H - S) / 2) / S); if (z < 0) return; pick = z;
+  const ok = z <= 1; $('msg').innerHTML = ok ? `Vous blindez <em>${Z[z][0]}</em> : c'est la réponse de Wald. Les avions touchés là ne revenaient pas, c'est pour ça qu'on n'y voit pas de trous.` : `Vous blindez <em>${Z[z][0]}</em>, là où il y a le plus de trous. Mais ces avions sont revenus : être touché là n'est pas mortel. Montrez les avions perdus.`; });
+$('lost').onclick = () => { showLost = !showLost; $('lost').textContent = showLost ? 'Cacher les avions perdus' : 'Montrer les avions qui ne sont pas revenus';
+  if (showLost) $('msg').innerHTML = 'En blanc : les impacts des avions perdus. Ils couvrent les moteurs et le cockpit, presque absents chez les survivants.'; };
+$('more').onclick = () => mission(50);
+mission(120);
+}
+</script>
+</body>
+</html>

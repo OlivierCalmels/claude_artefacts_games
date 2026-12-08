@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La vitesse moyenne impossible</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La vitesse moyenne impossible</h1>
+  <p class="sub">Vous faites 30 km à 30 km/h, puis vous revenez. À quelle vitesse faut-il rouler au retour pour faire 60 km/h de moyenne sur l'aller-retour ?</p>
+  <div class="board"><div class="fig" style="--ar:2.4"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Aller <input type="range" id="a" min="10" max="130" value="30"><b id="av"></b></label></div>
+  <div class="ctl"><label class="row">Retour <input type="range" id="r" min="10" max="1000" value="90"><b id="rv"></b></label></div>
+  <div class="ctl"><button id="go">Faire le trajet</button></div>
+  <div class="stats"><div class="st"><b id="sT">–</b><span>temps total</span></div><div class="st"><b id="sM">–</b><span>vitesse moyenne réelle</span></div><div class="st"><b id="sA">–</b><span>moyenne des deux vitesses</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>On ne fait pas la moyenne des vitesses</h2>
+  <p>La vitesse moyenne, c'est la distance totale divisée par le temps total. À 30 km/h, l'aller de 30 km prend déjà 1 heure. Pour faire 60 km/h de moyenne sur 60 km, il faudrait que l'aller-retour entier dure 1 heure : il ne reste aucune seconde pour le retour. Même à la vitesse de la lumière, c'est raté.</p>
+  <p>Le piège vient de ce qu'on passe plus de <strong>temps</strong> à la petite vitesse. La bonne moyenne, ici, est la <strong>moyenne harmonique</strong> : 2 / (1/30 + 1/90) = 45 km/h, et non (30 + 90) / 2 = 60. Le même calcul s'applique à la consommation d'une voiture (litres pour 100 km), au débit de deux tuyaux ou au prix moyen quand on investit la même somme chaque mois.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, t = -1;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const D = 30, dur = h => h >= 1 ? fr(Math.floor(h)) + ' h ' + String(Math.round(h % 1 * 60)).padStart(2, '0') : fr(h * 60, 0) + ' min';
+function upd() {
+  const a = +$('a').value, r = +$('r').value, T = D / a + D / r, m = 2 * D / T; $('av').textContent = a + ' km/h'; $('rv').textContent = r + ' km/h';
+  $('sT').textContent = dur(T); $('sM').textContent = fr(m, 1) + ' km/h'; $('sA').textContent = fr((a + r) / 2, 0) + ' km/h';
+  $('msg').innerHTML = a <= 30 ? `À ${a} km/h, l'aller prend déjà ${dur(D / a)}. Pour faire 60 km/h de moyenne, l'aller-retour devrait durer 1 h : <em>impossible</em>, même avec un retour à ${fr(r)} km/h (vous obtenez ${fr(m, 1)}).`
+    : `Pour 60 km/h de moyenne avec un aller à ${a} km/h, il faut revenir à <em>${fr(1 / (2 / 60 - 1 / a), 0)} km/h</em>.`;
+}
+$('a').oninput = $('r').oninput = upd; upd();
+$('go').onclick = () => { t = 0; };
+loop(dt => {
+  if (!W) return; const a = +$('a').value, r = +$('r').value, T = D / a + D / r;
+  if (t >= 0) { t += dt * T / 4; if (t > T) t = T + 1e-9; }
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); const x0 = 30, x1 = W - 30, y = H * .55;
+  ctx.strokeStyle = '#5a4426'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke();
+  ctx.fillStyle = '#bfae98'; ctx.font = '13px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText('Départ', x0, y + 24); ctx.fillText('30 km', x1, y + 24);
+  if (t < 0) return; const ta = D / a; let p = t < ta ? t / ta : 1 - (t - ta) / (D / r);
+  ctx.fillStyle = t < ta ? '#e0b354' : '#ff6b57'; ctx.beginPath(); ctx.roundRect(x0 + p * (x1 - x0) - 14, y - 22, 28, 14, 4); ctx.fill();
+  ctx.fillStyle = '#f3eadb'; ctx.fillText('⏱ ' + dur(Math.min(t, T)), W / 2, 22);
+});
+}
+</script>
+</body>
+</html>

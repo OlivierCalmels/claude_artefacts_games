@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La Belle au bois dormant : une demi ou un tiers ?</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+<style>
+.cal{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}.day{background:var(--panel);border:1px solid var(--edge);border-radius:12px;padding:10px;text-align:center;min-height:76px}.day b{display:block;font:700 15px Inter,sans-serif;color:var(--mute)}.day.on{border-color:var(--brass);background:#e0b35422}.day span{font-size:26px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La Belle au bois dormant : une demi ou un tiers ?</h1>
+  <p class="sub">Dimanche, on endort la Belle et on lance une pièce. Face : on la réveille lundi, et c'est fini. Pile : on la réveille lundi, on la rendort en effaçant sa mémoire, et on la réveille mardi. À chaque réveil, on lui demande : « quelle est la probabilité que la pièce soit tombée sur face ? »</p>
+  <div class="cal"><div class="day" id="d0"><b>Dimanche</b><span id="c0"></span></div><div class="day" id="d1"><b>Lundi</b><span id="c1"></span></div><div class="day" id="d2"><b>Mardi</b><span id="c2"></span></div></div>
+  <div class="note" id="msg">Vous êtes la Belle. Appuyez sur « Une expérience ».</div>
+  <div class="ctl"><button id="one">Une expérience</button><button class="ghost" id="many">1 000 expériences</button></div>
+  <div class="ctl" id="vote"><button class="ghost" data-v="0.5">Je réponds 1/2</button><button class="ghost" data-v="0.333">Je réponds 1/3</button></div>
+  <div class="stats"><div class="st"><b id="sE">–</b><span>expériences où la pièce a fait face</span></div><div class="st"><b id="sR">–</b><span>réveils où la pièce a fait face</span></div></div>
+  <div class="note" id="bet"></div>
+  <h2>Deux camps, deux bonnes raisons</h2>
+  <p><strong>Les « demistes »</strong> : la pièce est équilibrée, et la Belle n'apprend rien de nouveau en se réveillant (elle savait qu'elle serait réveillée au moins une fois). Elle doit donc répondre 1/2. C'est vrai : la pièce fait face dans la moitié des <em>expériences</em>.</p>
+  <p><strong>Les « tiersistes »</strong> : sur un grand nombre d'expériences, un tiers seulement des <em>réveils</em> ont lieu après un face, car pile produit deux réveils. Si on lui propose un pari à chaque réveil, la Belle qui raisonne en 1/3 gagne de l'argent, celle qui raisonne en 1/2 en perd.</p>
+  <p>Les deux nombres sont justes : ils répondent à deux questions différentes (« par expérience » ou « par réveil »). Le désaccord, toujours vif chez les philosophes depuis Adam Elga en 2000, porte sur celle que pose vraiment « quelle est la probabilité ? ». C'est la même question que se posent les cosmologistes quand ils se demandent ce que notre simple existence nous apprend sur l'Univers.</p>
+</div>
+<script>
+{
+let E = 0, Ef = 0, Rv = 0, Rf = 0;
+function exp(show) { const f = R.bit() === 1; E++; if (f) Ef++; Rv += f ? 1 : 2; if (f) Rf++;
+  if (show) { $('c0').textContent = f ? '🪙 Face' : '🪙 Pile'; $('c1').textContent = '😴→👀'; $('c2').textContent = f ? '—' : '😴→👀'; $('d1').classList.add('on'); $('d2').classList.toggle('on', !f);
+    $('msg').innerHTML = f ? 'Face : un seul réveil, lundi.' : 'Pile : deux réveils, lundi et mardi, et la Belle ne sait pas lequel des deux elle vit.'; }
+  $('sE').textContent = fr(Ef / E * 100, 1) + ' %'; $('sR').textContent = fr(Rf / Rv * 100, 1) + ' %'; }
+$('one').onclick = () => exp(true);
+$('many').onclick = () => { for (let i = 0; i < 1000; i++) exp(false); $('msg').innerHTML = `${fr(E)} expériences, ${fr(Rv)} réveils. Regardez les deux pourcentages.`; };
+document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => {
+  // pari : à chaque réveil, la Belle parie 1 € sur face à la cote qui correspond à sa croyance (gain 1/p − 1 si face)
+  const p = +b.dataset.v; let g = 0; for (let i = 0; i < 3000; i++) { const f = R.bit() === 1, n = f ? 1 : 2; for (let k = 0; k < n; k++) g += f ? (1 / p - 1) * .999 : -1; }
+  $('bet').innerHTML = `Pari : à chaque réveil, la Belle mise 1 € sur face au prix qui lui semble juste (${p > .4 ? '1 contre 1' : '2 contre 1'}). Sur 3 000 expériences : <em>${g >= 0 ? '+' : ''}${fr(g, 0)} €</em>. ${p > .4 ? 'Penser 1/2 fait perdre de l\'argent quand on parie à chaque réveil.' : 'Penser 1/3 fait juste l\'équilibre : c\'est le « bon » prix par réveil.'}`; });
+}
+</script>
+</body>
+</html>

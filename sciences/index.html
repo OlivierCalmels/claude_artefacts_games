@@ -266,7 +266,17 @@ const ICON = {
   forceBrute: `<rect x='18' y='24' width='36' height='26' rx='4' fill='${G}'/><path d='M26 24v-8a10 10 0 0 1 20 0v8' stroke='${G}' stroke-width='4' fill='none'/><text x='36' y='42' font-size='9' text-anchor='middle' fill='#2a1a08' font-family='monospace'>***</text>`,
   boucleEvenements: `<path d='M36 10a18 18 0 1 1-17 12' stroke='${G}' stroke-width='3' fill='none'/><path d='M14 16l5 7 6-5' stroke='${G}' stroke-width='3' fill='none'/><rect x='28' y='22' width='16' height='5' rx='2' fill='${B}'/><rect x='28' y='30' width='16' height='5' rx='2' fill='#c879ff'/>`,
   concurrence: `<rect x='8' y='10' width='22' height='36' rx='4' fill='#33261d' stroke='${G}'/><rect x='42' y='10' width='22' height='36' rx='4' fill='#33261d' stroke='${B}'/><path d='M30 28h12' stroke='${C}' stroke-width='3'/><text x='36' y='54' font-size='8' text-anchor='middle' fill='${C}' font-family='Inter'>70 € ?</text>`,
-  cacheLru: `${['C','A','B'].map((t, i) => `<rect x='${8 + i * 20}' y='18' width='16' height='20' rx='3' fill='${i === 0 ? V : '#8b5530'}'/><text x='${16 + i * 20}' y='32' font-size='11' text-anchor='middle' fill='#16120e' font-family='Spectral'>${t}</text>`).join('')}<path d='M58 28h10' stroke='${C}' stroke-width='2'/>`
+  cacheLru: `${['C','A','B'].map((t, i) => `<rect x='${8 + i * 20}' y='18' width='16' height='20' rx='3' fill='${i === 0 ? V : '#8b5530'}'/><text x='${16 + i * 20}' y='32' font-size='11' text-anchor='middle' fill='#16120e' font-family='Spectral'>${t}</text>`).join('')}<path d='M58 28h10' stroke='${C}' stroke-width='2'/>`,
+  pommesDeTerre: `<rect x='10' y='8' width='52' height='40' rx='4' fill='#33261d'/><rect x='10' y='8' width='52' height='38' rx='4' fill='${B}' opacity='.75'/><rect x='10' y='44' width='52' height='4' fill='${G}'/><text x='36' y='32' font-size='12' text-anchor='middle' fill='#16120e' font-family='Inter'>99 %</text>`,
+  escalier: `<path d='M10 48V40H18V32H26V24H34V16H42V8' stroke='${G}' stroke-width='2.5' fill='none'/><path d='M10 48L42 8' stroke='${C}' stroke-width='2' stroke-dasharray='3 3'/>`,
+  vitesseMoyenne: `<path d='M8 40h56' stroke='#5a4426' stroke-width='2'/><rect x='14' y='28' width='16' height='9' rx='3' fill='${G}'/><rect x='42' y='16' width='16' height='9' rx='3' fill='${C}'/><path d='M30 32h12M42 20H30' stroke='${I}' stroke-width='1.5'/>`,
+  tennis: `<circle cx='26' cy='28' r='14' fill='#c8e05a'/><path d='M14 20q12 8 0 16M38 20q-12 8 0 16' stroke='#fff' stroke-width='2' fill='none'/><text x='54' y='26' font-size='10' fill='${G}' font-family='Inter'>6-4</text><text x='54' y='40' font-size='10' fill='${C}' font-family='Inter'>0-6</text>`,
+  alabama: `<rect x='10' y='30' width='12' height='18' fill='${G}'/><rect x='28' y='30' width='12' height='18' fill='${B}'/><rect x='46' y='38' width='12' height='10' fill='${C}'/><path d='M52 22v12' stroke='${C}' stroke-width='2'/><path d='M48 30l4 4 4-4' stroke='${C}' stroke-width='2' fill='none'/>`,
+  berkson: `<path d='M8 50H66M8 50V6' stroke='#5a4426'/>${[[16,14],[22,30],[30,20],[38,12],[44,26],[52,16],[58,10],[26,40],[40,36],[50,40]].map(([x,y],i) => `<circle cx='${x}' cy='${y}' r='2.6' fill='${i > 6 ? '#3d2e23' : G}'/>`).join('')}<path d='M14 10L60 34' stroke='${C}' stroke-width='2'/>`,
+  survivant: `<path d='M36 6l4 16 22 8v4l-22-3-2 15 8 5v3l-10-2-10 2v-3l8-5-2-15-22 3v-4l22-8z' fill='#8b8f9a'/>${[[20,30],[52,31],[36,40],[30,28],[44,27]].map(([x,y]) => `<circle cx='${x}' cy='${y}' r='1.8' fill='${C}'/>`).join('')}`,
+  willRogers: `<rect x='8' y='20' width='24' height='28' rx='3' fill='#33261d' stroke='${G}'/><rect x='40' y='20' width='24' height='28' rx='3' fill='#33261d' stroke='${B}'/><path d='M26 14q10-10 20 0' stroke='${C}' stroke-width='2' fill='none'/><path d='M43 10l3 4-5 1' stroke='${C}' stroke-width='2' fill='none'/><path d='M14 16v-6M58 16v-6' stroke='${V}' stroke-width='2'/>`,
+  belleAuBoisDormant: `<circle cx='22' cy='28' r='13' fill='${G}'/><text x='22' y='33' font-size='13' text-anchor='middle' fill='#2a1a08' font-family='Spectral'>F</text><path d='M44 22q6-6 12 0M44 34q6 6 12 0' stroke='${B}' stroke-width='2' fill='none'/><text x='50' y='31' font-size='9' text-anchor='middle' fill='${I}' font-family='Inter'>z z</text>`,
+  jumeaux: `<path d='M14 50V6' stroke='${G}' stroke-width='2.5'/><path d='M14 50L50 28L14 6' stroke='${B}' stroke-width='2.5' fill='none'/><circle cx='14' cy='50' r='3' fill='${I}'/><circle cx='14' cy='6' r='3' fill='${I}'/>`,
 };
 const GROUPS = [
   ['Chaleur et froid', [
@@ -497,6 +507,17 @@ const GROUPS = [
     ['boucleEvenements', 'Dans quel ordre ça s\'affiche ?', 'La boucle d\'événements JavaScript, pas à pas.'],
     ['concurrence', 'Deux retraits en même temps', 'La situation de concurrence et le verrou.'],
     ['cacheLru', 'Le cache LRU', 'Quelle page jeter quand le cache est plein ?']]],
+  ['Encore des paradoxes', [
+    ['pommesDeTerre', 'Les pommes de terre qui fondent', '99 % d\'eau, puis 98 % : la moitié du poids envolée.'],
+    ['escalier', 'L\'escalier où √2 = 2', 'Des marches de plus en plus petites, une longueur qui ne bouge pas.'],
+    ['vitesseMoyenne', 'La vitesse moyenne impossible', 'Aller à 30 km/h : impossible de faire 60 de moyenne.'],
+    ['tennis', 'Plus de points, et perdre le match', 'Le système de jeux et de sets au tennis.'],
+    ['alabama', 'Un siège de plus, un de moins', 'Le paradoxe de l\'Alabama.'],
+    ['berkson', 'Les beaux restaurants sont mauvais', 'Le paradoxe de Berkson : une corrélation créée par la sélection.'],
+    ['survivant', 'Les avions qui sont revenus', 'Le biais du survivant : où blinder les avions ?'],
+    ['willRogers', 'Les deux moyennes qui montent', 'Le paradoxe de Will Rogers.'],
+    ['belleAuBoisDormant', 'La Belle au bois dormant', 'Une demi ou un tiers ? Le paradoxe qui divise les philosophes.'],
+    ['jumeaux', 'Le paradoxe des jumeaux', 'Partir vite, revenir plus jeune que son frère.']]],
   ['Codes et information', [
     ['cesar', 'Casser un message secret', 'Le code de César et l\'analyse des fréquences.'],
     ['hamming', 'Un message qui se répare', 'Le code de Hamming.'],
@@ -528,6 +549,7 @@ const KW = {
   'Chimie': 'chimie reaction molecule acide',
   'Algorithmes': 'algorithme informatique programmation tri',
   'Développement': 'developpement dev programmation code informatique algorithme securite web base de donnees javascript git cache',
+  'Encore des paradoxes': 'paradoxe contre intuitif surprise statistique biais relativite pourcentage moyenne election',
   'Codes et information': 'code chiffrement cryptographie secret informatique bits'
 };
 const EMO = {'Jamais vu': '✨', 'Au hasard': '🎲'};

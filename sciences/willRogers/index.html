@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Déplacer un nombre, et les deux moyennes montent</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+<style>
+.grp{background:var(--panel);border:1px solid var(--edge);border-radius:14px;padding:10px;margin:8px 0}
+.grp h3{margin:0 0 6px;font:700 15px Inter,sans-serif;display:flex;justify-content:space-between}
+.grp .nums{display:flex;flex-wrap:wrap;gap:6px}
+.grp button{flex:0 0 auto;min-width:46px;min-height:42px;font-size:17px}
+.up{color:var(--green)}.down{color:var(--curve)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Déplacer un nombre, et les deux moyennes montent</h1>
+  <p class="sub">Deux groupes de notes. Touchez une note du groupe A pour la faire passer dans le groupe B. Arriverez-vous à faire monter les deux moyennes à la fois ?</p>
+  <div class="grp"><h3><span>Groupe A</span><span id="mA"></span></h3><div class="nums" id="gA"></div></div>
+  <div class="grp"><h3><span>Groupe B</span><span id="mB"></span></h3><div class="nums" id="gB"></div></div>
+  <div class="note" id="msg">Touchez un nombre du groupe A.</div>
+  <div class="ctl"><button class="ghost" id="reset">Recommencer</button></div>
+  <h2>Le truc</h2>
+  <p>Il suffit de déplacer un nombre <strong>plus petit que la moyenne de A</strong> (A, privé d'une valeur basse, voit sa moyenne monter) mais <strong>plus grand que la moyenne de B</strong> (B, qui reçoit une valeur haute pour lui, voit sa moyenne monter aussi). Personne n'a progressé ; seule la frontière entre les groupes a bougé.</p>
+  <p>Le nom vient d'une blague de l'humoriste américain Will Rogers : quand des habitants de l'Oklahoma ont émigré en Californie, ils ont fait monter l'intelligence moyenne des deux États. En médecine, l'effet est très réel : quand un meilleur scanner détecte de petites métastases, des malades passent du « stade 1 » au « stade 2 ». Ils étaient les plus malades du stade 1 et sont les moins malades du stade 2 : la survie moyenne s'améliore dans <strong>les deux stades</strong>, sans qu'aucun patient ne vive plus longtemps.</p>
+</div>
+<script>
+{
+const A0 = [3, 5, 6, 8, 9, 11, 12, 14, 15, 17], B0 = [1, 2, 3, 4, 5, 6];
+let A, B, mA0, mB0;
+const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
+const arrow = (m, m0) => m > m0 + 1e-9 ? ' <span class="up">▲</span>' : m < m0 - 1e-9 ? ' <span class="down">▼</span>' : '';
+function render() {
+  const ma = mean(A), mb = mean(B);
+  $('mA').innerHTML = 'moyenne ' + fr(ma, 2) + arrow(ma, mA0); $('mB').innerHTML = 'moyenne ' + fr(mb, 2) + arrow(mb, mB0);
+  $('gA').innerHTML = A.map((v, i) => `<button class="ghost" data-i="${i}">${v}</button>`).join(''); $('gB').innerHTML = B.map(v => `<button class="ghost" disabled>${v}</button>`).join('');
+  $('gA').querySelectorAll('[data-i]').forEach(b => b.onclick = () => move(+b.dataset.i));
+}
+function move(i) {
+  if (A.length <= 1) return; const v = A[i], pa = mean(A), pb = mean(B); A.splice(i, 1); B.push(v); B.sort((a, b) => a - b);
+  const na = mean(A), nb = mean(B);
+  $('msg').innerHTML = na > pa && nb > pb ? `${v} est sous la moyenne de A (${fr(pa, 2)}) et au-dessus de celle de B (${fr(pb, 2)}) : <em>les deux moyennes montent</em>.`
+    : `${v} : moyenne de A ${na > pa ? 'monte' : 'baisse'}, moyenne de B ${nb > pb ? 'monte' : 'baisse'}. Il faut un nombre entre ${fr(pb, 2)} et ${fr(pa, 2)}.`;
+  mA0 = pa; mB0 = pb; render();
+}
+$('reset').onclick = () => { A = A0.slice(); B = B0.slice(); mA0 = mean(A); mB0 = mean(B); $('msg').textContent = 'Touchez un nombre du groupe A.'; render(); };
+$('reset').onclick();
+}
+</script>
+</body>
+</html>

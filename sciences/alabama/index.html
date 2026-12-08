@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Un siège de plus… et un de moins</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+<style>
+.reg{display:grid;grid-template-columns:5.5em minmax(0,1fr) 3em;gap:8px;align-items:center;margin:6px 0}
+.reg .seats{display:flex;gap:3px;flex-wrap:wrap}.reg .seats i{width:14px;height:14px;border-radius:50%;background:var(--c)}
+.reg b{text-align:right;font:700 20px Spectral,serif}
+.reg.lost b{color:var(--curve)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Un siège de plus… et un de moins</h1>
+  <p class="sub">On répartit des sièges entre trois régions selon leur population. On ajoute un siège à l'assemblée, et une région en perd un. Faites monter le nombre de sièges.</p>
+  <div class="board" style="padding:12px 14px" id="regs"></div>
+  <div class="ctl"><label class="row">Sièges à répartir <input type="range" id="s" min="5" max="25" value="10"><b id="sv"></b></label></div>
+  <div class="ctl"><button id="ham" class="on">Méthode des plus forts restes</button><button class="ghost" id="dh">Méthode de la plus forte moyenne (D'Hondt)</button></div>
+  <div class="note" id="msg"></div>
+  <p class="hint">Populations : A = 6 millions, B = 6 millions, C = 2 millions (exemple simplifié).</p>
+  <h2>Comment c'est possible ?</h2>
+  <p>Méthode des « plus forts restes » : chaque région reçoit la partie entière de sa part exacte, puis les sièges restants vont aux plus grosses virgules. Avec 10 sièges, C a droit à 1,43 : elle obtient 1, et le siège restant grâce à sa virgule de 0,43. Avec 11 sièges, A et B passent à 4,71 chacune et leurs virgules dépassent celle de C (0,57) : les deux sièges restants leur reviennent, et C retombe à 1. Avoir plus de sièges à partager lui en fait perdre un.</p>
+  <p>C'est arrivé aux États-Unis en 1880 : avec 299 sièges, l'Alabama en avait 8 ; avec 300, plus que 7. Les méthodes « à la plus forte moyenne » (D'Hondt, Sainte-Laguë), utilisées en France et dans beaucoup de pays, ne peuvent pas produire ce paradoxe, mais elles en ont d'autres. Les mathématiciens Balinski et Young ont montré qu'aucune méthode ne peut éviter tous les défauts à la fois.</p>
+</div>
+<script>
+{
+const POP = [['A', 6, '#e0b354'], ['B', 6, '#6cc3e0'], ['C', 2, '#ff6b57']]; let dh = false;
+function hamilton(S) { const tot = POP.reduce((a, p) => a + p[1], 0), q = POP.map(p => p[1] / tot * S), s = q.map(Math.floor); let left = S - s.reduce((a, b) => a + b, 0);
+  q.map((x, i) => [x - Math.floor(x), i]).sort((a, b) => b[0] - a[0]).slice(0, left).forEach(([, i]) => s[i]++); return {s, q}; }
+function dhondt(S) { const s = POP.map(() => 0); for (let k = 0; k < S; k++) { let best = 0; POP.forEach((p, i) => { if (p[1] / (s[i] + 1) > POP[best][1] / (s[best] + 1)) best = i; }); s[best]++; }
+  const tot = POP.reduce((a, p) => a + p[1], 0); return {s, q: POP.map(p => p[1] / tot * S)}; }
+function upd() {
+  const S = +$('s').value, f = dh ? dhondt : hamilton, {s, q} = f(S), prev = f(S - 1).s; $('sv').textContent = S;
+  $('regs').innerHTML = POP.map((p, i) => `<div class="reg${s[i] < prev[i] ? ' lost' : ''}" style="--c:${p[2]}"><span>Région ${p[0]}<br><small style="color:var(--mute)">part exacte ${fr(q[i], 2)}</small></span><span class="seats">${'<i></i>'.repeat(s[i])}</span><b>${s[i]}</b></div>`).join('');
+  const lost = POP.map((p, i) => s[i] < prev[i] ? p[0] : null).filter(Boolean);
+  $('msg').innerHTML = lost.length ? `Paradoxe ! En passant de ${S - 1} à ${S} sièges, la région <em>${lost.join(', ')}</em> perd un siège.` : `Avec ${S} sièges : ${s.join(', ')}. Aucune région ne perd de siège par rapport à ${S - 1}.`;
+}
+$('s').oninput = upd;
+$('ham').onclick = () => { dh = false; $('ham').className = 'on'; $('dh').className = 'ghost'; upd(); };
+$('dh').onclick = () => { dh = true; $('dh').className = 'on'; $('ham').className = 'ghost'; upd(); };
+upd();
+}
+</script>
+</body>
+</html>

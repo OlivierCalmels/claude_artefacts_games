@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>L'escalier qui prouve que √2 = 2</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>L'escalier qui prouve que √2 = 2</h1>
+  <p class="sub">Pour aller d'un coin à l'autre d'un carré de côté 1, on suit des marches. Plus les marches sont petites, plus l'escalier colle à la diagonale. Sa longueur, elle, reste toujours 2.</p>
+  <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Marches <input type="range" id="n" min="1" max="200" value="3"><b id="nv"></b></label></div>
+  <div class="ctl"><button class="ghost" id="pi">Version cercle : π = 4 ?</button></div>
+  <div class="stats"><div class="st"><b id="sL">2</b><span>longueur de l'escalier</span></div><div class="st"><b>1,414…</b><span>longueur de la diagonale (√2)</span></div><div class="st"><b id="sE">–</b><span>écart maximal avec la diagonale</span></div></div>
+  <h2>Où est l'erreur ?</h2>
+  <p>Chaque escalier a des marches horizontales qui totalisent 1 et des marches verticales qui totalisent 1 : longueur 2, toujours. Et l'escalier se rapproche autant qu'on veut de la diagonale. Pourtant, la limite des longueurs (2) n'est pas la longueur de la limite (√2).</p>
+  <p>La raison : être <strong>proche</strong> d'une courbe ne suffit pas pour avoir la même longueur ; il faut aussi aller dans la même <strong>direction</strong>. Les marches vont toujours à l'horizontale ou à la verticale, jamais à 45°, même quand elles deviennent microscopiques. C'est pourquoi en calcul, la longueur d'une courbe se mesure avec des segments qui suivent sa pente, pas avec des marches. La même erreur « montre » que π = 4 en rognant les coins d'un carré autour d'un cercle.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, n = 3, circ = false;
+const ctx = fit(cv, (w, h) => { W = w; H = h; draw(); });
+function draw() {
+  if (!W) return; ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H);
+  const m = 24, S = Math.min(W, H) - 2 * m, ox = (W - S) / 2, oy = (H + S) / 2;
+  ctx.strokeStyle = '#3d2e23'; ctx.lineWidth = 1; ctx.strokeRect(ox, oy - S, S, S);
+  if (!circ) {
+    ctx.strokeStyle = '#ff6b57'; ctx.setLineDash([6, 5]); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ox + S, oy - S); ctx.stroke(); ctx.setLineDash([]);
+    ctx.strokeStyle = '#e0b354'; ctx.lineWidth = n > 80 ? 1.5 : 2.5; ctx.beginPath(); ctx.moveTo(ox, oy);
+    for (let i = 0; i < n; i++) { ctx.lineTo(ox + (i + 1) * S / n, oy - i * S / n); ctx.lineTo(ox + (i + 1) * S / n, oy - (i + 1) * S / n); }
+    ctx.stroke(); $('sL').textContent = '2'; $('sE').textContent = fr(Math.SQRT1_2 / n, 3);
+  } else {
+    const cx = ox + S / 2, cy = oy - S / 2, r = S / 2;
+    ctx.strokeStyle = '#ff6b57'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.stroke();
+    // carré « rogné » : un escalier dans chaque quart, qui suit le cercle par l'extérieur
+    ctx.strokeStyle = '#e0b354'; ctx.lineWidth = n > 80 ? 1.5 : 2.5; ctx.beginPath();
+    for (let q = 0; q < 4; q++) for (let i = 0; i <= n; i++) {
+      const a0 = q * Math.PI / 2 + i / n * Math.PI / 2, a1 = q * Math.PI / 2 + (i + 1) / n * Math.PI / 2;
+      const x0 = cx + r * Math.cos(a0), y0 = cy + r * Math.sin(a0), x1 = cx + r * Math.cos(a1), y1 = cy + r * Math.sin(a1);
+      if (q === 0 && i === 0) ctx.moveTo(x0, y0);
+      if (i < n) { if (q % 2 === 0) { ctx.lineTo(x0, y1); ctx.lineTo(x1, y1); } else { ctx.lineTo(x1, y0); ctx.lineTo(x1, y1); } }
+    }
+    ctx.closePath(); ctx.stroke(); $('sL').textContent = '4 (pour un diamètre 1)'; $('sE').textContent = fr(0.5 * (1 - Math.cos(Math.PI / 4 / n)) / Math.cos(Math.PI / 4 / n), 3);
+  }
+}
+$('n').oninput = () => { n = +$('n').value; $('nv').textContent = n; draw(); }; $('n').oninput();
+$('pi').onclick = () => { circ = !circ; $('pi').textContent = circ ? 'Revenir à l\'escalier' : 'Version cercle : π = 4 ?'; draw(); };
+}
+</script>
+</body>
+</html>

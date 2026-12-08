@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le paradoxe des pommes de terre</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+<style>
+.grid{display:grid;grid-template-columns:repeat(20,1fr);gap:2px;margin:4px 0}
+.grid i{aspect-ratio:1;border-radius:2px;background:#6cc3e0}
+.grid i.dry{background:#e0b354}.grid i.gone{background:#241a14}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le paradoxe des pommes de terre</h1>
+  <p class="sub">100 kg de pommes de terre contiennent 99 % d'eau. On les laisse sécher jusqu'à 98 % d'eau. Combien pèsent-elles maintenant ? Devinez, puis faites glisser.</p>
+  <div class="ctl"><label class="row">Votre pronostic <input type="number" id="guess" min="1" max="100" placeholder="en kg" style="flex:0 1 120px"><button class="ghost" id="check" style="flex:0 0 auto">Vérifier</button></label></div>
+  <div class="note" id="gmsg">Beaucoup de gens répondent 99 kg.</div>
+  <div class="board" style="padding:12px"><div class="grid" id="grid"></div></div>
+  <div class="ctl"><label class="row">Part d'eau <input type="range" id="w" min="90" max="99" step="0.1" value="99"><b id="wv"></b></label></div>
+  <div class="stats"><div class="st"><b id="sT">100 kg</b><span>poids total</span></div><div class="st"><b id="sW">99 kg</b><span>eau</span></div><div class="st"><b>1 kg</b><span>matière sèche (ne change pas)</span></div></div>
+  <h2>Ce qui ne bouge pas, c'est la matière sèche</h2>
+  <p>Au départ, 1 % de 100 kg n'est pas de l'eau : 1 kg de matière sèche. En séchant, seule l'eau s'en va : ce kilo reste. À 98 % d'eau, ce kilo doit représenter 2 % du total. Donc le total vaut 1 / 0,02 = <strong>50 kg</strong>. Passer de 99 % à 98 % d'eau, c'est doubler la part de matière sèche, donc diviser le poids par deux.</p>
+  <p>Le piège : un point de pourcentage semble minuscule, mais ce qui compte ici est le petit 1 % qui devient 2 %. Même mécanisme dans les annonces du type « l'efficacité passe de 99 % à 99,9 % » : les erreurs sont divisées par dix.</p>
+</div>
+<script>
+{
+const D = 1; // kg de matière sèche
+function upd() {
+  const w = +$('w').value, tot = D / (1 - w / 100); $('wv').textContent = fr(w, 1) + ' %';
+  $('sT').textContent = fr(tot, 1) + ' kg'; $('sW').textContent = fr(tot - D, 1) + ' kg';
+  // 100 cases = 100 kg de départ
+  const n = Math.round(tot), cells = [];
+  for (let i = 0; i < 100; i++) cells.push(`<i class="${i >= n ? 'gone' : i >= n - 1 ? 'dry' : ''}"></i>`);
+  $('grid').innerHTML = cells.join('');
+}
+$('w').oninput = upd; upd();
+$('check').onclick = () => { const g = +$('guess').value; $('w').value = 98; upd();
+  $('gmsg').innerHTML = !g ? 'Entrez un nombre de kilos.' : Math.abs(g - 50) < 0.5 ? 'Bravo : <em>50 kg</em>. Peu de gens trouvent du premier coup.' : `Vous avez dit ${fr(g)} kg. La réponse est <em>50 kg</em> : regardez les cases, chacune vaut 1 kg (bleu = eau, jaune = matière sèche).`; };
+}
+</script>
+</body>
+</html>

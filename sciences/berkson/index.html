@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pourquoi les beaux restaurants sont mauvais</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Pourquoi les beaux restaurants sont mauvais</h1>
+  <p class="sub">Chaque point est un restaurant : beauté de la salle à droite, qualité de la cuisine en haut, tirées au hasard et sans aucun lien. Mais vous ne voyez que ceux qui ont survécu…</p>
+  <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Exigence des clients <input type="range" id="t" min="0" max="1.6" step="0.01" value="1.1"><b id="tv"></b></label></div>
+  <div class="ctl"><button class="ghost" id="all">Montrer ceux qui ont fermé</button><button class="ghost" id="neu">Nouvelle ville</button></div>
+  <div class="stats"><div class="st"><b id="rA">–</b><span>corrélation, tous les restaurants</span></div><div class="st"><b id="rS">–</b><span>corrélation, restaurants encore ouverts</span></div></div>
+  <h2>Une corrélation fabriquée par le tri</h2>
+  <p>Un restaurant survit s'il est assez bon <strong>ou</strong> assez beau (ici : si la somme des deux dépasse un seuil). Un restaurant laid n'a survécu que parce que sa cuisine est excellente ; un restaurant à la cuisine moyenne n'a survécu que parce qu'il est beau. Parmi les survivants, beauté et cuisine paraissent donc opposées, alors qu'il n'y a aucun lien dans la population entière.</p>
+  <p>Joseph Berkson a décrit ce biais en 1946 avec des patients hospitalisés : deux maladies indépendantes semblaient liées, simplement parce que chacune envoie à l'hôpital. On le retrouve partout : les acteurs beaux seraient moins talentueux, les livres adaptés au cinéma moins bons, les candidats recrutés avec un bon diplôme moins doués en entretien… Dès qu'un échantillon est <strong>filtré</strong> sur une combinaison de deux qualités, il fabrique une corrélation négative entre elles.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, pts = [], showAll = false;
+const ctx = fit(cv, (w, h) => { W = w; H = h; draw(); });
+const neu = () => { pts = Array.from({length: 400}, () => [R.rand(), R.rand()]); draw(); };
+function corr(a) { const n = a.length; if (n < 3) return NaN; let mx = 0, my = 0; a.forEach(([x, y]) => { mx += x; my += y; }); mx /= n; my /= n; let sxy = 0, sx = 0, sy = 0;
+  a.forEach(([x, y]) => { sxy += (x - mx) * (y - my); sx += (x - mx) ** 2; sy += (y - my) ** 2; }); return sxy / Math.sqrt(sx * sy); }
+function draw() {
+  if (!W) return; const t = +$('t').value; $('tv').textContent = fr(t, 2);
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); const m = 30, S = Math.min(W, H) - 2 * m, ox = (W - S) / 2 + 6, oy = (H + S) / 2 - 6;
+  ctx.strokeStyle = '#5a4426'; ctx.beginPath(); ctx.moveTo(ox, oy - S); ctx.lineTo(ox, oy); ctx.lineTo(ox + S, oy); ctx.stroke();
+  ctx.fillStyle = '#bfae98'; ctx.font = '12px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText('beauté de la salle →', ox + S / 2, oy + 20);
+  ctx.save(); ctx.translate(ox - 14, oy - S / 2); ctx.rotate(-Math.PI / 2); ctx.fillText('qualité de la cuisine →', 0, 0); ctx.restore();
+  const kept = pts.filter(([x, y]) => x + y > t);
+  for (const [x, y] of pts) { const ok = x + y > t; if (!ok && !showAll) continue; ctx.fillStyle = ok ? '#e0b354' : '#4a3a2c'; ctx.beginPath(); ctx.arc(ox + x * S, oy - y * S, 3, 0, 7); ctx.fill(); }
+  if (showAll) { ctx.strokeStyle = '#ff6b57'; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(ox + Math.max(0, t - 1) * S, oy - Math.min(1, t) * S); ctx.lineTo(ox + Math.min(1, t) * S, oy - Math.max(0, t - 1) * S); ctx.stroke(); ctx.setLineDash([]); }
+  $('rA').textContent = fr(corr(pts), 2); $('rS').textContent = fr(corr(kept), 2);
+}
+$('t').oninput = draw; $('all').onclick = () => { showAll = !showAll; $('all').textContent = showAll ? 'Cacher ceux qui ont fermé' : 'Montrer ceux qui ont fermé'; draw(); }; $('neu').onclick = neu;
+neu();
+}
+</script>
+</body>
+</html>

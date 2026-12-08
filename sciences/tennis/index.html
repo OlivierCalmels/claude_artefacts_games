@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gagner plus de points et perdre le match</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+<style>
+.score{font:600 15px ui-monospace,monospace;line-height:1.7}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Gagner plus de points et perdre le match</h1>
+  <p class="sub">Au tennis, on peut marquer plus de points que l'adversaire et perdre. Et un joueur à peine meilleur sur chaque point gagne presque toujours. Jouez des matchs pour voir.</p>
+  <div class="ctl"><label class="row">Probabilité que A gagne un point <input type="range" id="p" min="0.40" max="0.60" step="0.005" value="0.50"><b id="pv"></b></label></div>
+  <div class="ctl"><button id="one">Jouer un match</button><button class="ghost" id="many">Jouer 10 000 matchs</button><button class="ghost" id="hunt">Trouver un match « injuste »</button></div>
+  <div class="note score" id="sc">–</div>
+  <div class="stats"><div class="st"><b id="sW">–</b><span>matchs gagnés par A</span></div><div class="st"><b id="sU">–</b><span>matchs gagnés par celui qui a marqué moins de points</span></div></div>
+  <h2>Tous les points ne se valent pas</h2>
+  <p>Un match se gagne en sets, les sets en jeux, les jeux en points. Gagner un jeu 4 à 0 ou un set 6 à 0 « gaspille » des points : ils ne comptent pas plus qu'une victoire de justesse. Un joueur peut donc gagner beaucoup de jeux de justesse et perdre quelques jeux lourdement, et finir le match avec moins de points mais la victoire. C'est arrivé en vrai, y compris en finale de Wimbledon.</p>
+  <p>L'effet inverse est encore plus fort : avec 52 % de chances sur chaque point, on gagne nettement plus d'un jeu sur deux, et encore plus souvent un set et un match. Chaque étage du système <strong>amplifie</strong> un petit avantage. Les élections par circonscriptions ou par grands électeurs fonctionnent de la même manière.</p>
+</div>
+<script>
+{
+let p = .5;
+function game(p) { let a = 0, b = 0; for (;;) { if (R.rand() < p) a++; else b++; if (a >= 4 && a - b >= 2) return [1, a, b]; if (b >= 4 && b - a >= 2) return [0, a, b]; } }
+function tiebreak(p) { let a = 0, b = 0; for (;;) { if (R.rand() < p) a++; else b++; if (a >= 7 && a - b >= 2) return [1, a, b]; if (b >= 7 && b - a >= 2) return [0, a, b]; } }
+function set(p) { let ga = 0, gb = 0, pa = 0, pb = 0;
+  for (;;) { if (ga === 6 && gb === 6) { const [w, a, b] = tiebreak(p); pa += a; pb += b; w ? ga++ : gb++; return [ga > gb ? 1 : 0, ga, gb, pa, pb]; }
+    const [w, a, b] = game(p); pa += a; pb += b; w ? ga++ : gb++;
+    if (ga >= 6 && ga - gb >= 2) return [1, ga, gb, pa, pb]; if (gb >= 6 && gb - ga >= 2) return [0, ga, gb, pa, pb]; } }
+function match(p) { let sa = 0, sb = 0, pa = 0, pb = 0; const sets = [];
+  while (sa < 2 && sb < 2) { const [w, ga, gb, a, b] = set(p); sets.push(ga + '-' + gb); pa += a; pb += b; w ? sa++ : sb++; }
+  return {a: sa > sb, sets, pa, pb}; }
+const show = m => { $('sc').innerHTML = `Sets : ${m.sets.join('  ')}<br>Vainqueur : ${m.a ? 'A' : 'B'} · points marqués : A ${m.pa}, B ${m.pb}${(m.a && m.pa < m.pb) || (!m.a && m.pb < m.pa) ? '<br><b style="color:var(--curve)">Le vainqueur a marqué moins de points !</b>' : ''}`; };
+$('p').oninput = () => { p = +$('p').value; $('pv').textContent = fr(p * 100, 1) + ' %'; }; $('p').oninput();
+$('one').onclick = () => show(match(p));
+$('many').onclick = () => { let wa = 0, un = 0; for (let i = 0; i < 10000; i++) { const m = match(p); if (m.a) wa++; if ((m.a && m.pa < m.pb) || (!m.a && m.pb < m.pa)) un++; }
+  $('sW').textContent = fr(wa / 100, 1) + ' %'; $('sU').textContent = fr(un / 100, 1) + ' %'; };
+$('hunt').onclick = () => { for (let i = 0; i < 100000; i++) { const m = match(p); if ((m.a && m.pa < m.pb) || (!m.a && m.pb < m.pa)) { show(m); return; } } };
+}
+</script>
+</body>
+</html>
