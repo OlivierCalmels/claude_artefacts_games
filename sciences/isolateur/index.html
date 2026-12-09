@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le bâtiment sur ressorts</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le bâtiment sur ressorts</h1>
+  <p class="sub">Deux immeubles identiques, le même séisme. L'un est encastré dans le sol, l'autre posé sur des appuis souples qui le découplent. Faites trembler.</p>
+  <div class="board"><div class="fig" style="--ar:1.4"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Fréquence du séisme <input type="range" id="f" min="0.3" max="6" step="0.05" value="2"><b id="fv"></b></label></div>
+  <div class="ctl"><label class="row">Intensité <input type="range" id="a" min="0" max="1" step="0.01" value="0.5"><b id="avv"></b></label></div>
+  <div class="stats"><div class="st"><b id="sF">–</b><span>accélération au sommet, encastré</span></div><div class="st"><b id="sI">–</b><span>accélération au sommet, isolé</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Ne pas suivre le sol</h2>
+  <p>Un immeuble de quelques étages vibre naturellement 2 à 4 fois par seconde : c'est précisément la gamme des secousses sismiques les plus fortes. Encastré dans le sol, il entre en résonance et son sommet secoue plus fort que le sol lui-même. Posé sur des <strong>isolateurs</strong> (des blocs de caoutchouc armé ou des patins glissants à friction), il a une fréquence propre bien plus basse, autour d'une oscillation toutes les deux secondes : le sol bouge sous lui, mais il ne le suit presque pas.</p>
+  <p>Des hôpitaux, des centrales et des bâtiments historiques sont ainsi protégés, au Japon, en Californie, en Nouvelle-Zélande. Le prix à payer : le bâtiment se déplace de plusieurs dizaines de centimètres par rapport au sol, et il faut prévoir un espace libre tout autour.</p>
+  <p class="hint">Oscillateurs à un degré de liberté : immeuble encastré à 2,5 Hz, isolé à 0,5 Hz, amortissement 5 % et 15 %. Accélération exprimée en g (pesanteur).</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, t = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const B = [{f: 2.5, z: .05, x: 0, v: 0, acc: 0, pk: 0}, {f: .5, z: .15, x: 0, v: 0, acc: 0, pk: 0}];
+loop(dt => {
+  if (!W) return; const f = +$('f').value, A = +$('a').value * .4; $('fv').textContent = fr(f, 2) + ' Hz'; $('avv').textContent = fr(A, 2) + ' g';
+  const w = 2 * Math.PI * f, h = dt / 20; let ug = 0;
+  for (let k = 0; k < 20; k++) { t += h; const ag = A * 9.81 * Math.sin(w * t); ug = -A * 9.81 * Math.sin(w * t) / (w * w);
+    B.forEach(b => { const wn = 2 * Math.PI * b.f, a = -ag - 2 * b.z * wn * b.v - wn * wn * b.x; b.v += a * h; b.x += b.v * h; b.acc = a + ag; }); }
+  B.forEach(b => b.pk = Math.max(Math.abs(b.acc) / 9.81, b.pk * Math.exp(-dt * .7)));
+  $('sF').textContent = fr(B[0].pk, 2) + ' g'; $('sI').textContent = fr(B[1].pk, 2) + ' g';
+  const r = B[0].pk / Math.max(.001, B[1].pk); $('msg').innerHTML = A === 0 ? 'Choisissez une intensité.' : r > 1.5 ? `Le bâtiment isolé subit <em>${fr(r, 1)} fois moins</em> d'accélération que le bâtiment encastré.` : r < .8 ? 'À cette fréquence très basse, c\'est le bâtiment isolé qui entre en résonance : les séismes réels en contiennent peu.' : 'Les deux bâtiments réagissent de façon comparable.';
+  const gy = H * .85, sc = Math.min(160, W * .3);
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); const gx = ug * sc * 3;
+  ctx.fillStyle = '#5c4f40'; ctx.fillRect(gx - 20, gy, W + 40, H);
+  B.forEach((b, i) => { const cx = W * (i ? .72 : .28) + gx, bw = W * .2, bh = H * .55, dx = b.x * sc * 3;
+    if (i) { ctx.fillStyle = '#3a3a3a'; for (let k = 0; k < 3; k++) ctx.fillRect(cx - bw / 2 + k * bw / 2.5 + 2, gy - 10, 14, 10); }
+    const base = gy - (i ? 10 : 0), shiftB = i ? dx : 0, shiftT = dx;
+    ctx.fillStyle = i ? '#9bc0d8' : '#d9cbb3'; ctx.beginPath(); ctx.moveTo(cx - bw / 2 + shiftB, base); ctx.lineTo(cx + bw / 2 + shiftB, base); ctx.lineTo(cx + bw / 2 + shiftT * (i ? 1.05 : 1), base - bh); ctx.lineTo(cx - bw / 2 + shiftT * (i ? 1.05 : 1), base - bh); ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,.25)'; for (let k = 1; k < 6; k++) { const y = base - bh * k / 6, s = shiftB + (shiftT - shiftB) * k / 6; ctx.beginPath(); ctx.moveTo(cx - bw / 2 + s, y); ctx.lineTo(cx + bw / 2 + s, y); ctx.stroke(); }
+    ctx.fillStyle = '#f3eadb'; ctx.font = '600 12px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText(i ? 'sur isolateurs' : 'encastré', W * (i ? .72 : .28), 18); ctx.fillText(fr(b.pk, 2) + ' g', W * (i ? .72 : .28), 34); });
+});
+}
+</script>
+</body>
+</html>

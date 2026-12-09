@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La boule géante de Taipei 101</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La boule géante de Taipei 101</h1>
+  <p class="sub">Au sommet de la tour Taipei 101 est suspendue une boule d'acier de 660 tonnes. Elle se balance à contretemps pour calmer la tour. Réglez sa période.</p>
+  <div class="board"><div class="fig" style="--ar:1.2"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="on" data-d="1">Avec la boule</button><button data-d="0">Sans la boule</button></div>
+  <div class="ctl"><label class="row">Réglage de la boule <input type="range" id="r" min="0.6" max="1.4" step="0.01" value="1"><b id="rv"></b></label></div>
+  <div class="ctl"><button id="gust">Rafale de vent</button><button class="ghost" id="calm">Calmer</button></div>
+  <div class="stats"><div class="st"><b id="sA">–</b><span>balancement du sommet</span></div><div class="st"><b id="sB">–</b><span>balancement de la boule</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Un pendule à contretemps</h2>
+  <p>Une tour très haute oscille sous le vent, à sa propre fréquence, comme un diapason. Un <strong>amortisseur à masse accordée</strong> est un pendule réglé exactement sur cette fréquence. Quand la tour part d'un côté, la boule, en retard d'un quart de période, tire de l'autre côté : elle aspire l'énergie de la tour, que ses vérins hydrauliques dissipent en chaleur.</p>
+  <p>Mal réglé, il ne sert presque à rien : tout dépend de l'accord. La sphère de Taipei 101 (508 m, 2004), visible par les visiteurs entre le 87ᵉ et le 92ᵉ étage, a oscillé de plus d'un mètre pendant le typhon Soudelor, en 2015, en faisant ce pour quoi elle a été conçue.</p>
+  <p class="hint">Deux masses couplées : tour (masse modale de 40 000 t, période de 7 s, amortissement 1 %) et pendule de 660 t amorti par des vérins. « Réglage » : rapport entre la fréquence du pendule et celle de la tour.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, on = 1, x = 0, v = 0, y = 0, u = 0, t = 0, pkA = 0, pkB = 0, gust = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+seg('[data-d]', b => on = +b.dataset.d);
+$('gust').onclick = () => gust = 3; $('calm').onclick = () => { x = v = y = u = 0; };
+const M = 40000, m = 660, wt = 2 * Math.PI / 7;
+loop(dt => {
+  if (!W) return; const r = +$('r').value; $('rv').textContent = r === 1 ? 'accordé' : '× ' + fr(r, 2);
+  const wd = wt * r, zd = .1;
+  for (let k = 0; k < 20; k++) { const h = dt / 20; t += h; const F = (gust > 0 ? 1 : 0) * 2.2 * Math.sin(wt * t) + .15 * Math.sin(wt * t * 1.03) ;
+    const fd = on ? m * (wd * wd * (y - x) + 2 * zd * wd * (u - v)) : 0;
+    const ax = (F * M * .002 - 2 * .01 * wt * v * M - wt * wt * x * M + fd) / M; const ay = on ? -(wd * wd * (y - x) + 2 * zd * wd * (u - v)) : 0;
+    v += ax * h; x += v * h; u += ay * h; y += u * h; if (!on) { y = x; u = v; } }
+  gust = Math.max(0, gust - dt * .25);
+  pkA = Math.max(Math.abs(x), pkA * Math.exp(-dt * .3)); pkB = Math.max(Math.abs(y - x), pkB * Math.exp(-dt * .3));
+  $('sA').textContent = fr(pkA * 100, 0) + ' cm'; $('sB').textContent = on ? fr(pkB * 100, 0) + ' cm' : '–';
+  $('msg').innerHTML = gust > 0 ? 'Rafale en cours…' : pkA < .02 ? 'La tour est calme. Envoyez une rafale.' : on && Math.abs(r - 1) < .05 ? '<em>Boule bien accordée</em> : elle se balance à contretemps et la tour se calme vite.' : on ? 'Boule <em>désaccordée</em> : elle bouge peu et la tour oscille longtemps.' : 'Sans boule, la tour oscille longtemps : son amortissement propre est très faible.';
+  const gy = H * .95, top = H * .05, cx = W / 2, sx = x * W * .35, bw = W * .12;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#3a3027'; ctx.fillRect(0, gy, W, H);
+  ctx.fillStyle = '#6a8ea6'; ctx.beginPath(); ctx.moveTo(cx - bw, gy); ctx.lineTo(cx + bw, gy); ctx.quadraticCurveTo(cx + bw * .9 + sx * .3, gy - (gy - top) * .5, cx + bw * .55 + sx, top); ctx.lineTo(cx - bw * .55 + sx, top); ctx.quadraticCurveTo(cx - bw * .9 + sx * .3, gy - (gy - top) * .5, cx - bw, gy); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.12)'; for (let k = 1; k < 8; k++) { const yy = gy - (gy - top) * k / 8, s = sx * (k / 8) ** 2; ctx.beginPath(); ctx.moveTo(cx - bw * (1 - .45 * k / 8) + s, yy); ctx.lineTo(cx + bw * (1 - .45 * k / 8) + s, yy); ctx.stroke(); }
+  if (on) { const py = top + H * .05, px = cx + sx, by = top + H * .16, bx = cx + y * W * .35; ctx.strokeStyle = '#bfae98'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(px - 8, py); ctx.lineTo(bx - 4, by); ctx.moveTo(px + 8, py); ctx.lineTo(bx + 4, by); ctx.stroke();
+    const g = ctx.createRadialGradient(bx - 4, by - 4, 2, bx, by, 14); g.addColorStop(0, '#fff2b0'); g.addColorStop(1, '#c99a2a'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(bx, by, 13, 0, 7); ctx.fill(); }
+  if (gust > 0) { ctx.strokeStyle = 'rgba(191,224,255,.35)'; for (let k = 0; k < 8; k++) { const yy = H * .1 + k * H * .08, xx = (t * 220 + k * 70) % W; ctx.beginPath(); ctx.moveTo(xx, yy); ctx.lineTo(xx + 40, yy); ctx.stroke(); } }
+});
+}
+</script>
+</body>
+</html>

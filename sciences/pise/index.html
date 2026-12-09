@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jusqu'où peut pencher la tour de Pise ?</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Jusqu'où peut pencher la tour de Pise ?</h1>
+  <p class="sub">La tour penche depuis sa construction, au XIIᵉ siècle. Inclinez-la : à quel moment bascule-t-elle ? Bien avant ce qu'on croit, car le sol cède le premier.</p>
+  <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Inclinaison <input type="range" id="a" min="0" max="20" step="0.1" value="4"><b id="av"></b></label></div>
+  <div class="stats"><div class="st"><b id="sE">–</b><span>décalage du centre de gravité</span></div><div class="st"><b id="sP">–</b><span>pression du sol au bord sud</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Deux limites</h2>
+  <p>Un objet posé bascule quand la verticale passant par son <strong>centre de gravité</strong> sort de sa base. Pour la tour de Pise, haute de 56 m avec une base d'environ 20 m de large, cela arriverait vers 24°. Mais bien avant, un autre problème apparaît : en penchant, la tour appuie de plus en plus fort sur le bord sud de sa fondation. Le sol argileux, sous cette pression, s'écrase et s'enfonce, ce qui fait pencher la tour davantage. C'est un cercle vicieux.</p>
+  <p>En 1990, la tour penchait de 5,5° et menaçait de s'effondrer. On l'a fermée onze ans. En retirant patiemment de la terre sous le côté nord, les ingénieurs l'ont redressée d'environ un demi-degré, ce qui l'a stabilisée pour plusieurs siècles. Elle penche aujourd'hui d'un peu moins de 4°.</p>
+  <p class="hint">Tour de 14 500 t, centre de gravité à 22,6 m de hauteur, fondation annulaire de 19,6 m de diamètre. Pression au bord calculée comme pour une semelle circulaire : q = (P/A)(1 + 8e/D). Limite du sol fixée pour retrouver l'instabilité autour de 5,5°.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, fall = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const P = 14500, D = 19.6, hg = 22.6, A = Math.PI * D * D / 4, q0 = P / A, qlim = q0 * (1 + 8 * hg * Math.tan(5.6 * Math.PI / 180) / D);
+loop(dt => {
+  if (!W) return; const a = +$('a').value * Math.PI / 180, e = hg * Math.tan(a), q = q0 * (1 + 8 * e / D), geo = e > D / 2, soil = q > qlim;
+  $('av').textContent = fr(+$('a').value, 1) + '°'; $('sE').textContent = fr(e, 2) + ' m'; $('sP').textContent = fr(q * 9.81 / 1000 * 1000, 0) + ' kPa';
+  if (soil || geo) fall = Math.min(1, fall + dt * .4); else fall = 0;
+  $('msg').innerHTML = geo ? 'Le centre de gravité est sorti de la base : <em>la tour bascule</em>.' : soil ? `<em>Le sol cède sous le bord sud</em> (${fr(q / q0, 2)} fois la pression moyenne) : la tour s'enfonce et penche de plus en plus.` : +$('a').value > 5 ? 'Zone dangereuse : le sol est presque à sa limite.' : `La tour tient : le centre de gravité est à ${fr(e, 1)} m du centre de la base, qui fait ${fr(D / 2, 1)} m de rayon.`;
+  const S = H * .82 / 60, bx = W / 2, by = H * .86, ang = a + fall * fall * .6;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#5c4f40'; ctx.fillRect(0, by, W, H);
+  ctx.save(); ctx.translate(bx + D / 2 * S, by); ctx.rotate(ang); ctx.translate(-D / 2 * S, 0);
+  const tw = 15.5 * S; for (let k = 0; k < 8; k++) { const y0 = -k * 7 * S, w = k === 7 ? tw * .7 : tw; ctx.fillStyle = k % 2 ? '#e8e0cc' : '#ddd3bc'; ctx.fillRect(D / 2 * S - w / 2, y0 - 7 * S, w, 7 * S); ctx.strokeStyle = '#a89a80'; ctx.lineWidth = 1; for (let c = 0; c < 6; c++) { const x = D / 2 * S - w / 2 + (c + .5) * w / 6; ctx.beginPath(); ctx.moveTo(x, y0 - 1); ctx.lineTo(x, y0 - 7 * S + 2); ctx.stroke(); } }
+  ctx.fillStyle = '#8a8070'; ctx.fillRect(0, 0, D * S, 3 * S);
+  const gx = D / 2 * S, gy = -hg * S; ctx.restore();
+  const c = Math.cos(ang), s = Math.sin(ang), px = bx + D / 2 * S + (gx - D / 2 * S) * c - gy * s, py = by + (gx - D / 2 * S) * s + gy * c;
+  ctx.fillStyle = '#ff6b57'; ctx.beginPath(); ctx.arc(px, py, 6, 0, 7); ctx.fill(); ctx.strokeStyle = '#ff6b57'; ctx.setLineDash([5, 4]); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, by); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = '#e0b354'; ctx.fillRect(bx - D / 2 * S, by + 2, D * S, 4);
+  ctx.fillStyle = soil ? '#ff6b57' : '#e0b354'; const qh = Math.min(H * .1, (q / q0) * 10); ctx.beginPath(); ctx.moveTo(bx - D / 2 * S, by + 8); ctx.lineTo(bx + D / 2 * S, by + 8); ctx.lineTo(bx + D / 2 * S, by + 8 + qh); ctx.lineTo(bx - D / 2 * S, by + 8 + Math.max(0, 20 - qh * .5)); ctx.fill();
+  ctx.fillStyle = '#bfae98'; ctx.font = '11px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText('rouge : centre de gravité · sous la base : pression du sol', 8, 16);
+});
+}
+</script>
+</body>
+</html>

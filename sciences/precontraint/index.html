@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le béton précontraint</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le béton précontraint</h1>
+  <p class="sub">Et si, au lieu d'attendre que le béton se fissure, on le comprimait d'avance ? Tendez des câbles dans la poutre, puis chargez-la.</p>
+  <div class="board"><div class="fig" style="--ar:1.4"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Tension des câbles <input type="range" id="p" min="0" max="200" step="1" value="0"><b id="pv"></b></label></div>
+  <div class="ctl"><label class="row">Position des câbles <input type="range" id="e" min="-0.15" max="0.15" step="0.01" value="0.12"><b id="ev"></b></label></div>
+  <div class="ctl"><label class="row">Charge sur la poutre <input type="range" id="q" min="0" max="5" step="0.1" value="1.5"><b id="qv"></b></label></div>
+  <div class="stats"><div class="st"><b id="sT">–</b><span>contrainte en haut</span></div><div class="st"><b id="sB">–</b><span>contrainte en bas</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Comprimer d'avance</h2>
+  <p>Des câbles d'acier très tendus, ancrés aux extrémités de la poutre, la compriment sur toute sa longueur. Placés en bas, ils la compriment surtout en bas, et la font même légèrement bomber vers le haut. Quand la charge arrive et tente d'étirer le dessous, elle ne fait que diminuer cette compression : tant que le bas reste comprimé, aucune fissure n'apparaît.</p>
+  <p>Inventée par Eugène Freyssinet, qui la brevète en 1928, la précontrainte permet des poutres plus fines et plus longues : ponts, dalles alvéolées, poutres de parking, réservoirs, centrales. Trop de précontrainte, en revanche, fissure le dessus de la poutre à vide.</p>
+  <p class="hint">Poutre de 12 m, section 30 × 60 cm, charge répartie en tonnes par mètre. Contraintes au milieu de la portée : σ = −P/A ∓ P·e/Z ± M/Z. Négatif : compression (rouge) ; positif : traction (bleu). Fissure au-delà de +2,5 MPa.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const L = 12, b = .3, h = .6, A = b * h, Z = b * h * h / 6, ft = 2.5;
+loop(() => {
+  if (!W) return; const P = +$('p').value * 9810, e = +$('e').value, q = +$('q').value * 9810, M = q * L * L / 8;
+  $('pv').textContent = $('p').value + ' t'; $('ev').textContent = e > 0 ? fr(e * 100, 0) + ' cm sous l\'axe' : e < 0 ? fr(-e * 100, 0) + ' cm au-dessus' : 'au centre'; $('qv').textContent = fr(+$('q').value, 1) + ' t/m';
+  const top = (-P / A + P * e / Z - M / Z) / 1e6, bot = (-P / A - P * e / Z + M / Z) / 1e6;
+  $('sT').textContent = fr(top, 1) + ' MPa'; $('sB').textContent = fr(bot, 1) + ' MPa';
+  const cb = bot > ft, ct = top > ft; $('msg').innerHTML = cb ? '<em>Le dessous se fissure</em> : il est tiré. Augmentez la précontrainte ou descendez les câbles.' : ct ? '<em>Le dessus se fissure</em> : trop de précontrainte pour si peu de charge.' : bot < 0 ? 'Toute la section reste comprimée : <em>aucune fissure</em>.' : 'Le bas est légèrement tiré, mais en dessous de la limite.';
+  const x0 = W * .06, x1 = W * .94, yt = H * .22, bh = H * .22, camber = (P * e * L * L / 8 - M * 1) / 1e7;
+  const Y = (x, y) => y - camber * Math.sin(Math.PI * (x - x0) / (x1 - x0));
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H);
+  const grad = ctx.createLinearGradient(0, yt, 0, yt + bh), col = s => s < 0 ? `rgba(255,107,87,${Math.min(.9, -s / 15)})` : `rgba(108,195,224,${Math.min(.9, s / 4)})`;
+  grad.addColorStop(0, col(top)); grad.addColorStop(1, col(bot));
+  ctx.fillStyle = '#a8a39a'; ctx.beginPath(); for (let k = 0; k <= 40; k++) { const x = x0 + (x1 - x0) * k / 40; k ? ctx.lineTo(x, Y(x, yt)) : ctx.moveTo(x, Y(x, yt)); } for (let k = 40; k >= 0; k--) { const x = x0 + (x1 - x0) * k / 40; ctx.lineTo(x, Y(x, yt + bh)); } ctx.fill();
+  ctx.fillStyle = grad; ctx.fill();
+  if (P > 0) { const yc = yt + bh / 2 + e / .3 * bh; ctx.strokeStyle = '#e0b354'; ctx.lineWidth = 2; ctx.beginPath(); for (let k = 0; k <= 40; k++) { const x = x0 + (x1 - x0) * k / 40; k ? ctx.lineTo(x, Y(x, yc)) : ctx.moveTo(x, Y(x, yc)); } ctx.stroke(); ctx.fillStyle = '#e0b354'; [x0, x1].forEach(x => ctx.fillRect(x - 4, Y(x, yc) - 6, 8, 12)); }
+  ctx.strokeStyle = '#3a3530'; ctx.lineWidth = 1.5; if (cb) for (let k = -2; k <= 2; k++) { const x = W / 2 + k * W * .05; ctx.beginPath(); ctx.moveTo(x, Y(x, yt + bh)); ctx.lineTo(x + 2, Y(x, yt + bh) - bh * .4); ctx.stroke(); }
+  if (ct) for (let k = -1; k <= 1; k++) { const x = W / 2 + k * W * .08; ctx.beginPath(); ctx.moveTo(x, Y(x, yt)); ctx.lineTo(x + 2, Y(x, yt) + bh * .35); ctx.stroke(); }
+  ctx.fillStyle = 'rgba(106,90,72,.8)'; const qh = Math.min(30, +$('q').value * 3); for (let k = 0; k < 12; k++) { const x = x0 + (x1 - x0) * (k + .5) / 12; ctx.fillRect(x - (x1 - x0) / 26, Y(x, yt) - qh, (x1 - x0) / 13 - 2, qh); }
+  const dx = W * .5, dy = H * .62, dh = H * .3, sc = W * .015; ctx.strokeStyle = '#bfae98'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(dx, dy); ctx.lineTo(dx, dy + dh); ctx.stroke();
+  ctx.fillStyle = 'rgba(224,179,84,.4)'; ctx.beginPath(); ctx.moveTo(dx, dy); ctx.lineTo(dx + top * sc, dy); ctx.lineTo(dx + bot * sc, dy + dh); ctx.lineTo(dx, dy + dh); ctx.fill();
+  ctx.strokeStyle = 'rgba(108,195,224,.6)'; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(dx + ft * sc, dy - 4); ctx.lineTo(dx + ft * sc, dy + dh + 4); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = '#bfae98'; ctx.font = '11px Inter,sans-serif'; ctx.textAlign = 'right'; ctx.fillText('compression ←', dx - 4, dy + dh + 14); ctx.textAlign = 'left'; ctx.fillText('→ traction', dx + 4, dy + dh + 14); ctx.fillText('contraintes au milieu', 8, dy + 10);
+});
+}
+</script>
+</body>
+</html>

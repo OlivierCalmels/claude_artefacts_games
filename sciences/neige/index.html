@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le poids de la neige sur un toit</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le poids de la neige sur un toit</h1>
+  <p class="sub">Un mètre de neige fraîche pèse environ 100 kg par mètre carré ; tassée ou mouillée, deux à quatre fois plus. Réglez la pente du toit et la neige.</p>
+  <div class="board"><div class="fig" style="--ar:1.4"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Pente du toit <input type="range" id="a" min="0" max="65" step="1" value="20"><b id="av"></b></label></div>
+  <div class="ctl"><label class="row">Hauteur de neige au sol <input type="range" id="s" min="0" max="250" step="5" value="60"><b id="sv"></b></label></div>
+  <div class="ctl"><button class="on" data-n="100">Fraîche</button><button data-n="250">Tassée</button><button data-n="400">Mouillée</button></div>
+  <div class="stats"><div class="st"><b id="sL">–</b><span>charge sur le toit</span></div><div class="st"><b id="sR">–</b><span>de la capacité de la charpente</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Pente et poids</h2>
+  <p>La neige ne pèse pas toujours pareil : fraîche et poudreuse, environ 100 kg par mètre cube ; tassée par le vent ou le temps, 200 à 300 ; gorgée de pluie, 400 et plus. Les règles de construction (les Eurocodes, en Europe) retiennent pour un toit 80 % de la charge au sol tant que la pente reste sous 30°, puis une charge qui diminue jusqu'à zéro à 60° : au-delà, la neige glisse.</p>
+  <p>C'est pourquoi les toits des régions enneigées sont souvent très pentus, ou au contraire plats et dimensionnés pour garder la neige, qui isole. Les effondrements surviennent surtout quand une pluie vient alourdir une neige épaisse, ou quand le vent accumule la neige contre un relief du toit.</p>
+  <p class="hint">Coefficient de forme μ = 0,8 jusqu'à 30°, 0,8 (60 − α)/30 de 30° à 60°, 0 au-delà (Eurocode 1). Charpente dimensionnée pour 180 kg/m² (plaine) : vérifiez avec une neige de montagne.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, rho = 100, t = 0, slide = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+seg('[data-n]', b => rho = +b.dataset.n);
+loop(dt => {
+  if (!W) return; t += dt; const a = +$('a').value, s = +$('s').value / 100, mu = a <= 30 ? .8 : a < 60 ? .8 * (60 - a) / 30 : 0, q = mu * s * rho, r = q / 180;
+  $('av').textContent = a + '°'; $('sv').textContent = $('s').value + ' cm'; $('sL').textContent = fr(q, 0) + ' kg/m²'; $('sR').textContent = fr(r * 100, 0) + ' %';
+  $('msg').innerHTML = r > 1 ? '<em>La charpente cède</em> sous le poids de la neige.' : r > .8 ? 'La charpente travaille à sa limite.' : a >= 60 ? 'La pente est si forte que <em>la neige glisse</em> : le toit reste presque vide.' : `Charge de ${fr(q, 0)} kg/m² : la charpente tient.`;
+  const cx = W / 2, gy = H * .9, hw = W * .3, ar = a * Math.PI / 180, rh = Math.min(H * .5, hw * Math.tan(ar)), ey = gy - H * .25, br = r > 1;
+  ctx.fillStyle = '#1c2230'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#e8eef5'; ctx.fillRect(0, gy - s * 30, W, H);
+  ctx.fillStyle = '#d9cbb3'; ctx.fillRect(cx - hw * .9, ey, hw * 1.8, gy - ey);
+  const sag = br ? 30 : r * 6, peak = [cx, ey - rh + (br ? 40 : 0)];
+  ctx.fillStyle = '#7a3a2c'; ctx.beginPath(); ctx.moveTo(cx - hw - 6, ey); ctx.quadraticCurveTo(cx - hw / 2, ey - rh / 2 + sag, peak[0], peak[1]); ctx.quadraticCurveTo(cx + hw / 2, ey - rh / 2 + sag, cx + hw + 6, ey); ctx.lineTo(cx + hw + 6, ey + 6); ctx.lineTo(cx - hw - 6, ey + 6); ctx.fill();
+  const th = mu * s * 30; if (th > .5) { ctx.fillStyle = '#f4f8fc'; ctx.beginPath(); ctx.moveTo(cx - hw - 6, ey); ctx.quadraticCurveTo(cx - hw / 2, ey - rh / 2 + sag - th, peak[0], peak[1] - th); ctx.quadraticCurveTo(cx + hw / 2, ey - rh / 2 + sag - th, cx + hw + 6, ey); ctx.quadraticCurveTo(cx + hw / 2, ey - rh / 2 + sag, peak[0], peak[1]); ctx.quadraticCurveTo(cx - hw / 2, ey - rh / 2 + sag, cx - hw - 6, ey); ctx.fill(); }
+  if (a > 35 && s > 0) { ctx.fillStyle = '#f4f8fc'; for (let k = 0; k < 6; k++) { const u = ((t * .4 + k / 6) % 1); [-1, 1].forEach(sd => { ctx.beginPath(); ctx.arc(cx + sd * (u * hw), peak[1] + (ey - peak[1]) * u - 4, 3, 0, 7); ctx.fill(); }); } }
+  ctx.fillStyle = 'rgba(255,255,255,.8)'; for (let k = 0; k < 40; k++) { const x = (k * 53 + t * 15) % W, y = (k * 37 + t * 40) % (gy - s * 30); ctx.fillRect(x, y, 2, 2); }
+  ctx.fillStyle = '#4a6a8a'; ctx.fillRect(cx - 14, gy - H * .14, 28, 24);
+});
+}
+</script>
+</body>
+</html>

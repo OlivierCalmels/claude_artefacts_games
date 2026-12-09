@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La caméra thermique et les ponts thermiques</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La caméra thermique et les ponts thermiques</h1>
+  <p class="sub">Un mur isolé, un plancher en béton et un balcon, vus par une caméra thermique. Isolez par l'intérieur ou par l'extérieur : par où la chaleur s'échappe-t-elle ?</p>
+  <div class="board"><div class="fig" style="--ar:1.2"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="on" data-m="1">Isolation intérieure</button><button data-m="2">Isolation extérieure</button><button data-m="0">Pas d'isolation</button></div>
+  <div class="ctl"><button class="on" data-b="1">Avec balcon</button><button data-b="0">Sans balcon</button></div>
+  <div class="stats"><div class="st"><b id="sQ">–</b><span>chaleur perdue (relative)</span></div><div class="st"><b id="sS">–</b><span>par le plancher et le balcon</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Le chemin le plus facile</h2>
+  <p>La chaleur passe partout, mais beaucoup plus facilement par le béton (conductivité de l'ordre de 2 W/m·K) que par un isolant (0,035 W/m·K, soixante fois moins). Avec une isolation par l'intérieur, chaque plancher en béton traverse l'isolant et relie directement l'intérieur chaud à l'extérieur froid : c'est un <strong>pont thermique</strong>. Un balcon en béton coulé avec le plancher agit comme une ailette de radiateur tournée vers l'extérieur.</p>
+  <p>Les ponts thermiques coûtent de l'énergie et refroidissent localement les murs : de la condensation et des moisissures apparaissent souvent dans ces angles. L'isolation par l'extérieur enveloppe tout le bâtiment sans interruption. Pour les balcons, on utilise des rupteurs, des boîtiers isolants armés qui séparent le balcon du plancher.</p>
+  <p class="hint">Conduction de la chaleur en régime permanent, calculée en direct sur une grille (méthode de relaxation). 20 °C à l'intérieur, 0 °C à l'extérieur. Couleurs de type caméra thermique.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, mode = 1, balc = 1, T = null, K = null;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const NX = 64, NY = 56, off = document.createElement('canvas'); off.width = NX; off.height = NY; const oc = off.getContext('2d'), img = oc.createImageData(NX, NY);
+const AIRI = -1, AIRO = -2;
+function build() { K = new Float32Array(NX * NY); T = new Float32Array(NX * NY);
+  const wx0 = 26, wx1 = 32, ins = 3;
+  for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { let k = i < wx0 ? AIRI : i >= wx1 ? AIRO : 2.0;
+    const slab = j >= 26 && j < 30; if (slab && i < wx1) k = 2.0; if (slab && balc && i >= wx1 && i < wx1 + 18) k = 2.0;
+    if (mode === 1 && i >= wx0 - ins && i < wx0 && !slab) k = .035; if (mode === 2 && i >= wx1 && i < wx1 + ins && !(slab && balc && false)) k = .035;
+    if (mode === 2 && slab && balc && i >= wx1 && i < wx1 + ins) k = .3;
+    K[j * NX + i] = k; T[j * NX + i] = k === AIRI ? 20 : k === AIRO ? 0 : Math.max(0, Math.min(20, 20 - (i - wx0 + ins) * 20 / (wx1 - wx0 + 2 * ins))); } relax(400); }
+function relax(n) { for (let s = 0; s < n; s++) for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const id = j * NX + i, k = K[id]; if (k < 0) continue; let num = 0, den = 0;
+  for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const ii = i + di, jj = j + dj; if (ii < 0 || jj < 0 || ii >= NX || jj >= NY) continue; const n2 = jj * NX + ii, k2 = K[n2]; const kk = k2 === AIRI || k2 === AIRO ? 2 * k * .25 / (k + .25) : 2 * k * k2 / (k + k2); num += kk * T[n2]; den += kk; } T[id] = T[id] + 1.6 * (num / den - T[id]); } }
+function flux() { let q = 0, qs = 0; for (let j = 0; j < NY; j++) { for (let i = 0; i < NX - 1; i++) { const a = j * NX + i, b = a + 1; if (K[a] >= 0 && K[b] === AIRO) { const kk = 2 * K[a] * .25 / (K[a] + .25); const f = kk * T[a]; q += f; if (j >= 24 && j < 32) qs += f; } } }
+  for (let j = 1; j < NY - 1; j++) for (let i = 0; i < NX; i++) { const a = j * NX + i; if (K[a] < 0) continue; for (const b of [a - NX, a + NX]) if (K[b] === AIRO) { const f = 2 * K[a] * .25 / (K[a] + .25) * T[a]; q += f; qs += f; } } return {q, qs}; }
+seg('[data-m]', b => { mode = +b.dataset.m; build(); }); seg('[data-b]', b => { balc = +b.dataset.b; build(); });
+build();
+const pal = t => { const u = Math.max(0, Math.min(1, Math.pow(t / 20, .55))); const stops = [[0, 0, 20, 60], [.25, 60, 0, 140], [.5, 200, 30, 100], [.75, 255, 140, 0], [1, 255, 250, 200]]; for (let k = 1; k < stops.length; k++) if (u <= stops[k][0]) { const a = stops[k - 1], b = stops[k], f = (u - a[0]) / (b[0] - a[0]); return [a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f, a[3] + (b[3] - a[3]) * f]; } return [255, 250, 200]; };
+let ref = null;
+loop(() => {
+  if (!W) return; relax(40); const {q, qs} = flux(); if (mode === 0 && !balc) ref = q; const r = ref || 1;
+  $('sQ').textContent = fr(q / 10, 0); $('sS').textContent = fr(qs / Math.max(1e-6, q) * 100, 0) + ' %';
+  $('msg').innerHTML = mode === 1 && balc ? 'Le plancher et le balcon traversent l\'isolant : <em>un pont thermique</em> bien visible en jaune côté extérieur.' : mode === 1 ? 'Même sans balcon, le plancher coupe l\'isolant intérieur : la chaleur s\'y faufile.' : mode === 2 && balc ? 'Isolation continue à l\'extérieur. Le balcon, séparé par un rupteur, ne fuit presque plus.' : mode === 2 ? '<em>Enveloppe continue</em> : presque aucun pont thermique.' : 'Sans isolation, tout le mur est chaud côté extérieur : il fuit partout.';
+  for (let k = 0; k < NX * NY; k++) { const [r0, g0, b0] = K[k] === AIRO ? pal(Math.min(T[k], 0) + 0) : K[k] === AIRI ? pal(20) : pal(T[k]); img.data[k * 4] = r0; img.data[k * 4 + 1] = g0; img.data[k * 4 + 2] = b0; img.data[k * 4 + 3] = 255; }
+  // l'air extérieur prend la couleur de la paroi voisine sur une fine couche, comme sur une caméra
+  oc.putImageData(img, 0, 0); ctx.imageSmoothingEnabled = true; ctx.drawImage(off, 0, 0, W, H);
+  ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1; const sx = W / NX, sy = H / NY;
+  for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const k = K[j * NX + i]; if (k === .035) { ctx.fillStyle = 'rgba(255,255,255,.08)'; ctx.fillRect(i * sx, j * sy, sx, sy); } }
+  ctx.fillStyle = '#3a1a10'; ctx.font = '600 12px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText('intérieur 20 °C', 8, 18); ctx.fillStyle = '#f3eadb'; ctx.textAlign = 'right'; ctx.fillText('extérieur 0 °C', W - 8, 18);
+});
+}
+</script>
+</body>
+</html>

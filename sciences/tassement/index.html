@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La maison qui se fissure</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La maison qui se fissure</h1>
+  <p class="sub">Une maison posée moitié sur le rocher, moitié sur de l'argile. Le temps passe, l'argile se tasse… Faites défiler les années.</p>
+  <div class="board"><div class="fig" style="--ar:1.4"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="on" data-f="0">Semelles superficielles</button><button data-f="1">Pieux jusqu'au rocher</button></div>
+  <div class="ctl"><label class="row">Épaisseur d'argile <input type="range" id="c" min="0" max="10" step="0.5" value="6"><b id="cv2"></b></label></div>
+  <div class="ctl"><label class="row">Années écoulées <input type="range" id="t" min="0" max="30" step="0.5" value="0"><b id="tv"></b></label></div>
+  <div class="stats"><div class="st"><b id="sA">–</b><span>tassement côté argile</span></div><div class="st"><b id="sD">–</b><span>distorsion angulaire</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Ce n'est pas le tassement qui casse, c'est la différence</h2>
+  <p>Un sol argileux chargé se tasse lentement : l'eau est chassée de ses pores, pendant des années. Une maison qui s'enfonce partout de 5 cm ne souffre pas. Mais si une moitié repose sur du rocher qui ne bouge pas et l'autre sur de l'argile qui descend, le bâtiment se tord : c'est le <strong>tassement différentiel</strong>. Au-delà d'une pente relative d'environ 1/300 entre deux points, les murs se fissurent en diagonale, typiquement depuis les angles des ouvertures.</p>
+  <p>On l'évite en fondant tout le bâtiment sur le même sol, par exemple avec des <strong>pieux</strong> descendus jusqu'au rocher, ou avec un joint qui sépare deux parties pouvant bouger indépendamment. Les sécheresses aggravent le phénomène : l'argile se rétracte en séchant et gonfle en se réhumidifiant.</p>
+  <p class="hint">Tassement de consolidation : s(t) = s∞ (1 − e^(−t/τ)), avec τ = 4 ans pour 6 m d'argile (τ croît avec le carré de l'épaisseur) et s∞ ≈ 1,6 cm par mètre d'argile. Maison de 10 m.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, piles = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+seg('[data-f]', b => piles = +b.dataset.f);
+function calc() { const c = +$('c').value, t = +$('t').value, tau = 4 * (c / 6) ** 2 || 1, s = piles ? .002 * t / 30 : .016 * c * (1 - Math.exp(-t / tau)); return {c, t, s, beta: s / 5}; }
+loop(() => {
+  if (!W) return; const k = calc(); $('cv2').textContent = fr(k.c, 1) + ' m'; $('tv').textContent = fr(k.t, 1) + ' an' + (k.t >= 2 ? 's' : '');
+  $('sA').textContent = fr(k.s * 100, 1) + ' cm'; $('sD').textContent = k.beta > 0 ? '1/' + fr(1 / k.beta, 0) : '0';
+  const crack = k.beta > 1 / 300, sev = Math.min(1, (k.beta - 1 / 300) / (1 / 150));
+  $('msg').innerHTML = crack ? `Distorsion de 1/${fr(1 / k.beta, 0)} : <em>les murs se fissurent</em>.` : k.t ? 'La maison s\'incline légèrement, sans dommage pour l\'instant.' : 'La maison vient d\'être construite. Faites passer les années.';
+  const gy = H * .5, x0 = W * .2, x1 = W * .8, ex = 120 * (H / 300), tilt = k.s * ex * 4;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#6a6058'; ctx.fillRect(0, gy, W / 2, H); ctx.fillStyle = '#7a6040'; ctx.fillRect(W / 2, gy + 4, W / 2, (H - gy) * (k.c / 10) * .9); ctx.fillStyle = '#6a6058'; ctx.fillRect(W / 2, gy + 4 + (H - gy) * (k.c / 10) * .9, W / 2, H);
+  ctx.fillStyle = '#bfae98'; ctx.font = '11px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText('rocher', 8, H - 8); if (k.c) ctx.fillText('argile', W / 2 + 8, gy + 18);
+  if (piles) { ctx.strokeStyle = '#9b9488'; ctx.lineWidth = 5; for (let x = W / 2 + 10; x < x1; x += 30) { ctx.beginPath(); ctx.moveTo(x, gy); ctx.lineTo(x, gy + 4 + (H - gy) * (k.c / 10) * .9 + 8); ctx.stroke(); } }
+  const yy = x => gy - 2 + (x > W / 2 ? tilt * (x - W / 2) / (x1 - W / 2) : 0);
+  ctx.fillStyle = '#d9cbb3'; ctx.beginPath(); ctx.moveTo(x0, yy(x0)); ctx.lineTo(x1, yy(x1)); ctx.lineTo(x1, yy(x1) - H * .3); ctx.lineTo(x0, yy(x0) - H * .3); ctx.fill();
+  ctx.fillStyle = '#7a3a2c'; ctx.beginPath(); ctx.moveTo(x0 - 10, yy(x0) - H * .3); ctx.lineTo((x0 + x1) / 2, (yy(x0) + yy(x1)) / 2 - H * .44); ctx.lineTo(x1 + 10, yy(x1) - H * .3); ctx.fill();
+  ctx.fillStyle = '#4a6a8a'; [[.3, .55], [.62, .55]].forEach(([u, v]) => { const x = x0 + (x1 - x0) * u; ctx.fillRect(x, yy(x) - H * .3 * v - 20, 26, 22); });
+  if (crack) { ctx.strokeStyle = '#3a2a1c'; ctx.lineWidth = 1.5 + sev * 2; const x = x0 + (x1 - x0) * .62 + 26; ctx.beginPath(); ctx.moveTo(x, yy(x) - H * .3 * .55 - 20); ctx.lineTo(x + 8 + sev * 10, yy(x) - H * .3 * .55 - 30 - sev * 10); ctx.lineTo(x + 16 + sev * 14, yy(x) - H * .3 * .9); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x - 26, yy(x - 26) - H * .3 * .55 + 2); ctx.lineTo(x - 34 - sev * 8, yy(x) - 10); ctx.lineTo(x - 40 - sev * 10, yy(x) - 2); ctx.stroke(); }
+});
+}
+</script>
+</body>
+</html>

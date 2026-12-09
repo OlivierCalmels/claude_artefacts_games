@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pourquoi on décale les briques</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Pourquoi on décale les briques</h1>
+  <p class="sub">Deux murs du même nombre de briques : l'un aux joints alignés, l'autre aux joints décalés. Retirez le sol sous un morceau du mur.</p>
+  <div class="board"><div class="fig" style="--ar:1.3"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="on" data-m="1">Joints décalés</button><button data-m="0">Joints alignés</button></div>
+  <div class="ctl"><label class="row">Largeur du trou sous le mur <input type="range" id="g" min="0" max="6" step="1" value="0"><b id="gv"></b></label></div>
+  <div class="ctl"><button class="ghost" id="rst">Reconstruire</button></div>
+  <div class="note" id="msg"></div>
+  <h2>Le triangle de décharge</h2>
+  <p>Dans un mur à joints alignés, chaque colonne de briques ne repose que sur la colonne du dessous : le mur est une suite de piles indépendantes. Qu'un appui manque, et toute la colonne au-dessus s'effondre. Quand on décale les joints d'une demi-brique à chaque rang, chaque brique s'appuie sur deux briques du dessous et porte la moitié de deux briques du dessus. Les charges se répartissent en diagonale.</p>
+  <p>Au-dessus d'un vide, seul tombe un <strong>triangle</strong> de briques ; au-dessus, les briques s'appuient sur leurs voisines et forment une voûte naturelle. C'est pourquoi on calcule un linteau de fenêtre pour le seul poids de ce triangle, et non pour tout le mur au-dessus. Le même principe se retrouve dans les arcs en encorbellement des tombes mycéniennes.</p>
+  <p class="hint">Règle simplifiée sans mortier : une brique tient si au moins l'une des briques sur lesquelles elle repose tient, et si son centre n'est pas au-dessus du vide sans appui de chaque côté.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, mode = 1, bricks = [], t = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const COLS = 12, ROWS = 12;
+function build() { bricks = []; for (let r = 0; r < ROWS; r++) { const off = mode && r % 2 ? .5 : 0, n = COLS + (off ? 1 : 0);
+  for (let c = 0; c < n; c++) { let a = c - off, b = c + 1 - off; a = Math.max(0, a); b = Math.min(COLS, b); if (b - a < .3) continue; bricks.push({r, a, b, y: 0, v: 0, fall: false}); } } compute(); t = 0; }
+function compute() { const g = +$('g').value, g0 = (COLS - g) / 2, g1 = g0 + g; $('gv').textContent = g + ' brique' + (g > 1 ? 's' : '');
+  bricks.forEach(b => b.fall = false);
+  for (let r = 0; r < ROWS; r++) bricks.filter(b => b.r === r).forEach(b => {
+    if (r === 0) { const sup = Math.max(0, Math.min(b.b, g0) - b.a) + Math.max(0, b.b - Math.max(b.a, g1)); b.fall = g > 0 && sup < (b.b - b.a) * .5 - 1e-6; return; }
+    const below = bricks.filter(o => o.r === r - 1 && !o.fall && o.b > b.a + 1e-6 && o.a < b.b - 1e-6);
+    if (!below.length) { b.fall = true; return; }
+    const lo = Math.min(...below.map(o => Math.max(o.a, b.a))), hi = Math.max(...below.map(o => Math.min(o.b, b.b))), mid = (b.a + b.b) / 2;
+    b.fall = !(mid >= lo - 1e-6 && mid <= hi + 1e-6); });
+  const n = bricks.filter(b => b.fall).length; $('msg').innerHTML = !g ? 'Le mur repose entièrement sur le sol. Creusez un trou dessous.' : mode ? `Seul un <em>triangle de ${n} briques</em> tombe : au-dessus, le mur se tient tout seul.` : `<em>${n} briques tombent</em> : toutes les colonnes au-dessus du trou s'effondrent.`; }
+seg('[data-m]', b => { mode = +b.dataset.m; build(); });
+$('g').oninput = () => { bricks.forEach(b => { b.y = 0; b.v = 0; }); compute(); }; $('rst').onclick = () => { $('g').value = 0; build(); };
+build();
+loop(dt => {
+  if (!W) return; t += dt; const bw = W * .9 / COLS, bh = Math.min(H * .85 / (ROWS + 2), bw * .45), x0 = W * .05, gy = H * .92, g = +$('g').value, g0 = (COLS - g) / 2;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#5c4f40'; ctx.fillRect(0, gy, W, H); ctx.fillStyle = '#0c0a08'; ctx.fillRect(x0 + g0 * bw, gy, g * bw, H);
+  bricks.forEach(b => { if (b.fall) { b.v += dt * 900; b.y += b.v * dt; } const x = x0 + b.a * bw, y = gy - (b.r + 1) * bh + Math.min(b.y, H);
+    ctx.fillStyle = b.fall ? '#a04a32' : '#b8603e'; ctx.fillRect(x + 1, y + 1, (b.b - b.a) * bw - 2, bh - 2); ctx.fillStyle = 'rgba(0,0,0,.15)'; ctx.fillRect(x + 1, y + bh - 4, (b.b - b.a) * bw - 2, 3); });
+});
+}
+</script>
+</body>
+</html>

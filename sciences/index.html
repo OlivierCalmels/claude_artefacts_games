@@ -57,6 +57,16 @@ h2 small{font:400 15px Inter,sans-serif;color:var(--mute);margin-left:6px}
 {
 const G = '#e0b354', C = '#ff6b57', B = '#6cc3e0', V = '#8fd18a', I = '#f3eadb';
 const ICON = {
+  neige: `<rect width='72' height='56' fill='#1c2230'/><path d='M8 30L36 10L64 30Z' fill='#7a3a2c'/><path d='M8 30L36 10L64 30L60 30L36 14L12 30Z' fill='#f4f8fc'/><rect x='14' y='30' width='44' height='20' fill='#d9cbb3'/><rect y='50' width='72' height='6' fill='#e8eef5'/>`,
+  pontThermique: `<rect width='72' height='56' fill='#140a30'/><rect x='30' y='0' width='8' height='56' fill='#c8206a'/><rect x='30' y='26' width='30' height='6' fill='#ffb000'/><rect x='0' y='0' width='26' height='56' fill='#fff0c0' opacity='.25'/>`,
+  soutenement: `<rect width='72' height='56' fill='#1e1813'/><rect x='20' y='14' width='10' height='38' fill='#9b9488'/><rect x='30' y='18' width='42' height='34' fill='#7a6040'/><path d='M32 20L32 50L46 50Z' fill='rgba(255,107,87,.5)'/>`,
+  briques: `<rect width='72' height='56' fill='#1e1813'/>${[0,1,2,3,4].map(r=>[0,1,2,3,4].map(c=>`<rect x='${4+c*13+(r%2?6:0)}' y='${44-r*9}' width='12' height='8' fill='#b8603e'/>`).join('')).join('')}`,
+  precontraint: `<rect width='72' height='56' fill='#1e1813'/><rect x='6' y='18' width='60' height='20' fill='#a8a39a'/><path d='M6 34Q36 30 66 34' stroke='${G}' stroke-width='2' fill='none'/><path d='M2 28H8M64 28H70' stroke='${C}' stroke-width='3'/>`,
+  betonArme: `<rect width='72' height='56' fill='#1e1813'/><rect x='6' y='16' width='60' height='22' fill='#a8a39a'/><path d='M8 34H64' stroke='#5a6a7a' stroke-width='3'/><path d='M34 38L36 28M40 38L41 30' stroke='#3a3530'/>`,
+  masseAccordee: `<rect width='72' height='56' fill='#1e1813'/><path d='M26 54L30 4H42L46 54Z' fill='#6a8ea6'/><path d='M36 8L30 18' stroke='#bfae98'/><circle cx='30' cy='20' r='5' fill='${G}'/>`,
+  isolateur: `<rect width='72' height='56' fill='#1e1813'/><rect x='8' y='14' width='20' height='34' fill='#d9cbb3'/><rect x='42' y='12' width='22' height='32' fill='#9bc0d8'/><rect x='44' y='44' width='5' height='4' fill='#333'/><rect x='56' y='44' width='5' height='4' fill='#333'/><rect y='48' width='72' height='8' fill='#5c4f40'/>`,
+  pise: `<rect width='72' height='56' fill='#1e1813'/><g transform='rotate(12 40 50)'><rect x='30' y='8' width='16' height='42' fill='#e8e0cc'/><path d='M30 16H46M30 24H46M30 32H46M30 40H46' stroke='#a89a80'/></g><rect y='50' width='72' height='6' fill='#5c4f40'/>`,
+  tassement: `<rect width='72' height='56' fill='#1e1813'/><rect y='38' width='36' height='18' fill='#6a6058'/><rect x='36' y='40' width='36' height='16' fill='#7a6040'/><path d='M14 38L58 42V22L14 18Z' fill='#d9cbb3'/><path d='M40 22L44 30L42 38' stroke='#3a2a1c' stroke-width='1.5' fill='none'/>`,
   fatigue: `<rect width='72' height='56' fill='#1e1813'/><path d='M14 44L36 30L58 12L62 18L44 30' stroke='#c9ccd2' stroke-width='3' fill='none' stroke-linecap='round'/><circle cx='36' cy='30' r='5' fill='${C}'/>`,
   planche: `<rect width='72' height='56' fill='#1e1813'/><path d='M8 24Q36 32 64 24' stroke='#d9b27a' stroke-width='5' fill='none'/><path d='M4 44L10 26L16 44M56 44L62 26L68 44' stroke='#7a5530' stroke-width='2' fill='none'/><rect x='32' y='6' width='6' height='18' fill='#3a4a6a'/><path d='M8 46L36 54L64 46' stroke='${G}' fill='none'/>`,
   spaghettis: `<rect width='72' height='56' fill='#1e1813'/><path d='M6 34H66M18 20H54M6 34L18 20L30 34L42 20L54 34L66 34M54 20L66 34' stroke='#e8cf8a' stroke-width='2'/><path d='M36 34V42' stroke='#bfae98'/><rect x='30' y='42' width='12' height='10' fill='#7a8a9a'/>`,
@@ -751,8 +761,20 @@ const GROUPS = [
     ['fatigue', 'Le trombone qui finit par casser', 'Plier, déplier : la fatigue du métal.']]],
   ['Machines et moteurs', [
     ['tachyStrobo', 'Le stroboscope qui mesure une vitesse', 'Trouver les tours par minute d\'un moteur, sans tomber dans le piège.']]]],
+  ['Construction et bâtiment', [
+    ['tassement', 'La maison qui se fissure', 'Moitié sur le rocher, moitié sur l\'argile : les fissures du tassement différentiel.']],
+    ['pise', 'Jusqu\'où peut pencher la tour de Pise ?', 'Le centre de gravité et le sol qui cède.'],
+    ['isolateur', 'Le bâtiment sur ressorts', 'Des appuis souples qui découplent l\'immeuble du sol qui tremble.'],
+    ['masseAccordee', 'La boule géante de Taipei 101', 'Un pendule de 660 tonnes qui calme une tour de 508 m.'],
+    ['betonArme', 'Pourquoi on met de l\'acier dans le béton', 'Le béton résiste à l\'écrasement, l\'acier à la traction.'],
+    ['precontraint', 'Le béton précontraint', 'Comprimer la poutre d\'avance pour qu\'elle ne se fissure jamais.'],
+    ['briques', 'Pourquoi on décale les briques', 'Joints alignés ou décalés : seul un triangle tombe.'],
+    ['soutenement', 'Le mur qui retient la terre', 'La poussée des terres, et celle de l\'eau quand le drainage est bouché.'],
+    ['pontThermique', 'La caméra thermique et les ponts thermiques', 'Où la chaleur s\'échappe, vu comme par une caméra thermique.'],
+    ['neige', 'Le poids de la neige sur un toit', 'Pente, densité de la neige et charpente qui cède.']]],
 ];
 const KW = {
+  'Construction et bâtiment': 'batiment construction maison mur fondation beton brique toit neige isolation thermique seisme tour charpente sol fissure',
   'Machines et moteurs': 'machine moteur mecanisme engrenage vitesse rotation tours par minute tr min stroboscope velo voiture horloge vapeur',
   'Ponts et structures': 'pont treillis arc voute pierre structure poutre cable hauban suspendu flambage colonne charge rupture genie civil ingenierie construction triangle',
   'Chaleur et froid': 'clim climatisation frigo refrigeration froid chaud chaleur temperature thermodynamique pompe a chaleur compresseur detendeur vapeur fluide frigorigene',
