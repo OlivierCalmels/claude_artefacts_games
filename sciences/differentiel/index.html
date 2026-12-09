@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le différentiel dans les virages</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le différentiel dans les virages</h1>
+  <p class="sub">Dans un virage, la roue extérieure parcourt plus de chemin que la roue intérieure. Si elles étaient reliées par un essieu rigide, l'une devrait glisser. Le différentiel les laisse tourner à des vitesses différentes.</p>
+  <div class="board"><div class="fig" style="--ar:1.2"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Rayon du virage <input type="range" id="r" min="4" max="60" step="1" value="10"><b id="rv"></b></label></div>
+  <div class="ctl"><button class="on" data-d="1">Avec différentiel</button><button data-d="0">Essieu rigide</button></div>
+  <div class="stats"><div class="st"><b id="sI">–</b><span>roue intérieure</span></div><div class="st"><b id="sE">–</b><span>roue extérieure</span></div><div class="st"><b id="sS">–</b><span>satellites</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Les satellites</h2>
+  <p>Le moteur fait tourner la couronne du différentiel. Elle entraîne une cage qui porte de petits engrenages, les <strong>satellites</strong>, engrenés sur les deux planétaires reliés aux roues. En ligne droite, les satellites ne tournent pas sur eux-mêmes : tout tourne d'un bloc. Dans un virage, ils se mettent à tourner : ils accélèrent une roue exactement autant qu'ils ralentissent l'autre. La moyenne des deux roues reste égale à la vitesse de la cage.</p>
+  <p>Sans différentiel, une roue doit riper, ce qui use les pneus et rend la voiture difficile à tourner. Le défaut du différentiel : si une roue patine sur la glace, elle reçoit tout le mouvement et la voiture n'avance plus. D'où les différentiels à glissement limité et les blocages de différentiel des 4×4.</p>
+  <p class="hint">Voie de 1,5 m, roues de 2 m de tour, voiture à 30 km/h au centre de l'essieu.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, diff = 1, a = 0, aL = 0, aR = 0, aS = 0, t = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+seg('[data-d]', b => diff = +b.dataset.d);
+loop(dt => {
+  if (!W) return; t += dt; const R0 = +$('r').value, tr = 1.5, v = 30 / 3.6, Ri = R0 - tr / 2, Re = R0 + tr / 2, wi = v * Ri / R0 / 2 * 60, we = v * Re / R0 / 2 * 60, wc = v / 2 * 60;
+  $('rv').textContent = R0 + ' m'; $('sI').textContent = fr(diff ? wi : wc, 0) + ' tr/min'; $('sE').textContent = fr(diff ? we : wc, 0) + ' tr/min'; $('sS').textContent = diff ? fr((we - wi) / 2 * 2.5, 0) + ' tr/min' : 'bloqués';
+  const slip = (Re - Ri) / R0 * 100;
+  $('msg').innerHTML = diff ? `La roue extérieure tourne <em>${fr((we / wi - 1) * 100, 0)} % plus vite</em> que l'intérieure : les satellites compensent.` : `Essieu rigide : les deux roues tournent pareil, <em>il faut ${fr(slip, 0)} % de glissement</em>. Les pneus frottent et crissent.`;
+  const ang = v / R0 * dt; a += ang; aL += (diff ? wi : wc) / 60 * 2 * Math.PI * dt; aR += (diff ? we : wc) / 60 * 2 * Math.PI * dt; aS += diff ? (we - wi) / 2 / 60 * 2 * Math.PI * dt * 2.5 : 0;
+  ctx.fillStyle = '#3a3a3a'; ctx.fillRect(0, 0, W, H);
+  const S = Math.min(W, H * .55) / (2 * Re + 4), ox = W / 2, oy = H * .3;
+  ctx.strokeStyle = '#e8e0cc'; ctx.setLineDash([6, 6]); ctx.lineWidth = 1; [Ri, Re].forEach(r => { ctx.beginPath(); ctx.arc(ox, oy, r * S, 0, 7); ctx.stroke(); }); ctx.setLineDash([]);
+  ctx.save(); ctx.translate(ox, oy); ctx.rotate(a); ctx.fillStyle = '#c04040'; ctx.fillRect(R0 * S - tr * S * .7, -tr * S * .4, tr * S * 1.4, tr * S * 1.4); ctx.fillStyle = '#111'; [Ri, Re].forEach(r => ctx.fillRect(r * S - 4, -tr * S * .3, 8, tr * S * .4)); ctx.restore();
+  if (!diff) { ctx.fillStyle = 'rgba(255,107,87,.7)'; ctx.font = '600 12px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText('crrr', ox + Math.cos(a) * Re * S, oy + Math.sin(a) * Re * S - 14); }
+  const cx = W / 2, cy = H * .78, r = Math.min(W, H) * .1;
+  ctx.fillStyle = '#c9ccd2'; ctx.fillRect(cx - W * .4, cy - 4, W * .8, 8);
+  const gear = (x, y, rr, n, an, col) => { ctx.fillStyle = col; ctx.beginPath(); for (let k = 0; k < n * 2; k++) { const aa = an + k * Math.PI / n, rad = k % 2 ? rr : rr * 1.15; ctx.lineTo(x + Math.cos(aa) * rad, y + Math.sin(aa) * rad); } ctx.fill(); ctx.fillStyle = '#3a3a3a'; ctx.beginPath(); ctx.arc(x, y, rr * .25, 0, 7); ctx.fill(); };
+  gear(cx - r * 1.2, cy, r, 12, aL, '#6cc3e0'); gear(cx + r * 1.2, cy, r, 12, aR, '#8fd18a'); gear(cx, cy - r * 1.1, r * .55, 8, aS, '#e0b354'); gear(cx, cy + r * 1.1, r * .55, 8, -aS, '#e0b354');
+  ctx.fillStyle = '#bfae98'; ctx.font = '11px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText('planétaire gauche', 8, cy - r * 1.6); ctx.textAlign = 'right'; ctx.fillText('planétaire droit', W - 8, cy - r * 1.6); ctx.textAlign = 'center'; ctx.fillStyle = '#e0b354'; ctx.fillText('satellites', cx, cy + r * 2.1);
+});
+}
+</script>
+</body>
+</html>

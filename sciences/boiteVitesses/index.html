@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pourquoi une boîte de vitesses</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Pourquoi une boîte de vitesses</h1>
+  <p class="sub">Un moteur ne tourne bien qu'entre 1 000 et 6 000 tours par minute, mais une voiture doit rouler de 0 à 150 km/h. Choisissez le rapport selon la vitesse et la pente.</p>
+  <div class="board"><div class="fig" style="--ar:1.4"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="on" data-g="0">1ʳᵉ</button><button data-g="1">2ᵉ</button><button data-g="2">3ᵉ</button><button data-g="3">4ᵉ</button><button data-g="4">5ᵉ</button></div>
+  <div class="ctl"><label class="row">Vitesse <input type="range" id="v" min="0" max="160" step="1" value="20"><b id="vv"></b></label></div>
+  <div class="ctl"><label class="row">Pente <input type="range" id="s" min="0" max="20" step="1" value="0"><b id="sv"></b></label></div>
+  <div class="stats"><div class="st"><b id="sR">–</b><span>régime moteur</span></div><div class="st"><b id="sF">–</b><span>force maximale aux roues</span></div><div class="st"><b id="sN">–</b><span>force nécessaire</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Démultiplier</h2>
+  <p>Un moteur thermique ne fournit son couple que dans une plage de régime, et ne peut pas tourner au-dessous d'environ 800 tr/min sans caler. Les rapports de boîte multiplient ou divisent sa vitesse avant les roues : en première, le moteur fait 4 à 5 fois plus de tours que l'arbre de sortie, ce qui multiplie la force aux roues d'autant, mais limite la vitesse. En cinquième, c'est presque l'inverse.</p>
+  <p>Le bon rapport est celui qui met le moteur dans sa plage efficace tout en donnant assez de force pour la pente. Les moteurs électriques, qui fournissent un fort couple dès zéro tour et tournent jusqu'à 15 000 tr/min, se contentent généralement d'un seul rapport.</p>
+  <p class="hint">Voiture de 1 300 kg, roues de 1,95 m de tour, couple maximal 200 N·m à 3 500 tr/min. Rapports 3,6 / 2,1 / 1,4 / 1,0 / 0,8, pont 4,1.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, g = 0, ang = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const GR = [3.6, 2.1, 1.4, 1.0, .8], FD = 4.1, CIRC = 1.95, M = 1300;
+seg('[data-g]', b => g = +b.dataset.g);
+const torque = rpm => rpm < 800 ? 0 : 200 * Math.max(0, 1 - ((rpm - 3500) / 3500) ** 2 * .7);
+loop(dt => {
+  if (!W) return; const v = +$('v').value / 3.6, sl = +$('s').value / 100, rpm = v / CIRC * 60 * GR[g] * FD, Fmax = torque(Math.max(rpm, 1000)) * GR[g] * FD / (CIRC / (2 * Math.PI)) * .9, need = M * 9.81 * (Math.sin(Math.atan(sl)) + .012) + .5 * 1.2 * .65 * v * v;
+  $('vv').textContent = $('v').value + ' km/h'; $('sv').textContent = $('s').value + ' %'; $('sR').textContent = fr(rpm, 0) + ' tr/min'; $('sF').textContent = fr(Fmax / 9.81, 0) + ' kg'; $('sN').textContent = fr(need / 9.81, 0) + ' kg';
+  $('msg').innerHTML = rpm > 6500 ? '<em>Rupteur !</em> Le moteur ne peut pas tourner si vite : passez le rapport supérieur.' : rpm < 900 && v > .5 ? '<em>Le moteur cale</em> : trop lent pour ce rapport. Rétrogradez.' : Fmax < need ? '<em>Pas assez de force</em> pour cette pente : la voiture ralentit. Rétrogradez.' : rpm > 4500 ? 'Ça monte en régime : le moteur est bruyant et consomme.' : 'Bon rapport : le moteur est dans sa plage utile.';
+  ang += dt * rpm / 60 * 2 * Math.PI * .05;
+  const x0 = W * .1, x1 = W * .9, y0 = H * .9, y1 = H * .1, X = r => x0 + r / 7000 * (x1 - x0), Y = t => y0 - t / 220 * (y0 - y1) * .5;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(143,209,138,.12)'; ctx.fillRect(X(1500), y1, X(4500) - X(1500), y0 - y1);
+  ctx.strokeStyle = '#e0b354'; ctx.lineWidth = 2; ctx.beginPath(); for (let r = 800; r <= 6500; r += 50) { r === 800 ? ctx.moveTo(X(r), Y(torque(r))) : ctx.lineTo(X(r), Y(torque(r))); } ctx.stroke();
+  ctx.strokeStyle = 'rgba(243,234,219,.3)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y0); ctx.stroke(); ctx.fillStyle = '#bfae98'; ctx.font = '11px Inter,sans-serif'; ctx.textAlign = 'center'; [0, 2000, 4000, 6000].forEach(r => ctx.fillText(r, X(r), y0 + 14));
+  ctx.fillStyle = '#ff6b57'; ctx.fillRect(X(6500), y1, x1 - X(6500), y0 - y1); ctx.globalAlpha = .15; ctx.fillRect(x0, y1, X(800) - x0, y0 - y1); ctx.globalAlpha = 1;
+  const rr = Math.min(7000, rpm), ok = rpm >= 900 && rpm <= 6500; ctx.fillStyle = ok ? '#8fd18a' : '#ff6b57'; ctx.beginPath(); ctx.arc(X(rr), Y(torque(Math.max(rr, 800))), 7, 0, 7); ctx.fill();
+  ctx.textAlign = 'left'; ctx.fillStyle = '#e0b354'; ctx.fillText('couple moteur', X(800) + 6, Y(200) - 8); ctx.fillStyle = '#8fd18a'; ctx.fillText('plage efficace', X(1500) + 4, y1 + 12);
+  const cx = W * .82, cy = H * .25, r = Math.min(W, H) * .08; ctx.save(); ctx.translate(cx, cy); ctx.rotate(ang); ctx.strokeStyle = '#9aa0a8'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); for (let k = 0; k < 6; k++) { ctx.moveTo(0, 0); ctx.lineTo(Math.cos(k) * r, Math.sin(k) * r); } ctx.stroke(); ctx.restore();
+});
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le régulateur à boules de Watt</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le régulateur à boules de Watt</h1>
+  <p class="sub">Quand la machine à vapeur accélère, les boules s'écartent et referment la vanne de vapeur ; quand elle ralentit, elles retombent et la rouvrent. Changez la charge, avec ou sans régulateur.</p>
+  <div class="board"><div class="fig" style="--ar:1.2"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="on" data-g="1">Régulateur branché</button><button data-g="0">Vanne fixe</button></div>
+  <div class="ctl"><label class="row">Charge sur la machine <input type="range" id="l" min="0" max="100" step="1" value="50"><b id="lv"></b></label></div>
+  <div class="stats"><div class="st"><b id="sV">–</b><span>vitesse de la machine</span></div><div class="st"><b id="sO">–</b><span>ouverture de la vanne</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>La première boucle de rétroaction</h2>
+  <p>Deux boules lourdes tournent avec la machine. Plus elle va vite, plus la force centrifuge les écarte et les soulève. Ce mouvement, transmis par un levier, ferme un peu la vanne d'admission de vapeur. Si la charge augmente et que la machine ralentit, les boules retombent et la vanne s'ouvre. La vitesse se stabilise d'elle-même.</p>
+  <p>James Watt a adapté ce dispositif, déjà utilisé dans les moulins à vent, à sa machine à vapeur en 1788. C'est l'ancêtre de toutes les régulations : thermostat, régulateur de vitesse de voiture, pilote automatique. En 1868, le physicien James Clerk Maxwell en a fait la première analyse mathématique, un point de départ de l'automatique.</p>
+  <p class="hint">Modèle simple : couple moteur proportionnel à l'ouverture de la vanne, régulateur proportionnel avec un peu d'inertie. Vitesse visée : 100 tr/min.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, gov = 1, w = 100, valve = .5, ang = 0, lift = .5;
+const ctx = fit(cv, (w2, h) => { W = w2; H = h; });
+seg('[data-g]', b => gov = +b.dataset.g);
+loop(dt => {
+  if (!W) return; const L = +$('l').value / 100; $('lv').textContent = $('l').value + ' %';
+  for (let k = 0; k < 10; k++) { const h = dt / 10; const targetLift = Math.max(0, Math.min(1, (w - 60) / 80)); lift += (targetLift - lift) * h * 4; if (gov) valve = Math.max(0, Math.min(1, 1.25 - lift * 1.3)); else valve = .5;
+    const T = valve * 2.2, D = (L * 1.2 + .1) * w / 100; w += (T - D) * 60 * h; w = Math.max(0, w); }
+  ang += w / 60 * 2 * Math.PI * dt;
+  $('sV').textContent = fr(w, 0) + ' tr/min'; $('sO').textContent = fr(valve * 100, 0) + ' %';
+  $('msg').innerHTML = gov ? `La vitesse reste proche de 100 tr/min quelle que soit la charge : <em>le régulateur ajuste la vanne</em> (${fr(valve * 100, 0)} %).` : w > 140 ? '<em>La machine s\'emballe</em> : rien ne réduit la vapeur quand la charge diminue.' : w < 60 ? '<em>La machine cale presque</em> : rien n\'ouvre la vanne quand la charge augmente.' : 'Vanne fixe : la vitesse dépend entièrement de la charge.';
+  const cx = W / 2, top = H * .1, base = H * .88, al = .35 + lift * .7, arm = H * .28, by = top + H * .06;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = '#c9a24a'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(cx, top); ctx.lineTo(cx, base); ctx.stroke();
+  const sw = Math.cos(ang) * .9; [-1, 1].forEach(s => { const bx = cx + s * Math.sin(al) * arm * (s > 0 ? sw : -sw) * 1, bx2 = cx + s * Math.sin(al) * arm * Math.abs(sw) * (Math.cos(ang) > 0 ? 1 : 1), byy = by + Math.cos(al) * arm, xx = cx + s * Math.sin(al) * arm * (.3 + .7 * Math.abs(Math.cos(ang)));
+    ctx.strokeStyle = '#c9a24a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(cx, by); ctx.lineTo(xx, byy); ctx.lineTo(cx, by + arm * .9 - lift * arm * .35); ctx.stroke();
+    const g = ctx.createRadialGradient(xx - 5, byy - 5, 2, xx, byy, 16); g.addColorStop(0, '#fff2c0'); g.addColorStop(1, '#a07a2a'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(xx, byy, 15, 0, 7); ctx.fill(); });
+  const sy = by + arm * .9 - lift * arm * .35; ctx.fillStyle = '#9aa0a8'; ctx.fillRect(cx - 16, sy - 5, 32, 10);
+  ctx.strokeStyle = '#9aa0a8'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(cx + 16, sy); ctx.lineTo(W * .82, sy - (lift - .5) * 30); ctx.lineTo(W * .82, base - 50); ctx.stroke();
+  ctx.fillStyle = '#5a6068'; ctx.fillRect(W * .74, base - 50, W * .16, 30); ctx.fillStyle = '#e8e8e8'; ctx.fillRect(W * .74 + 4, base - 44, (W * .16 - 8) * valve, 18);
+  ctx.fillStyle = '#bfae98'; ctx.font = '11px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText('vanne de vapeur', W * .82, base - 56);
+  ctx.fillStyle = '#5a5a5a'; ctx.fillRect(W * .08, base - 40, W * .3, 40); ctx.save(); ctx.translate(W * .23, base - 60); ctx.rotate(ang); ctx.strokeStyle = '#9aa0a8'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0, 0, 22, 0, 7); ctx.moveTo(-22, 0); ctx.lineTo(22, 0); ctx.moveTo(0, -22); ctx.lineTo(0, 22); ctx.stroke(); ctx.restore();
+});
+}
+</script>
+</body>
+</html>

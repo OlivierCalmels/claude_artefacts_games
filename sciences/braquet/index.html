@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Changer de vitesse à vélo</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Changer de vitesse à vélo</h1>
+  <p class="sub">Le plateau à l'avant, le pignon à l'arrière : leur rapport fixe la distance parcourue à chaque tour de pédale. Choisissez le braquet pour monter la côte sans forcer.</p>
+  <div class="board"><div class="fig" style="--ar:1.5"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button data-f="34">Plateau 34</button><button class="on" data-f="50">Plateau 50</button></div>
+  <div class="ctl"><label class="row">Pignon arrière <input type="range" id="r" min="11" max="32" step="1" value="21"><b id="rv"></b></label></div>
+  <div class="ctl"><label class="row">Pente <input type="range" id="s" min="0" max="15" step="0.5" value="3"><b id="sv"></b></label></div>
+  <div class="ctl"><label class="row">Cadence de pédalage <input type="range" id="c" min="40" max="120" step="1" value="80"><b id="cvv"></b></label></div>
+  <div class="stats"><div class="st"><b id="sD">–</b><span>développement</span></div><div class="st"><b id="sV">–</b><span>vitesse</span></div><div class="st"><b id="sF">–</b><span>force sur la pédale</span></div><div class="st"><b id="sP">–</b><span>puissance</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Force contre vitesse</h2>
+  <p>Avec un plateau de 50 dents et un pignon de 17, chaque tour de pédale fait tourner la roue 50/17 ≈ 2,9 fois : le vélo avance d'environ 6,2 m. C'est le <strong>développement</strong>. Un grand développement donne de la vitesse mais exige une forte poussée sur les pédales ; un petit développement allège l'effort mais oblige à pédaler vite pour avancer.</p>
+  <p>Les muscles ont un rendement optimal autour de 70 à 90 tours par minute avec une force modérée. Le dérailleur sert à garder cette cadence quelle que soit la pente : grand plateau et petit pignon sur le plat, petit plateau et grand pignon dans les côtes. La puissance (force × vitesse) reste la même : on échange l'une contre l'autre, comme avec un levier.</p>
+  <p class="hint">Cycliste et vélo : 80 kg. Roue de 2,1 m de tour, manivelle de 17,5 cm. Résistance au roulement 0,005, traînée aérodynamique 0,4 m². Un cycliste amateur tient environ 150 à 200 W.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, fz = 50, ang = 0, t = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+seg('[data-f]', b => fz = +b.dataset.f);
+loop(dt => {
+  if (!W) return; t += dt; const rz = +$('r').value, sl = +$('s').value / 100, cad = +$('c').value, dev = fz / rz * 2.1, v = dev * cad / 60, th = Math.atan(sl);
+  const F = 80 * 9.81 * (Math.sin(th) + .005 * Math.cos(th)) + .5 * 1.2 * .4 * v * v, P = F * v, Fp = P / (cad / 60 * 2 * Math.PI * .175) / 9.81 * 1.1;
+  $('rv').textContent = rz + ' dents'; $('sv').textContent = fr(+$('s').value, 1) + ' %'; $('cvv').textContent = cad + ' tr/min';
+  $('sD').textContent = fr(dev, 2) + ' m'; $('sV').textContent = fr(v * 3.6, 1) + ' km/h'; $('sF').textContent = fr(Fp, 0) + ' kg'; $('sP').textContent = fr(P, 0) + ' W';
+  $('msg').innerHTML = P > 400 ? `<em>${fr(P, 0)} W</em> : niveau professionnel, impossible à tenir. Baissez la cadence ou prenez un plus petit braquet.` : Fp > 35 ? `Force de <em>${fr(Fp, 0)} kg</em> sur la pédale : vous écrasez les pédales. Prenez un plus grand pignon.` : cad < 60 ? 'Cadence très lente : on se fatigue les muscles plus vite.' : P > 220 ? 'Effort soutenu.' : 'Effort confortable.';
+  ang += dt * cad / 60 * 2 * Math.PI; const wang = ang * fz / rz;
+  const gy = H * .82, wr = Math.min(W * .14, H * .25), rx = W * .28, fx = W * .72, cx = W * .48, cy = gy - wr * .25;
+  ctx.fillStyle = '#2a3a52'; ctx.fillRect(0, 0, W, H); ctx.save(); ctx.translate(W / 2, gy); ctx.rotate(-th); ctx.fillStyle = '#4a5a3a'; ctx.fillRect(-W, 0, W * 2, H); ctx.restore();
+  [rx, fx].forEach(x => { ctx.strokeStyle = '#ddd'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, gy - wr, wr, 0, 7); ctx.stroke(); ctx.lineWidth = 1; for (let k = 0; k < 8; k++) { const a = wang + k * Math.PI / 4; ctx.beginPath(); ctx.moveTo(x, gy - wr); ctx.lineTo(x + Math.cos(a) * wr, gy - wr + Math.sin(a) * wr); ctx.stroke(); } });
+  const Rf = wr * .4 * fz / 50, Rr = wr * .4 * rz / 50 * .8;
+  ctx.strokeStyle = '#888'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx, cy - Rf); ctx.lineTo(rx, gy - wr - Rr); ctx.moveTo(cx, cy + Rf); ctx.lineTo(rx, gy - wr + Rr); ctx.stroke();
+  ctx.fillStyle = '#c9ccd2'; ctx.beginPath(); ctx.arc(cx, cy, Rf, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(rx, gy - wr, Rr, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#c04040'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(rx, gy - wr); ctx.lineTo(cx, cy); ctx.lineTo(cx - wr * .2, gy - wr * 1.9); ctx.lineTo(fx - wr * .3, gy - wr * 1.8); ctx.lineTo(fx, gy - wr); ctx.moveTo(cx, cy); ctx.lineTo(fx - wr * .3, gy - wr * 1.8); ctx.stroke();
+  ctx.strokeStyle = '#333'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(cx + Math.cos(ang) * wr * .5, cy + Math.sin(ang) * wr * .5); ctx.lineTo(cx - Math.cos(ang) * wr * .5, cy - Math.sin(ang) * wr * .5); ctx.stroke();
+  ctx.fillStyle = '#f3eadb'; ctx.font = '600 12px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText(fz + ' × ' + rz, 10, 20);
+});
+}
+</script>
+</body>
+</html>

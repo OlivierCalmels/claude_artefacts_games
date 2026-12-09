@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La roue qui devait tourner toute seule</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La roue qui devait tourner toute seule</h1>
+  <p class="sub">Des poids sur des bras articulés : d'un côté, ils s'écartent du centre ; de l'autre, ils se replient. La roue devrait tourner sans fin… Calculez les couples.</p>
+  <div class="board"><div class="fig" style="--ar:1.1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Nombre de bras <input type="range" id="n" min="4" max="16" step="1" value="8"><b id="nv"></b></label></div>
+  <div class="ctl"><button id="go">Lâcher la roue</button><button class="ghost" id="rst">Arrêter</button></div>
+  <div class="stats"><div class="st"><b id="sL">–</b><span>couple côté gauche</span></div><div class="st"><b id="sR">–</b><span>couple côté droit</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Moins de poids, plus loin</h2>
+  <p>L'idée remonte au mathématicien indien Bhaskara II, au XIIᵉ siècle, et a été réinventée des centaines de fois : les poids du côté qui descend sont rejetés loin de l'axe et ont plus de bras de levier, donc la roue devrait tourner. Mais il y a toujours <strong>moins de poids</strong> de ce côté-là : la géométrie qui écarte les poids les rapproche aussi les uns des autres. Les deux effets se compensent exactement, et la somme des couples est nulle. La roue oscille un peu, puis s'arrête dans une position d'équilibre.</p>
+  <p>Ce n'est pas un hasard : un mouvement perpétuel fournirait de l'énergie à partir de rien, ce qu'interdit la conservation de l'énergie. Depuis 1775, l'Académie des sciences de Paris refuse d'examiner les projets de mouvement perpétuel.</p>
+  <p class="hint">Bras articulés qui tombent par gravité, calcul des couples par rapport à l'axe. Frottement faible pour montrer l'équilibre.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, a = 0, om = 0, run = false;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+$('go').onclick = () => { run = true; om = .3; }; $('rst').onclick = () => { run = false; om = 0; };
+function weights(n, a) { const pts = [], r = .6, l = .38, PM = 2.6; for (let k = 0; k < n; k++) { const th = a + k * 2 * Math.PI / n, hx = Math.cos(th) * r, hy = Math.sin(th) * r;
+  let best = th, by = Infinity; for (let j = 0; j <= 40; j++) { const b = th + PM * j / 40, y = Math.sin(b); if (y < by) { by = y; best = b; } }
+  pts.push({hx, hy, ax: hx + Math.cos(best) * l, ay: hy + Math.sin(best) * l}); } return pts; }
+loop(dt => {
+  if (!W) return; const n = +$('n').value; $('nv').textContent = n;
+  let pts = weights(n, a), tl = 0, tr = 0; pts.forEach(p => { const t = -p.ax; if (p.ax < 0) tl += t; else tr += t; });
+  // le couple total réel : la roue est un système conservatif ; on simule la position d'équilibre
+  const ts = tl + tr; if (run) { for (let k = 0; k < 8; k++) { const h = dt / 8, q = weights(n, a).reduce((s2, p) => s2 - p.ax, 0); om += (q * 1.5 - om * .5) * h; a += om * h; } }
+  $('sL').textContent = fr(Math.abs(tl), 2) + ' (' + pts.filter(p => p.ax < 0).length + ' poids)'; $('sR').textContent = fr(Math.abs(tr), 2) + ' (' + pts.filter(p => p.ax >= 0).length + ' poids)';
+  const nl = pts.filter(p => p.ax < 0).length, nr = n - nl;
+  $('msg').innerHTML = run && Math.abs(om) < .02 ? '<em>La roue s\'est arrêtée</em> dans une position d\'équilibre : les couples se compensent.' : run ? 'La roue oscille… et ralentit.' : `Tirés vers le bas, les poids d'un côté s'écartent, ceux de l'autre se replient. Mais il y a ${nl} poids à gauche pour ${nr} à droite. Lâchez la roue.`;
+  const cx = W / 2, cy = H * .5, S = Math.min(W, H) * .42;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = '#7a5530'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(cx, cy, .6 * S, 0, 7); ctx.stroke();
+  pts.forEach(p => { ctx.strokeStyle = '#9aa0a8'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + p.hx * S, cy - p.hy * S); ctx.stroke(); ctx.beginPath(); ctx.moveTo(cx + p.hx * S, cy - p.hy * S); ctx.lineTo(cx + p.ax * S, cy - p.ay * S); ctx.stroke();
+    ctx.fillStyle = p.ax > 0 ? '#6cc3e0' : '#e0b354'; ctx.beginPath(); ctx.arc(cx + p.ax * S, cy - p.ay * S, 8, 0, 7); ctx.fill(); });
+  ctx.fillStyle = '#c9ccd2'; ctx.beginPath(); ctx.arc(cx, cy, 6, 0, 7); ctx.fill();
+  ctx.strokeStyle = 'rgba(243,234,219,.25)'; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(cx, H * .05); ctx.lineTo(cx, H * .95); ctx.stroke(); ctx.setLineDash([]);
+});
+}
+</script>
+</body>
+</html>

@@ -57,6 +57,16 @@ h2 small{font:400 15px Inter,sans-serif;color:var(--mute);margin-left:6px}
 {
 const G = '#e0b354', C = '#ff6b57', B = '#6cc3e0', V = '#8fd18a', I = '#f3eadb';
 const ICON = {
+  gyroscope: `<rect width='72' height='56' fill='#1e1813'/><path d='M20 0V16L46 20' stroke='#9aa0a8' stroke-width='2'/><ellipse cx='50' cy='22' rx='6' ry='16' stroke='#333' stroke-width='4' fill='none'/><ellipse cx='20' cy='18' rx='26' ry='6' stroke='rgba(243,234,219,.3)' fill='none'/>`,
+  mouvementPerpetuel: `<rect width='72' height='56' fill='#1e1813'/><circle cx='36' cy='28' r='16' stroke='#7a5530' stroke-width='3' fill='none'/><path d='M52 28L64 28M36 12L44 4M36 44L30 54M20 28L24 38' stroke='#9aa0a8' stroke-width='2'/><circle cx='64' cy='28' r='4' fill='${B}'/><circle cx='44' cy='4' r='4' fill='${B}'/><circle cx='30' cy='52' r='4' fill='${G}'/><circle cx='24' cy='38' r='4' fill='${G}'/>`,
+  echappement: `<rect width='72' height='56' fill='#1e1813'/><circle cx='36' cy='12' r='9' fill='#c9a24a'/><path d='M26 10L36 4L46 10' stroke='#9aa0a8' stroke-width='3' fill='none'/><path d='M36 4L40 44' stroke='#7a5530' stroke-width='2'/><circle cx='40' cy='46' r='6' fill='#c9a24a'/>`,
+  boiteVitesses: `<rect width='72' height='56' fill='#1e1813'/><path d='M8 46Q30 10 50 18T66 40' stroke='${G}' stroke-width='2' fill='none'/><rect x='24' y='4' width='22' height='48' fill='rgba(143,209,138,.15)'/><circle cx='34' cy='14' r='4' fill='${V}'/>`,
+  suspension: `<rect width='72' height='56' fill='#2a3a52'/><rect x='10' y='10' width='52' height='12' fill='#c04040'/><path d='M30 22L36 26L30 30L36 34L30 38' stroke='${G}' stroke-width='2' fill='none'/><circle cx='34' cy='44' r='8' fill='#111'/>`,
+  regulateur: `<rect width='72' height='56' fill='#1e1813'/><path d='M36 4V52M36 10L20 30M36 10L52 30M20 30L36 36L52 30' stroke='#c9a24a' stroke-width='2' fill='none'/><circle cx='20' cy='30' r='6' fill='#d0a040'/><circle cx='52' cy='30' r='6' fill='#d0a040'/>`,
+  moteur4t: `<rect width='72' height='56' fill='#1e1813'/><rect x='22' y='6' width='28' height='30' fill='#5a5a5a'/><rect x='26' y='8' width='20' height='16' fill='rgba(255,160,40,.8)'/><rect x='26' y='24' width='20' height='6' fill='#9aa0a8'/><path d='M36 28L42 44' stroke='#c9ccd2' stroke-width='3'/><circle cx='36' cy='46' r='8' fill='#7a7a7a'/>`,
+  differentiel: `<rect width='72' height='56' fill='#3a3a3a'/><circle cx='22' cy='28' r='10' fill='${B}'/><circle cx='50' cy='28' r='10' fill='${V}'/><circle cx='36' cy='16' r='6' fill='${G}'/><circle cx='36' cy='40' r='6' fill='${G}'/>`,
+  braquet: `<rect width='72' height='56' fill='#2a3a52'/><circle cx='36' cy='30' r='12' fill='#c9ccd2'/><circle cx='14' cy='30' r='6' fill='#c9ccd2'/><path d='M36 18L14 24M36 42L14 36' stroke='#888' stroke-width='2'/>`,
+  velo: `<rect width='72' height='56' fill='#2a3a52'/><circle cx='18' cy='36' r='12' stroke='#ddd' stroke-width='2' fill='none'/><circle cx='54' cy='36' r='12' stroke='#ddd' stroke-width='2' fill='none'/><path d='M18 36L30 20H48L54 36M30 20L36 36L48 20M46 16H52' stroke='#c04040' stroke-width='2' fill='none'/>`,
   noeuds: `<rect width='72' height='56' fill='#1e1813'/><path d='M4 28H26Q36 10 40 28T46 28H68' stroke='#d9a050' stroke-width='5' fill='none' stroke-linecap='round'/>`,
   dosage: `<rect width='72' height='56' fill='#1e1813'/><path d='M18 48Q20 30 30 22H42Q52 30 54 48Z' fill='#8a8880'/><path d='M22 14L30 4H42L50 14' stroke='#c9ccd2' fill='none'/><rect x='62' y='14' width='5' height='34' fill='#2a2420'/><rect x='62' y='28' width='5' height='20' fill='${V}'/>`,
   parquet: `<rect width='72' height='56' fill='#1e1813'/><rect width='8' height='46' fill='#b5a48c'/><rect x='64' width='8' height='46' fill='#b5a48c'/><path d='M10 40Q36 18 62 40' stroke='#c9965a' stroke-width='6' fill='none'/>`,
@@ -780,7 +790,17 @@ const GROUPS = [
     ['planche', 'La planche qui casse, ou pas', 'Debout ou allongé, au milieu ou au bord : le moment de flexion.'],
     ['fatigue', 'Le trombone qui finit par casser', 'Plier, déplier : la fatigue du métal.']]],
   ['Machines et moteurs', [
-    ['tachyStrobo', 'Le stroboscope qui mesure une vitesse', 'Trouver les tours par minute d\'un moteur, sans tomber dans le piège.']]]],
+    ['tachyStrobo', 'Le stroboscope qui mesure une vitesse', 'Trouver les tours par minute d\'un moteur, sans tomber dans le piège.']],
+    ['velo', 'Pourquoi un vélo tient debout', 'Chasse, gyroscope et masses : la stabilité d\'un vélo sans cycliste.'],
+    ['braquet', 'Changer de vitesse à vélo', 'Plateau, pignon et développement : garder la bonne cadence.'],
+    ['differentiel', 'Le différentiel dans les virages', 'Deux roues à des vitesses différentes, entraînées par le même moteur.'],
+    ['moteur4t', 'Le moteur à quatre temps', 'Admission, compression, combustion, échappement.'],
+    ['regulateur', 'Le régulateur à boules de Watt', 'Les boules qui s\'écartent referment la vapeur : la première régulation.'],
+    ['suspension', 'La suspension : confort contre tenue de route', 'Ressorts et amortisseurs : flotter, secouer ou tenir la route.'],
+    ['boiteVitesses', 'Pourquoi une boîte de vitesses', 'Garder le moteur dans sa plage, de 0 à 150 km/h.'],
+    ['echappement', 'L\'échappement d\'une horloge', 'Le pendule bat, l\'ancre libère une dent : tic-tac.'],
+    ['mouvementPerpetuel', 'La roue qui devait tourner toute seule', 'Le mouvement perpétuel et ses couples qui s\'annulent.'],
+    ['gyroscope', 'La roue qui défie la gravité', 'La précession d\'une roue qui tourne, suspendue par un bout.']]],
   ['Construction et bâtiment', [
     ['tassement', 'La maison qui se fissure', 'Moitié sur le rocher, moitié sur l\'argile : les fissures du tassement différentiel.']],
     ['pise', 'Jusqu\'où peut pencher la tour de Pise ?', 'Le centre de gravité et le sol qui cède.'],

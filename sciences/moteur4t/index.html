@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le moteur à quatre temps</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le moteur à quatre temps</h1>
+  <p class="sub">Admission, compression, explosion, échappement : deux tours de vilebrequin pour un seul temps moteur. Ralentissez le moteur pour suivre chaque étape.</p>
+  <div class="board"><div class="fig" style="--ar:.95"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Régime <input type="range" id="n" min="0" max="6000" step="10" value="30"><b id="nv"></b></label></div>
+  <div class="ctl"><button class="ghost" id="step">Temps suivant</button></div>
+  <div class="note" id="msg"></div>
+  <h2>Le cycle de Beau de Rochas</h2>
+  <p>1. <strong>Admission</strong> : le piston descend, la soupape d'admission est ouverte, le mélange d'air et d'essence entre. 2. <strong>Compression</strong> : les soupapes se ferment, le piston remonte et comprime le mélange une dizaine de fois. 3. <strong>Combustion et détente</strong> : la bougie enflamme le mélange, la pression pousse violemment le piston vers le bas : c'est le seul temps qui fournit de l'énergie. 4. <strong>Échappement</strong> : la soupape d'échappement s'ouvre, le piston remonte et chasse les gaz brûlés.</p>
+  <p>Le principe a été décrit par Alphonse Beau de Rochas en 1862 et rendu pratique par Nikolaus Otto en 1876. L'inertie du volant moteur, et les autres cylindres décalés, font passer les trois temps qui consomment de l'énergie. À 3 000 tr/min, chaque cylindre fait 25 cycles complets par seconde.</p>
+  <p class="hint">Animation schématique d'un cylindre ; calage des soupapes simplifié (ouvertures sur un demi-tour exactement).</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, th = 0, target = null;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const PH = ['Admission', 'Compression', 'Combustion et détente', 'Échappement'], DESC = ['le piston descend et aspire le mélange', 'le piston remonte et comprime le mélange', 'l\'étincelle enflamme le mélange qui pousse le piston', 'le piston remonte et chasse les gaz brûlés'];
+$('step').onclick = () => { $('n').value = 0; target = (Math.floor(th / Math.PI) + 1) * Math.PI; };
+loop(dt => {
+  if (!W) return; const n = +$('n').value; $('nv').textContent = n + ' tr/min';
+  if (target !== null && n === 0) { th = Math.min(target, th + dt * 3); if (th >= target) target = null; } else th += dt * n / 60 * 2 * Math.PI;
+  const c = th % (4 * Math.PI), ph = Math.floor(c / Math.PI), u = (c % Math.PI) / Math.PI;
+  $('msg').innerHTML = `<em>${ph + 1}. ${PH[ph]}</em> : ${DESC[ph]}.` + (n > 600 ? ` ${fr(n / 120, 0)} cycles par seconde.` : '');
+  const cx = W / 2, R = Math.min(W, H) * .12, crY = H * .78, rod = R * 2.6, ca = th + Math.PI / 2, px = cx + Math.cos(ca) * R, py = crY - Math.sin(ca) * R;
+  const pist = crY - Math.sqrt(rod * rod - (px - cx) ** 2) - (crY - py) + 0, pistonY = py - Math.sqrt(rod * rod - (px - cx) ** 2);
+  const bore = R * 1.9, top = crY - R - rod - R * 1.2;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#5a5a5a'; ctx.fillRect(cx - bore / 2 - 10, top - 6, bore + 20, (pistonY + R * .6) - top + 30); ctx.fillStyle = '#16120e'; ctx.fillRect(cx - bore / 2, top, bore, pistonY - top + R * .9);
+  const gas = ph === 0 ? 'rgba(120,200,255,.45)' : ph === 1 ? `rgba(120,200,255,${.45 + u * .35})` : ph === 2 ? `rgba(255,${120 + u * 100},40,${.9 - u * .5})` : `rgba(140,140,140,${.6 - u * .3})`;
+  ctx.fillStyle = gas; ctx.fillRect(cx - bore / 2, top, bore, pistonY - top);
+  ctx.fillStyle = '#9aa0a8'; ctx.fillRect(cx - bore / 2 + 2, pistonY, bore - 4, R * .8);
+  ctx.strokeStyle = '#c9ccd2'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(cx, pistonY + R * .4); ctx.lineTo(px, py); ctx.stroke();
+  ctx.fillStyle = '#7a7a7a'; ctx.beginPath(); ctx.arc(cx, crY, R * 1.25, 0, 7); ctx.fill(); ctx.strokeStyle = '#c9ccd2'; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(cx, crY); ctx.lineTo(px, py); ctx.stroke();
+  const vOpen = (p) => ph === p ? Math.sin(u * Math.PI) * 10 : 0;
+  [[-1, '#6cc3e0', 0], [1, '#ff6b57', 3]].forEach(([s, col, p]) => { const x = cx + s * bore * .25, o = vOpen(p); ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x, top - 40); ctx.lineTo(x, top + o); ctx.stroke(); ctx.fillStyle = col; ctx.fillRect(x - 9, top + o - 3, 18, 4);
+    ctx.fillStyle = '#5a5a5a'; ctx.fillRect(x - 12 + (s > 0 ? 0 : -18), top - 40, 30, 8); });
+  if (ph === 2 && u < .15) { ctx.fillStyle = '#fff6a0'; ctx.beginPath(); ctx.arc(cx, top + 6, 10, 0, 7); ctx.fill(); }
+  ctx.fillStyle = '#e0b354'; ctx.fillRect(cx - 3, top - 18, 6, 14);
+  ctx.fillStyle = '#bfae98'; ctx.font = '11px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText('admission', 8, top - 30); ctx.textAlign = 'right'; ctx.fillText('échappement', W - 8, top - 30);
+});
+}
+</script>
+</body>
+</html>

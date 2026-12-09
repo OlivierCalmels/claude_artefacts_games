@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La suspension : confort contre tenue de route</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La suspension : confort contre tenue de route</h1>
+  <p class="sub">Une voiture roule sur une route bosselée. Trop souple, elle flotte et rebondit ; trop dure, elle secoue et ses roues décollent. Réglez ressorts et amortisseurs.</p>
+  <div class="board"><div class="fig" style="--ar:1.4"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Raideur des ressorts <input type="range" id="k" min="5" max="100" step="1" value="25"><b id="kv"></b></label></div>
+  <div class="ctl"><label class="row">Amortissement <input type="range" id="c" min="0" max="100" step="1" value="30"><b id="cvv"></b></label></div>
+  <div class="ctl"><label class="row">Vitesse <input type="range" id="v" min="10" max="130" step="1" value="60"><b id="vv"></b></label></div>
+  <div class="stats"><div class="st"><b id="sC">–</b><span>secousses dans l'habitacle</span></div><div class="st"><b id="sG">–</b><span>variation d'appui du pneu</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Deux masses et deux ressorts</h2>
+  <p>Une suspension relie la caisse, lourde, à la roue, légère, par un ressort et un amortisseur ; le pneu est lui-même un ressort très raide. Le ressort absorbe les chocs ; l'amortisseur, un piston qui force de l'huile à travers de petits trous, freine les oscillations. Sans lui, la voiture rebondirait longtemps après chaque bosse.</p>
+  <p>Le réglage est un compromis : une suspension souple filtre les bosses mais laisse la caisse tanguer ; une suspension dure tient la caisse, mais transmet les chocs et fait sautiller la roue, qui perd alors son adhérence. Les voitures de course sont dures et basses ; les limousines, souples. Les suspensions pilotées changent de réglage en permanence.</p>
+  <p class="hint">Modèle « quart de voiture » : caisse de 350 kg, roue de 40 kg, pneu de 200 kN/m. Route aux bosses aléatoires de quelques centimètres. Raideur en kN/m, amortissement en kN·s/m × 0,1.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, zs = 0, vs = 0, zu = 0, vu = 0, x = 60, road = [], accP = 0, gripP = 0, lift = false;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+for (let i = 0; i < 2000; i++) road.push(0); let ry = 0; for (let i = 0; i < 2000; i++) { if (i % 40 === 0) ry = (R.rand() - .5) * .08; road[i] = road[i - 1] !== undefined ? road[i - 1] + (ry - road[i - 1]) * .25 : 0; }
+const rAt = p => { const q = p * 10, i = ((Math.floor(q) % 2000) + 2000) % 2000, f = q - Math.floor(q); return road[i] * (1 - f) + road[(i + 1) % 2000] * f; };
+loop(dt => {
+  if (!W) return; const k = +$('k').value * 1000, c = +$('c').value * 100, v = +$('v').value / 3.6, ms = 350, mu = 40, kt = 200000;
+  $('kv').textContent = $('k').value + ' kN/m'; $('cvv').textContent = $('c').value; $('vv').textContent = $('v').value + ' km/h';
+  let aMax = 0, fMax = 0; lift = false;
+  for (let s = 0; s < 40; s++) { const h = dt / 40; x += v * h; const zr = rAt(x), fs = k * (zu - zs) + c * (vu - vs), ft = Math.max(0, kt * (zr - zu) + (ms + mu) * 9.81) - (ms + mu) * 9.81; if (kt * (zr - zu) + (ms + mu) * 9.81 < 0) lift = true;
+    const as = fs / ms, au = (-fs + ft) / mu; vs += as * h; zs += vs * h; vu += au * h; zu += vu * h; aMax = Math.max(aMax, Math.abs(as)); fMax = Math.max(fMax, Math.abs(ft)); }
+  accP += (aMax - accP) * dt * 2; gripP += (fMax / ((ms + mu) * 9.81) - gripP) * dt * 2;
+  $('sC').textContent = fr(accP / 9.81, 2) + ' g'; $('sG').textContent = '± ' + fr(gripP * 100, 0) + ' %';
+  $('msg').innerHTML = lift ? '<em>La roue décolle</em> : elle perd toute adhérence sur ces bosses.' : +$('c').value < 8 ? 'Presque pas d\'amortissement : <em>la voiture rebondit</em> après chaque bosse.' : accP / 9.81 > .35 ? 'Suspension trop dure : <em>ça secoue</em> dans l\'habitacle.' : gripP > .6 ? 'L\'appui du pneu varie beaucoup : la tenue de route en souffre.' : 'Bon compromis entre confort et tenue de route.';
+  const sx = W / (8), gy = H * .78, scY = H * 2.2, cx = W * .45;
+  ctx.fillStyle = '#2a3a52'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#4a4a48'; ctx.beginPath(); ctx.moveTo(0, H); for (let px = 0; px <= W; px += 3) { const p = x + (px - cx) / sx; ctx.lineTo(px, gy - rAt(p) * scY); } ctx.lineTo(W, H); ctx.fill();
+  const wy = gy - zu * scY - 22, by = gy - zs * scY - 110, wr = 22;
+  ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(cx, wy, wr, 0, 7); ctx.fill(); ctx.fillStyle = '#9aa0a8'; ctx.beginPath(); ctx.arc(cx, wy, wr * .5, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#e0b354'; ctx.lineWidth = 2; ctx.beginPath(); const n = 8, y0 = wy - 8, y1 = by + 30; for (let i = 0; i <= n * 2; i++) { const y = y0 + (y1 - y0) * i / (n * 2); ctx.lineTo(cx - 14 + (i % 2 ? 10 : 0) - 5, y); } ctx.stroke();
+  ctx.fillStyle = '#6a6a6a'; ctx.fillRect(cx + 8, (y0 + y1) / 2, 8, (y0 - y1) / 2); ctx.fillStyle = '#9a9a9a'; ctx.fillRect(cx + 10, y1, 4, (y0 - y1) / 2 + 4);
+  ctx.fillStyle = '#c04040'; ctx.fillRect(cx - W * .3, by, W * .6, 32); ctx.fillStyle = '#8ab0d0'; ctx.fillRect(cx - W * .12, by - 26, W * .2, 26);
+  if (lift) { ctx.fillStyle = '#ff6b57'; ctx.font = '600 12px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText('décollage !', cx, wy + wr + 18); }
+});
+}
+</script>
+</body>
+</html>
