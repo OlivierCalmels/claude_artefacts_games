@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>L'encre invisible au citron</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>L'encre invisible au citron</h1>
+  <p class="sub">Écrivez avec du jus de citron : une fois sec, le message est invisible. Approchez-le d'une source de chaleur : il apparaît en brun. Promenez le fer chaud sur la feuille.</p>
+  <div class="board"><div class="fig" style="--ar:1.4"><canvas id="cv"></canvas></div></div>
+  <div class="hint">Glissez le doigt sur la feuille pour la chauffer.</div>
+  <div class="ctl"><label class="row">Température du fer <input type="range" id="t" min="100" max="300" step="10" value="200"><b id="tv"></b></label></div>
+  <div class="ctl"><button class="ghost" id="rst">Nouvelle feuille</button></div>
+  <div class="note" id="msg"></div>
+  <h2>Brunir avant le papier</h2>
+  <p>Le jus de citron contient des sucres et des acides. L'acide affaiblit localement la cellulose du papier, et les sucres caramélisent à plus basse température que le papier pur : vers 150 à 200 °C, les zones écrites brunissent alors que le reste de la feuille ne roussit qu'au-delà de 230 à 250 °C. Le message apparaît.</p>
+  <p>Le lait, le jus d'oignon ou l'eau sucrée fonctionnent aussi. Ces encres sympathiques étaient utilisées par les espions jusqu'au début du XXe siècle, avant que les services de contre-espionnage ne passent systématiquement les lettres suspectes au fer à repasser ou aux vapeurs révélatrices.</p>
+  <p class="hint">Brunissement du jus de citron au-delà de 150 °C, du papier au-delà de 240 °C. À faire avec un adulte, au fer à repasser plutôt qu'à la flamme.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, heat = null, mask = null, G = 2, gw, gh;
+const ctx = fit(cv, (w, h) => { W = w; H = h; build(); });
+function build() { gw = Math.ceil(W / G); gh = Math.ceil(H / G); heat = new Float32Array(gw * gh); const oc = document.createElement('canvas'); oc.width = gw; oc.height = gh; const o = oc.getContext('2d'); o.fillStyle = '#000'; o.fillRect(0, 0, gw, gh); o.fillStyle = '#fff'; o.font = `italic 700 ${Math.round(gh * .16)}px Georgia,serif`; o.textAlign = 'center'; o.fillText('Rendez-vous', gw / 2, gh * .38); o.fillText('à minuit', gw / 2, gh * .62); o.font = `italic ${Math.round(gh * .09)}px Georgia,serif`; o.fillText('sous le vieux chêne', gw / 2, gh * .82); const d = o.getImageData(0, 0, gw, gh).data; mask = new Uint8Array(gw * gh); for (let i = 0; i < gw * gh; i++) mask[i] = d[i * 4] > 100 ? 1 : 0; }
+$('rst').onclick = build; let down = false, px = -1, py = -1;
+cv.addEventListener('pointerdown', e => { down = true; const p = ptr(cv, e); px = p.x; py = p.y; }); cv.addEventListener('pointermove', e => { const p = ptr(cv, e); px = p.x; py = p.y; }); window.addEventListener('pointerup', () => down = false);
+let auto = 0;
+loop(dt => {
+  if (!W || !heat) return; const T = +$('t').value; $('tv').textContent = T + ' °C'; auto += dt; if (!down && auto < 4) { px = W * (.15 + .7 * ((auto * .4) % 1)); py = H * (.35 + .25 * Math.floor(auto * .4)); }
+  const active = down || auto < 4; if (active) { const r = 22 / G, cx = px / G, cy = py / G; for (let y = Math.max(0, Math.floor(cy - r)); y < Math.min(gh, cy + r); y++) for (let x = Math.max(0, Math.floor(cx - r)); x < Math.min(gw, cx + r); x++) if ((x - cx) ** 2 + (y - cy) ** 2 < r * r) { const i = y * gw + x; const th = mask[i] ? 150 : 240; if (T > th) heat[i] = Math.min(1, heat[i] + dt * (T - th) / 60); } }
+  const img = ctx.createImageData(gw, gh); for (let i = 0; i < gw * gh; i++) { const h = heat[i]; img.data[i * 4] = 245 - h * 120; img.data[i * 4 + 1] = 238 - h * 160; img.data[i * 4 + 2] = 220 - h * 190; img.data[i * 4 + 3] = 255; }
+  const oc = cv._oc || (cv._oc = document.createElement('canvas')); oc.width = gw; oc.height = gh; oc.getContext('2d').putImageData(img, 0, 0); ctx.imageSmoothingEnabled = true; ctx.drawImage(oc, 0, 0, W, H);
+  ctx.strokeStyle = 'rgba(120,150,200,.25)'; for (let y = H * .15; y < H; y += H * .12) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+  if (active) { ctx.fillStyle = 'rgba(160,170,180,.75)'; ctx.beginPath(); ctx.moveTo(px - 30, py + 14); ctx.lineTo(px + 34, py + 14); ctx.quadraticCurveTo(px + 30, py - 14, px - 10, py - 14); ctx.closePath(); ctx.fill(); }
+  const rev = [...heat].some((h, i) => mask[i] && h > .3), paper = [...heat].some((h, i) => !mask[i] && h > .3);
+  $('msg').innerHTML = paper ? '<em>Trop chaud</em> : tout le papier roussit, le message se noie.' : rev ? '<em>Le message apparaît</em> : le jus de citron brunit avant le papier.' : T < 150 ? 'Pas assez chaud : rien n\'apparaît.' : 'Promenez le fer sur la feuille.';
+});
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>D'où viennent les couleurs des feux d'artifice</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>D'où viennent les couleurs des feux d'artifice</h1>
+  <p class="sub">Chaque couleur d'un feu d'artifice vient d'un métal précis : le strontium pour le rouge, le baryum pour le vert, le cuivre pour le bleu. Choisissez un sel et tirez.</p>
+  <div class="board"><div class="fig" style="--ar:1.3"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="on" data-m="0">Strontium</button><button data-m="1">Sodium</button><button data-m="2">Baryum</button><button data-m="3">Cuivre</button><button data-m="4">Calcium</button><button data-m="5">Lithium</button></div>
+  <div class="ctl"><button id="go">Tirer</button></div>
+  <div class="stats"><div class="st"><b id="sC">–</b><span>couleur</span></div><div class="st"><b id="sL">–</b><span>raie principale</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Des électrons qui sautent de marche</h2>
+  <p>La chaleur de l'explosion excite les atomes ou les molécules de métal : leurs électrons montent sur des niveaux d'énergie plus élevés, puis redescendent en émettant de la lumière. Comme ces niveaux sont fixés pour chaque élément, chaque métal émet des longueurs d'onde précises : son spectre est une signature, faite de quelques raies colorées.</p>
+  <p>Le sodium donne un jaune intense (c'est la couleur des anciens lampadaires orangés), le strontium un rouge, le baryum un vert, le calcium un orangé, le lithium un rouge carmin. Le bleu, avec le chlorure de cuivre, est le plus difficile à obtenir : la molécule se décompose si la flamme est trop chaude. C'est en observant ces raies dans la lumière des étoiles qu'on connaît leur composition.</p>
+  <p class="hint">Raies principales simplifiées : Na 589 nm, Sr (SrCl) ≈ 640 nm, Ba (BaCl) ≈ 515 nm, Cu (CuCl) ≈ 430-450 nm, Ca (CaCl) ≈ 600 nm, Li 671 nm.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, m = 0, P = [], t = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const M = [['rouge', '#ff2a2a', [636, 662, 682], 'strontium'], ['jaune', '#ffd020', [589, 589.6], 'sodium'], ['vert', '#40ff60', [513, 524, 532], 'baryum'], ['bleu', '#3a6aff', [428, 435, 444, 452], 'cuivre'], ['orangé', '#ff8a20', [593, 606, 620], 'calcium'], ['rouge carmin', '#e0103a', [610, 671], 'lithium']];
+seg('[data-m]', b => m = +b.dataset.m);
+const shoot = () => { const x = W * (.25 + R.rand() * .5), y = H * (.2 + R.rand() * .2); for (let k = 0; k < 140; k++) { const a = R.rand() * 7, v = 60 + R.rand() * 110; P.push({x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, l: 1.6 + R.rand() * .6, c: M[m][1]}); } };
+$('go').onclick = shoot; let auto = 0;
+const wl = l => { let r = 0, g = 0, b = 0; if (l < 440) { r = (440 - l) / 60; b = 1; } else if (l < 490) { g = (l - 440) / 50; b = 1; } else if (l < 510) { g = 1; b = (510 - l) / 20; } else if (l < 580) { r = (l - 510) / 70; g = 1; } else if (l < 645) { r = 1; g = (645 - l) / 65; } else r = 1; return `rgb(${r * 255 | 0},${g * 255 | 0},${b * 255 | 0})`; };
+loop(dt => {
+  if (!W) return; t += dt; auto += dt; if (auto > 2.2) { auto = 0; shoot(); } $('sC').textContent = M[m][0]; $('sL').textContent = M[m][2][0] + ' nm';
+  $('msg').innerHTML = `Sels de <em>${M[m][3]}</em> : ${M[m][0]}. ${m === 3 ? 'Le bleu est le plus difficile à réussir.' : ''}`;
+  ctx.fillStyle = 'rgba(8,10,20,.35)'; ctx.fillRect(0, 0, W, H * .78);
+  P.forEach(p => { p.vy += 40 * dt; p.vx *= 1 - dt * .8; p.vy *= 1 - dt * .8; p.x += p.vx * dt; p.y += p.vy * dt; p.l -= dt; }); P = P.filter(p => p.l > 0 && p.y < H * .78);
+  P.forEach(p => { ctx.globalAlpha = Math.min(1, p.l); ctx.fillStyle = p.c; ctx.fillRect(p.x, p.y, 2.5, 2.5); }); ctx.globalAlpha = 1;
+  const sy = H * .8, sh = H * .14; ctx.fillStyle = '#000'; ctx.fillRect(0, sy, W, sh + H * .06); const X = l => W * .05 + (l - 400) / 300 * W * .9;
+  for (let l = 400; l <= 700; l += 2) { ctx.fillStyle = wl(l); ctx.globalAlpha = .12; ctx.fillRect(X(l), sy, W * .9 / 150 + 1, sh); } ctx.globalAlpha = 1;
+  M[m][2].forEach(l => { ctx.fillStyle = wl(l); ctx.fillRect(X(l) - 1.5, sy, 3, sh); });
+  ctx.fillStyle = '#bfae98'; ctx.font = '10px Inter,sans-serif'; ctx.textAlign = 'center'; [400, 500, 600, 700].forEach(l => ctx.fillText(l + ' nm', X(l), sy + sh + 11));
+});
+}
+</script>
+</body>
+</html>

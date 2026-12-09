@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La pile de Volta</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La pile de Volta</h1>
+  <p class="sub">En 1800, Alessandro Volta empile des disques de zinc et de cuivre séparés par du carton imbibé d'eau salée : c'est la première pile électrique. Empilez assez d'étages pour allumer la diode.</p>
+  <div class="board"><div class="fig" style="--ar:1.2"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Nombre d'étages zinc-cuivre <input type="range" id="n" min="1" max="8" step="1" value="2"><b id="nv"></b></label></div>
+  <div class="ctl"><button class="on" data-e="0">Carton à l'eau salée</button><button data-e="1">Carton sec</button><button data-e="2">Citrons</button></div>
+  <div class="stats"><div class="st"><b id="sV">–</b><span>tension</span></div><div class="st"><b id="sL">–</b><span>diode rouge (1,8 V)</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Deux métaux et un électrolyte</h2>
+  <p>Le zinc cède plus facilement ses électrons que le cuivre. Mis en contact par un liquide conducteur (de l'eau salée, du jus de citron), le zinc s'oxyde et libère des électrons, qui passent par le fil vers le cuivre, où ils sont consommés par une réaction avec les ions de la solution. Chaque couple zinc-cuivre fournit environ 0,8 à 1 volt.</p>
+  <p>En empilant les couples en série, on additionne les tensions : il en faut deux ou trois pour allumer une diode rouge. Avec du carton sec, rien ne passe : il faut un électrolyte où les ions puissent circuler. Volta ignorait le mécanisme chimique, mais son invention a ouvert l'ère de l'électricité ; le volt porte son nom.</p>
+  <p class="hint">Tension par étage prise à 0,9 V (eau salée) et 0,85 V (citron). Le courant d'une pile au citron est faible : la diode brille à peine.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, e = 0, t = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+seg('[data-e]', b => e = +b.dataset.e);
+loop(dt => {
+  if (!W) return; t += dt; const n = +$('n').value; $('nv').textContent = n; const V = e === 1 ? 0 : n * (e === 2 ? .85 : .9), on = V >= 1.8, br = on ? Math.min(1, (V - 1.7) / 1.5) * (e === 2 ? .35 : 1) : 0;
+  $('sV').textContent = fr(V, 2) + ' V'; $('sL').textContent = on ? (br < .4 ? 'faible' : 'allumée') : 'éteinte';
+  $('msg').innerHTML = e === 1 ? 'Carton sec : <em>aucun courant</em>, les ions ne peuvent pas circuler.' : on ? `<em>La diode s\'allume</em> : ${n} étages donnent ${fr(V, 1)} V.` : `${fr(V, 1)} V, pas assez : la diode rouge demande environ 1,8 V.`;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); const cx = W * .35, bot = H * .9, eh = Math.min(H * .1, H * .8 / n), dw = W * .3;
+  if (e === 2) { for (let i = 0; i < n; i++) { const x = W * .1 + (i % 4) * W * .14, y = H * .35 + Math.floor(i / 4) * H * .3; ctx.fillStyle = '#f0e040'; ctx.beginPath(); ctx.ellipse(x, y, W * .06, H * .08, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#a0a0a8'; ctx.fillRect(x - 10, y - H * .13, 4, H * .08); ctx.fillStyle = '#c87533'; ctx.fillRect(x + 6, y - H * .13, 4, H * .08); } }
+  else for (let i = 0; i < n; i++) { const y = bot - (i + 1) * eh; ctx.fillStyle = '#c87533'; ctx.fillRect(cx - dw / 2, y + eh * .66, dw, eh * .34); ctx.fillStyle = e === 1 ? '#c8b088' : '#8a9aa0'; ctx.fillRect(cx - dw / 2 + 3, y + eh * .33, dw - 6, eh * .33); ctx.fillStyle = '#a0a0a8'; ctx.fillRect(cx - dw / 2, y, dw, eh * .33); }
+  const lx = W * .78, ly = H * .3; ctx.strokeStyle = '#c9ccd2'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(e === 2 ? W * .1 : cx, e === 2 ? H * .22 : bot - n * eh); ctx.lineTo(e === 2 ? W * .1 : cx, H * .08); ctx.lineTo(lx - 6, H * .08); ctx.lineTo(lx - 6, ly); ctx.moveTo(lx + 6, ly); ctx.lineTo(lx + 6, H * .96); ctx.lineTo(e === 2 ? W * .1 + ((n - 1) % 4) * W * .14 + 8 : cx + dw / 2, H * .96); ctx.stroke();
+  if (br > 0) { const g = ctx.createRadialGradient(lx, ly - 10, 0, lx, ly - 10, 50); g.addColorStop(0, `rgba(255,60,40,${br})`); g.addColorStop(1, 'rgba(255,60,40,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(lx, ly - 10, 50, 0, 7); ctx.fill(); }
+  ctx.fillStyle = br > 0 ? `rgb(${150 + br * 105},50,40)` : '#5a2a28'; ctx.beginPath(); ctx.arc(lx, ly - 14, 12, Math.PI, 0); ctx.lineTo(lx + 12, ly); ctx.lineTo(lx - 12, ly); ctx.fill();
+  if (e === 0 || e === 2) { ctx.fillStyle = '#ffd060'; for (let k = 0; k < 6 && V > 0; k++) { const p = ((t * (on ? 1 : .2) + k / 6) % 1); ctx.fillRect(lx - 7 + 0, H * .08 + p * 0 + 0, 0, 0); } }
+  ctx.fillStyle = '#bfae98'; ctx.font = '10px Inter,sans-serif'; ctx.textAlign = 'left'; if (e !== 2) { ctx.fillText('zinc', cx + dw / 2 + 4, bot - eh * .8); ctx.fillText(e === 1 ? 'carton sec' : 'carton salé', cx + dw / 2 + 4, bot - eh * .5); ctx.fillText('cuivre', cx + dw / 2 + 4, bot - eh * .1); }
+});
+}
+</script>
+</body>
+</html>

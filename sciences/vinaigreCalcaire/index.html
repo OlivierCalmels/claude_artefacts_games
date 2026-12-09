@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>L'œuf sans coquille</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>L'œuf sans coquille</h1>
+  <p class="sub">Plongez un œuf dans du vinaigre : sa coquille de calcaire se couvre de bulles et disparaît en un jour ou deux. Il reste un œuf mou et translucide. Le même acide détartre la bouilloire.</p>
+  <div class="board"><div class="fig" style="--ar:1.2"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Acidité du vinaigre <input type="range" id="c" min="0" max="14" step="1" value="8"><b id="cv2"></b></label></div>
+  <div class="ctl"><label class="row">Temps écoulé <input type="range" id="t" min="0" max="72" step="1" value="12"><b id="tv"></b></label></div>
+  <div class="stats"><div class="st"><b id="sS">–</b><span>coquille restante</span></div><div class="st"><b id="sG">–</b><span>gaz carbonique dégagé</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Un acide contre un carbonate</h2>
+  <p>La coquille d'œuf, comme le tartre, le marbre ou la craie, est faite de carbonate de calcium. L'acide acétique du vinaigre réagit avec lui : il se forme de l'acétate de calcium, qui se dissout dans l'eau, et du gaz carbonique, qui monte en bulles. Une coquille d'environ 5 g libère plus d'un litre de gaz.</p>
+  <p>Sous la coquille, la membrane de l'œuf résiste à l'acide : l'œuf garde sa forme, devient mou et rebondissant, et gonfle même un peu, car l'eau du vinaigre entre par osmose. C'est la même réaction qui détartre une bouilloire, attaque les statues de calcaire sous les pluies acides, ou dissout les coquillages dans un océan qui s'acidifie.</p>
+  <p class="hint">CaCO₃ + 2 CH₃COOH → Ca(CH₃COO)₂ + H₂O + CO₂. Vitesse prise proportionnelle à la concentration en acide et à la surface restante. Vinaigre de table : 6 à 8 % d'acide.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, B = [], tt = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+loop(dt => {
+  if (!W) return; tt += dt; const c = +$('c').value, t = +$('t').value; $('cv2').textContent = c ? c + ' %' : 'eau pure'; $('tv').textContent = t + ' h'; const k = c * .009, s = Math.max(0, 1 - Math.pow(Math.min(1, k * t / 2), 1.1) * 1) ; const sh = Math.exp(-k * t * .5) * (1 - Math.min(1, k * t / 7)) ; const S = Math.max(0, Math.min(1, sh));
+  $('sS').textContent = fr(S * 100, 0) + ' %'; $('sG').textContent = fr((1 - S) * 1.2, 2) + ' L';
+  $('msg').innerHTML = !c ? 'Dans l\'eau pure, il ne se passe rien.' : S > .9 ? 'Des bulles de gaz carbonique se forment à la surface de la coquille.' : S > .05 ? 'La coquille s\'amincit, les bulles se poursuivent…' : '<em>La coquille a disparu</em> : il reste un œuf mou tenu par sa membrane.';
+  const cx = W / 2, cy = H * .55, rx = W * .17 * (1 + (1 - S) * .08), ry = H * .25 * (1 + (1 - S) * .08);
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = 'rgba(220,230,210,.25)'; ctx.fillRect(W * .2, H * .12, W * .6, H * .84); ctx.strokeStyle = 'rgba(220,230,240,.5)'; ctx.lineWidth = 2; ctx.strokeRect(W * .2, H * .06, W * .6, H * .9);
+  ctx.fillStyle = 'rgba(255,240,200,.35)'; ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(240,170,40,.7)'; ctx.beginPath(); ctx.arc(cx, cy + ry * .1, rx * .5, 0, 7); ctx.fill();
+  if (S > 0) { ctx.strokeStyle = `rgba(245,240,230,${.3 + S * .7})`; ctx.lineWidth = 2 + S * 8; ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, 7); ctx.stroke(); if (S > .6) { ctx.fillStyle = `rgba(245,240,230,${(S - .6) * 2.5})`; ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, 7); ctx.fill(); } }
+  if (c && S > .02 && R.rand() < c * .06) B.push({a: R.rand() * 7, y: 0, r: 1.5 + R.rand() * 2.5}); B.forEach(b => b.y += dt * 60); B = B.filter(b => b.y < H);
+  B.forEach(b => { const x = cx + Math.cos(b.a) * rx, y = cy + Math.sin(b.a) * ry - b.y; if (y > H * .12) { ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y, b.r, 0, 7); ctx.stroke(); } });
+});
+}
+</script>
+</body>
+</html>

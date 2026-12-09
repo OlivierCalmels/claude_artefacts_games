@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Les couleurs cachées dans l'encre noire</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Les couleurs cachées dans l'encre noire</h1>
+  <p class="sub">Déposez un point de feutre noir sur un papier filtre et trempez le bas dans l'eau. En montant, l'eau entraîne les pigments à des vitesses différentes : le noir se sépare en bleu, rouge et jaune.</p>
+  <div class="board"><div class="fig" style="--ar:1.2"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="on" data-i="0">Feutre noir</button><button data-i="1">Feutre vert</button><button data-i="2">Feutre marron</button><button data-i="3">Stylo à bille</button></div>
+  <div class="ctl"><button class="on" data-s="0">Eau</button><button data-s="1">Alcool</button></div>
+  <div class="ctl"><button id="go">Tremper le papier</button></div>
+  <div class="stats"><div class="st"><b id="sF">–</b><span>hauteur du front d'eau</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Une course entre colorants</h2>
+  <p>L'eau monte dans le papier par capillarité. Chaque colorant de l'encre est à la fois attiré par l'eau qui l'emporte et par les fibres de cellulose qui le retiennent. Selon cet équilibre, chacun avance à sa propre vitesse : les plus solubles et les moins accrochés filent près du front, les autres traînent. Le rapport entre la distance parcourue par un colorant et celle du front est constant pour un couple colorant-solvant : on l'appelle le rapport frontal, Rf.</p>
+  <p>Inventée par le botaniste Mikhaïl Tsvet en 1903 pour séparer les pigments des feuilles (d'où son nom, « écriture des couleurs »), la chromatographie est aujourd'hui l'une des techniques d'analyse les plus utilisées : contrôle antidopage, analyse des aliments, des parfums ou de l'environnement. Une encre insoluble dans l'eau, comme celle d'un stylo à bille, ne bouge pas… sauf avec de l'alcool.</p>
+  <p class="hint">Rapports frontaux illustratifs.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, ink = 0, sol = 0, f = 0, run = false;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const INK = [[['#2a50d0', .85, .7], ['#e03070', .55, .4], ['#f0c020', .3, .2]], [['#2a80e0', .8, .7], ['#e0d020', .35, .3]], [['#e05020', .75, .6], ['#30a050', .5, .35], ['#3030a0', .2, .15]], [['#2030a0', 0, .8], ['#a020a0', 0, .5]]], NM = ['bleu, magenta et jaune', 'bleu et jaune', 'orange, vert et bleu foncé', 'bleu et violet'];
+seg('[data-i]', b => { ink = +b.dataset.i; f = 0; run = false; }); seg('[data-s]', b => { sol = +b.dataset.s; f = 0; run = false; }); $('go').onclick = () => { f = 0; run = true; };
+loop(dt => {
+  if (!W) return; if (run) { f = Math.min(1, f + dt * .12 * (1 - f * .6)); if (f >= .98) run = false; } $('sF').textContent = fr(f * 8, 1) + ' cm';
+  const moved = INK[ink].some(c => c[sol + 1] > .05); $('msg').innerHTML = f < .05 ? 'Un point d\'encre au-dessus du niveau de l\'eau.' : !moved ? 'L\'encre insoluble dans l\'eau <em>ne bouge pas</em>. Essayez l\'alcool.' : f > .6 ? `L'encre s'est séparée en <em>${NM[ink]}</em>.` : 'Le solvant monte et entraîne les colorants…';
+  const px = W * .3, pw = W * .4, top = H * .05, bot = H * .9, base = bot - H * .12, run2 = base - top - 10;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = 'rgba(108,170,224,.35)'; ctx.fillRect(W * .15, bot - H * .08, W * .7, H * .08); ctx.strokeStyle = 'rgba(220,230,240,.5)'; ctx.strokeRect(W * .15, top - 4, W * .7, bot - top + 4);
+  ctx.fillStyle = '#f8f6f0'; ctx.fillRect(px, top, pw, bot - top - 4); const fy = base - f * run2; if (f > 0) { ctx.fillStyle = 'rgba(200,215,230,.5)'; ctx.fillRect(px, fy, pw, bot - 4 - fy); }
+  ctx.strokeStyle = 'rgba(120,120,120,.4)'; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(px, base); ctx.lineTo(px + pw, base); ctx.stroke(); ctx.setLineDash([]);
+  ctx.globalCompositeOperation = 'multiply'; INK[ink].forEach(([c, rw, ra]) => { const rf = sol ? ra : rw, y = base - rf * f * run2, sp = 4 + rf * f * 18; const g = ctx.createRadialGradient(px + pw / 2, y, 0, px + pw / 2, y, sp + 6); g.addColorStop(0, c); g.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(px + pw / 2, y, sp + 6, (sp + 6) * .7, 0, 0, 7); ctx.fill(); }); ctx.globalCompositeOperation = 'source-over';
+  if (f > 0) { ctx.fillStyle = '#6a7a8a'; ctx.font = '10px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText('front', px + pw + 4, fy + 3); }
+});
+}
+</script>
+</body>
+</html>

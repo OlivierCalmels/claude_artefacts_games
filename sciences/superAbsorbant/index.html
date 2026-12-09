@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La poudre qui boit 300 fois son poids</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La poudre qui boit 300 fois son poids</h1>
+  <p class="sub">Le polyacrylate de sodium, la poudre des couches pour bébé, gonfle en un gel qui retient des centaines de fois son poids d'eau pure. Mais ajoutez du sel…</p>
+  <div class="board"><div class="fig" style="--ar:1.3"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Sel dans l'eau <input type="range" id="s" min="0" max="35" step="1" value="0"><b id="sv"></b></label></div>
+  <div class="ctl"><button id="go">Verser l'eau sur 1 g de poudre</button><button class="ghost" id="salt">Saupoudrer de sel sur le gel</button></div>
+  <div class="stats"><div class="st"><b id="sA">–</b><span>eau absorbée</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Une éponge à ions</h2>
+  <p>Le polyacrylate de sodium est un long polymère réticulé, en filet, couvert de charges négatives et entouré d'ions sodium. Dans l'eau pure, les ions sodium sont bien plus concentrés dans le gel qu'à l'extérieur : l'eau entre par osmose pour les diluer, et les charges négatives du filet se repoussent, ce qui l'étire. Le gel gonfle jusqu'à 300 à 800 fois sa masse.</p>
+  <p>Dans de l'eau salée, la différence de concentration est beaucoup plus faible et les charges sont écrantées : le gel gonfle bien moins. C'est pourquoi une couche absorbe « seulement » 30 à 50 fois son poids d'urine, qui est salée. Et si l'on verse du sel sur un gel gonflé, il rend son eau. Ce polymère sert aussi à garder l'humidité des sols, à faire de la neige artificielle de décoration, ou à transporter des produits frais.</p>
+  <p class="hint">Gonflement indicatif : 1 g absorbe environ 300 g d'eau pure, 50 g d'eau à 9 g/L de sel, 25 g d'eau de mer.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, v = 0, run = false, saltT = 0, t = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+$('go').onclick = () => { v = 0; run = true; saltT = 0; }; $('salt').onclick = () => { if (v > 20) saltT = 1; };
+loop(dt => {
+  if (!W) return; t += dt; const s = +$('s').value; $('sv').textContent = s + ' g/L'; let cap = 300 / (1 + s / 1.8); if (saltT) cap = Math.min(cap, 25);
+  if (run || saltT) v += (cap - v) * dt * (v > cap ? .8 : .5); $('sA').textContent = fr(v, 0) + ' g';
+  $('msg').innerHTML = !run ? '1 g de poudre blanche au fond d\'un verre.' : saltT ? '<em>Le sel fait rendre l\'eau au gel</em> : il se liquéfie.' : s === 0 ? `Eau pure : le gel gonfle jusqu'à <em>${fr(cap, 0)} fois</em> le poids de la poudre.` : `Eau salée : il n'absorbe que <em>${fr(cap, 0)} g</em>.`;
+  const cx = W / 2, bw = W * .4, top = H * .08, bot = H * .92, cap2 = 300; const gelH = (bot - top) * .85 * Math.cbrt(v / cap2) * Math.min(1, v / cap2 + .3), free = Math.max(0, (run ? 300 - v : 0) / cap2) * (bot - top) * .5;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); ctx.strokeStyle = 'rgba(220,230,240,.6)'; ctx.lineWidth = 2; ctx.strokeRect(cx - bw / 2, top, bw, bot - top);
+  if (free > 1) { ctx.fillStyle = 'rgba(108,170,224,.45)'; ctx.fillRect(cx - bw / 2 + 2, bot - free - gelH * .2, bw - 4, free + gelH * .2 - 2); }
+  if (v < 2 && !run) { ctx.fillStyle = '#f4f4f4'; for (let k = 0; k < 40; k++) ctx.fillRect(cx - bw * .2 + (k * 13) % (bw * .4), bot - 4 - (k % 3) * 2, 2, 2); }
+  else { ctx.fillStyle = 'rgba(220,240,255,.75)'; ctx.beginPath(); ctx.moveTo(cx - bw / 2 + 2, bot - 2); for (let k = 0; k <= 20; k++) { const x = cx - bw / 2 + 2 + (bw - 4) * k / 20; ctx.lineTo(x, bot - gelH - Math.sin(k * 1.7 + t) * 3); } ctx.lineTo(cx + bw / 2 - 2, bot - 2); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.lineWidth = 1; for (let k = 0; k < 30; k++) { ctx.beginPath(); ctx.arc(cx - bw / 2 + 8 + (k * 29) % (bw - 16), bot - 6 - (k * 41) % Math.max(5, gelH - 6), 4, 0, 7); ctx.stroke(); } }
+  if (saltT) { ctx.fillStyle = '#ffffff'; for (let k = 0; k < 20; k++) ctx.fillRect(cx - bw * .3 + (k * 17) % (bw * .6), top + ((t * 120 + k * 30) % (bot - gelH - top)), 2, 2); }
+});
+}
+</script>
+</body>
+</html>

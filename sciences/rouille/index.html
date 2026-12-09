@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ce qu'il faut pour rouiller</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Ce qu'il faut pour rouiller</h1>
+  <p class="sub">Quatre clous en fer, quatre tubes. Pour rouiller, le fer a besoin à la fois d'eau et d'oxygène, et le sel accélère tout. Laissez passer les jours.</p>
+  <div class="board"><div class="fig" style="--ar:1.6"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Jours écoulés <input type="range" id="t" min="0" max="21" step="1" value="7"><b id="tv"></b></label></div>
+  <div class="stats"><div class="st"><b id="s0">–</b><span>air sec</span></div><div class="st"><b id="s1">–</b><span>eau bouillie sous huile</span></div><div class="st"><b id="s2">–</b><span>eau du robinet</span></div><div class="st"><b id="s3">–</b><span>eau salée</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Une pile électrique miniature</h2>
+  <p>La rouille est un oxyde de fer hydraté. Pour qu'elle se forme, le fer doit céder des électrons (il s'oxyde) à l'oxygène dissous dans l'eau : il faut donc les deux à la fois. Dans l'air sec (tube avec un desséchant), pas d'eau ; dans l'eau bouillie (qui a perdu son oxygène) protégée par une couche d'huile, pas d'oxygène : le clou reste brillant.</p>
+  <p>Le sel ne participe pas à la réaction, mais il rend l'eau beaucoup plus conductrice : les électrons et les ions circulent plus facilement entre les zones du clou qui jouent le rôle de pôles, comme dans une pile. D'où la corrosion rapide des voitures en hiver et des bateaux en mer. Contrairement à l'aluminium, dont l'oxyde forme une pellicule étanche, la rouille est poreuse et s'effrite : elle laisse l'attaque continuer en profondeur.</p>
+  <p class="hint">Vitesses relatives indicatives : air sec 0 ; eau sans oxygène ≈ 0,02 ; eau du robinet 1 ; eau salée 3.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const K = [0, .02, 1, 3], L = ['air sec', 'sans oxygène', 'eau du robinet', 'eau salée'];
+loop(() => {
+  if (!W) return; const t = +$('t').value; $('tv').textContent = t + ' j'; const r = K.map(k => 1 - Math.exp(-k * t / 10)); r.forEach((v, i) => $('s' + i).textContent = fr(v * 100, 0) + ' %');
+  $('msg').innerHTML = t === 0 ? 'Quatre clous neufs et brillants.' : `Après ${t} jours : <em>rien</em> dans l'air sec ni sans oxygène, de la rouille dans l'eau, et <em>beaucoup plus</em> dans l'eau salée.`;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H);
+  r.forEach((v, i) => { const cx = W * (.125 + i * .25), tw = W * .14, top = H * .08, bot = H * .82;
+    ctx.fillStyle = 'rgba(220,230,240,.12)'; ctx.fillRect(cx - tw / 2, top, tw, bot - top); ctx.strokeStyle = 'rgba(220,230,240,.5)'; ctx.lineWidth = 1.5; ctx.strokeRect(cx - tw / 2, top, tw, bot - top);
+    if (i === 0) { ctx.fillStyle = '#e8e8e8'; for (let k = 0; k < 12; k++) ctx.fillRect(cx - tw / 2 + 3 + (k * 7) % (tw - 8), bot - 6 - (k % 3) * 4, 4, 4); }
+    if (i >= 1) { ctx.fillStyle = i === 3 ? 'rgba(160,190,220,.45)' : 'rgba(108,170,224,.4)'; ctx.fillRect(cx - tw / 2 + 1, H * .35, tw - 2, bot - H * .35); }
+    if (i === 1) { ctx.fillStyle = 'rgba(230,200,80,.7)'; ctx.fillRect(cx - tw / 2 + 1, H * .32, tw - 2, H * .03); }
+    if (i === 0 || i === 1) { ctx.fillStyle = '#8a7a60'; ctx.fillRect(cx - tw / 2 - 2, top - 8, tw + 4, 10); }
+    const col = `rgb(${150 + v * 30},${150 - v * 80},${155 - v * 120})`; ctx.fillStyle = '#8a8e94'; ctx.fillRect(cx - 9, H * .2, 18, 5); ctx.fillStyle = col; ctx.fillRect(cx - 3, H * .2 + 5, 6, H * .55); ctx.beginPath(); ctx.moveTo(cx - 3, H * .75 + 5); ctx.lineTo(cx, H * .79); ctx.lineTo(cx + 3, H * .75 + 5); ctx.fill();
+    if (v > .1) { ctx.fillStyle = `rgba(170,80,30,${Math.min(.8, v)})`; for (let k = 0; k < v * 20; k++) ctx.fillRect(cx - 4 + R.rand() * 0 + (k % 2) * 4, H * .3 + ((k * 37) % (H * .45)), 4, 3); if (i >= 2) { ctx.fillStyle = `rgba(170,80,30,${v * .5})`; ctx.fillRect(cx - tw / 2 + 2, bot - 4, tw - 4, 4); } }
+    ctx.fillStyle = '#bfae98'; ctx.font = '10px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText(L[i], cx, H * .92); });
+});
+}
+</script>
+</body>
+</html>
