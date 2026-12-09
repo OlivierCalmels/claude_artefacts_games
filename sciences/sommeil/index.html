@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Se réveiller au bon moment</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Se réveiller au bon moment</h1>
+  <p class="sub">Le sommeil enchaîne des cycles d'environ 90 minutes, du sommeil léger au sommeil profond puis au sommeil paradoxal. Réglez le réveil : dans quelle phase vous tirera-t-il du lit ?</p>
+  <div class="board"><div class="fig" style="--ar:1.6"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Coucher <input type="range" id="c" min="20" max="26" step="0.25" value="23"><b id="cvv"></b></label></div>
+  <div class="ctl"><label class="row">Réveil <input type="range" id="r" min="4" max="10" step="0.25" value="6.5"><b id="rv"></b></label></div>
+  <div class="stats"><div class="st"><b id="sP">–</b><span>phase au réveil</span></div><div class="st"><b id="sD">–</b><span>durée de sommeil</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>L'hypnogramme</h2>
+  <p>Une nuit se compose de quatre à six cycles d'environ 90 minutes. Chacun passe par un sommeil léger, puis par le <strong>sommeil profond</strong>, où l'on est très difficile à réveiller, puis par le <strong>sommeil paradoxal</strong>, celui des rêves les plus vifs, où le cerveau est très actif mais les muscles relâchés. Le sommeil profond domine en début de nuit ; le paradoxal, en fin de nuit.</p>
+  <p>Réveillé en plein sommeil profond, on se sent groggy, parfois pendant une demi-heure : c'est l'inertie du sommeil. Réveillé à la fin d'un cycle, en sommeil léger, on émerge plus facilement, même après une nuit un peu plus courte. La durée des cycles varie d'une personne à l'autre et d'une nuit à l'autre.</p>
+  <p class="hint">Hypnogramme schématique : cycles de 90 min, endormissement en 15 min, sommeil profond surtout dans les deux premiers cycles.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const hhmm = x => { const h = Math.floor(((x % 24) + 24) % 24), m = Math.round((x % 1) * 60); return h + ' h ' + String(m === 60 ? 0 : m).padStart(2, '0'); };
+const stage = tm => { if (tm < .25) return 0; const u = tm - .25, c = Math.floor(u / 1.5), p = (u % 1.5) / 1.5, deep = Math.max(0, 1 - c * .35); if (p < .2) return 1; if (p < .55) return deep > .3 ? 3 : 2; if (p < .75) return 2; if (p < .97) return 4; return 0; };
+const NAMES = ['éveil', 'sommeil léger', 'sommeil intermédiaire', 'sommeil profond', 'sommeil paradoxal'];
+loop(() => {
+  if (!W) return; const c = +$('c').value, r = +$('r').value + 24, d = r - c; $('cvv').textContent = hhmm(c); $('rv').textContent = hhmm(r);
+  const st = stage(d); $('sP').textContent = NAMES[st]; $('sD').textContent = fr(Math.floor(d), 0) + ' h ' + String(Math.round(d % 1 * 60)).padStart(2, '0');
+  let best = null; for (let k = 3; k <= 7; k++) { const t2 = .25 + k * 1.5; if (Math.abs(t2 - d) < 1) best = c + t2; }
+  $('msg').innerHTML = st === 3 ? `Réveil en <em>sommeil profond</em> : réveil difficile, groggy.${best ? ' Essayez ' + hhmm(best) + ', en fin de cycle.' : ''}` : st === 1 || st === 0 ? '<em>Bon moment</em> : réveil en fin de cycle, en sommeil léger.' : st === 4 ? 'Réveil en sommeil paradoxal : on se souvient souvent de son rêve.' : 'Réveil en sommeil intermédiaire.';
+  const gx = W * .19, gy = H * .1, gw = W * .78, gh = H * .7, X = tm => gx + tm / 10 * gw, LV = [0, 1, 2, 3, 1.2].map(v => v), Y = s => gy + [0, .25, .5, .8, .12][s] * gh;
+  ctx.fillStyle = '#10142a'; ctx.fillRect(0, 0, W, H); ctx.font = '10px Inter,sans-serif'; ctx.textAlign = 'right'; ctx.fillStyle = '#bfae98'; [0, 4, 1, 2, 3].forEach(s => ctx.fillText(['éveil', 'léger', 'interm.', 'profond', 'paradoxal'][s], gx - 4, Y(s) + 3));
+  ctx.strokeStyle = '#6cc3e0'; ctx.lineWidth = 2; ctx.beginPath(); let prev = null; for (let tm = 0; tm <= 10; tm += .02) { const s = stage(tm), y = Y(s); if (prev === null) ctx.moveTo(X(tm), y); else { ctx.lineTo(X(tm), Y(prev)); ctx.lineTo(X(tm), y); } prev = s; } ctx.stroke();
+  for (let tm = 0; tm <= 10; tm += .02) { const s = stage(tm); if (s === 4) { ctx.fillStyle = 'rgba(224,179,84,.25)'; ctx.fillRect(X(tm), gy, gw / 500 + 1, gh); } }
+  ctx.strokeStyle = '#ff6b57'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(X(Math.min(10, d)), gy - 4); ctx.lineTo(X(Math.min(10, d)), gy + gh + 4); ctx.stroke(); ctx.fillStyle = '#ff6b57'; ctx.textAlign = 'center'; ctx.fillText('réveil', X(Math.min(10, d)), gy + gh + 16);
+  ctx.fillStyle = '#bfae98'; for (let h = 0; h <= 10; h += 2) ctx.fillText(hhmm(c + h), X(h), H - 6);
+});
+}
+</script>
+</body>
+</html>

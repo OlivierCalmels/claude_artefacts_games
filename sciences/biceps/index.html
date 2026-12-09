@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le biceps, un levier défavorable</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le biceps, un levier défavorable</h1>
+  <p class="sub">Le biceps s'attache à 4 cm du coude, la main est à 35 cm. Pour tenir 5 kg dans la main, combien doit tirer le muscle ?</p>
+  <div class="board"><div class="fig" style="--ar:1.3"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Charge dans la main <input type="range" id="m" min="0" max="20" step="0.5" value="5"><b id="mv"></b></label></div>
+  <div class="ctl"><label class="row">Angle du coude <input type="range" id="a" min="30" max="170" step="1" value="90"><b id="av"></b></label></div>
+  <div class="stats"><div class="st"><b id="sF">–</b><span>force du biceps</span></div><div class="st"><b id="sR">–</b><span>fois la charge</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Perdre en force pour gagner en vitesse</h2>
+  <p>L'avant-bras est un levier dont le pivot est le coude. Le biceps tire tout près du pivot, la charge est loin : avec des bras de levier de 4 et 35 cm, le muscle doit tirer environ neuf fois plus fort que le poids tenu. Pour 5 kg dans la main, le biceps tire près de 45 kg.</p>
+  <p>Ce mauvais rapport a un avantage : un petit raccourcissement du muscle fait parcourir à la main une grande distance, très vite. C'est ce qui permet de lancer, de frapper, de jouer du piano. Le triceps, à l'arrière, est l'<strong>antagoniste</strong> : il étend le bras et se relâche quand le biceps se contracte. Les muscles ne savent que tirer, jamais pousser : il en faut toujours deux pour un mouvement aller-retour.</p>
+  <p class="hint">Bras du biceps : 4 cm ; main à 35 cm du coude ; poids de l'avant-bras (1,5 kg à 15 cm) inclus. Le biceps tire dans une direction qui change avec l'angle.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+loop(() => {
+  if (!W) return; const m = +$('m').value, a = +$('a').value * Math.PI / 180; $('mv').textContent = fr(m, 1) + ' kg'; $('av').textContent = $('a').value + '°';
+  const mom = (m * 35 + 1.5 * 15) * Math.sin(a), ux = 4 * Math.sin(a), uy = 4 * Math.cos(a), sx = 0, sy = 30, dx = sx - ux, dy = sy - uy, L = Math.hypot(dx, dy), arm = Math.abs(ux * dy - uy * dx) / L, F = mom / Math.max(.5, arm);
+  $('sF').textContent = fr(F, 0) + ' kg'; $('sR').textContent = m ? '× ' + fr(F / m, 1) : '–';
+  $('msg').innerHTML = `Le biceps tire <em>${fr(F, 0)} kg</em> pour tenir ${fr(m, 1)} kg. ${+$('a').value > 150 ? 'Bras presque tendu : le muscle tire presque dans l\'axe de l\'os, son bras de levier devient minuscule.' : ''}`;
+  const S = Math.min(W, H) / 60, ex = W * .35, ey = H * .55, X = x => ex + x * S, Y = y => ey - y * S;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = '#e8dcc0'; ctx.lineWidth = 8; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(X(0), Y(30)); ctx.lineTo(X(0), Y(0)); ctx.stroke();
+  const hx = 35 * Math.sin(a), hy = 35 * Math.cos(a); ctx.beginPath(); ctx.moveTo(X(0), Y(0)); ctx.lineTo(X(hx), Y(hy)); ctx.stroke();
+  const t = Math.min(1, F / 200); ctx.strokeStyle = `rgb(${200 + t * 55},${90 - t * 50},${80 - t * 40})`; ctx.lineWidth = 8 + t * 10; ctx.beginPath(); ctx.moveTo(X(2), Y(28)); ctx.quadraticCurveTo(X(8 + t * 4), Y(15), X(ux), Y(uy)); ctx.stroke();
+  ctx.strokeStyle = '#8a5040'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(X(-3), Y(28)); ctx.quadraticCurveTo(X(-7), Y(14), X(-2), Y(-2)); ctx.stroke();
+  ctx.fillStyle = '#e0b354'; ctx.beginPath(); ctx.arc(X(0), Y(0), 5, 0, 7); ctx.fill();
+  if (m) { const k = Math.cbrt(m); ctx.fillStyle = '#6a6a6a'; ctx.fillRect(X(hx) - 8 * k, Y(hy) + 4, 16 * k, 14 * k); }
+  ctx.fillStyle = '#bfae98'; ctx.font = '11px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText('biceps', X(12), Y(20)); ctx.fillText('triceps', X(-14) - 30, Y(16)); ctx.fillText('coude', X(2) + 6, Y(0) + 14);
+});
+}
+</script>
+</body>
+</html>

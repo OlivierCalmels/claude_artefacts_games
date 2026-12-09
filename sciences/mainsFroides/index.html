@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pourquoi les mains et les pieds gèlent en premier</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Pourquoi les mains et les pieds gèlent en premier</h1>
+  <p class="sub">Par le froid, le corps sacrifie les extrémités pour garder le cœur et le cerveau à 37 °C. Baissez la température et regardez la carte thermique.</p>
+  <div class="board"><div class="fig" style="--ar:.95"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Température de l'air <input type="range" id="t" min="-20" max="35" step="1" value="10"><b id="tv"></b></label></div>
+  <div class="ctl"><button class="on" data-v="0">Bien couvert</button><button data-v="1">Peu couvert</button></div>
+  <div class="stats"><div class="st"><b id="sC">–</b><span>tronc</span></div><div class="st"><b id="sH">–</b><span>mains</span></div><div class="st"><b id="sF">–</b><span>débit sanguin dans les mains</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>La vasoconstriction</h2>
+  <p>Le sang transporte la chaleur du cœur du corps vers la peau, où elle se perd. Par le froid, les petites artères des mains, des pieds, du nez et des oreilles se resserrent : c'est la <strong>vasoconstriction</strong>. Moins de sang chaud y arrive, la peau refroidit, et le corps perd moins de chaleur. Le débit sanguin dans les doigts peut être divisé par cent.</p>
+  <p>Le prix à payer : les extrémités peuvent descendre sous 15 °C (doigts engourdis, maladroits), puis geler sous 0 °C : ce sont les gelures. Par la chaleur, c'est l'inverse : les vaisseaux de la peau se dilatent, la peau rougit et évacue la chaleur, aidée par la transpiration. Le corps garde ainsi son centre entre 36,5 et 37,5 °C.</p>
+  <p class="hint">Modèle simplifié à deux compartiments par membre, débit sanguin cutané régulé par la température de la peau. Couleurs de type caméra thermique.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, cov = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+seg('[data-v]', b => cov = +b.dataset.v);
+const pal = t => { const u = Math.max(0, Math.min(1, (t + 5) / 42)); const s = [[0, 20, 0, 80], [.3, 80, 20, 160], [.55, 220, 40, 100], [.75, 255, 150, 0], [1, 255, 250, 200]]; for (let k = 1; k < s.length; k++) if (u <= s[k][0]) { const a = s[k - 1], b = s[k], f = (u - a[0]) / (b[0] - a[0]); return `rgb(${a[1] + (b[1] - a[1]) * f | 0},${a[2] + (b[2] - a[2]) * f | 0},${a[3] + (b[3] - a[3]) * f | 0})`; } return '#fff'; };
+loop(() => {
+  if (!W) return; const ta = +$('t').value, ins = cov ? .5 : 1; $('tv').textContent = ta + ' °C';
+  const flow = Math.max(.01, Math.min(2.5, Math.exp((ta - 22) / 8))), ext = t => ta + (37 - ta) * (flow * 3 / (flow * 3 + 1 / ins + .2)), core = 37, hand = ext(0), foot = ext(0) - 1.5, face = ta + (37 - ta) * .65, trunk = ta + (37 - ta) * (cov ? .85 : .92);
+  $('sC').textContent = fr(37, 1) + ' °C'; $('sH').textContent = fr(hand, 0) + ' °C'; $('sF').textContent = fr(flow * 100, 0) + ' %';
+  $('msg').innerHTML = hand < 0 ? '<em>Risque de gelures</em> : les doigts descendent sous 0 °C.' : hand < 15 ? 'Vasoconstriction : <em>doigts engourdis</em>, le corps protège son centre.' : ta > 28 ? 'Vasodilatation : la peau rougit et évacue la chaleur.' : 'Températures de peau confortables.';
+  const cx = W / 2, S = Math.min(W, H) / 10;
+  ctx.fillStyle = '#0a0a20'; ctx.fillRect(0, 0, W, H);
+  const part = (x, y, w, h, t) => { ctx.fillStyle = pal(t); ctx.beginPath(); ctx.ellipse(x, y, w, h, 0, 0, 7); ctx.fill(); };
+  part(cx, H * .15, S * .7, S * .85, face); part(cx, H * .43, S * 1.4, S * 2.3, trunk);
+  [-1, 1].forEach(s => { part(cx + s * S * 1.9, H * .38, S * .45, S * 1.4, ta + (37 - ta) * .75); part(cx + s * S * 2.1, H * .55, S * .38, S * .9, (ta + (37 - ta) * .75 + hand) / 2); part(cx + s * S * 2.2, H * .67, S * .35, S * .45, hand);
+    part(cx + s * S * .65, H * .74, S * .55, S * 1.3, ta + (37 - ta) * .8); part(cx + s * S * .7, H * .9, S * .45, S * .4, foot); });
+  const lx = W * .06, ly = H * .1, lh = H * .8; for (let k = 0; k < 40; k++) { ctx.fillStyle = pal(-5 + 42 * (1 - k / 40)); ctx.fillRect(lx, ly + lh * k / 40, 10, lh / 40 + 1); } ctx.fillStyle = '#f3eadb'; ctx.font = '10px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText('37 °C', lx + 14, ly + 8); ctx.fillText('−5 °C', lx + 14, ly + lh);
+});
+}
+</script>
+</body>
+</html>

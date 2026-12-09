@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pourquoi les os se voient aux rayons X</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Pourquoi les os se voient aux rayons X</h1>
+  <p class="sub">Les rayons X traversent le corps mais sont plus ou moins absorbés selon ce qu'ils rencontrent. Changez l'énergie des rayons et regardez le contraste.</p>
+  <div class="board"><div class="fig" style="--ar:1.4"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Tension du tube (énergie des rayons) <input type="range" id="k" min="40" max="140" step="1" value="60"><b id="kv"></b></label></div>
+  <div class="ctl"><button class="on" data-o="0">Avant-bras</button><button data-o="1">Thorax</button></div>
+  <div class="stats"><div class="st"><b id="sC">–</b><span>contraste os / muscle</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Une ombre de densité</h2>
+  <p>Un faisceau de rayons X qui traverse une épaisseur de matière s'affaiblit exponentiellement : chaque centimètre en absorbe une fraction. Cette fraction dépend surtout de la densité et des éléments chimiques présents : le calcium des os, lourd, absorbe beaucoup plus que l'eau des muscles, la graisse un peu moins, l'air des poumons presque rien. Sur le film, ce qui a absorbé reste clair, ce qui a laissé passer les rayons noircit.</p>
+  <p>À basse énergie, la différence entre os et tissus mous est très marquée : bon contraste pour un membre. À haute énergie, tout devient plus transparent : on l'utilise pour le thorax, afin de traverser le corps et de voir les poumons à travers les côtes. Wilhelm Röntgen a découvert ces rayons en 1895 et radiographié la main de sa femme.</p>
+  <p class="hint">Coefficients d'atténuation approximatifs, décroissant avec l'énergie, plus vite pour l'os (effet photoélectrique). Image simulée par loi de Beer-Lambert.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, org = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+seg('[data-o]', b => org = +b.dataset.o);
+const mu = (m, kv) => { const e = kv / 60; return m === 'os' ? .55 / Math.pow(e, 1.6) + .1 : m === 'muscle' ? .21 / Math.pow(e, .6) : m === 'graisse' ? .17 / Math.pow(e, .6) : .0003; };
+loop(() => {
+  if (!W) return; const kv = +$('k').value; $('kv').textContent = kv + ' kV';
+  const contrast = (mu('os', kv) - mu('muscle', kv)) / mu('muscle', kv); $('sC').textContent = fr(contrast * 100, 0) + ' %';
+  $('msg').innerHTML = org === 0 ? (kv < 70 ? '<em>Bon contraste</em> : les os ressortent nettement sur les tissus mous.' : 'Énergie élevée : les os pâlissent, le contraste diminue.') : (kv > 100 ? '<em>Haute énergie</em> : les rayons traversent le thorax, les poumons apparaissent à travers les côtes.' : 'Énergie faible : les côtes et le cœur masquent les poumons.');
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); const img = ctx.createImageData(Math.ceil(W / 3), Math.ceil(H / 3)), w = img.width, h = img.height;
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const x = i / w - .5, y = j / h - .5; let path = {os: 0, muscle: 0, graisse: 0, air: 0};
+    if (org === 0) { const r = Math.abs(y) * 2; if (r < .7) { const th = 2 * Math.sqrt(.49 - y * y * 4) * 10; path.muscle = th * .8; path.graisse = th * .2; [[-.13, .1], [.12, .09]].forEach(([c, rr]) => { const d = Math.abs(y - c); if (d < rr) path.os += 2 * Math.sqrt(rr * rr - d * d) * 10; }); } }
+    else { const ell = (x / .42) ** 2 + (y / .48) ** 2; if (ell < 1) { const th = 2 * Math.sqrt(1 - ell) * 15; path.muscle = th * .4; path.graisse = th * .1; [[-.18], [.18]].forEach(([c]) => { const e2 = ((x - c) / .14) ** 2 + (y / .33) ** 2; if (e2 < 1) path.air += 2 * Math.sqrt(1 - e2) * 12; }); if (Math.abs(x) < .05) path.os += 3; const hx = x - .05, he = (hx / .13) ** 2 + ((y - .1) / .15) ** 2; if (he < 1) path.muscle += 2 * Math.sqrt(1 - he) * 8;
+      if (Math.abs(x) < .4 && ((y + .5) * 9) % 1 < .18) path.os += .8; } }
+    const I = Math.exp(-(mu('os', kv) * path.os + mu('muscle', kv) * path.muscle + mu('graisse', kv) * path.graisse)), v = 255 * (1 - Math.pow(I, .5)) * 1.15, k = (j * w + i) * 4; img.data[k] = img.data[k + 1] = img.data[k + 2] = Math.min(255, v); img.data[k + 3] = 255; }
+  const off = document.createElement('canvas'); off.width = w; off.height = h; off.getContext('2d').putImageData(img, 0, 0); ctx.imageSmoothingEnabled = true; ctx.drawImage(off, 0, 0, W, H);
+});
+}
+</script>
+</body>
+</html>

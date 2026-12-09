@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La fièvre, un thermostat déréglé exprès</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La fièvre, un thermostat déréglé exprès</h1>
+  <p class="sub">Pendant une infection, le cerveau relève volontairement la consigne de température. Le corps se croit alors trop froid : il frissonne. Suivez une fièvre.</p>
+  <div class="board"><div class="fig" style="--ar:1.5"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button id="inf">Infection</button><button class="ghost" id="med">Antipyrétique</button><button class="ghost" id="heal">Guérison</button></div>
+  <div class="stats"><div class="st"><b id="sT">–</b><span>température du corps</span></div><div class="st"><b id="sC">–</b><span>consigne du cerveau</span></div><div class="st"><b id="sS">–</b><span>ressenti</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Monter la consigne</h2>
+  <p>L'hypothalamus, à la base du cerveau, règle la température du corps comme un thermostat, autour de 37 °C. Lors d'une infection, des molécules libérées par le système immunitaire (les pyrogènes) relèvent cette consigne, par exemple à 39 °C. Le corps, encore à 37 °C, se croit trop froid : il resserre les vaisseaux de la peau (on pâlit, les mains sont froides) et fait frissonner les muscles pour produire de la chaleur.</p>
+  <p>Quand l'infection recule, ou qu'on prend un médicament contre la fièvre, la consigne redescend. Le corps, à 39 °C, se trouve alors trop chaud : il transpire et rougit jusqu'à revenir à la normale. La fièvre gêne la multiplication de nombreux microbes et accélère certaines défenses ; elle reste toutefois dangereuse au-delà de 41 °C.</p>
+  <p class="hint">Modèle de régulation proportionnelle avec inertie thermique. Échelle de temps accélérée.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, T = 37, sp = 37, inf = false, med = 0, hist = [];
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+$('inf').onclick = () => inf = true; $('med').onclick = () => med = 8; $('heal').onclick = () => inf = false;
+loop(dt => {
+  if (!W) return; const target = inf ? 39.2 : 37; med = Math.max(0, med - dt); const eff = med > 0 ? Math.max(37, target - 1.5) : target; sp += (eff - sp) * dt * .5; T += (sp - T) * dt * .25;
+  hist.push([T, sp]); if (hist.length > 500) hist.shift();
+  const d = sp - T; $('sT').textContent = fr(T, 1) + ' °C'; $('sC').textContent = fr(sp, 1) + ' °C'; $('sS').textContent = d > .3 ? 'froid, frissons' : d < -.3 ? 'chaud, sueurs' : 'normal';
+  $('msg').innerHTML = d > .3 ? '<em>Frissons</em> : la consigne est montée, le corps se croit trop froid et produit de la chaleur.' : d < -.3 ? '<em>Sueurs</em> : la consigne redescend, le corps évacue sa chaleur en trop.' : inf ? 'Plateau de fièvre : le corps est à la nouvelle consigne.' : 'Température normale.';
+  const gx = W * .08, gy = H * .9, gw = W * .62, gh = H * .8, Y = v => gy - (v - 36) / 4 * gh;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); ctx.strokeStyle = 'rgba(243,234,219,.2)'; [37, 38, 39, 40].forEach(v => { ctx.beginPath(); ctx.moveTo(gx, Y(v)); ctx.lineTo(gx + gw, Y(v)); ctx.stroke(); ctx.fillStyle = '#bfae98'; ctx.font = '10px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText(v + ' °C', gx + 2, Y(v) - 2); });
+  [[1, '#e0b354', [5, 4]], [0, '#ff6b57', []]].forEach(([j, c, dash]) => { ctx.setLineDash(dash); ctx.strokeStyle = c; ctx.lineWidth = 2; ctx.beginPath(); hist.forEach((p, i) => { const x = gx + gw * i / 500; i ? ctx.lineTo(x, Y(p[j])) : ctx.moveTo(x, Y(p[j])); }); ctx.stroke(); }); ctx.setLineDash([]);
+  ctx.fillStyle = '#ff6b57'; ctx.textAlign = 'left'; ctx.fillText('corps', gx + 4, gy - gh + 12); ctx.fillStyle = '#e0b354'; ctx.fillText('consigne', gx + 4, gy - gh + 26);
+  const px = W * .85, py = H * .5, sh = d > .3 ? Math.sin(performance.now() / 30) * 2 : 0; ctx.fillStyle = d > .3 ? '#d0c8c0' : d < -.3 ? '#e09080' : '#d9b090'; ctx.beginPath(); ctx.arc(px + sh, py - 50, 16, 0, 7); ctx.fill(); ctx.fillRect(px - 16 + sh, py - 32, 32, 60);
+  if (d < -.3) { ctx.fillStyle = '#9bd0ff'; for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.arc(px - 10 + k * 7, py - 60 + ((performance.now() / 15 + k * 20) % 40), 2, 0, 7); ctx.fill(); } }
+});
+}
+</script>
+</body>
+</html>

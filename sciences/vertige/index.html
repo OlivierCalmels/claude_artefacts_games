@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pourquoi la tête tourne après un manège</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Pourquoi la tête tourne après un manège</h1>
+  <p class="sub">L'oreille interne contient des canaux remplis de liquide qui sentent la rotation. Faites tourner, attendez, puis arrêtez net.</p>
+  <div class="board"><div class="fig" style="--ar:1.4"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button id="spin">Tourner</button><button class="ghost" id="stop">Arrêter net</button></div>
+  <div class="stats"><div class="st"><b id="sR">–</b><span>rotation réelle</span></div><div class="st"><b id="sP">–</b><span>rotation ressentie</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Un liquide qui prend du retard</h2>
+  <p>Chaque oreille interne contient trois canaux semi-circulaires remplis d'un liquide, l'endolymphe. Quand la tête commence à tourner, le canal tourne avec elle, mais le liquide, par inertie, reste en arrière : il fait plier une petite membrane garnie de cils, la cupule, et le cerveau perçoit la rotation.</p>
+  <p>Si la rotation dure, le liquide finit par tourner à la même vitesse que le canal : la cupule se redresse et l'on ne sent plus rien, alors qu'on tourne toujours. Quand on s'arrête net, le liquide continue sur sa lancée et plie la cupule dans l'autre sens : on a la sensation de tourner à l'envers, alors qu'on est immobile. C'est le vertige qui suit un manège, une valse ou un tourniquet.</p>
+  <p class="hint">Modèle : la cupule suit l'écart de vitesse entre le liquide et le canal, avec une constante de temps d'environ 6 s pour le liquide.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, w = 0, wf = 0, a = 0, af = 0, t = 0;
+const ctx = fit(cv, (w2, h) => { W = w2; H = h; });
+$('spin').onclick = () => w = 2.5; $('stop').onclick = () => w = 0;
+loop(dt => {
+  if (!W) return; t += dt; wf += (w - wf) * dt / 6; a += w * dt; af += wf * dt; const felt = w - wf;
+  $('sR').textContent = w ? 'oui' : 'arrêt'; $('sP').textContent = Math.abs(felt) < .15 ? 'aucune' : felt > 0 ? 'même sens' : 'sens inverse !';
+  $('msg').innerHTML = w && felt > .3 ? 'Démarrage : le liquide prend du retard, <em>la cupule plie</em>, on sent la rotation.' : w && Math.abs(felt) < .15 ? 'Rotation constante : le liquide a rattrapé le canal, <em>on ne sent plus rien</em>.' : !w && felt < -.3 ? 'Arrêt : le liquide continue de tourner, <em>on croit tourner en sens inverse</em>.' : 'Immobile.';
+  const cx = W * .4, cy = H * .5, R0 = Math.min(W, H) * .3;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = '#d9b090'; ctx.lineWidth = 22; ctx.beginPath(); ctx.arc(cx, cy, R0, 0, 7); ctx.stroke(); ctx.strokeStyle = '#6cc3e0'; ctx.lineWidth = 14; ctx.beginPath(); ctx.arc(cx, cy, R0, 0, 7); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,.75)'; for (let k = 0; k < 12; k++) { const b = af + k * Math.PI / 6; ctx.beginPath(); ctx.arc(cx + Math.cos(b) * R0, cy + Math.sin(b) * R0, 2.5, 0, 7); ctx.fill(); }
+  const ca = a, bend = Math.max(-1, Math.min(1, -felt / 1.5)); ctx.save(); ctx.translate(cx + Math.cos(ca) * R0, cy + Math.sin(ca) * R0); ctx.rotate(ca); ctx.strokeStyle = '#e0b354'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-10, 0); ctx.quadraticCurveTo(0, bend * 14, 10, 0); ctx.stroke(); ctx.restore();
+  const hx = W * .82, hy = H * .45; ctx.save(); ctx.translate(hx, hy); ctx.rotate(a); ctx.fillStyle = '#d9b090'; ctx.beginPath(); ctx.arc(0, 0, 26, 0, 7); ctx.fill(); ctx.fillStyle = '#3a2a1c'; ctx.beginPath(); ctx.arc(-8, -6, 3, 0, 7); ctx.arc(8, -6, 3, 0, 7); ctx.fill(); ctx.restore();
+  if (Math.abs(felt) > .3) { ctx.strokeStyle = 'rgba(243,234,219,.6)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(hx, hy, 36, 0, Math.sign(felt) * 4, felt < 0); ctx.stroke(); }
+  ctx.fillStyle = '#bfae98'; ctx.font = '11px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText('canal semi-circulaire', cx, cy + R0 + 26); ctx.fillText('ressenti', hx, hy + 52); ctx.textAlign = 'left'; ctx.fillStyle = '#e0b354'; ctx.fillText('cupule', 8, 16);
+});
+}
+</script>
+</body>
+</html>

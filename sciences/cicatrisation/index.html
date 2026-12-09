@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Comment la peau cicatrise</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Comment la peau cicatrise</h1>
+  <p class="sub">Une coupure se referme en quatre étapes qui se chevauchent, du caillot du premier jour à la cicatrice qui se remodèle pendant des mois. Faites avancer le temps.</p>
+  <div class="board"><div class="fig" style="--ar:1.5"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Temps écoulé <input type="range" id="t" min="0" max="365" step="1" value="0"><b id="tv"></b></label></div>
+  <div class="note" id="msg"></div>
+  <h2>Quatre phases</h2>
+  <p>1. <strong>Hémostase</strong>, en quelques minutes : les vaisseaux se resserrent et un caillot bouche la plaie. 2. <strong>Inflammation</strong>, les premiers jours : des globules blancs nettoient les débris et les microbes ; la zone est rouge, chaude, un peu gonflée. C'est normal. 3. <strong>Prolifération</strong>, de quelques jours à quelques semaines : des cellules fabriquent un nouveau tissu riche en vaisseaux, la peau repousse depuis les bords, et la plaie se contracte. 4. <strong>Remodelage</strong>, pendant des mois : les fibres de collagène se réorganisent, la cicatrice pâlit et se renforce.</p>
+  <p>La cicatrice ne retrouve jamais tout à fait la peau d'origine : elle atteint environ 80 % de sa résistance, et ne contient ni poils ni glandes sudoripares. Garder la plaie propre et légèrement humide, sous un pansement, accélère la fermeture.</p>
+  <p class="hint">Chronologie typique d'une petite coupure chez un adulte en bonne santé ; elle varie selon la taille de la plaie, l'âge et l'état de santé.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+loop(() => {
+  if (!W) return; const d = +$('t').value; $('tv').textContent = d === 0 ? 'blessure' : d < 30 ? d + ' jour' + (d > 1 ? 's' : '') : fr(d / 30, 1) + ' mois';
+  const ph = d < 1 ? 0 : d < 5 ? 1 : d < 21 ? 2 : 3; $('msg').innerHTML = '<em>' + ['Hémostase', 'Inflammation', 'Prolifération', 'Remodelage'][ph] + '</em> : ' + ['le caillot bouche la plaie.', 'globules blancs au travail, la zone est rouge et chaude.', 'nouveau tissu, la peau avance depuis les bords.', 'la cicatrice pâlit et se renforce.'][ph] + ` Résistance : ${fr(Math.min(80, d < 7 ? d * 2 : d < 60 ? 14 + (d - 7) * 1 : 67 + (d - 60) / 305 * 13), 0)} % de la peau d'origine.`;
+  const cx = W / 2, cy = H * .5, gw = Math.max(2, W * .12 * Math.max(0, 1 - d / 21)), depth = H * .3 * Math.max(.05, 1 - d / 25);
+  ctx.fillStyle = '#e0b090'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#c88a6a'; ctx.fillRect(0, cy + H * .1, W, H);
+  const red = ph === 1 ? .4 : ph === 2 ? .25 : 0; if (red) { const g = ctx.createRadialGradient(cx, cy, 10, cx, cy, W * .3); g.addColorStop(0, `rgba(220,60,60,${red})`); g.addColorStop(1, 'rgba(220,60,60,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
+  if (d < 21) { ctx.fillStyle = d < 1 ? '#a01818' : ph === 1 ? '#701010' : '#c04050'; ctx.beginPath(); ctx.moveTo(cx - gw, cy - 2); ctx.lineTo(cx, cy + depth); ctx.lineTo(cx + gw, cy - 2); ctx.fill(); if (ph === 2) { ctx.fillStyle = '#e07080'; for (let k = 0; k < 10; k++) { ctx.beginPath(); ctx.arc(cx - gw * .5 + (k % 5) * gw * .25, cy + 6 + Math.floor(k / 5) * 8, 3, 0, 7); ctx.fill(); } } }
+  if (ph === 1) { ctx.fillStyle = '#f0f0f0'; for (let k = 0; k < 8; k++) { ctx.beginPath(); ctx.arc(cx + Math.sin(k * 2 + d) * gw * .8, cy + 10 + (k * 7) % 30, 3.5, 0, 7); ctx.fill(); } }
+  if (d >= 21) { const pale = Math.min(1, (d - 21) / 300); ctx.strokeStyle = `rgb(${200 + pale * 30},${110 + pale * 60},${110 + pale * 40})`; ctx.lineWidth = 6 - pale * 3; ctx.beginPath(); ctx.moveTo(cx, cy - 4); ctx.lineTo(cx, cy + H * .05); ctx.stroke(); }
+  ctx.fillStyle = '#3a2a1c'; ctx.font = '11px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText('coupe de la peau', 8, 16);
+});
+}
+</script>
+</body>
+</html>

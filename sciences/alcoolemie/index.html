@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>L'alcool dans le sang, heure par heure</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>L'alcool dans le sang, heure par heure</h1>
+  <p class="sub">Le foie élimine l'alcool à un rythme fixe, environ 0,15 g par litre de sang et par heure, quoi qu'on fasse. Ajoutez des verres et regardez quand on redescend.</p>
+  <div class="board"><div class="fig" style="--ar:1.6"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button id="d1">Un verre standard</button><button class="ghost" id="rst">Recommencer</button></div>
+  <div class="ctl"><label class="row">Poids <input type="range" id="m" min="45" max="110" step="1" value="70"><b id="mv"></b></label></div>
+  <div class="ctl"><button class="on" data-s="0.7">Homme</button><button data-s="0.6">Femme</button></div>
+  <div class="stats"><div class="st"><b id="sA">–</b><span>alcoolémie maximale</span></div><div class="st"><b id="sT">–</b><span>de retour sous 0,5 g/L après</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Un rythme qu'on ne peut pas accélérer</h2>
+  <p>Un verre standard (25 cl de bière à 5°, 10 cl de vin, 3 cl d'alcool fort) contient environ 10 g d'alcool pur. Absorbé en une demi-heure à une heure, il se répartit dans l'eau du corps : la concentration dépend du poids, et elle est plus élevée chez les femmes, dont le corps contient en moyenne moins d'eau (formule de Widmark).</p>
+  <p>Le foie l'élimine ensuite à vitesse à peu près constante, autour de 0,10 à 0,15 g/L par heure. Ni le café, ni la douche froide, ni l'effort n'accélèrent ce rythme. En France, la limite au volant est de 0,5 g/L de sang (0,2 g/L pour les jeunes conducteurs), et les réflexes sont déjà altérés en dessous.</p>
+  <p class="hint">Estimation moyenne pour l'illustration, à jeun ; les valeurs réelles varient beaucoup d'une personne à l'autre. Ne sert pas à savoir si l'on peut conduire.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, drinks = [], r = .7;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+let tnow = 0; $('d1').onclick = () => drinks.push(tnow); $('rst').onclick = () => { drinks = []; tnow = 0; };
+seg('[data-s]', b => r = +b.dataset.s);
+loop(dt => {
+  if (!W) return; tnow += dt * .25; const m = +$('m').value; $('mv').textContent = m + ' kg';
+  const bac = t => { let A = 0; drinks.forEach(d => { if (t > d) A += 10 * Math.min(1, (t - d) / .75); }); let c = 0, last = 0; for (let s = 0; s <= t; s += .02) { const a2 = (() => { let A2 = 0; drinks.forEach(d => { if (s > d) A2 += 10 * Math.min(1, (s - d) / .75); }); return A2; })(); c += (a2 - last) / (r * m) ; last = a2; c = Math.max(0, c - .15 * .02); } return c; };
+  const T = Math.max(12, tnow + 2), pts = []; let mx = 0, under = null; for (let s = 0; s <= T; s += .05) { const c = bac(s); pts.push([s, c]); if (c > mx) mx = c; if (mx >= .5 && c < .5 && under === null && s > 0) under = s; }
+  $('sA').textContent = fr(mx, 2) + ' g/L'; $('sT').textContent = under !== null ? fr(under - (drinks[0] || 0), 1) + ' h' : mx < .5 ? '–' : '…';
+  $('msg').innerHTML = !drinks.length ? 'Ajoutez des verres.' : mx >= .5 ? `${drinks.length} verre${drinks.length > 1 ? 's' : ''} : pic à <em>${fr(mx, 2)} g/L</em>, au-dessus de la limite de 0,5 g/L pendant plusieurs heures.` : `${drinks.length} verre${drinks.length > 1 ? 's' : ''} : pic à ${fr(mx, 2)} g/L.`;
+  const gx = W * .08, gy = H * .88, gw = W * .86, gh = H * .78, X = s => gx + s / T * gw, Y = c => gy - Math.min(1, c / 1.5) * gh;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H);
+  [[.5, '#ff6b57'], [.2, '#e0b354']].forEach(([v, c]) => { ctx.strokeStyle = c; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(gx, Y(v)); ctx.lineTo(gx + gw, Y(v)); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = c; ctx.font = '10px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText(fr(v, 1) + ' g/L', gx + 2, Y(v) - 3); });
+  ctx.strokeStyle = '#6cc3e0'; ctx.lineWidth = 2.5; ctx.beginPath(); pts.forEach(([s, c], i) => i ? ctx.lineTo(X(s), Y(c)) : ctx.moveTo(X(s), Y(c))); ctx.stroke();
+  ctx.fillStyle = '#bfae98'; ctx.textAlign = 'center'; for (let h = 0; h <= T; h += 2) ctx.fillText(h + ' h', X(h), gy + 12); drinks.forEach(d => { ctx.fillStyle = '#e0b354'; ctx.fillRect(X(d) - 3, gy - 10, 6, 10); });
+});
+}
+</script>
+</body>
+</html>

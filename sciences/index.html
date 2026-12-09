@@ -57,6 +57,16 @@ h2 small{font:400 15px Inter,sans-serif;color:var(--mute);margin-left:6px}
 {
 const G = '#e0b354', C = '#ff6b57', B = '#6cc3e0', V = '#8fd18a', I = '#f3eadb';
 const ICON = {
+  mainsFroides: `<rect width='72' height='56' fill='#0a0a20'/><ellipse cx='36' cy='10' rx='5' ry='6' fill='#f0a000'/><ellipse cx='36' cy='28' rx='9' ry='14' fill='#ffd060'/><ellipse cx='22' cy='38' rx='3' ry='4' fill='#5020a0'/><ellipse cx='50' cy='38' rx='3' ry='4' fill='#5020a0'/>`,
+  cicatrisation: `<rect width='72' height='56' fill='#e0b090'/><path d='M26 20L36 44L46 20Z' fill='#a01818'/><path d='M56 20V40' stroke='#e0a0a0' stroke-width='3'/>`,
+  sommeil: `<rect width='72' height='56' fill='#10142a'/><path d='M4 8H10V20H16V40H24V14H30V8H34V20H40V34H48V12H54V8' stroke='${B}' stroke-width='2' fill='none'/><path d='M60 4V50' stroke='${C}' stroke-width='2'/>`,
+  alcoolemie: `<rect width='72' height='56' fill='#1e1813'/><path d='M4 46L14 18L66 46' stroke='${B}' stroke-width='2' fill='none'/><path d='M4 32H68' stroke='${C}' stroke-dasharray='3 3'/>`,
+  vertige: `<rect width='72' height='56' fill='#1e1813'/><circle cx='30' cy='28' r='18' stroke='#d9b090' stroke-width='8' fill='none'/><circle cx='30' cy='28' r='18' stroke='${B}' stroke-width='4' fill='none'/><path d='M44 14Q50 20 46 26' stroke='${G}' stroke-width='3' fill='none'/>`,
+  irm: `<rect width='72' height='56' fill='#1e1813'/><ellipse cx='36' cy='18' rx='14' ry='4' stroke='rgba(243,234,219,.4)' fill='none'/><path d='M36 40L46 18' stroke='${G}' stroke-width='3'/><circle cx='46' cy='18' r='3' fill='${G}'/>`,
+  radiographie: `<rect width='72' height='56' fill='#000'/><ellipse cx='36' cy='28' rx='30' ry='16' fill='#555'/><rect x='6' y='20' width='60' height='5' fill='#eee'/><rect x='6' y='31' width='60' height='4' fill='#ddd'/>`,
+  fievre: `<rect width='72' height='56' fill='#1e1813'/><path d='M4 44H20Q28 14 40 14H52Q60 14 66 44' stroke='${C}' stroke-width='2' fill='none'/><path d='M4 44H14V12H50V44H68' stroke='${G}' stroke-dasharray='3 3' fill='none'/>`,
+  osmose: `<rect width='72' height='56' fill='#d8e4f0'/><circle cx='20' cy='28' r='13' fill='#c03030'/><path d='M50 18L54 22L58 18L62 24L58 30L62 36L56 38L52 34L46 36L46 28Z' fill='#c03030'/>`,
+  biceps: `<rect width='72' height='56' fill='#1e1813'/><path d='M20 6V36L56 30' stroke='#e8dcc0' stroke-width='5' stroke-linecap='round' fill='none'/><path d='M22 8Q34 22 26 34' stroke='#d06050' stroke-width='6' fill='none'/><rect x='54' y='30' width='8' height='8' fill='#6a6a6a'/>`,
   osCreux: `<rect width='72' height='56' fill='#1e1813'/><circle cx='22' cy='28' r='14' fill='#e8dcc0'/><circle cx='22' cy='28' r='8' fill='#c06040'/><path d='M42 28Q56 34 68 28' stroke='#e8dcc0' stroke-width='8' stroke-linecap='round' fill='none'/>`,
   coagulation: `<rect width='72' height='56' fill='#e8c8b0'/><rect y='16' width='72' height='24' fill='#b03030'/><rect y='40' width='30' height='4' fill='#e0a0a0'/><rect x='42' y='40' width='30' height='4' fill='#e0a0a0'/><circle cx='34' cy='40' r='3' fill='#ffe680'/><circle cx='38' cy='42' r='3' fill='#ffe680'/><path d='M30 38L42 44M30 44L42 38' stroke='#f0f0dc'/>`,
   reflexe: `<rect width='72' height='56' fill='#1e1813'/><path d='M6 20L28 30L40 52' stroke='#c9a07a' stroke-width='7' stroke-linecap='round' fill='none'/><rect x='56' y='14' width='10' height='28' fill='#5a5a5a'/><path d='M24 28L58 24' stroke='${B}'/><path d='M58 32L22 32' stroke='${C}'/>`,
@@ -915,7 +925,17 @@ const GROUPS = [
     ['medicament', 'Pourquoi prendre un médicament à heures régulières', 'Demi-vie, intervalle entre les prises et accumulation.'],
     ['reflexe', 'Le réflexe du genou', 'L\'arc réflexe : 40 ms, sans passer par le cerveau.'],
     ['coagulation', 'Comment une plaie s\'arrête de saigner', 'Plaquettes, fibrine, anticoagulants et hémophilie.'],
-    ['osCreux', 'Pourquoi les os longs sont creux', 'Même masse d\'os, en tube : bien plus résistant à la flexion.']]],
+    ['osCreux', 'Pourquoi les os longs sont creux', 'Même masse d\'os, en tube : bien plus résistant à la flexion.'],
+    ['biceps', 'Le biceps, un levier défavorable', 'Neuf fois plus de force que la charge, pour gagner en vitesse.'],
+    ['osmose', 'Le globule qui gonfle ou se ratatine', 'L\'eau traverse la membrane vers le côté le plus salé.'],
+    ['fievre', 'La fièvre, un thermostat déréglé exprès', 'La consigne relevée par le cerveau : frissons, puis sueurs.'],
+    ['radiographie', 'Pourquoi les os se voient aux rayons X', 'Absorption des rayons X : os, muscles, graisse et air.'],
+    ['irm', 'Ce que mesure une IRM', 'Résonance de l\'hydrogène et temps de retour selon les tissus.'],
+    ['vertige', 'Pourquoi la tête tourne après un manège', 'Le liquide de l\'oreille interne et la sensation de tourner à l\'envers.'],
+    ['alcoolemie', 'L\'alcool dans le sang, heure par heure', 'Le foie élimine 0,15 g/L par heure, ni plus vite ni moins vite.'],
+    ['sommeil', 'Se réveiller au bon moment', 'Cycles de 90 minutes et inertie du sommeil.'],
+    ['cicatrisation', 'Comment la peau cicatrise', 'Hémostase, inflammation, prolifération, remodelage.'],
+    ['mainsFroides', 'Pourquoi les mains et les pieds gèlent en premier', 'Vasoconstriction : le corps sacrifie les extrémités.']]],
 ];
 const KW = {
   'Médecine et corps humain': 'medecine corps humain sante coeur sang immunite vaccin respiration poumon diabete insuline medicament reflexe nerf os coagulation tension',

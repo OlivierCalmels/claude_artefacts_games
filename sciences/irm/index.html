@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ce que mesure une IRM</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Ce que mesure une IRM</h1>
+  <p class="sub">Dans le champ magnétique d'une IRM, les noyaux d'hydrogène de notre corps tournent comme des toupies. Une impulsion radio les bascule ; en revenant, ils émettent un signal qui dépend du tissu.</p>
+  <div class="board"><div class="fig" style="--ar:1.4"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Champ magnétique <input type="range" id="b" min="0.2" max="7" step="0.1" value="1.5"><b id="bv"></b></label></div>
+  <div class="ctl"><button id="rf">Impulsion radio</button></div>
+  <div class="stats"><div class="st"><b id="sF">–</b><span>fréquence de résonance</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Des toupies d'hydrogène</h2>
+  <p>Notre corps est fait d'eau et de graisses, riches en hydrogène. Chaque noyau d'hydrogène se comporte comme un minuscule aimant qui tourne sur lui-même. Dans le champ intense de l'IRM (1,5 ou 3 teslas, des dizaines de milliers de fois le champ terrestre), ces aimants s'orientent un peu plus dans le sens du champ et tournent autour de lui comme des toupies, à une fréquence précise : 42,6 MHz par tesla. C'est la <strong>résonance magnétique</strong>.</p>
+  <p>Une impulsion d'ondes radio à exactement cette fréquence les fait basculer. Ils reviennent ensuite à l'équilibre en émettant un signal radio, plus ou moins vite selon leur environnement : vite dans la graisse, lentement dans l'eau libre. Cette différence de temps de retour donne le contraste entre les tissus, sans aucun rayonnement ionisant.</p>
+  <p class="hint">Temps de relaxation T1 schématiques : graisse 0,25 s, matière blanche 0,8 s, liquide 3 s, ralentis pour l'animation.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, t = 0, rf = -1;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const TIS = [['graisse', .25, '#e0b354'], ['matière blanche', .8, '#c9ccd2'], ['liquide', 3, '#6cc3e0']];
+$('rf').onclick = () => rf = 0;
+loop(dt => {
+  if (!W) return; t += dt; if (rf >= 0) rf += dt / 3; const B = +$('b').value, f = 42.58 * B; $('bv').textContent = fr(B, 1) + ' T'; $('sF').textContent = fr(f, 1) + ' MHz';
+  $('msg').innerHTML = rf < 0 ? 'Les noyaux s\'alignent sur le champ et tournent autour de lui. Envoyez une impulsion radio.' : rf < 1.5 ? 'Basculés par l\'impulsion, ils reviennent à l\'équilibre <em>à des vitesses différentes selon le tissu</em> : c\'est le contraste de l\'image.' : 'Tous revenus. Le temps de retour a révélé la nature de chaque tissu.';
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); const cw = W / 3;
+  TIS.forEach(([n, T1, col], i) => { const cx = cw * (i + .5), cy = H * .45, Lr = Math.min(cw, H) * .32; const tip = rf < 0 ? 0 : rf < .02 ? 1 : Math.exp(-(rf - .02) / T1 * 1.0), th = tip * Math.PI / 2, ph = t * f * .05;
+    ctx.strokeStyle = 'rgba(243,234,219,.2)'; ctx.beginPath(); ctx.ellipse(cx, cy - Lr * Math.cos(th), Lr * Math.sin(th) + 1, (Lr * Math.sin(th)) * .3 + 1, 0, 0, 7); ctx.stroke();
+    const ex = cx + Math.sin(th) * Math.cos(ph) * Lr, ey = cy - Math.cos(th) * Lr + Math.sin(th) * Math.sin(ph) * Lr * .3; ctx.strokeStyle = col; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(ex, ey); ctx.stroke(); ctx.fillStyle = col; ctx.beginPath(); ctx.arc(ex, ey, 6, 0, 7); ctx.fill();
+    ctx.fillStyle = '#f3eadb'; ctx.font = '600 12px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText(n, cx, H * .82); const sig = Math.sin(th); ctx.fillStyle = `rgba(243,234,219,${1 - tip})`; ctx.fillRect(cx - 20, H * .87, 40, 10); ctx.fillStyle = '#bfae98'; ctx.font = '10px Inter,sans-serif'; ctx.fillText('aimantation revenue', cx, H * .97); });
+  ctx.strokeStyle = 'rgba(108,195,224,.4)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(10, H * .7); ctx.lineTo(10, H * .1); ctx.stroke(); ctx.fillStyle = '#6cc3e0'; ctx.font = '10px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText('champ', 14, H * .1 + 4);
+});
+}
+</script>
+</body>
+</html>
