@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pourquoi tempérer le chocolat</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Pourquoi tempérer le chocolat</h1>
+  <p class="sub">Le beurre de cacao peut cristalliser de six façons. Une seule donne un chocolat brillant qui casse net. Suivez la courbe de température.</p>
+  <div class="board"><div class="fig" style="--ar:1.5"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Fondre à <input type="range" id="a" min="35" max="55" step="1" value="50"><b id="av"></b></label></div>
+  <div class="ctl"><label class="row">Refroidir à <input type="range" id="b" min="20" max="34" step="1" value="27"><b id="bv"></b></label></div>
+  <div class="ctl"><label class="row">Remonter à <input type="range" id="c" min="24" max="36" step="0.5" value="31.5"><b id="cvv"></b></label></div>
+  <div class="ctl"><button id="go">Mouler et laisser durcir</button></div>
+  <div class="stats"><div class="st"><b id="sF">–</b><span>forme cristalline dominante</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Six cristaux, un seul bon</h2>
+  <p>Le beurre de cacao est <strong>polymorphe</strong> : en se solidifiant, ses molécules peuvent s'empiler de six manières différentes, notées I à VI, qui fondent à des températures différentes (de 17 à 36 °C). Seule la forme V fond vers 34 °C, donne un chocolat brillant, qui casse net et fond en bouche sans fondre dans la main.</p>
+  <p>Le tempérage consiste à tout faire fondre (pour effacer tous les cristaux), à refroidir pour former des germes de cristaux, puis à remonter légèrement la température : les formes instables refondent, il ne reste que des germes de forme V, qui guideront toute la cristallisation. Un chocolat mal tempéré est terne, mou, et se couvre de traces blanchâtres (le blanchiment gras).</p>
+  <p class="hint">Courbe pour un chocolat noir : fondre à 50-55 °C, refroidir à 27-28 °C, remonter à 31-32 °C. Le lait et l'ivoire demandent quelques degrés de moins.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, done = false;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+$('go').onclick = () => done = true; ['a', 'b', 'c'].forEach(id => $(id).addEventListener('input', () => done = false));
+loop(() => {
+  if (!W) return; const a = +$('a').value, b = +$('b').value, c = +$('c').value; $('av').textContent = a + ' °C'; $('bv').textContent = b + ' °C'; $('cvv').textContent = fr(c, 1) + ' °C';
+  let form, ok = false; if (a < 45) form = 'mélange (cristaux mal effacés)'; else if (c >= 33.5) form = 'aucun germe : forme IV au refroidissement'; else if (c < 29.5) form = 'formes III et IV'; else if (b > 29) form = 'peu de germes, forme V lente'; else { form = 'forme V'; ok = true; }
+  $('sF').textContent = form; $('msg').innerHTML = !done ? 'Réglez la courbe, puis moulez.' : ok ? '<em>Tempérage réussi</em> : chocolat brillant, qui casse net.' : '<em>Chocolat terne et mou</em>, qui blanchira en surface.';
+  const gx = W * .1, gy = H * .85, gw = W * .55, gh = H * .7, X = k => gx + gw * k, Y = T => gy - (T - 15) / 45 * gh;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = 'rgba(143,209,138,.12)'; ctx.fillRect(gx, Y(32), gw, Y(31) - Y(32)); ctx.fillRect(gx, Y(28), gw, Y(27) - Y(28));
+  ctx.strokeStyle = '#e0b354'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(X(0), Y(20)); ctx.lineTo(X(.2), Y(a)); ctx.lineTo(X(.35), Y(a)); ctx.lineTo(X(.6), Y(b)); ctx.lineTo(X(.75), Y(c)); ctx.lineTo(X(1), Y(c)); ctx.stroke();
+  ctx.fillStyle = '#bfae98'; ctx.font = '10px Inter,sans-serif'; ctx.textAlign = 'right'; [20, 30, 40, 50].forEach(T => ctx.fillText(T + ' °C', gx - 4, Y(T) + 3)); ctx.textAlign = 'center'; ctx.fillText('fondre', X(.27), Y(a) - 6); ctx.fillText('refroidir', X(.6), Y(b) + 14); ctx.fillText('remonter', X(.85), Y(c) - 6);
+  const tx = W * .72, ty = H * .3, tw = W * .24, th = H * .4; if (done) { ctx.fillStyle = ok ? '#4a2a18' : '#6a4a38'; ctx.fillRect(tx, ty, tw, th); ctx.strokeStyle = ok ? '#3a2010' : '#5a3a28'; ctx.lineWidth = 2; for (let i = 1; i < 3; i++) { ctx.beginPath(); ctx.moveTo(tx + tw * i / 3, ty); ctx.lineTo(tx + tw * i / 3, ty + th); ctx.stroke(); } for (let i = 1; i < 4; i++) { ctx.beginPath(); ctx.moveTo(tx, ty + th * i / 4); ctx.lineTo(tx + tw, ty + th * i / 4); ctx.stroke(); }
+    if (ok) { ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.beginPath(); ctx.moveTo(tx + 6, ty + 6); ctx.lineTo(tx + tw * .5, ty + 6); ctx.lineTo(tx + 6, ty + th * .5); ctx.fill(); } else { ctx.fillStyle = 'rgba(220,210,190,.35)'; for (let k = 0; k < 30; k++) { ctx.beginPath(); ctx.arc(tx + (k * 37) % tw, ty + (k * 23) % th, 3, 0, 7); ctx.fill(); } } }
+});
+}
+</script>
+</body>
+</html>

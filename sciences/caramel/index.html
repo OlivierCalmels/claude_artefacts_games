@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Les températures du sucre</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Les températures du sucre</h1>
+  <p class="sub">Un sirop de sucre passe par une série d'états bien précis selon sa température : du nappé au caramel brûlé. Chauffez.</p>
+  <div class="board"><div class="fig" style="--ar:1.3"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Température du sirop <input type="range" id="t" min="100" max="200" step="1" value="110"><b id="tv"></b></label></div>
+  <div class="stats"><div class="st"><b id="sS">–</b><span>stade</span></div><div class="st"><b id="sW">–</b><span>eau restante</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Évaporer, puis décomposer</h2>
+  <p>Un sirop de sucre bout à une température qui monte à mesure que l'eau s'évapore : la température indique donc la concentration en sucre. Les confiseurs repèrent ces stades en laissant tomber une goutte dans l'eau froide : nappé (110 °C), petit et grand boulé (pour les fondants et les guimauves), petit et grand cassé, où la goutte durcit et casse net (pour les sucettes et les nougatines).</p>
+  <p>Au-delà de 160 °C environ, il ne reste presque plus d'eau et le sucre lui-même se décompose : ses molécules se cassent et se recombinent en centaines de composés colorés et parfumés. C'est la <strong>caramélisation</strong>, différente de la réaction de Maillard car elle n'a pas besoin de protéines. Au-delà de 190 °C, le caramel devient amer et brûle.</p>
+  <p class="hint">Stades et températures usuels en confiserie. Teneur en eau approximative selon la température d'ébullition.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, t = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const ST = [[100, 'sirop', 'liquide, pour les sorbets et les fruits pochés'], [110, 'nappé', 'il nappe une cuillère'], [116, 'petit boulé', 'la goutte forme une boule molle : fondants'], [121, 'grand boulé', 'boule ferme : guimauves, meringue italienne'], [130, 'petit cassé', 'la goutte devient dure mais collante : nougats'], [145, 'grand cassé', 'dur et cassant : sucettes, sucre d\'orge'], [155, 'caramel clair', 'il commence à dorer'], [170, 'caramel blond', 'arômes de caramel'], [180, 'caramel brun', 'goût intense, légère amertume'], [190, 'caramel brûlé', 'amer, fumée : trop tard']];
+loop(dt => {
+  if (!W) return; t += dt; const T = +$('t').value, st = ST.filter(s => T >= s[0]).pop(), water = Math.max(0, 30 - (T - 100) * .4) * (T < 160 ? 1 : .2);
+  $('tv').textContent = T + ' °C'; $('sS').textContent = st[1]; $('sW').textContent = fr(Math.max(.5, water), 0) + ' %';
+  $('msg').innerHTML = `<em>${st[1][0].toUpperCase() + st[1].slice(1)}</em> : ${st[2]}.`;
+  const c = T < 155 ? [250, 248, 240, .5 + (T - 100) / 110] : T < 190 ? [230 - (T - 155) * 3.5, 170 - (T - 155) * 3.6, 60 - (T - 155) * 1.2, 1] : [60, 30, 15, 1];
+  const cx = W * .4, cy = H * .58, R0 = Math.min(W, H) * .3;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#9aa0a8'; ctx.fillRect(cx - R0 - 8, cy - R0 * .2, 2 * R0 + 16, R0 * .9); ctx.fillRect(cx + R0 + 8, cy - R0 * .1, R0 * .6, 8);
+  ctx.fillStyle = `rgba(${c[0]},${c[1]},${c[2]},${c[3]})`; ctx.fillRect(cx - R0, cy, 2 * R0, R0 * .65);
+  ctx.fillStyle = 'rgba(255,255,255,.5)'; for (let k = 0; k < (T < 160 ? 14 : 5); k++) { ctx.beginPath(); ctx.arc(cx - R0 + ((k * 47) % (2 * R0)), cy + R0 * .6 - ((t * 40 + k * 21) % (R0 * .6)), 3, 0, 7); ctx.fill(); }
+  if (T >= 188) { ctx.fillStyle = 'rgba(120,120,120,.4)'; for (let k = 0; k < 6; k++) { ctx.beginPath(); ctx.arc(cx - R0 / 2 + k * R0 * .2, cy - 20 - ((t * 25 + k * 30) % 60), 12, 0, 7); ctx.fill(); } }
+  const gx = W * .82, gy = H * .1, gh = H * .8; ST.forEach(([tt, n]) => { const y = gy + gh * (1 - (tt - 100) / 100); ctx.fillStyle = tt === st[0] ? '#e0b354' : '#6a5a48'; ctx.fillRect(gx, y - 1, 10, 2); }); ctx.fillStyle = '#ff6b57'; ctx.fillRect(gx - 4, gy + gh * (1 - (T - 100) / 100) - 2, 18, 4);
+  ctx.fillStyle = '#bfae98'; ctx.font = '10px Inter,sans-serif'; ctx.textAlign = 'right'; ctx.fillText('200 °C', gx - 6, gy + 4); ctx.fillText('100 °C', gx - 6, gy + gh);
+});
+}
+</script>
+</body>
+</html>

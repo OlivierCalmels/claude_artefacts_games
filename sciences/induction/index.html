@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>L'induction chauffe la casserole, pas la plaque</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>L'induction chauffe la casserole, pas la plaque</h1>
+  <p class="sub">Sous la vitrocéramique d'une plaque à induction, une bobine crée un champ magnétique qui change 25 000 fois par seconde. Posez différents objets dessus.</p>
+  <div class="board"><div class="fig" style="--ar:1.4"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="on" data-o="0">Casserole en fonte</button><button data-o="1">Casserole en inox magnétique</button><button data-o="2">Casserole en aluminium</button><button data-o="3">Votre main</button></div>
+  <div class="ctl"><button id="go">Allumer</button></div>
+  <div class="stats"><div class="st"><b id="sT">–</b><span>température du fond</span></div><div class="st"><b id="sP">–</b><span>température de la plaque</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Des courants dans le métal</h2>
+  <p>Un champ magnétique qui varie très vite fait circuler des courants électriques tourbillonnants dans un métal posé dessus : ce sont les <strong>courants de Foucault</strong>. Ils chauffent le métal par effet Joule, directement dans le fond de la casserole. La plaque elle-même ne chauffe pas, sauf par contact avec la casserole chaude, et elle refroidit vite quand on l'enlève.</p>
+  <p>Pour que ça marche bien, il faut un métal magnétique (fonte, acier, inox magnétique), qui concentre le champ dans une fine couche et y résiste assez pour chauffer. Une casserole en aluminium ou en cuivre conduit trop bien l'électricité et n'est pas magnétique : elle chauffe très peu sur une plaque ordinaire. La main, faiblement conductrice, ne chauffe pas.</p>
+  <p class="hint">Rendement de chauffe schématique : fonte et acier magnétique ≈ 90 %, aluminium ≈ 5 % sur une plaque standard, tissus vivants ≈ 0.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, o = 0, on = false, T = 20, Tp = 20, t = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const EFF = [.9, .85, .05, 0], NAMES = ['La fonte', 'L\'inox magnétique', 'L\'aluminium', 'La main'];
+seg('[data-o]', b => { o = +b.dataset.o; T = 20; Tp = 20; }); $('go').onclick = () => on = !on;
+loop(dt => {
+  if (!W) return; t += dt; $('go').textContent = on ? 'Éteindre' : 'Allumer'; if (on) T += (EFF[o] * 60 - (T - 20) * .05) * dt * (o === 3 ? 0 : 1); else T += (20 - T) * dt * .05; T = Math.min(T, 250); Tp += ((T - 20) * .5 + 20 - Tp) * dt * .3;
+  $('sT').textContent = fr(T, 0) + ' °C'; $('sP').textContent = fr(Tp, 0) + ' °C';
+  $('msg').innerHTML = !on ? 'Plaque éteinte.' : o === 3 ? 'La main ne chauffe pas : <em>aucun courant</em> ne s\'y forme. (Ne posez quand même pas la main sur une casserole chaude.)' : o === 2 ? 'L\'aluminium, non magnétique et très conducteur, <em>chauffe à peine</em>.' : `${NAMES[o]} chauffe <em>directement dans son fond</em> : la plaque ne chauffe que par contact.`;
+  const cx = W / 2, py = H * .7;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#1a1a1a'; ctx.fillRect(W * .1, py, W * .8, 16); ctx.strokeStyle = 'rgba(255,255,255,.15)'; ctx.beginPath(); ctx.arc(cx, py + 8, W * .2, 0, 7); ctx.stroke();
+  ctx.strokeStyle = '#c87533'; ctx.lineWidth = 3; for (let k = 0; k < 6; k++) { ctx.beginPath(); ctx.ellipse(cx, py + 26, W * .04 + k * W * .03, 6, 0, 0, 7); ctx.stroke(); }
+  if (on) { ctx.strokeStyle = `rgba(108,195,224,${.3 + .2 * Math.sin(t * 20)})`; ctx.lineWidth = 1.5; for (let k = -3; k <= 3; k++) { ctx.beginPath(); ctx.moveTo(cx + k * W * .04, py + 26); ctx.quadraticCurveTo(cx + k * W * .06, py - 30, cx + k * W * .04 * 1.3, py - 70); ctx.stroke(); } }
+  if (o < 3) { const hot = Math.min(1, (T - 20) / 200); ctx.fillStyle = o === 2 ? '#c8ccd0' : o === 0 ? '#3a3a3a' : '#9aa0a8'; ctx.fillRect(cx - W * .22, py - H * .3, W * .44, H * .3 - 2); ctx.fillStyle = `rgba(255,${120 - hot * 80},40,${hot})`; ctx.fillRect(cx - W * .22, py - 10, W * .44, 8);
+    if (on && EFF[o] > .5) { ctx.strokeStyle = 'rgba(255,220,120,.7)'; ctx.lineWidth = 1.5; for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.ellipse(cx, py - 6, W * (.06 + k * .05), 3, 0, t * 5 + k, t * 5 + k + 4); ctx.stroke(); } }
+    if (T > 100) { ctx.fillStyle = 'rgba(230,230,230,.3)'; for (let k = 0; k < 5; k++) { ctx.beginPath(); ctx.arc(cx - W * .12 + k * W * .06, py - H * .3 - ((t * 30 + k * 15) % 50), 8, 0, 7); ctx.fill(); } } }
+  else { ctx.fillStyle = '#d9b090'; ctx.beginPath(); ctx.ellipse(cx, py - 14, W * .16, 14, 0, 0, 7); ctx.fill(); for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.ellipse(cx - W * .1 + k * W * .06, py - 34, 8, 18, 0, 0, 7); ctx.fill(); } }
+  ctx.fillStyle = '#bfae98'; ctx.font = '11px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText('bobine sous la vitre', 8, py + 44);
+});
+}
+</script>
+</body>
+</html>

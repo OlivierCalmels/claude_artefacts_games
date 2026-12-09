@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pourquoi l'oignon fait pleurer</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Pourquoi l'oignon fait pleurer</h1>
+  <p class="sub">Couper un oignon brise ses cellules et déclenche une réaction chimique qui libère un gaz irritant. Un couteau aiguisé et un oignon froid font toute la différence.</p>
+  <div class="board"><div class="fig" style="--ar:1.4"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="on" data-k="1">Couteau aiguisé</button><button data-k="0">Couteau émoussé</button></div>
+  <div class="ctl"><button class="on" data-t="20">Oignon à température ambiante</button><button data-t="4">Oignon sorti du réfrigérateur</button></div>
+  <div class="ctl"><button id="cut">Émincer</button><button class="ghost" id="rst">Nouvel oignon</button></div>
+  <div class="stats"><div class="st"><b id="sG">–</b><span>gaz lacrymal libéré</span></div><div class="st"><b id="sL">–</b><span>larmes</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Une arme chimique de défense</h2>
+  <p>Les cellules de l'oignon contiennent, séparés, des composés soufrés et une enzyme, l'alliinase. Quand on écrase les cellules, ils se rencontrent : une cascade de réactions produit un gaz volatil, le <em>syn</em>-propanethial-S-oxyde, qui forme un peu d'acide au contact de l'humidité des yeux. Les nerfs de l'œil déclenchent alors les larmes pour le chasser. C'est une défense de la plante contre les animaux qui la mangent.</p>
+  <p>Un couteau bien aiguisé coupe les cellules au lieu de les écraser : il en brise beaucoup moins. Le froid ralentit l'enzyme et rend le gaz moins volatil. Respirer par la bouche ou couper sous une hotte aide aussi. Les rinçages ou la mie de pain dans la bouche, en revanche, relèvent surtout de la légende.</p>
+  <p class="hint">Quantité de gaz proportionnelle au nombre de cellules écrasées et à l'activité de l'enzyme, qui double environ tous les 10 °C.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, sharp = 1, temp = 20, cuts = 0, gas = 0, tears = 0, parts = [];
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+seg('[data-k]', b => sharp = +b.dataset.k); seg('[data-t]', b => temp = +b.dataset.t);
+$('rst').onclick = () => { cuts = 0; gas = 0; tears = 0; parts = []; };
+$('cut').onclick = () => { if (cuts >= 12) return; cuts++; const g = (sharp ? .2 : 1) * Math.pow(2, (temp - 20) / 10); gas += g; for (let k = 0; k < 15 * g; k++) parts.push({x: W * (.3 + cuts * .03), y: H * .6, vx: (R.rand() - .3) * 30, vy: -20 - R.rand() * 30, life: 3}); };
+loop(dt => {
+  if (!W) return; gas = Math.max(0, gas - dt * .08); tears += (gas > 1.5 ? (gas - 1.5) * dt * .3 : -dt * .05); tears = Math.max(0, Math.min(1, tears));
+  $('sG').textContent = fr(gas, 1); $('sL').textContent = tears > .6 ? 'beaucoup' : tears > .2 ? 'quelques-unes' : 'aucune';
+  $('msg').innerHTML = !cuts ? 'Émincez l\'oignon.' : tears > .6 ? '<em>Les yeux pleurent</em> : beaucoup de cellules écrasées et un gaz très volatil.' : tears > .2 ? 'Ça pique un peu.' : sharp && temp < 10 ? '<em>Presque pas de larmes</em> : couteau tranchant et oignon froid.' : 'Pour l\'instant, ça va.';
+  parts.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; }); parts = parts.filter(p => p.life > 0);
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#a0723e'; ctx.fillRect(W * .1, H * .7, W * .8, 14);
+  const ox = W * .45, oy = H * .6; ctx.fillStyle = '#e8d8c0'; ctx.beginPath(); ctx.ellipse(ox, oy, W * .18, H * .14, 0, 0, 7); ctx.fill(); ctx.strokeStyle = '#c9b090'; for (let r = 1; r < 5; r++) { ctx.beginPath(); ctx.ellipse(ox, oy, W * .18 * r / 5, H * .14 * r / 5, 0, 0, 7); ctx.stroke(); }
+  for (let k = 0; k < cuts; k++) { const x = W * .3 + k * W * .025; ctx.strokeStyle = sharp ? '#16120e' : '#8a6a4a'; ctx.lineWidth = sharp ? 1.5 : 4; ctx.beginPath(); ctx.moveTo(x, oy - H * .14); ctx.lineTo(x, oy + H * .14); ctx.stroke(); }
+  parts.forEach(p => { ctx.fillStyle = `rgba(220,230,160,${p.life / 3 * .7})`; ctx.beginPath(); ctx.arc(p.x, p.y, 3, 0, 7); ctx.fill(); });
+  const ex = W * .78, ey = H * .2; ctx.fillStyle = '#d9b090'; ctx.beginPath(); ctx.arc(ex, ey, 26, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; [-9, 9].forEach(d => { ctx.beginPath(); ctx.ellipse(ex + d, ey - 4, 6, tears > .6 ? 2 : 4, 0, 0, 7); ctx.fill(); });
+  if (tears > .2) { ctx.fillStyle = '#9bd0ff'; [-9, 9].forEach(d => { ctx.beginPath(); ctx.arc(ex + d, ey + 6 + (performance.now() / 20 % 20) * tears, 2.5, 0, 7); ctx.fill(); }); }
+});
+}
+</script>
+</body>
+</html>

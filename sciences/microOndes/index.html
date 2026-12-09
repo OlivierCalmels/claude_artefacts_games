@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Les points chauds du micro-ondes</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Les points chauds du micro-ondes</h1>
+  <p class="sub">Dans un four à micro-ondes, les ondes forment des ventres et des nœuds fixes : certains endroits chauffent fort, d'autres presque pas. Retirez le plateau tournant et chauffez une plaque de chocolat.</p>
+  <div class="board"><div class="fig" style="--ar:1.2"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="on" data-r="0">Sans plateau tournant</button><button data-r="1">Avec plateau tournant</button></div>
+  <div class="ctl"><button id="go">Chauffer</button><button class="ghost" id="rst">Nouvelle plaque</button></div>
+  <div class="stats"><div class="st"><b id="sD">–</b><span>distance entre deux points fondus</span></div><div class="st"><b id="sC">–</b><span>vitesse de la lumière déduite</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Des ondes stationnaires</h2>
+  <p>Le four est une boîte métallique : les micro-ondes s'y réfléchissent sur les parois et se superposent. Elles forment une <strong>onde stationnaire</strong>, avec des ventres où le champ est intense et des nœuds où il est presque nul. Les aliments chauffent fort aux ventres et peu aux nœuds. Le plateau tournant promène l'aliment à travers ces zones pour égaliser la cuisson.</p>
+  <p>On peut en tirer une jolie mesure : sans plateau, une plaque de chocolat fond par taches espacées d'une demi-longueur d'onde, environ 6 cm. La fréquence est écrite sur le four (2,45 GHz) : vitesse = 2 × distance × fréquence, soit environ 300 000 km/s. La vitesse de la lumière, mesurée dans sa cuisine.</p>
+  <p class="hint">Champ stationnaire schématique dans une cavité, longueur d'onde 12,2 cm (2,45 GHz). Fusion du chocolat au-delà d'un seuil de chaleur reçue.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, rot = 0, run = false, heat = null, ang = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const N = 60; const reset = () => { heat = new Float32Array(N * N); run = false; }; reset();
+seg('[data-r]', b => { rot = +b.dataset.r; reset(); }); $('go').onclick = () => run = !run; $('rst').onclick = reset;
+const lam = 12.2, L = 30; // cm, plaque de 30 cm
+const field = (x, y) => { const k = 2 * Math.PI / lam; return (Math.cos(k * x * 1.0 + .6) * Math.cos(k * y * .98 + 1.1)) ** 2 + .3 * (Math.sin(k * (x + y) * .7)) ** 2 * .3; };
+loop(dt => {
+  if (!W) return; $('go').textContent = run ? 'Arrêter' : 'Chauffer'; if (run) { ang += rot ? dt * .6 : 0; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x0 = (i / N - .5) * L, y0 = (j / N - .5) * L, c = Math.cos(ang), s = Math.sin(ang); const x = x0 * c - y0 * s + 15, y = x0 * s + y0 * c + 15; heat[j * N + i] += field(x, y) * dt * .6; } }
+  const melted = [...heat].filter(v => v > 1).length / (N * N);
+  $('sD').textContent = !rot && melted > .02 ? '≈ 6,1 cm' : '–'; $('sC').textContent = !rot && melted > .02 ? '≈ 299 000 km/s' : '–';
+  $('msg').innerHTML = !melted ? 'Lancez le four.' : rot ? 'Avec le plateau tournant, la chaleur se répartit : <em>le chocolat fond plus uniformément</em>.' : '<em>Taches fondues</em> aux ventres de l\'onde, espacées d\'environ 6 cm : une demi-longueur d\'onde.';
+  const S = Math.min(W, H) * .85, ox = (W - S) / 2, oy = (H - S) / 2, cs = S / N; ctx.fillStyle = '#2a2a2a'; ctx.fillRect(0, 0, W, H);
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const v = heat[j * N + i]; ctx.fillStyle = v > 1 ? `rgb(${120 + Math.min(60, (v - 1) * 40)},${70 + Math.min(30, (v - 1) * 20)},40)` : '#4a2a18'; ctx.fillRect(ox + i * cs, oy + j * cs, cs + .5, cs + .5); }
+  if (run) { ctx.fillStyle = 'rgba(255,220,120,.08)'; ctx.fillRect(0, 0, W, H); }
+});
+}
+</script>
+</body>
+</html>

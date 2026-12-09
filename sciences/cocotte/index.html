@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La cocotte-minute et l'altitude</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La cocotte-minute et l'altitude</h1>
+  <p class="sub">L'eau bout à 100 °C au niveau de la mer, mais à 120 °C sous pression, et à 70 °C au sommet de l'Everest. Or c'est la température qui cuit les aliments.</p>
+  <div class="board"><div class="fig" style="--ar:1.4"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Pression <input type="range" id="p" min="0.3" max="2.2" step="0.01" value="1"><b id="pv"></b></label></div>
+  <div class="ctl"><button data-p="0.33">Sommet de l'Everest</button><button data-p="0.7">Mont Blanc</button><button class="on" data-p="1">Niveau de la mer</button><button data-p="2">Cocotte-minute</button></div>
+  <div class="stats"><div class="st"><b id="sT">–</b><span>l'eau bout à</span></div><div class="st"><b id="sC">–</b><span>cuisson de pommes de terre (20 min à 100 °C)</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Pression et ébullition</h2>
+  <p>L'eau bout quand la pression de sa vapeur égale la pression de l'air au-dessus d'elle. En altitude, l'air pèse moins : l'eau bout plus tôt, à 85 °C environ au sommet du mont Blanc et vers 70 °C au sommet de l'Everest. Les pâtes y cuisent mal, et un œuf dur y devient impossible. À l'inverse, dans une cocotte-minute fermée, la vapeur s'accumule, la pression double et l'eau ne bout qu'à 120 °C environ.</p>
+  <p>Les réactions de la cuisson (ramollissement des fibres végétales, coagulation des protéines) vont environ deux fois plus vite tous les 10 °C. À 120 °C, la cuisson est donc 3 à 4 fois plus rapide. Le même principe sert aux autoclaves qui stérilisent le matériel médical.</p>
+  <p class="hint">Température d'ébullition par la formule de Clausius-Clapeyron (chaleur de vaporisation 40,7 kJ/mol). Vitesse de cuisson doublée tous les 10 °C (ordre de grandeur).</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, t = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+document.querySelectorAll('[data-p]').forEach(b => b.addEventListener('click', () => { document.querySelectorAll('[data-p]').forEach(x => x.classList.toggle('on', x === b)); $('p').value = b.dataset.p; }));
+loop(dt => {
+  if (!W) return; t += dt; const p = +$('p').value, Tb = 1 / (1 / 373.15 - 8.314 / 40700 * Math.log(p)) - 273.15, cook = 20 / Math.pow(2, (Tb - 100) / 10);
+  $('pv').textContent = fr(p, 2) + ' bar'; $('sT').textContent = fr(Tb, 0) + ' °C'; $('sC').textContent = cook > 120 ? 'plus de 2 h' : fr(cook, 0) + ' min';
+  $('msg').innerHTML = p > 1.5 ? `Sous pression, l'eau bout à <em>${fr(Tb, 0)} °C</em> : cuisson ${fr(20 / cook, 1)} fois plus rapide.` : p < .5 ? `Au sommet de l'Everest, l'eau bout à <em>${fr(Tb, 0)} °C</em> : les pommes de terre cuisent à peine.` : p < .9 ? `En montagne, l'eau bout à ${fr(Tb, 0)} °C : il faut cuire plus longtemps.` : 'Au niveau de la mer, l\'eau bout à 100 °C.';
+  const cx = W * .45, cy = H * .6, pw = W * .45, ph = H * .4, press = p > 1.2;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#c9ccd2'; ctx.fillRect(cx - pw / 2, cy - ph / 2, pw, ph);
+  if (press) { ctx.fillStyle = '#9aa0a8'; ctx.fillRect(cx - pw / 2 - 6, cy - ph / 2 - 12, pw + 12, 14); ctx.fillStyle = '#3a3a3a'; ctx.fillRect(cx - 6, cy - ph / 2 - 26, 12, 14); const s = Math.sin(t * 10); ctx.fillStyle = 'rgba(230,230,230,.5)'; for (let k = 0; k < 5; k++) { ctx.beginPath(); ctx.arc(cx + s * 4, cy - ph / 2 - 30 - k * 12 - ((t * 60) % 12), 6 + k * 2, 0, 7); ctx.fill(); } }
+  ctx.fillStyle = '#6a9ac8'; ctx.fillRect(cx - pw / 2 + 6, cy - ph / 2 + 18, pw - 12, ph - 24); ctx.fillStyle = '#e8d8a0'; [[-.2, .2], [.15, .25], [0, .05]].forEach(([u, v]) => { ctx.beginPath(); ctx.ellipse(cx + u * pw, cy + v * ph, pw * .1, ph * .1, .3, 0, 7); ctx.fill(); });
+  ctx.fillStyle = 'rgba(255,255,255,.7)'; for (let k = 0; k < 20; k++) { ctx.beginPath(); ctx.arc(cx - pw / 2 + 10 + ((k * 41) % (pw - 20)), cy + ph / 2 - 8 - ((t * 50 + k * 19) % (ph - 30)), 2.5, 0, 7); ctx.fill(); }
+  const mx = W * .86, my = H * .2, mh = H * .65; ctx.fillStyle = '#3a3a3a'; ctx.fillRect(mx - 4, my, 8, mh); const f = (Tb - 60) / 70; ctx.fillStyle = '#ff6b57'; ctx.fillRect(mx - 3, my + mh * (1 - f), 6, mh * f); ctx.fillStyle = '#bfae98'; ctx.font = '10px Inter,sans-serif'; ctx.textAlign = 'right'; ctx.fillText('130 °C', mx - 8, my + 4); ctx.fillText('60 °C', mx - 8, my + mh);
+});
+}
+</script>
+</body>
+</html>

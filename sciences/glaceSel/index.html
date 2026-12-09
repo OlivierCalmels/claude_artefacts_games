@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Faire une glace avec de la glace et du sel</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Faire une glace avec de la glace et du sel</h1>
+  <p class="sub">Mélanger du sel à de la glace pilée fait chuter la température bien en dessous de 0 °C. C'est ainsi qu'on faisait les sorbets avant les congélateurs.</p>
+  <div class="board"><div class="fig" style="--ar:1.3"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Sel pour 1 kg de glace <input type="range" id="s" min="0" max="350" step="5" value="150"><b id="sv"></b></label></div>
+  <div class="ctl"><button id="go">Mélanger et tourner la sorbetière</button><button class="ghost" id="rst">Recommencer</button></div>
+  <div class="stats"><div class="st"><b id="sT">–</b><span>température du mélange</span></div><div class="st"><b id="sC">–</b><span>crème</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Fondre en prenant de la chaleur</h2>
+  <p>Le sel abaisse la température de fusion de la glace : de l'eau salée reste liquide bien en dessous de 0 °C. Au contact du sel, la glace se met donc à fondre. Or fondre demande de l'énergie, qui est prise au mélange lui-même : il se refroidit, jusqu'à la température de fusion de l'eau salée. Avec environ 23 % de sel, on atteint −21 °C, le point eutectique.</p>
+  <p>Un seau de glace et de gros sel autour d'un récipient de crème sucrée, que l'on remue pour former de petits cristaux : voilà la sorbetière d'autrefois. Le même phénomène explique le salage des routes, à l'inverse : le sel fait fondre la neige, tant qu'il ne fait pas plus froid que −10 °C environ.</p>
+  <p class="hint">Température d'équilibre approchée à partir de l'abaissement cryoscopique de NaCl, plafonnée au point eutectique (−21,1 °C à 23,3 % de sel). La crème prend vers −5 °C.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, T = -1, run = false, cream = 20, t = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+$('go').onclick = () => run = true; $('rst').onclick = () => { run = false; T = -1; cream = 20; };
+loop(dt => {
+  if (!W) return; t += dt; const s = +$('s').value, w = s / (1000 + s), Teq = Math.max(-21.1, -w / .233 * 21.1 * (w < .233 ? 1 : 1)) - .5; $('sv').textContent = s + ' g';
+  if (run) { T += (Teq - T) * dt * .5; cream += (T + 2 - cream) * dt * .12; }
+  $('sT').textContent = fr(T, 1) + ' °C'; $('sC').textContent = cream < -5 ? 'glace !' : cream < 0 ? 'épaissit' : fr(cream, 0) + ' °C';
+  $('msg').innerHTML = !run ? 'Glace pilée à 0 °C. Ajoutez du sel et mélangez.' : s === 0 ? 'Sans sel, la glace reste à 0 °C : <em>la crème ne prendra pas</em>.' : cream < -5 ? '<em>La crème a pris en glace</em>, sans congélateur.' : `Le mélange descend vers ${fr(Teq, 0)} °C en faisant fondre la glace…`;
+  const cx = W / 2, by = H * .9, bw = W * .7, bh = H * .65;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#7a5530'; ctx.beginPath(); ctx.moveTo(cx - bw / 2, by - bh); ctx.lineTo(cx - bw / 2 + 14, by); ctx.lineTo(cx + bw / 2 - 14, by); ctx.lineTo(cx + bw / 2, by - bh); ctx.fill();
+  ctx.fillStyle = '#d8e8f4'; ctx.fillRect(cx - bw / 2 + 16, by - bh * .9, bw - 32, bh * .9 - 4); ctx.fillStyle = 'rgba(80,140,200,.5)'; ctx.fillRect(cx - bw / 2 + 16, by - bh * .9 * Math.min(1, (1 - T / -21) * .3 + .1), bw - 32, 4);
+  ctx.fillStyle = '#ffffff'; for (let k = 0; k < 40; k++) { ctx.fillRect(cx - bw / 2 + 20 + (k * 37) % (bw - 40), by - 10 - ((k * 23) % (bh * .8)), 6, 6); }
+  if (s) { ctx.fillStyle = '#c8c8c8'; for (let k = 0; k < s / 10; k++) ctx.fillRect(cx - bw / 2 + 20 + (k * 53) % (bw - 40), by - 12 - ((k * 31) % (bh * .8)), 2, 2); }
+  ctx.save(); ctx.translate(cx, by - bh * .45); ctx.rotate(run ? t * 1.5 : 0); ctx.fillStyle = '#c9ccd2'; ctx.beginPath(); ctx.arc(0, 0, bw * .2, 0, 7); ctx.fill(); ctx.fillStyle = cream < -5 ? '#fff4e0' : cream < 0 ? '#f6ecd8' : '#f0e4c8'; ctx.beginPath(); ctx.arc(0, 0, bw * .17, 0, 7); ctx.fill(); ctx.strokeStyle = '#9aa0a8'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-bw * .14, 0); ctx.lineTo(bw * .14, 0); ctx.stroke(); ctx.restore();
+});
+}
+</script>
+</body>
+</html>

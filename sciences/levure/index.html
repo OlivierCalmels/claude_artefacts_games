@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La pâte qui lève</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La pâte qui lève</h1>
+  <p class="sub">La levure mange les sucres de la farine et rejette du gaz carbonique, que le réseau de gluten retient comme un ballon. Réglez la température de la pièce.</p>
+  <div class="board"><div class="fig" style="--ar:1.3"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Température <input type="range" id="t" min="2" max="60" step="1" value="26"><b id="tv"></b></label></div>
+  <div class="ctl"><button class="on" data-f="1">Farine de blé (gluten)</button><button data-f="0">Farine sans gluten</button></div>
+  <div class="ctl"><button id="go">Laisser lever</button><button class="ghost" id="rst">Nouvelle pâte</button></div>
+  <div class="stats"><div class="st"><b id="sV">–</b><span>volume</span></div><div class="st"><b id="sT">–</b><span>temps</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Des champignons au travail</h2>
+  <p>La levure de boulanger est un champignon microscopique, <em>Saccharomyces cerevisiae</em>. Privée d'oxygène dans la pâte, elle fermente les sucres en alcool et en gaz carbonique. Son activité double environ tous les 10 °C jusqu'à 35 °C environ, puis s'effondre : au-delà de 50 °C elle meurt. Au réfrigérateur, elle travaille très lentement, ce qui laisse aux arômes le temps de se développer.</p>
+  <p>Le gaz ne ferait que s'échapper sans le <strong>gluten</strong> : en pétrissant, les protéines de la farine de blé forment un réseau élastique qui retient les bulles comme une multitude de petits ballons. Sans gluten, la pâte lève peu. À la cuisson, la levure meurt, l'alcool s'évapore et la mie se fige autour des bulles.</p>
+  <p class="hint">Activité de la levure modélisée par une courbe en cloche (optimum vers 35 °C, nulle au-delà de 55 °C). Temps accéléré.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, gl = 1, t = 0, v = 1, run = false;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+seg('[data-f]', b => gl = +b.dataset.f); $('go').onclick = () => run = true; $('rst').onclick = () => { t = 0; v = 1; run = false; };
+const act = T => T > 55 ? 0 : T < 0 ? 0 : Math.pow(2, (Math.min(T, 35) - 25) / 10) * (T > 40 ? Math.max(0, 1 - (T - 40) / 15) : 1);
+loop(dt => {
+  if (!W) return; const T = +$('t').value; $('tv').textContent = T + ' °C'; const a = act(T);
+  if (run && t < 8) { t += dt * .5; v += dt * .5 * a * .45 * (gl ? 1 : .2) * Math.max(0, 2.6 - v); }
+  $('sV').textContent = '× ' + fr(v, 1); $('sT').textContent = fr(t, 1) + ' h';
+  $('msg').innerHTML = T >= 55 ? '<em>La levure est morte</em> : la pâte ne lèvera plus.' : T < 8 ? 'Au froid, la levure travaille <em>très lentement</em> : idéal pour une pousse longue.' : !gl ? 'Sans gluten, le gaz s\'échappe : <em>la pâte lève à peine</em>.' : v > 1.9 ? '<em>La pâte a doublé de volume</em> : prête à façonner.' : 'La levure produit du gaz carbonique…';
+  const cx = W / 2, by = H * .85, bw = W * .55, dh = H * .16 * v;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#c9a46a'; ctx.beginPath(); ctx.moveTo(cx - bw / 2 - 20, by - H * .3); ctx.lineTo(cx - bw / 2, by); ctx.lineTo(cx + bw / 2, by); ctx.lineTo(cx + bw / 2 + 20, by - H * .3); ctx.fill();
+  ctx.fillStyle = '#f0e0c0'; ctx.beginPath(); ctx.moveTo(cx - bw / 2 + 4, by - 2); ctx.quadraticCurveTo(cx - bw / 2 - 10, by - dh, cx, by - dh - 10); ctx.quadraticCurveTo(cx + bw / 2 + 10, by - dh, cx + bw / 2 - 4, by - 2); ctx.fill();
+  ctx.fillStyle = 'rgba(160,130,90,.5)'; for (let k = 0; k < 30 * (v - 1); k++) { const x = cx + Math.sin(k * 2.3) * bw * .35, y = by - 10 - ((k * 37) % Math.max(10, dh - 10)); ctx.beginPath(); ctx.arc(x, y, 2 + (k % 3) * 1.5, 0, 7); ctx.fill(); }
+  const tx = W * .9, ty = H * .1, th = H * .7; ctx.fillStyle = '#3a3a3a'; ctx.fillRect(tx - 4, ty, 8, th); ctx.fillStyle = T >= 55 ? '#ff6b57' : T < 8 ? '#6cc3e0' : '#e0b354'; ctx.fillRect(tx - 3, ty + th * (1 - T / 60), 6, th * T / 60);
+});
+}
+</script>
+</body>
+</html>
