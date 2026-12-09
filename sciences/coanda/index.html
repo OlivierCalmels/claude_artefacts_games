@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>L'effet Coanda : l'eau qui colle à la cuillère</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>L'effet Coanda : l'eau qui colle à la cuillère</h1>
+  <p class="sub">Approchez le dos d'une cuillère d'un filet d'eau : le filet se colle à la courbe et part de travers. Réglez la courbure et le débit.</p>
+  <div class="board"><div class="fig" style="--ar:1.2"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Rayon de courbure de la surface <input type="range" id="r" min="1" max="8" step="0.5" value="3"><b id="rv"></b></label></div>
+  <div class="ctl"><label class="row">Vitesse du filet <input type="range" id="v" min="0.3" max="3" step="0.1" value="1"><b id="vv"></b></label></div>
+  <div class="stats"><div class="st"><b id="sA">–</b><span>angle parcouru avant décollement</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Suivre la courbe</h2>
+  <p>Un jet qui longe une surface courbe a tendance à la suivre, au lieu de continuer tout droit : c'est l'effet Coanda, du nom de l'ingénieur roumain Henri Coandă. Pour un filet d'eau, c'est surtout la tension de surface et l'adhérence de l'eau au métal qui le retiennent ; pour un jet d'air, c'est la dépression créée entre le jet et la paroi, le jet entraînant l'air qui s'y trouve.</p>
+  <p>Pour tourner, l'eau a besoin d'une force dirigée vers le centre de la courbe, d'autant plus grande que l'eau va vite et que la courbe est serrée (v²/R). Quand cette force dépasse ce que l'adhérence peut fournir, le filet décolle. L'effet Coanda sert à guider l'air dans les sèche-cheveux à jet annulaire, sur certains avions, et explique la balle de ping-pong qui reste prise dans un jet d'air incliné.</p>
+  <p class="hint">Décollement quand v²/R dépasse une accélération limite fixée par l'adhérence. Modèle qualitatif.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, t = 0, P = [];
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+loop(dt => {
+  if (!W) return; t += dt; const Rc = +$('r').value, v = +$('v').value; $('rv').textContent = fr(Rc, 1) + ' cm'; $('vv').textContent = fr(v, 1) + ' m/s';
+  const lim = 2.2, ratio = (v * v) / (Rc / 100) / 100, ang = Math.max(0, Math.min(150, 150 * Math.min(1, lim / ratio) ** 1.2)); $('sA').textContent = fr(ang, 0) + '°';
+  $('msg').innerHTML = ang > 100 ? '<em>Le filet suit la courbe</em> et repart presque à l\'horizontale.' : ang < 25 ? 'Trop rapide ou courbe trop serrée : <em>le filet décolle</em> presque aussitôt.' : `Le filet suit la surface sur ${fr(ang, 0)}°, puis décolle.`;
+  const sc = Math.min(W, H) * .07, cx = W * .4, cy = H * .45, Rp = Rc * sc * .55 + 18, sx = cx + Rp * Math.cos(-Math.PI / 2 - .35) + 0;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#9aa0a8'; ctx.fillRect(sx - 12, 0, 24, 18);
+  ctx.fillStyle = '#9aa0a8'; ctx.fillRect(cx - Rp - 50, cy - 4, 50, 8); ctx.fillStyle = '#c9ccd2'; ctx.beginPath(); ctx.arc(cx, cy, Rp, 0, 7); ctx.fill();
+  const a0 = Math.atan2(cy - Rp * .94 - cy, sx - cx), a1 = a0 + ang * Math.PI / 180; ctx.strokeStyle = 'rgba(108,195,224,.85)'; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(sx, 18); ctx.lineTo(cx + (Rp + 3) * Math.cos(a0), cy + (Rp + 3) * Math.sin(a0)); ctx.arc(cx, cy, Rp + 3, a0, a1); const ex = cx + (Rp + 3) * Math.cos(a1), ey = cy + (Rp + 3) * Math.sin(a1); let tx = -Math.sin(a1), ty = Math.cos(a1); let x = ex, y = ey, vx = tx * v * 60, vy = ty * v * 60; for (let k = 0; k < 60; k++) { vy += 9.8 * 4; x += vx * .02; y += vy * .02; ctx.lineTo(x, y); if (y > H) break; } ctx.stroke();
+  ctx.strokeStyle = 'rgba(243,234,219,.3)'; ctx.setLineDash([4, 4]); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(sx, 18); ctx.lineTo(sx, H); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = '#bfae98'; ctx.font = '10px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText('sans cuillère', sx + 4, H - 8);
+});
+}
+</script>
+</body>
+</html>

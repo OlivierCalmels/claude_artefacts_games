@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vider une bouteille deux fois plus vite</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Vider une bouteille deux fois plus vite</h1>
+  <p class="sub">Retournez une bouteille pleine : elle se vide en glouglous, car l'air doit entrer par le même goulot. Faites-la tourner pour créer un tourbillon : l'air passe au centre et l'eau coule d'un trait.</p>
+  <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="on" data-m="0">Retourner simplement</button><button data-m="1">Faire tourner avant</button></div>
+  <div class="ctl"><button id="go">Vider la bouteille</button></div>
+  <div class="stats"><div class="st"><b id="sT">–</b><span>temps écoulé</span></div><div class="st"><b id="sR">–</b><span>reste</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Laisser passer l'air</h2>
+  <p>Pour que l'eau sorte, il faut que de l'air la remplace, sinon une dépression se crée dans la bouteille et retient l'eau. Retournée simplement, la bouteille fait entrer l'air par grosses bulles, une à une, en interrompant à chaque fois l'écoulement : c'est le glouglou, et le débit est irrégulier.</p>
+  <p>Si l'on donne d'abord un mouvement de rotation à l'eau, elle forme un tourbillon dont le centre est un tube d'air, qui relie le goulot au fond de la bouteille. L'air entre en continu par le centre pendant que l'eau s'écoule tout autour : la bouteille se vide d'un trait, souvent presque deux fois plus vite. C'est la tornade en bouteille des fêtes de la science.</p>
+  <p class="hint">Bouteille de 1,5 L. Débits indicatifs : environ 75 ml/s en glouglou, 130 ml/s en tourbillon.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, m = 0, v = 1500, t = 0, run = false, gl = 0, bub = [];
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+seg('[data-m]', b => { m = +b.dataset.m; v = 1500; t = 0; run = false; bub = []; }); $('go').onclick = () => { v = 1500; t = 0; run = true; bub = []; };
+loop(dt => {
+  if (!W) return; if (run) { t += dt; gl += dt * 7; const q = m ? 130 : (Math.sin(gl) > -.2 ? 110 : 0); v = Math.max(0, v - q * dt); if (!m && Math.sin(gl) < -.2 && R.rand() < .3) bub.push({y: 0, r: 6 + R.rand() * 6, x: (R.rand() - .5) * .3}); if (v <= 0) run = false; }
+  bub.forEach(b => b.y += dt * 1.3); bub = bub.filter(b => b.y < v / 1500);
+  $('sT').textContent = fr(t, 1) + ' s'; $('sR').textContent = fr(v, 0) + ' ml';
+  $('msg').innerHTML = !t ? 'Une bouteille pleine, retournée au-dessus d\'un évier.' : v <= 0 ? `Vidée en <em>${fr(t, 1)} s</em> ${m ? 'avec le tourbillon' : 'en glouglous'}.` : m ? 'Le tube d\'air au centre laisse entrer l\'air <em>en continu</em>.' : 'Glou… glou… l\'air entre par bulles et <em>interrompt</em> l\'écoulement.';
+  const cx = W / 2, bw = W * .34, top = H * .05, neck = H * .7, bot = H * .82, f = v / 1500;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H);
+  ctx.save(); ctx.beginPath(); ctx.moveTo(cx - bw / 2, top); ctx.lineTo(cx + bw / 2, top); ctx.lineTo(cx + bw / 2, neck - H * .1); ctx.quadraticCurveTo(cx + bw / 2, neck, cx + 12, neck + H * .04); ctx.lineTo(cx + 12, bot); ctx.lineTo(cx - 12, bot); ctx.lineTo(cx - 12, neck + H * .04); ctx.quadraticCurveTo(cx - bw / 2, neck, cx - bw / 2, neck - H * .1); ctx.closePath(); ctx.clip();
+  const lv = bot - (bot - top) * f; ctx.fillStyle = 'rgba(108,170,224,.8)'; ctx.fillRect(0, lv, W, H);
+  if (m && run) { ctx.fillStyle = '#16120e'; ctx.beginPath(); ctx.moveTo(cx - 5, bot); ctx.quadraticCurveTo(cx - 4, (lv + bot) / 2, cx - bw * .2, lv); ctx.lineTo(cx + bw * .2, lv); ctx.quadraticCurveTo(cx + 4, (lv + bot) / 2, cx + 5, bot); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.3)'; for (let k = 0; k < 6; k++) { const y = lv + (bot - lv) * k / 6, w = bw * .3 * (1 - k / 7); ctx.beginPath(); ctx.ellipse(cx, y, w, 3, 0, t * 6 + k, t * 6 + k + 3); ctx.stroke(); } }
+  bub.forEach(b => { ctx.fillStyle = '#16120e'; ctx.beginPath(); ctx.arc(cx + b.x * bw, bot - (bot - top) * b.y, b.r, 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.stroke(); });
+  ctx.restore(); ctx.strokeStyle = '#c9ccd2'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx - bw / 2, top); ctx.lineTo(cx + bw / 2, top); ctx.lineTo(cx + bw / 2, neck - H * .1); ctx.quadraticCurveTo(cx + bw / 2, neck, cx + 12, neck + H * .04); ctx.lineTo(cx + 12, bot); ctx.moveTo(cx - 12, bot); ctx.lineTo(cx - 12, neck + H * .04); ctx.quadraticCurveTo(cx - bw / 2, neck, cx - bw / 2, neck - H * .1); ctx.lineTo(cx - bw / 2, top); ctx.stroke();
+  if (run && (m || Math.sin(gl) > -.2)) { ctx.fillStyle = 'rgba(108,170,224,.8)'; ctx.fillRect(cx - (m ? 9 : 7), bot, m ? 18 : 14, H - bot); }
+});
+}
+</script>
+</body>
+</html>

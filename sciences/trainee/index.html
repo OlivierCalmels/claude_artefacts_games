@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La forme qui glisse dans l'air</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La forme qui glisse dans l'air</h1>
+  <p class="sub">Une plaque, une boule et une goutte d'eau de même section ne freinent pas du tout de la même façon. Tout se joue dans le sillage, derrière l'objet.</p>
+  <div class="board"><div class="fig" style="--ar:1.6"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="on" data-s="0">Plaque</button><button data-s="1">Cylindre</button><button data-s="2">Sphère</button><button data-s="3">Goutte profilée</button></div>
+  <div class="ctl"><label class="row">Vitesse <input type="range" id="v" min="10" max="130" step="5" value="90"><b id="vv"></b></label></div>
+  <div class="stats"><div class="st"><b id="sC">–</b><span>coefficient de traînée</span></div><div class="st"><b id="sF">–</b><span>force pour 0,1 m² de section</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Le sillage coûte cher</h2>
+  <p>À vitesse élevée, la résistance de l'air vient surtout de la différence de pression entre l'avant et l'arrière de l'objet. Derrière une plaque ou une boule, l'écoulement décolle de la surface et laisse un large sillage tourbillonnaire où la pression est basse : l'objet est « aspiré » vers l'arrière. Une forme en goutte allongée guide l'air jusqu'à l'arrière sans décollement : son sillage est minuscule et sa traînée jusqu'à 30 fois plus faible que celle d'une plaque.</p>
+  <p>La force croît comme le carré de la vitesse : F = ½ ρ v² S Cx. À 130 km/h, une voiture dépense ainsi l'essentiel de son carburant à pousser l'air, d'où le soin apporté à son profil. Les poissons rapides, les oiseaux plongeurs et les gouttes de pluie… n'ont pas la forme en larme qu'on leur prête : les vraies gouttes de pluie sont plutôt des petits pains aplatis !</p>
+  <p class="hint">Cx typiques : plaque 1,17 ; cylindre (perpendiculaire) 0,82 sur sa longueur ; sphère 0,47 ; profil en goutte 0,04. Densité de l'air 1,2 kg/m³.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, s = 0, P = [], t = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+seg('[data-s]', b => s = +b.dataset.s);
+for (let i = 0; i < 300; i++) P.push({x: R.rand(), y: R.rand(), ph: R.rand() * 7});
+const CX = [1.17, .82, .47, .04], WK = [1, .7, .5, .05], NM = ['La plaque', 'Le cylindre', 'La sphère', 'La goutte profilée'];
+loop(dt => {
+  if (!W) return; t += dt; const v = +$('v').value; $('vv').textContent = v + ' km/h'; const ms = v / 3.6, Fd = .5 * 1.2 * ms * ms * .1 * CX[s]; $('sC').textContent = fr(CX[s], 2); $('sF').textContent = fr(Fd, 0) + ' N';
+  $('msg').innerHTML = `${NM[s]} : traînée ${fr(Fd, 0)} N, ${s === 3 ? '<em>presque pas de sillage</em>' : '<em>sillage tourbillonnaire</em> derrière l\'objet'}.`;
+  const cx = W * .35, cy = H / 2, r = H * .16, wk = WK[s];
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H);
+  P.forEach(p => { const x = p.x * W, y = p.y * H; let dx = x - cx, dy = y - cy; const rr = Math.hypot(dx, dy); let u = 1, w = 0; if (rr < r * 3.5 && x < cx + r) { const f = (r * 1.15) ** 2 / Math.max(rr * rr, r * r * .5); u = 1 - f * (dx * dx - dy * dy) / Math.max(rr * rr, 1); w = -f * 2 * dx * dy / Math.max(rr * rr, 1); }
+    const inW = x > cx && Math.abs(dy) < r * (1 + wk * (x - cx) / W * 2) * (wk > .1 ? 1 : .2) && x < cx + W * wk * .6; if (inW) { u = .2 + Math.sin(t * 6 + p.ph) * .5; w = Math.cos(t * 5 + p.ph + x * .05) * .8 * wk; }
+    p.x += u * ms * dt * .004 + .0004; p.y += w * ms * dt * .004; if (p.x > 1 || p.y < 0 || p.y > 1 || (Math.abs(x - cx) < r * .7 && Math.abs(y - cy) < r * .9)) { p.x = 0; p.y = R.rand(); }
+    ctx.fillStyle = inW ? 'rgba(255,107,87,.7)' : 'rgba(108,195,224,.7)'; ctx.fillRect(x, y, 2.5, 1.5); });
+  ctx.fillStyle = '#d8d0c0'; ctx.beginPath(); if (s === 0) ctx.rect(cx - 4, cy - r, 8, 2 * r); else if (s === 1 || s === 2) ctx.arc(cx, cy, r, 0, 7); else { ctx.moveTo(cx - r * .6, cy); ctx.bezierCurveTo(cx - r * .6, cy - r * 1.05, cx + r * .2, cy - r, cx + r * 3.2, cy); ctx.bezierCurveTo(cx + r * .2, cy + r, cx - r * .6, cy + r * 1.05, cx - r * .6, cy); } ctx.fill();
+  const bx = W * .78, bw = W * .17, by = H * .1, bh = H * .8, mx = .5 * 1.2 * (130 / 3.6) ** 2 * .1 * 1.17; ctx.fillStyle = '#2a2420'; ctx.fillRect(bx, by, bw, bh); ctx.fillStyle = '#ff6b57'; ctx.fillRect(bx, by + bh * (1 - Fd / mx), bw, bh * Fd / mx); ctx.fillStyle = '#bfae98'; ctx.font = '10px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText('traînée', bx + bw / 2, by - 4);
+});
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le ressaut hydraulique dans l'évier</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le ressaut hydraulique dans l'évier</h1>
+  <p class="sub">Sous le robinet, l'eau s'étale au fond de l'évier en une couche très fine et rapide, puis s'épaissit d'un coup sur un anneau bien net. Réglez le débit.</p>
+  <div class="board"><div class="fig" style="--ar:1.4"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Débit du robinet <input type="range" id="q" min="1" max="20" step="1" value="8"><b id="qv"></b></label></div>
+  <div class="stats"><div class="st"><b id="sR">–</b><span>rayon du ressaut</span></div><div class="st"><b id="sF">–</b><span>nombre de Froude avant / après</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Plus vite que les vagues, puis moins vite</h2>
+  <p>Près du jet, l'eau s'étale en une couche de moins d'un millimètre qui file plus vite que les petites vagues ne peuvent se propager à sa surface (√(g h)). En s'éloignant, elle ralentit et s'épaissit, jusqu'à ce que la vitesse devienne égale à celle des vagues : le nombre de Froude, rapport des deux vitesses, passe de plus de 1 à moins de 1. À cet endroit, l'écoulement ne peut pas changer en douceur : il saute brusquement à une épaisseur bien plus grande. C'est le <strong>ressaut hydraulique</strong>.</p>
+  <p>On l'observe en grand au pied des barrages, où on le provoque exprès dans des bassins de dissipation pour casser l'énergie de l'eau avant qu'elle n'érode le lit de la rivière. Le mascaret est un ressaut qui se déplace.</p>
+  <p class="hint">Rayon d'après la loi d'échelle de Bohr et al. (1993) : R ∝ Q^(5/8) ν^(−3/8) g^(−1/8), calée sur un évier.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, t = 0, P = [];
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+loop(dt => {
+  if (!W) return; t += dt; const q = +$('q').value, Rj = 1.1 * Math.pow(q, 5 / 8); $('qv').textContent = q + ' ml/s'; $('sR').textContent = fr(Rj, 1) + ' cm'; $('sF').textContent = '≈ ' + fr(2 + q * .15, 1) + ' / 0,' + (3 + (q % 3));
+  $('msg').innerHTML = `Plus le débit est fort, <em>plus l'anneau s'éloigne</em> du jet : ${fr(Rj, 1)} cm.`;
+  const cx = W * .35, cy = H * .42, sc = Math.min(W * .3, H * .38) / 7, R = Rj * sc;
+  ctx.fillStyle = '#d8dde4'; ctx.fillRect(0, 0, W, H * .8); ctx.fillStyle = '#b8c4d0'; ctx.beginPath(); ctx.arc(cx, cy, R * 1.9 + 20, 0, 7); ctx.fill();
+  ctx.fillStyle = 'rgba(90,150,210,.35)'; ctx.beginPath(); ctx.arc(cx, cy, R * 1.9 + 16, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(200,230,250,.6)'; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.stroke(); ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.lineWidth = 1; for (let k = 0; k < 24; k++) { const a = k / 24 * 6.283 + Math.sin(t + k) * .02, r0 = 6 + ((t * 80 + k * 13) % (R - 6)); ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); ctx.lineTo(cx + Math.cos(a) * (r0 + 5), cy + Math.sin(a) * (r0 + 5)); ctx.stroke(); }
+  ctx.fillStyle = '#6cc3e0'; ctx.beginPath(); ctx.arc(cx, cy, 5, 0, 7); ctx.fill();
+  const sy = H * .97, sx0 = W * .05, sw = W * .9, X = r => sx0 + sw / 2 + r * sw / 2 / 7, depth = r => r < Rj ? 1 + .1 / Math.max(.3, r) : 6;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, H * .8, W, H * .2); ctx.fillStyle = '#5a9ad0'; ctx.beginPath(); ctx.moveTo(X(-7), sy); for (let r = -7; r <= 7; r += .05) ctx.lineTo(X(r), sy - depth(Math.abs(r)) * H * .015); ctx.lineTo(X(7), sy); ctx.fill(); ctx.fillStyle = '#6cc3e0'; ctx.fillRect(X(0) - 3, H * .8, 6, sy - H * .8 - 3);
+  ctx.fillStyle = '#bfae98'; ctx.font = '10px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText('coupe (épaisseur exagérée)', 6, H * .8 + 12);
+});
+}
+</script>
+</body>
+</html>

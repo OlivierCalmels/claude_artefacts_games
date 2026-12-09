@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pourquoi la théière goutte</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Pourquoi la théière goutte</h1>
+  <p class="sub">Versez doucement : le thé s'enroule sous le bec et coule le long de la théière. Versez vite : il part proprement. Le bord du bec fait toute la différence.</p>
+  <div class="board"><div class="fig" style="--ar:1.4"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Débit <input type="range" id="q" min="0.1" max="2" step="0.05" value="0.4"><b id="qv"></b></label></div>
+  <div class="ctl"><button class="on" data-b="0">Bec arrondi</button><button data-b="1">Bec à arête vive</button><button data-b="2">Bec hydrophobe</button></div>
+  <div class="stats"><div class="st"><b id="sC">–</b><span>débit critique</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Contourner le bord</h2>
+  <p>Quand le liquide arrive au bout du bec, il peut décoller ou contourner le bord et suivre la face extérieure. À faible vitesse, l'écoulement qui tourne autour du bord crée une dépression qui le plaque contre la paroi, et l'adhérence du liquide sur la céramique l'y retient : le thé coule sous le bec et le long de la théière. Au-dessus d'un certain débit, l'inertie l'emporte et le jet se détache.</p>
+  <p>Des physiciens lyonnais ont montré en 2010 que le rayon du bord est déterminant : un bec à arête très fine, ou rendu hydrophobe, ne goutte presque plus. Les meilleures théières ont un bord de bec tranchant et légèrement retourné vers le bas. Le même problème se pose avec une bouteille de vin ou une carafe.</p>
+  <p class="hint">D'après Duez et al., <em>Physical Review Letters</em>, 2010. Débits critiques indicatifs.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, b = 0, t = 0, drops = [];
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+seg('[data-b]', x => b = +x.dataset.b);
+loop(dt => {
+  if (!W) return; t += dt; const q = +$('q').value, qc = [.9, .35, .2][b]; $('qv').textContent = fr(q * 10, 0) + ' ml/s'; $('sC').textContent = fr(qc * 10, 0) + ' ml/s'; const stick = q < qc;
+  $('msg').innerHTML = stick ? '<em>Le thé contourne le bord</em> et coule sous le bec : la nappe va être tachée.' : '<em>Le jet se détache</em> proprement du bec.';
+  const sx = W * .55, sy = H * .32; ctx.fillStyle = '#e8e0d4'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#7a8aa8'; ctx.beginPath(); ctx.ellipse(W * .25, H * .5, W * .2, H * .25, 0, 0, 7); ctx.fill(); ctx.beginPath(); ctx.moveTo(W * .4, H * .55); ctx.quadraticCurveTo(W * .5, H * .5, sx, sy - 6); ctx.lineTo(sx + 2, sy + 4); ctx.quadraticCurveTo(W * .5, H * .62, W * .42, H * .65); ctx.fill();
+  ctx.fillStyle = '#7a8aa8'; ctx.beginPath(); ctx.arc(sx, sy, b === 0 ? 6 : 2, 0, 7); ctx.fill(); if (b === 2) { ctx.strokeStyle = '#e0b354'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sx, sy, 6, 0, 7); ctx.stroke(); }
+  ctx.strokeStyle = 'rgba(160,90,30,.9)'; ctx.lineCap = 'round'; ctx.lineWidth = 2 + q * 3;
+  if (stick) { ctx.beginPath(); ctx.moveTo(sx - 6, sy - 3); ctx.arc(sx, sy, b === 0 ? 8 : 4, -Math.PI * .8, Math.PI * .6); ctx.quadraticCurveTo(W * .5, H * .62, W * .43, H * .66); ctx.lineTo(W * .42, H * .78); ctx.stroke(); if (R.rand() < .1) drops.push({x: W * .42, y: H * .78, v: 0}); }
+  else { const v = q * 160; ctx.beginPath(); ctx.moveTo(sx - 4, sy - 2); let x = sx + 4, y = sy, vx = v, vy = -v * .2; ctx.lineTo(x, y); for (let k = 0; k < 40; k++) { vy += 9.8 * 40 * .02; x += vx * .02; y += vy * .02; ctx.lineTo(x, y); if (y > H * .85) break; } ctx.stroke(); }
+  drops.forEach(d => { d.v += 600 * dt; d.y += d.v * dt; }); drops = drops.filter(d => d.y < H * .9); drops.forEach(d => { ctx.fillStyle = 'rgba(160,90,30,.9)'; ctx.beginPath(); ctx.arc(d.x, d.y, 3, 0, 7); ctx.fill(); });
+  ctx.fillStyle = '#f4f4f4'; ctx.fillRect(W * .65, H * .78, W * .22, H * .12); ctx.fillStyle = 'rgba(160,90,30,.6)'; ctx.fillRect(W * .66, H * .8, W * .2, H * .09); ctx.fillStyle = '#d8d0c0'; ctx.fillRect(0, H * .9, W, H * .1);
+  if (stick) { ctx.fillStyle = 'rgba(160,90,30,.35)'; ctx.beginPath(); ctx.ellipse(W * .42, H * .92, 20, 5, 0, 0, 7); ctx.fill(); }
+});
+}
+</script>
+</body>
+</html>

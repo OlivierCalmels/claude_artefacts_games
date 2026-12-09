@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pourquoi un filet d'eau se brise en gouttes</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Pourquoi un filet d'eau se brise en gouttes</h1>
+  <p class="sub">Un mince filet d'eau qui tombe d'un robinet finit toujours par se fragmenter en gouttes régulièrement espacées. La tension de surface préfère les sphères aux cylindres.</p>
+  <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Rayon du filet <input type="range" id="r" min="0.5" max="3" step="0.1" value="1.2"><b id="rv"></b></label></div>
+  <div class="ctl"><label class="row">Longueur d'onde de la perturbation <input type="range" id="l" min="3" max="20" step="0.5" value="9"><b id="lv"></b></label></div>
+  <div class="stats"><div class="st"><b id="sG">–</b><span>vitesse de croissance relative</span></div><div class="st"><b id="sD">–</b><span>diamètre des gouttes</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>L'instabilité de Plateau-Rayleigh</h2>
+  <p>La tension de surface cherche à réduire l'aire de la surface du liquide. Un cylindre long et fin a plus de surface qu'une rangée de sphères de même volume : la moindre ondulation de sa surface s'amplifie d'elle-même, les étranglements s'affinent, les renflements gonflent, jusqu'à la rupture. Joseph Plateau a montré qu'une ondulation grandit si sa longueur d'onde dépasse le périmètre du filet (2π r) ; Lord Rayleigh a calculé que la plus rapide a une longueur d'onde d'environ 9 fois le rayon.</p>
+  <p>C'est pourquoi les gouttes ont toutes à peu près la même taille, environ 1,9 fois le diamètre du filet. Entre deux grosses gouttes se forme souvent une petite gouttelette satellite. Les imprimantes à jet d'encre exploitent ce phénomène, en imposant la perturbation pour contrôler la taille des gouttes. On le voit aussi sur la rosée le long d'un fil d'araignée.</p>
+  <p class="hint">Taux de croissance de Rayleigh pour un jet non visqueux : ω² ∝ x (1 − x²) I₁(x)/I₀(x), avec x = 2π r / λ. Maximum pour λ ≈ 9 r.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, t = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const I0 = x => { let s = 1, tm = 1; for (let k = 1; k < 20; k++) { tm *= (x / 2) ** 2 / (k * k); s += tm; } return s; }, I1 = x => { let s = x / 2, tm = x / 2; for (let k = 1; k < 20; k++) { tm *= (x / 2) ** 2 / (k * (k + 1)); s += tm; } return s; };
+const gr = x => x >= 1 ? 0 : Math.sqrt(Math.max(0, x * (1 - x * x) * I1(x) / I0(x)));
+loop(dt => {
+  if (!W) return; t += dt; const r = +$('r').value, lr = +$('l').value, lam = lr * r, x = 2 * Math.PI * r / lam, g = gr(x), gmax = gr(.697); $('rv').textContent = fr(r, 1) + ' mm'; $('lv').textContent = fr(lr, 1) + ' × rayon';
+  $('sG').textContent = fr(g / gmax * 100, 0) + ' %'; const dd = 2 * Math.cbrt(.75 * r * r * lam); $('sD').textContent = g > 0 ? fr(dd, 1) + ' mm' : '–';
+  $('msg').innerHTML = lr < 2 * Math.PI ? 'Ondulation plus courte que le périmètre : <em>elle s\'amortit</em>, le filet reste cylindrique.' : Math.abs(lr - 9) < 1.2 ? '<em>Le mode le plus rapide</em> : environ 9 fois le rayon. C\'est lui qu\'on voit dans la nature.' : 'L\'ondulation grandit, mais moins vite que le mode à 9 rayons.';
+  const cx = W * .5, top = H * .04, sc = Math.min(W * .05, 6), Rp = r * sc, L = lam * sc, vfall = 90;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#9aa0a8'; ctx.fillRect(cx - Rp * 2, 0, Rp * 4, top);
+  const growth = 3.2 * g / gmax; ctx.fillStyle = 'rgba(108,170,224,.9)';
+  const breakAt = g > 0 ? Math.min(H * 1.2, H * .15 + (H * .7) / Math.max(.15, growth)) : H * 2;
+  for (let y = top; y < H; y += 1.5) { const age = (y - top) / vfall, amp = .03 * Math.exp(growth * age * 1.4); const ph = 2 * Math.PI * (y - t * vfall) / L; let rr = Rp * (1 + Math.min(.95, amp) * Math.cos(ph)); if (y > breakAt) { const c = Math.cos(ph); if (c < -.2) continue; rr = Rp * 1.45 * Math.sqrt(Math.max(0, (c + .2) / 1.2)); } ctx.fillRect(cx - rr, y, rr * 2, 1.6); }
+  ctx.strokeStyle = 'rgba(224,179,84,.6)'; ctx.lineWidth = 1; const ly = H * .5; ctx.beginPath(); ctx.moveTo(cx + Rp * 3 + 6, ly); ctx.lineTo(cx + Rp * 3 + 6, ly + L); ctx.stroke(); ctx.fillStyle = '#e0b354'; ctx.font = '10px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText('λ', cx + Rp * 3 + 10, ly + L / 2);
+  const gx = W * .05, gy = H * .95, gw = W * .26, gh = H * .2; ctx.strokeStyle = '#6cc3e0'; ctx.lineWidth = 1.5; ctx.beginPath(); for (let k = 0; k <= 60; k++) { const lr2 = 3 + k / 60 * 17, v = gr(2 * Math.PI / lr2) / gmax; const X = gx + k / 60 * gw, Y = gy - v * gh; k ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); } ctx.stroke(); ctx.fillStyle = '#ff6b57'; ctx.beginPath(); ctx.arc(gx + (lr - 3) / 17 * gw, gy - g / gmax * gh, 3.5, 0, 7); ctx.fill(); ctx.fillStyle = '#bfae98'; ctx.fillText('croissance selon λ', gx, gy - gh - 4);
+});
+}
+</script>
+</body>
+</html>

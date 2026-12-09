@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le coup de bélier</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le coup de bélier</h1>
+  <p class="sub">Fermez brutalement un robinet : un « bang » secoue les tuyaux. L'eau lancée s'arrête net, et sa pression bondit de plusieurs bars. Comparez une fermeture rapide et lente.</p>
+  <div class="board"><div class="fig" style="--ar:1.8"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Durée de fermeture <input type="range" id="tc" min="0.005" max="1" step="0.005" value="0.01"><b id="tcv"></b></label></div>
+  <div class="ctl"><label class="row">Vitesse de l'eau <input type="range" id="v" min="0.5" max="3" step="0.1" value="2"><b id="vv"></b></label></div>
+  <div class="ctl"><button id="go">Fermer le robinet</button></div>
+  <div class="stats"><div class="st"><b id="sP">–</b><span>surpression maximale</span></div><div class="st"><b id="sT">–</b><span>aller-retour de l'onde (2L/c)</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Une onde de pression qui fait des allers-retours</h2>
+  <p>L'eau d'un tuyau de 20 m qui coule à 2 m/s a une masse et une vitesse : l'arrêter d'un coup demande une force énorme. Le premier « tranche » d'eau arrêtée se comprime, puis la suivante, et une onde de surpression remonte le tuyau à la vitesse du son dans l'eau (environ 1 200 m/s dans un tuyau). La surpression vaut ρ c Δv, la formule de Joukowsky : environ 12 bars par m/s de vitesse arrêtée.</p>
+  <p>Si la fermeture dure moins que l'aller-retour de l'onde (2L/c, quelques centièmes de seconde), toute la surpression est subie. Plus lente, l'onde de détente revient avant la fin de la fermeture et atténue le choc. D'où les robinets à fermeture progressive, et les anti-béliers : de petites chambres d'air qui amortissent la surpression.</p>
+  <p class="hint">Tuyau de 20 m, c = 1 200 m/s, surpression ≈ ρ c v × min(1, 2L / (c × durée de fermeture)).</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, t = -1, dp = 0, hist = [];
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const L = 20, c = 1200, Tr = 2 * L / c;
+$('go').onclick = () => { t = 0; hist = []; };
+loop(dt => {
+  if (!W) return; const tc = +$('tc').value, v = +$('v').value; $('tcv').textContent = tc < .1 ? fr(tc * 1000, 0) + ' ms' : fr(tc, 2) + ' s'; $('vv').textContent = fr(v, 1) + ' m/s';
+  const dP = 1000 * c * v * Math.min(1, Tr / tc) / 1e5; $('sP').textContent = '+' + fr(dP, 1) + ' bar'; $('sT').textContent = fr(Tr * 1000, 0) + ' ms';
+  $('msg').innerHTML = t < 0 ? 'L\'eau coule dans le tuyau. Fermez le robinet.' : tc <= Tr ? `<em>Bang !</em> Fermeture plus rapide que l\'aller-retour de l\'onde : surpression de ${fr(dP, 0)} bars.` : `Fermeture progressive : la surpression n'est que de ${fr(dP, 1)} bar${dP >= 2 ? 's' : ''}.`;
+  if (t >= 0) { t += dt * .02; if (t > .4) t = .4; }
+  const tt = t < 0 ? 0 : t, ph = (tt % (2 * Tr)) / Tr, amp = t < 0 ? 0 : dP * Math.exp(-tt / .15);
+  const px = W * .06, pw = W * .78, py = H * .35, ph2 = H * .14;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#3a78a8'; ctx.fillRect(0, py - ph2 * 1.5, px, ph2 * 4);
+  for (let i = 0; i < 60; i++) { const x = i / 60, front = ph < 1 ? 1 - ph : ph - 1; const inWave = t >= 0 && (ph < 1 ? x > front : x > front ? false : true); const sgn = Math.floor(tt / (2 * Tr)) % 2 ? -1 : 1; const P = inWave ? amp * sgn : 0; const col = P > 0 ? `rgb(${100 + Math.min(155, P * 6)},80,70)` : P < 0 ? `rgb(70,90,${140 + Math.min(115, -P * 6)})` : '#3a78a8'; ctx.fillStyle = col; ctx.fillRect(px + x * pw, py, pw / 60 + 1, ph2); }
+  ctx.strokeStyle = '#9aa0a8'; ctx.lineWidth = 3; ctx.strokeRect(px, py, pw, ph2); ctx.fillStyle = t >= 0 ? '#c03a2a' : '#4a8a3a'; ctx.fillRect(px + pw, py - 10, 14, ph2 + 20);
+  if (t < 0) { ctx.fillStyle = 'rgba(255,255,255,.5)'; for (let k = 0; k < 10; k++) { const x = px + ((performance.now() / 1000 * v * 60 + k * pw / 10) % pw); ctx.fillRect(x, py + ph2 / 2 - 1, 8, 2); } }
+  if (t >= 0) { const ramp = Math.min(1, tt / Math.max(tc, 1e-3)); hist.push(t < 0 ? 0 : amp * ramp * (Math.floor(tt / Tr) % 2 ? -1 : 1) * (tc > Tr ? Math.min(1, Tr / tc) / Math.min(1, Tr / tc) : 1)); if (hist.length > 400) hist.shift(); }
+  const gy = H * .82, gh = H * .22, mx = Math.max(10, dP); ctx.strokeStyle = 'rgba(243,234,219,.3)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(px, gy); ctx.lineTo(px + pw, gy); ctx.stroke(); ctx.strokeStyle = '#ff6b57'; ctx.lineWidth = 1.5; ctx.beginPath(); hist.forEach((P, i) => { const x = px + i / 400 * pw, y = gy - P / mx * gh; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke();
+  ctx.fillStyle = '#bfae98'; ctx.font = '10px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText('pression près du robinet', px, gy - gh - 4); ctx.textAlign = 'right'; ctx.fillText('robinet', px + pw + 14, py - 14);
+});
+}
+</script>
+</body>
+</html>

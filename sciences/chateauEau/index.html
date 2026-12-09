@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>À quoi sert un château d'eau</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>À quoi sert un château d'eau</h1>
+  <p class="sub">Le château d'eau ne pompe rien au moment où vous ouvrez le robinet : c'est la hauteur de l'eau stockée qui donne la pression. Changez sa hauteur et voyez quels étages ont de l'eau.</p>
+  <div class="board"><div class="fig" style="--ar:1.3"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Hauteur de l'eau dans le réservoir <input type="range" id="h" min="10" max="60" step="1" value="40"><b id="hv"></b></label></div>
+  <div class="ctl"><button class="on" data-c="0">Nuit (on remplit)</button><button data-c="1">Pointe du matin</button></div>
+  <div class="stats"><div class="st"><b id="sR">–</b><span>pression au rez-de-chaussée</span></div><div class="st"><b id="sT">–</b><span>pression au dernier étage</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Dix mètres d'eau, un bar</h2>
+  <p>La pression de l'eau à un robinet ne dépend que de la hauteur entre la surface de l'eau du réservoir et le robinet : environ 1 bar par 10 m. Ni la forme du réservoir ni la longueur des tuyaux n'y changent rien (à part les pertes quand l'eau coule). Un robinet a besoin d'au moins 1 à 1,5 bar pour bien couler : les étages élevés, plus proches du niveau du réservoir, ont moins de pression.</p>
+  <p>Le château d'eau sert de réserve tampon : les pompes le remplissent régulièrement, surtout la nuit quand l'électricité est moins chère, et il fournit les pics de consommation du matin et du soir sans pompes surdimensionnées. Il garantit aussi l'eau en cas de panne de courant, et une réserve pour les pompiers. Les immeubles plus hauts que le château d'eau ont leurs propres surpresseurs.</p>
+  <p class="hint">Pression = ρ g Δh, avec Δh la différence de hauteur entre la surface de l'eau et le robinet. Étages de 3 m. Seuil de bon débit pris à 1,2 bar.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, peak = 0, lvl = 1, t = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+seg('[data-c]', b => peak = +b.dataset.c);
+loop(dt => {
+  if (!W) return; t += dt; lvl = Math.max(.1, Math.min(1, lvl + dt * (peak ? -.03 : .05))); const h0 = +$('h').value, top = h0 - 6 + lvl * 6; $('hv').textContent = h0 + ' m';
+  const floors = 12, fH = 3, p = f => Math.max(0, (top - f * fH - 1) / 10.2); $('sR').textContent = fr(p(0), 1) + ' bar'; $('sT').textContent = fr(p(floors - 1), 1) + ' bar';
+  const dry = [...Array(floors).keys()].filter(f => p(f) < 1.2); $('msg').innerHTML = dry.length === 0 ? 'Tous les étages ont une bonne pression.' : dry.length === floors ? '<em>Aucun robinet ne coule bien</em> : le réservoir est trop bas.' : `<em>Les étages ${dry[0]} à ${floors - 1} manquent de pression</em> : ils sont trop près du niveau du réservoir.`;
+  const gy = H * .95, Y = m => gy - m / 65 * (H * .9), tx = W * .22, bx = W * .58;
+  ctx.fillStyle = '#9ac0e0'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#5a7a4a'; ctx.fillRect(0, gy, W, H - gy);
+  ctx.fillStyle = '#b8b0a0'; ctx.fillRect(tx - 6, Y(h0 - 6), 12, gy - Y(h0 - 6)); ctx.fillStyle = '#d8d0c0'; ctx.fillRect(tx - W * .1, Y(h0 + 1), W * .2, Y(h0 - 6) - Y(h0 + 1)); ctx.fillStyle = '#3a78a8'; ctx.fillRect(tx - W * .1 + 4, Y(top), W * .2 - 8, Y(h0 - 6) - Y(top) - 2);
+  ctx.strokeStyle = '#3a78a8'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(tx, gy - 2); ctx.lineTo(bx + W * .04, gy - 2); ctx.lineTo(bx + W * .04, Y((floors - 1) * fH + 1)); ctx.stroke();
+  ctx.strokeStyle = 'rgba(58,120,168,.6)'; ctx.setLineDash([5, 5]); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(tx, Y(top)); ctx.lineTo(W, Y(top)); ctx.stroke(); ctx.setLineDash([]);
+  for (let f = 0; f < floors; f++) { const y0 = Y(f * fH), y1 = Y((f + 1) * fH); ctx.fillStyle = f % 2 ? '#c8b8a0' : '#d8c8b0'; ctx.fillRect(bx, y1, W * .3, y0 - y1); const pr = p(f), ok = pr >= 1.2, fx = bx + W * .07, fy = (y0 + y1) / 2;
+    if (pr > .05) { ctx.strokeStyle = ok ? '#3a78a8' : 'rgba(58,120,168,.6)'; ctx.lineWidth = ok ? 3 : 1.5; ctx.beginPath(); ctx.moveTo(fx, fy); ctx.quadraticCurveTo(fx + pr * 6, fy, fx + pr * 7, y0 - 1); ctx.stroke(); }
+    ctx.fillStyle = ok ? '#2a5a2a' : '#a03a2a'; ctx.font = '9px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText(fr(pr, 1) + ' bar', bx + W * .16, fy + 3); }
+});
+}
+</script>
+</body>
+</html>

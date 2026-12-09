@@ -57,6 +57,16 @@ h2 small{font:400 15px Inter,sans-serif;color:var(--mute);margin-left:6px}
 {
 const G = '#e0b354', C = '#ff6b57', B = '#6cc3e0', V = '#8fd18a', I = '#f3eadb';
 const ICON = {
+  trainee: `<rect width='72' height='56' fill='#1e1813'/><path d='M10 28C10 16 20 16 56 28C20 40 10 40 10 28Z' fill='#d8d0c0'/><path d='M0 14H60M0 42H60' stroke='#6cc3e0'/>`,
+  theiere: `<rect width='72' height='56' fill='#e8e0d4'/><ellipse cx='20' cy='30' rx='16' ry='14' fill='#7a8aa8'/><path d='M30 34Q38 28 44 18' stroke='#7a8aa8' stroke-width='5'/><path d='M44 18Q50 20 40 36V48' stroke='#a05a1e' stroke-width='2' fill='none'/>`,
+  plateauRayleigh: `<rect width='72' height='56' fill='#1e1813'/><path d='M33 0H39V18Q42 22 39 26Q36 28 33 26Q30 22 33 18Z' fill='#6caae0'/><circle cx='36' cy='36' r='4' fill='#6caae0'/><circle cx='36' cy='48' r='4' fill='#6caae0'/>`,
+  maizena: `<rect width='72' height='56' fill='#1e1813'/><rect x='6' y='30' width='60' height='22' fill='#f4f0e6'/><ellipse cx='36' cy='24' rx='10' ry='8' fill='#d9b090'/><path d='M22 32L14 40M50 32L58 40' stroke='#a08c6e'/>`,
+  capillarite: `<rect width='72' height='56' fill='#1e1813'/><rect x='4' y='38' width='64' height='18' fill='#5096dc'/>${[[14,6],[28,16],[42,24],[56,30]].map(([x,y])=>`<rect x='${x-2}' y='${y}' width='4' height='${40-y}' fill='#5096dc'/>`).join('')}`,
+  glouglou: `<rect width='72' height='56' fill='#1e1813'/><path d='M24 4H48V34Q48 40 40 42V52H32V42Q24 40 24 34Z' fill='#6caae0'/><path d='M34 52Q30 30 28 14H44Q42 30 38 52Z' fill='#1e1813'/>`,
+  belier: `<rect width='72' height='56' fill='#1e1813'/><rect x='4' y='20' width='54' height='12' fill='#3a78a8'/><rect x='36' y='20' width='22' height='12' fill='#d05040'/><rect x='58' y='14' width='8' height='24' fill='#c03a2a'/>`,
+  ressaut: `<rect width='72' height='56' fill='#d8dde4'/><circle cx='36' cy='28' r='22' fill='#5a96d2' fill-opacity='.35'/><circle cx='36' cy='28' r='11' fill='#c8e6fa' stroke='#fff' stroke-width='2'/><circle cx='36' cy='28' r='3' fill='#6cc3e0'/>`,
+  chateauEau: `<rect width='72' height='56' fill='#9ac0e0'/><rect x='10' y='8' width='20' height='12' fill='#d8d0c0'/><rect x='18' y='20' width='4' height='32' fill='#b8b0a0'/><rect x='40' y='16' width='22' height='36' fill='#d8c8b0'/><path d='M0 12H72' stroke='#3a78a8' stroke-dasharray='3 3'/>`,
+  coanda: `<rect width='72' height='56' fill='#1e1813'/><path d='M14 28A18 18 0 0 1 50 28Z' fill='#c9ccd2'/><path d='M30 0V10A20 20 0 0 1 52 30L60 54' stroke='#6cc3e0' stroke-width='4' fill='none'/>`,
   ceintureVenus: `<rect width='72' height='56' fill='#4a6aa0'/><rect y='22' width='72' height='8' fill='#f0a0aa'/><rect y='30' width='72' height='18' fill='#4a5274'/><rect y='48' width='72' height='8' fill='#1a2a1a'/>`,
   distanceOrage: `<rect width='72' height='56' fill='#303848'/><path d='M50 4L44 22H52L42 44' stroke='#fffff0' stroke-width='3' fill='none'/><rect y='46' width='72' height='10' fill='#2a3a28'/><circle cx='10' cy='40' r='3' fill='#f3eadb'/>`,
   mpemba: `<rect width='72' height='56' fill='#c8d8e4'/><rect x='12' y='18' width='16' height='30' fill='#e06040'/><rect x='44' y='18' width='16' height='30' fill='#5aa0e0'/><path d='M16 14Q20 8 18 4M24 14Q28 8 26 4' stroke='#fff' fill='none'/>`,
@@ -1038,8 +1048,20 @@ const GROUPS = [
     ['mpemba', 'L\'eau chaude gèle-t-elle plus vite ?', 'L\'eau chaude peut-elle geler avant l\'eau froide ? Un effet discuté.'],
     ['distanceOrage', 'À quelle distance est l\'orage ?', 'Compter les secondes et diviser par trois.'],
     ['ceintureVenus', 'La ceinture de Vénus et l\'ombre de la Terre', 'L\'ombre de la planète et la frange rose au crépuscule.']]],
+  ['Eau et fluides', [
+    ['coanda', 'L\'effet Coanda : l\'eau qui colle à la cuillère', 'Un filet d\'eau qui suit le dos d\'une cuillère.'],
+    ['chateauEau', 'À quoi sert un château d\'eau', 'La hauteur d\'eau donne la pression, étage par étage.'],
+    ['ressaut', 'Le ressaut hydraulique dans l\'évier', 'Une couche fine et rapide qui saute d\'un coup : Froude = 1.'],
+    ['belier', 'Le coup de bélier', 'Arrêter l\'eau d\'un coup : +12 bars par m/s.'],
+    ['glouglou', 'Vider une bouteille deux fois plus vite', 'Glouglou ou tourbillon : laisser entrer l\'air.'],
+    ['capillarite', 'L\'eau qui monte dans les tubes fins', 'Plus le tube est fin, plus l\'eau monte : loi de Jurin.'],
+    ['maizena', 'La maïzena : liquide ou solide ?', 'Liquide si on va doucement, solide si on frappe.'],
+    ['plateauRayleigh', 'Pourquoi un filet d\'eau se brise en gouttes', 'La tension de surface découpe le filet en gouttes.'],
+    ['theiere', 'Pourquoi la théière goutte', 'Faible débit, bord arrondi : le thé coule sous le bec.'],
+    ['trainee', 'La forme qui glisse dans l\'air', 'Plaque, sphère ou goutte : la taille du sillage fait la traînée.']]],
 ];
 const KW = {
+  'Eau et fluides': 'eau fluide jet ecoulement pression tuyau robinet goutte tourbillon viscosite capillarite',
   'Phénomènes naturels': 'nature phenomene naturel meteo ciel halo aurore sillage vague nuage desert orage glace',
   'Cuisine': 'cuisine recette cuisson oeuf viande steak sauce mayonnaise sel pates four gateau chocolat caramel pain',
   'Médecine et corps humain': 'medecine corps humain sante coeur sang immunite vaccin respiration poumon diabete insuline medicament reflexe nerf os coagulation tension',

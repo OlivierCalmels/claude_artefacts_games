@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>L'eau qui monte dans les tubes fins</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>L'eau qui monte dans les tubes fins</h1>
+  <p class="sub">Plongez des tubes de verre de plus en plus fins dans l'eau : elle y monte toute seule, d'autant plus haut que le tube est fin. Avec du mercure, c'est l'inverse.</p>
+  <div class="board"><div class="fig" style="--ar:1.4"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="on" data-l="0">Eau</button><button data-l="1">Mercure</button></div>
+  <div class="ctl"><label class="row">Rayon du tube le plus fin <input type="range" id="r" min="0.1" max="1" step="0.05" value="0.25"><b id="rv"></b></label></div>
+  <div class="stats"><div class="st"><b id="sH">–</b><span>hauteur dans le tube le plus fin</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>La loi de Jurin</h2>
+  <p>L'eau mouille le verre : ses molécules sont plus attirées par le verre que par leurs voisines. Le long de la paroi, elle grimpe et forme un ménisque creux, et la tension de surface tire la colonne vers le haut jusqu'à ce que son poids l'équilibre. Comme la force tire sur le pourtour (proportionnel au rayon) et que le poids dépend de la section (proportionnelle au carré du rayon), la hauteur est inversement proportionnelle au rayon : h = 2γ cos θ / (ρ g r).</p>
+  <p>Le mercure, lui, ne mouille pas le verre : son ménisque est bombé et il descend dans le tube. La capillarité fait monter l'eau dans un sucre, un essuie-tout, une éponge, le sol, ou les vaisseaux très fins des plantes (même si, pour la sève des grands arbres, c'est surtout l'évaporation par les feuilles qui tire l'eau vers le haut).</p>
+  <p class="hint">Eau : γ = 0,073 N/m, angle de contact ≈ 0°. Mercure : γ = 0,48 N/m, angle ≈ 140°, densité 13,6.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, liq = 0, t = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+seg('[data-l]', b => { liq = +b.dataset.l; t = 0; });
+loop(dt => {
+  if (!W) return; t = Math.min(1, t + dt * .7); const r0 = +$('r').value; $('rv').textContent = fr(r0, 2) + ' mm';
+  const hJ = r => liq ? 2 * .48 * Math.cos(140 * Math.PI / 180) / (13600 * 9.81 * r / 1000) * 1000 : 2 * .073 / (1000 * 9.81 * r / 1000) * 1000; const radii = [r0, r0 * 2, r0 * 4, r0 * 8];
+  $('sH').textContent = (hJ(r0) > 0 ? '+' : '') + fr(hJ(r0), 1) + ' mm'; $('msg').innerHTML = liq ? 'Le mercure ne mouille pas le verre : <em>il descend</em> dans les tubes fins, avec un ménisque bombé.' : `Tube deux fois plus fin, <em>eau deux fois plus haute</em> : ${fr(hJ(r0), 0)} mm dans le plus fin.`;
+  const base = H * .62, sc = Math.min(H * .5 / Math.max(10, Math.abs(hJ(r0))), 8);
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = liq ? '#a8b0b8' : 'rgba(80,150,220,.7)'; ctx.fillRect(W * .05, base, W * .9, H - base);
+  radii.forEach((r, i) => { const x = W * (.2 + i * .2), w = Math.max(3, r * 14), h = hJ(r) * sc * t; ctx.fillStyle = 'rgba(220,230,240,.12)'; ctx.fillRect(x - w / 2 - 2, H * .05, w + 4, H * .9); ctx.fillStyle = liq ? '#a8b0b8' : 'rgba(80,150,220,.85)'; ctx.fillRect(x - w / 2, Math.min(base, base - h), w, Math.max(base, base - h) - Math.min(base, base - h) + (liq ? 0 : 0)); if (liq) { ctx.fillStyle = '#16120e'; ctx.fillRect(x - w / 2, base, w, -h); ctx.fillStyle = '#a8b0b8'; ctx.beginPath(); ctx.ellipse(x, base - h, w / 2, w * .3, 0, Math.PI, 0); ctx.fill(); } else { ctx.fillStyle = '#16120e'; ctx.beginPath(); ctx.ellipse(x, base - h, w / 2, w * .3, 0, Math.PI, 0); ctx.fill(); }
+    ctx.strokeStyle = 'rgba(220,230,240,.6)'; ctx.lineWidth = 1.5; ctx.strokeRect(x - w / 2 - 2, H * .05, w + 4, H * .9); ctx.fillStyle = '#bfae98'; ctx.font = '10px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText(fr(r, 2), x, H * .04 + 8); ctx.fillText(fr(hJ(r), 1) + ' mm', x, H * .98); });
+  ctx.strokeStyle = 'rgba(243,234,219,.3)'; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(0, base); ctx.lineTo(W, base); ctx.stroke(); ctx.setLineDash([]);
+});
+}
+</script>
+</body>
+</html>
