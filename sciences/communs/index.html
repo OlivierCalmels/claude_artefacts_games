@@ -7,36 +7,84 @@
 <link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../commun.css">
 <script src="../commun.js"></script>
+<style>
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin:8px 0;font-size:14px}.legend span{display:inline-flex;align-items:center;gap:6px}.legend i{width:14px;height:14px;border-radius:4px;display:inline-block}
+</style>
 </head>
 <body>
 <div class="wrap">
   <a class="back" href="../">← Sciences</a>
   <h1>La tragédie des communs</h1>
-  <p class="sub">Un pré partagé par cinq éleveurs. Chacun gagne à ajouter une vache de plus, puisque l'herbe est gratuite. Mais si tous le font, le pré est ravagé, et tout le monde perd.</p>
-  <div class="board"><div class="fig" style="--ar:1.3"><canvas id="cv"></canvas></div></div>
-  <div class="ctl"><button class="ghost on" data-m="greedy">Chacun pour soi</button><button class="ghost" data-m="rule">Avec une règle commune</button></div>
-  <div class="ctl"><button id="reset">Recommencer</button></div>
-  <div class="stats"><div class="st"><b id="sG">–</b><span>herbe restante</span></div><div class="st"><b id="sC">–</b><span>vaches</span></div><div class="st"><b id="sP">–</b><span>lait produit par saison</span></div></div>
+  <p class="sub">Un pré partagé par cinq éleveurs. Chaque vache de plus rapporte du lait à son propriétaire, mais l'herbe qu'elle mange manque à tout le monde. Le pré peut nourrir durablement environ 25 vaches. Que se passe-t-il ?</p>
+  <div class="legend" id="leg"></div>
+  <div class="board"><div class="fig" style="--ar:1.1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="on" data-m="greedy">Chacun pour soi</button><button class="ghost" data-m="rule">Avec une règle commune</button><button class="ghost" data-m="play">Vous êtes l'éleveur orange</button></div>
+  <div class="note" id="what"></div>
+  <div class="ctl" id="me" hidden><button id="add">+ 1 vache</button><button class="ghost" id="keep">Garder mon troupeau</button><button class="ghost" id="sub">− 1 vache</button></div>
+  <div class="ctl"><label class="row">Vitesse <input type="range" id="v" min="0.3" max="4" step="0.1" value="1"><b id="vv"></b></label><button class="ghost" id="pause">Pause</button><button class="ghost" id="reset">Recommencer</button></div>
+  <div class="stats"><div class="st"><b id="sS">0</b><span>saison</span></div><div class="st"><b id="sG">–</b><span>herbe restante</span></div><div class="st"><b id="sC">–</b><span>vaches</span></div><div class="st"><b id="sP">–</b><span>lait cette saison</span></div><div class="st"><b id="sT">0</b><span>lait total</span></div></div>
+  <div class="note" id="cmp"></div>
+  <h2>Ce que montrent les deux modes</h2>
+  <p><strong>Chacun pour soi</strong> : tant que ses vaches mangent à leur faim, chaque éleveur en ajoute une, car elle lui rapporte tout son lait alors que l'herbe qu'elle mange est perdue pour les cinq. Le troupeau dépasse les 25 vaches que le pré peut nourrir, l'herbe s'effondre, les vaches maigrissent puis meurent. Et le pré ne s'en remet pas : dès qu'un peu d'herbe repousse, chacun remet une vache, qui la mange aussitôt. Le lait tombe presque à zéro pour toujours.</p>
+  <p><strong>Avec une règle commune</strong> : les cinq éleveurs s'accordent sur un quota de 5 vaches chacun (25 au total), réduit si l'herbe passe sous 40 %. L'herbe reste verte, le pré repousse autant qu'il est mangé, et le lait reste élevé à chaque saison. Les deux modes ne doivent donc pas donner le même résultat : comparez le lait total après 60 saisons, affiché ci-dessus.</p>
+  <p><strong>Vous êtes l'éleveur orange</strong>, les quatre autres jouent chacun pour soi. Ajouter une vache vous rapporte presque toujours plus à court terme ; vous priver seul ne sauve pas le pré. C'est tout le piège : la bonne décision pour chacun mène au pire pour tous.</p>
   <h2>Garrett Hardin et Elinor Ostrom</h2>
   <p>En 1968, le biologiste Garrett Hardin publie « La tragédie des communs » : quand une ressource est partagée et libre d'accès, chacun a intérêt à en prendre un peu plus, car il garde tout le bénéfice tandis que le coût est partagé par tous. Pêche, nappes phréatiques, atmosphère : même mécanisme.</p>
   <p>Hardin pensait qu'il fallait soit privatiser, soit tout réglementer d'en haut. Elinor Ostrom (prix Nobel d'économie 2009, la première femme) a montré qu'il existe une troisième voie : de nombreuses communautés gèrent durablement leurs ressources communes depuis des siècles (alpages suisses, pêcheries, canaux d'irrigation), avec des règles qu'elles fixent et surveillent elles-mêmes. Comparez les deux modes.</p>
-  <p class="hint">Modèle simple : l'herbe repousse d'autant mieux qu'il en reste, chaque vache mange et produit du lait si elle est nourrie. Avec la règle commune, les éleveurs limitent ensemble le troupeau quand l'herbe baisse.</p>
+  <p class="hint">Modèle : l'herbe repousse vite quand le pré est à moitié plein, lentement quand il est presque vide ou presque plein. Chaque vache mange la même part ; si l'herbe manque, toutes reçoivent moins, donnent moins de lait, et une partie meurt quand la faim dure.</p>
 </div>
 <script>
 {
-const cv = $('cv'); let W, H, mode = 'greedy', grass = 1, cows = 10, season = 0, milk = 0, hist = [], t = 0;
+const cv = $('cv'); let W, H, mode = 'greedy', S, paused = false, acc = 0, cmp = null;
 const ctx = fit(cv, (w, h) => { W = w; H = h; });
-function reset() { grass = 1; cows = 10; season = 0; hist = []; }
-loop(dt => { if (!W) return; t += dt; if (t > .35) { t = 0; season++; const eat = cows * .02, food = Math.min(1, grass / Math.max(.001, eat)); milk = cows * food; grass = Math.max(0, grass - eat); grass = Math.min(1, grass + .25 * grass * (1 - grass) + .002);
-    if (mode === 'greedy') { if (food > .6) cows += 5; else cows = Math.max(0, Math.round(cows * food)); } else { if (grass > .55) cows += 1; else if (grass < .45) cows = Math.max(1, cows - 2); }
-    hist.push([grass, milk]); if (hist.length > 120) hist.shift(); }
-  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); const ph = H * .55; ctx.fillStyle = `rgb(${Math.round(150 - 90 * grass)},${Math.round(110 + 80 * grass)},${Math.round(60)})`; ctx.fillRect(0, 0, W, ph);
-  for (let i = 0; i < Math.min(cows, 80); i++) { const x = (i * 97 + 30) % (W - 30) + 15, y = 20 + (i * 53) % (ph - 40); ctx.fillStyle = '#f4f0e8'; ctx.fillRect(x - 8, y - 4, 16, 9); ctx.fillStyle = '#2a2018'; ctx.fillRect(x - 3, y - 3, 5, 4); ctx.fillRect(x + 7, y - 6, 4, 5); }
-  const gy = ph + 10, gh = H - gy - 6; ctx.strokeStyle = '#8fd18a'; ctx.lineWidth = 2; ctx.beginPath(); hist.forEach(([g], i) => i ? ctx.lineTo(i / 120 * W, gy + gh - g * gh) : ctx.moveTo(0, gy + gh - g * gh)); ctx.stroke();
-  const mm = Math.max(10, ...hist.map(h => h[1])); ctx.strokeStyle = '#efe6d2'; ctx.beginPath(); hist.forEach(([, m], i) => i ? ctx.lineTo(i / 120 * W, gy + gh - m / mm * gh) : ctx.moveTo(0, gy + gh - m / mm * gh)); ctx.stroke(); ctx.lineWidth = 1;
-  ctx.font = '11px Inter,sans-serif'; ctx.fillStyle = '#8fd18a'; ctx.fillText('herbe', 6, gy + 12); ctx.fillStyle = '#efe6d2'; ctx.fillText('lait', 50, gy + 12);
-  $('sG').textContent = Math.round(grass * 100) + ' %'; $('sC').textContent = cows; $('sP').textContent = fr(milk, 0); });
-seg('[data-m]', b => { mode = b.dataset.m; reset(); }); $('reset').onclick = reset;
+const COL = ['#f08a3c', '#6cc3e0', '#ff6b57', '#8fd18a', '#c879ff'], NAME = ['orange', 'bleu', 'rouge', 'vert', 'violet'], EAT = .005, MAXS = 60;
+$('leg').innerHTML = COL.map((c, i) => `<span><i style="background:${c}"></i>Éleveur ${NAME[i]}</span>`).join('') + '<span><i style="background:#8fd18a;height:3px"></i>herbe</span><span><i style="background:#efe6d2;height:3px"></i>lait</span>';
+const pos = Array.from({length: 200}, (_, i) => [((i * 0.6180339) % 1), ((i * 0.7548776 + .37) % 1)]);
+function fresh() { return {g: .9, n: [2, 2, 2, 2, 2], season: 0, milk: 0, total: 0, hist: [], quota: 5, myMove: 0}; }
+// une saison : les vaches mangent, l'herbe repousse, chaque éleveur décide
+function season(s, m) {
+  const N = s.n.reduce((a, b) => a + b, 0), need = N * EAT, food = N ? Math.min(1, s.g / need) : 1;
+  s.g = Math.max(0, s.g - Math.min(s.g, need)); s.g = Math.min(1, s.g + .5 * s.g * (1 - s.g) + .003);
+  s.milk = N * food; s.total += s.milk; s.season++;
+  if (food < .7) s.n = s.n.map(k => Math.floor(k * (food + .15))); // la famine tue une partie des bêtes
+  for (let i = 0; i < 5; i++) {
+    if (m === 'rule') { if (s.g < .4) s.quota = Math.max(1, s.quota - 1); else if (s.g > .55) s.quota = Math.min(5, s.quota + 1); s.n[i] = Math.min(s.n[i] + 1, s.quota); }
+    else if (m === 'play' && i === 0) { s.n[0] = Math.max(0, s.n[0] + s.myMove); }
+    else if (food >= .8) s.n[i]++;
+  }
+  s.myMove = 0; s.hist.push([s.g, s.milk]);
+}
+function compare() { const a = fresh(), b = fresh(); for (let k = 0; k < MAXS; k++) { season(a, 'greedy'); season(b, 'rule'); }
+  return [a.total, b.total]; }
+function reset() { S = fresh(); acc = 0; info(); }
+function info() {
+  const T = {greedy: 'Chaque éleveur ajoute une vache à chaque saison tant que ses bêtes mangent à leur faim.', rule: 'Les éleveurs se fixent un quota commun : 5 vaches chacun au plus, moins si l\'herbe passe sous 40 %.', play: 'À chaque saison, choisissez pour votre troupeau (orange). Les quatre autres ajoutent une vache dès qu\'ils le peuvent.'};
+  $('what').textContent = T[mode]; $('me').hidden = mode !== 'play';
+  if (!cmp) cmp = compare(); $('cmp').innerHTML = `Lait total en ${MAXS} saisons, simulé : chacun pour soi <em>${fr(cmp[0], 0)}</em> · règle commune <em>${fr(cmp[1], 0)}</em>, soit ${fr((cmp[1] / cmp[0] - 1) * 100, 0)} % de plus avec la règle.`;
+}
+document.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { mode = b.dataset.m; document.querySelectorAll('[data-m]').forEach(x => x.className = x === b ? 'on' : 'ghost'); reset(); });
+$('v').oninput = () => { $('vv').textContent = fr(+$('v').value, 1) + ' saison/s'; }; $('v').oninput();
+$('pause').onclick = () => { paused = !paused; $('pause').textContent = paused ? 'Reprendre' : 'Pause'; };
+$('reset').onclick = reset;
+const mine = d => { S.myMove = d; if (mode === 'play') { season(S, mode); } };
+$('add').onclick = () => mine(1); $('keep').onclick = () => mine(0); $('sub').onclick = () => mine(-1);
+loop(dt => { if (!W || !S) return;
+  if (!paused && mode !== 'play' && S.season < MAXS) { acc += dt * +$('v').value; while (acc >= 1) { acc -= 1; season(S, mode); } }
+  const N = S.n.reduce((a, b) => a + b, 0);
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); const ph = H * .58;
+  ctx.fillStyle = `rgb(${Math.round(150 - 100 * S.g)},${Math.round(105 + 95 * S.g)},${Math.round(55 + 10 * S.g)})`; ctx.fillRect(0, 0, W, ph);
+  let k = 0; S.n.forEach((c, f) => { for (let j = 0; j < c && k < 200; j++, k++) { const [u, v] = pos[k], x = 14 + u * (W - 28), y = 14 + v * (ph - 28);
+    ctx.fillStyle = '#f4f0e8'; ctx.fillRect(x - 9, y - 5, 18, 10); ctx.fillStyle = '#2a2018'; ctx.fillRect(x - 3, y - 4, 5, 4); ctx.fillRect(x + 8, y - 7, 5, 6); ctx.fillStyle = COL[f]; ctx.fillRect(x + 7, y - 1, 6, 3); } });
+  // graphique à échelle fixe : herbe de 0 à 100 %, lait de 0 à 40
+  const gy = ph + 14, gh = H - gy - 18, X = i => 30 + i / MAXS * (W - 40);
+  ctx.strokeStyle = '#3d2e23'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(30, gy); ctx.lineTo(30, gy + gh); ctx.lineTo(W - 10, gy + gh); ctx.stroke();
+  ctx.fillStyle = '#bfae98'; ctx.font = '11px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText('saisons →', W / 2, H - 4);
+  ctx.strokeStyle = '#8fd18a'; ctx.lineWidth = 2; ctx.beginPath(); S.hist.forEach(([g], i) => i ? ctx.lineTo(X(i), gy + gh - g * gh) : ctx.moveTo(X(i), gy + gh - g * gh)); ctx.stroke();
+  ctx.strokeStyle = '#efe6d2'; ctx.beginPath(); S.hist.forEach(([, m], i) => { const y = gy + gh - Math.min(1, m / 40) * gh; i ? ctx.lineTo(X(i), y) : ctx.moveTo(X(i), y); }); ctx.stroke();
+  ctx.strokeStyle = '#efe6d2'; ctx.setLineDash([3, 4]); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(30, gy + gh - 25 / 40 * gh); ctx.lineTo(W - 10, gy + gh - 25 / 40 * gh); ctx.stroke(); ctx.setLineDash([]);
+  ctx.textAlign = 'left'; ctx.fillText('25 vaches bien nourries', 34, gy + gh - 25 / 40 * gh - 4);
+  $('sS').textContent = S.season + ' / ' + MAXS; $('sG').textContent = Math.round(S.g * 100) + ' %'; $('sC').textContent = N + (mode === 'play' ? ' (dont ' + S.n[0] + ' à vous)' : ''); $('sP').textContent = fr(S.milk, 1); $('sT').textContent = fr(S.total, 0); });
+reset();
 }
 </script>
 </body>

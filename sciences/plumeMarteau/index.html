@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La plume et le marteau</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La plume et le marteau</h1>
+  <p class="sub">Lâchez une plume, une balle et un marteau en même temps. Avec de l'air, puis sur la Lune.</p>
+<div class="board"><div class="fig" style="--ar:1.3"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button id="drop">Lâcher</button><button class="ghost" id="air">Sans air (comme sur la Lune)</button></div>
+  <div class="note" id="msg">Avec l'air de la Terre.</div>
+  <h2>Galilée avait raison</h2>
+  <p>Aristote pensait que les objets lourds tombent plus vite. Galilée a montré que non : sans air, tous les objets tombent avec la même accélération, quel que soit leur poids. Un objet plus lourd est plus attiré, mais il est aussi plus difficile à mettre en mouvement (plus d'inertie), et les deux effets se compensent exactement.</p>
+  <p>Ce qui retient la plume, c'est l'<strong>air</strong> : la résistance de l'air augmente avec la vitesse, et pour un objet léger et large, elle égale vite son poids. Il atteint alors une vitesse limite. Le 2 août 1971, sur la Lune, l'astronaute David Scott (Apollo 15) a lâché une plume de faucon et un marteau devant la caméra : ils ont touché le sol en même temps.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, air = true, objs = [], t = 0, run = false;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const O = [['plume', .003, .3, '#efe6d2'], ['balle de ping-pong', .0027, .0013, '#ff9c4a'], ['marteau', 1.3, .004, '#9aa3ad']]; // nom, masse kg, surface×Cx m²
+function reset() { objs = O.map(() => ({y: 0, v: 0, landed: null})); t = 0; }
+$('drop').onclick = () => { reset(); run = true; };
+$('air').onclick = () => { air = !air; $('air').textContent = air ? 'Sans air (comme sur la Lune)' : 'Avec de l\'air'; $('msg').textContent = air ? 'Avec l\'air de la Terre.' : 'Dans le vide (sur la Lune, g = 1,6 m/s², ici accéléré).'; reset(); run = false; };
+loop(dt => { if (!W) return; const Hm = 2, g = air ? 9.81 : 1.62 * 6.05;
+  if (run) { t += dt * (air ? .5 : .5); objs.forEach((o, i) => { if (o.landed !== null) return; const [, m, k] = O[i], drag = air ? .5 * 1.2 * k * o.v * o.v / m : 0; for (let s = 0; s < 10; s++) { o.v += (g - drag) * dt * .05; o.y += o.v * dt * .05; } if (o.y >= Hm) { o.y = Hm; o.landed = t; } }); if (objs.every(o => o.landed !== null)) { run = false;
+      $('msg').innerHTML = objs.map((o, i) => `${O[i][0]} : ${fr(o.landed, 2)} s`).join(' · ') + (air ? '' : ' — <em>tous ensemble !</em>'); } }
+  ctx.fillStyle = air ? '#1d2a3a' : '#05040a'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = air ? '#4a6b3a' : '#8a8a8a'; ctx.fillRect(0, H * .9, W, H * .1);
+  const top = H * .1, bot = H * .9 - 14;
+  objs.forEach((o, i) => { const x = W * (.2 + i * .3), y = top + o.y / Hm * (bot - top);
+    ctx.fillStyle = O[i][3]; if (i === 0) { ctx.save(); ctx.translate(x, y); ctx.rotate(Math.sin(t * 6) * (air ? .5 : 0)); ctx.beginPath(); ctx.ellipse(0, 0, 5, 16, .3, 0, 7); ctx.fill(); ctx.restore(); }
+    else if (i === 1) { ctx.beginPath(); ctx.arc(x, y, 8, 0, 7); ctx.fill(); } else { ctx.fillRect(x - 14, y - 12, 28, 10); ctx.fillStyle = '#a8792c'; ctx.fillRect(x - 3, y - 2, 6, 22); }
+    ctx.fillStyle = '#bfae98'; ctx.font = '12px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText(O[i][0], x, H - 6); }); });
+reset();
+}
+</script>
+</body>
+</html>

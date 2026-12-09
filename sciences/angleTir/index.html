@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le meilleur angle de tir</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le meilleur angle de tir</h1>
+  <p class="sub">Un canon tire toujours à la même vitesse. Choisissez l'angle : à quel angle le boulet va-t-il le plus loin ? Essayez avec et sans résistance de l'air.</p>
+<div class="board"><div class="fig" style="--ar:1.7"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Angle <input type="range" id="a" min="5" max="85" value="30"><b id="av"></b></label></div>
+  <div class="ctl"><label class="row">Résistance de l'air <input type="range" id="k" min="0" max="1" step="0.01" value="0"><b id="kv"></b></label></div>
+  <div class="ctl"><button id="fire">Tirer</button><button class="ghost" id="sweep">Tirer à tous les angles</button><button class="ghost" id="clear">Effacer</button></div>
+  <div class="note" id="msg"></div>
+  <h2>45°, la moyenne parfaite… dans le vide</h2>
+  <p>Sans air, la portée vaut v² × sin(2 × angle) / g : elle est maximale quand 2 × angle = 90°, donc à <strong>45°</strong>. Un angle plus bas donne de la vitesse horizontale mais pas assez de temps de vol ; un angle plus haut, l'inverse. Deux angles complémentaires (30° et 60°, par exemple) atteignent exactement le même point.</p>
+  <p>Avec la résistance de l'air, le boulet perd de la vitesse pendant tout son vol, et une trajectoire haute, plus longue, est plus pénalisée : le meilleur angle descend, parfois sous 40°, et la trajectoire n'est plus symétrique (la descente est plus raide). Les lanceurs de poids visent environ 37 à 40°, parce qu'en plus ils lancent depuis la hauteur de leur épaule et poussent plus fort à l'horizontale ; un ballon de football frappé loin part souvent bien en dessous de 45°.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, shots = [], anim = null;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const V = 30, G = 9.81;
+function traj(deg, k) { let x = 0, y = 0, a = deg * Math.PI / 180, vx = V * Math.cos(a), vy = V * Math.sin(a); const pts = [[0, 0]], dt = .01;
+  while (y >= 0 && pts.length < 5000) { const v = Math.hypot(vx, vy); vx -= k * .03 * v * vx * dt; vy -= (G + k * .03 * v * vy) * dt; x += vx * dt; y += vy * dt; pts.push([x, Math.max(y, 0)]); } return pts; }
+const lbl = () => { $('av').textContent = $('a').value + '°'; $('kv').textContent = +$('k').value ? fr(+$('k').value * 100, 0) + ' %' : 'aucune (vide)'; };
+$('a').oninput = $('k').oninput = lbl; lbl();
+$('fire').onclick = () => { const p = traj(+$('a').value, +$('k').value); shots.push({p, a: +$('a').value, col: '#e0b354'}); anim = {s: shots[shots.length - 1], i: 0}; $('msg').innerHTML = `${$('a').value}° : portée <em>${fr(p[p.length - 1][0], 1)} m</em>.`; };
+$('sweep').onclick = () => { const k = +$('k').value; let best = 0, ba = 0; shots = []; for (let a = 10; a <= 80; a += 5) { const p = traj(a, k); shots.push({p, a, col: `hsl(${a * 3},70%,60%)`}); if (p[p.length - 1][0] > best) { best = p[p.length - 1][0]; ba = a; } }
+  let fb = 0, fa = 0; for (let a = 20; a <= 60; a += .5) { const p = traj(a, k), r = p[p.length - 1][0]; if (r > fb) { fb = r; fa = a; } } anim = null;
+  $('msg').innerHTML = `Meilleur angle : <em>${fr(fa, 1)}°</em> (portée ${fr(fb, 1)} m)${k ? ', moins que 45° à cause de l\'air.' : ' : 45°, comme prévu.'}`; };
+$('clear').onclick = () => { shots = []; anim = null; };
+loop(() => { if (!W) return; ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); const sc = Math.min((W - 30) / (V * V / G * 1.05), (H - 30) / (V * V / G / 2 * 1.1)), ox = 16, oy = H - 16;
+  ctx.fillStyle = '#4a3a2c'; ctx.fillRect(0, oy, W, 16); ctx.fillStyle = '#8a7a66'; for (let m = 0; m <= V * V / G; m += 10) { ctx.fillRect(ox + m * sc, oy, 1, 6); ctx.font = '10px Inter,sans-serif'; ctx.fillText(m + ' m', ox + m * sc + 2, oy + 14); }
+  if (anim) { anim.i = Math.min(anim.s.p.length, anim.i + 6); }
+  shots.forEach(s => { const n = anim && anim.s === s ? anim.i : s.p.length; ctx.strokeStyle = s.col; ctx.lineWidth = 2; ctx.beginPath(); for (let i = 0; i < n; i += 2) { const [x, y] = s.p[i]; i ? ctx.lineTo(ox + x * sc, oy - y * sc) : ctx.moveTo(ox, oy); } ctx.stroke();
+    if (n >= s.p.length) { const [x] = s.p[s.p.length - 1]; ctx.fillStyle = s.col; ctx.beginPath(); ctx.arc(ox + x * sc, oy, 4, 0, 7); ctx.fill(); } else { const [x, y] = s.p[n - 1]; ctx.fillStyle = '#efe6d2'; ctx.beginPath(); ctx.arc(ox + x * sc, oy - y * sc, 5, 0, 7); ctx.fill(); } });
+  const a = +$('a').value * Math.PI / 180; ctx.strokeStyle = '#5d6270'; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ox + 24 * Math.cos(a), oy - 24 * Math.sin(a)); ctx.stroke(); });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Soulever une voiture à la main</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Soulever une voiture à la main</h1>
+  <p class="sub">Une charge de 1 000 kg, et vous. Avec une seule poulie, impossible. Ajoutez des poulies et des brins de corde : la force nécessaire fond… mais il faut tirer beaucoup plus de corde.</p>
+<div class="board"><div class="fig" style="--ar:1.1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Brins qui portent la charge <input type="range" id="n" min="1" max="8" value="2"><b id="nv"></b></label></div>
+  <div class="ctl"><label class="row">Tirer sur la corde <input type="range" id="pull" min="0" max="1" step="0.005" value="0"></label></div>
+  <div class="stats"><div class="st"><b id="sF">–</b><span>force à exercer</span></div><div class="st"><b id="sL">–</b><span>corde à tirer pour lever de 1 m</span></div><div class="st"><b id="sH">0 cm</b><span>hauteur de la charge</span></div></div>
+  <h2>Le travail ne change pas</h2>
+  <p>Dans un palan, la charge est suspendue à plusieurs brins de la même corde, qui se partagent son poids. Avec 4 brins, chacun ne porte qu'un quart : il suffit de tirer avec le quart de la force. Mais pour lever la charge de 1 mètre, chacun des 4 brins doit raccourcir de 1 mètre : il faut tirer 4 mètres de corde. Force × distance, le travail, reste le même.</p>
+  <p>Archimède, selon Plutarque, aurait halé seul un navire chargé grâce à un système de poulies, devant le roi Hiéron de Syracuse. On retrouve les palans sur les grues, les voiliers, les dépanneuses et les ascenseurs. En pratique, chaque poulie ajoute un peu de frottement : au-delà de 6 à 8 brins, le gain devient faible.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const M = 1000, PERS = 70; // kg ; une personne tire environ 70 kg-force
+function upd() { const n = +$('n').value, F = M / n; $('nv').textContent = n; $('sF').textContent = fr(F, 0) + ' kg-force' + (F <= PERS ? ' ✓' : ''); $('sL').textContent = n + ' m'; }
+$('n').oninput = () => { $('pull').value = 0; upd(); }; upd();
+loop(() => { if (!W) return; const n = +$('n').value, F = M / n, can = F <= PERS * 1.05, pull = +$('pull').value, maxRope = 3 * n, rope = pull * maxRope, h = can ? rope / n : 0;
+  $('sH').textContent = fr(h * 100, 0) + ' cm'; ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H);
+  const top = 24, k = Math.ceil(n / 2), r = Math.min(16, W / (k * 4 + 4)), cx = W * .42, gap = r * 2.6, by = H * .62 - h / 3 * H * .3, cyTop = top + r + 6;
+  ctx.fillStyle = '#5a4426'; ctx.fillRect(0, 0, W, top);
+  // poulies fixes (haut) et mobiles (bas)
+  const fixed = Math.ceil(n / 2), mob = Math.floor(n / 2) || 0;
+  ctx.strokeStyle = '#efe6d2'; ctx.lineWidth = 2;
+  for (let i = 0; i < n; i++) { const x = cx - (n - 1) / 2 * r * 1.2 + i * r * 1.2; ctx.beginPath(); ctx.moveTo(x, cyTop); ctx.lineTo(x, by); ctx.stroke(); }
+  for (let i = 0; i < fixed; i++) { ctx.fillStyle = '#e0b354'; ctx.beginPath(); ctx.arc(cx - (fixed - 1) * gap / 2 + i * gap * 0, cyTop, r, 0, 7); ctx.fill(); }
+  ctx.fillStyle = '#6cc3e0'; ctx.beginPath(); ctx.arc(cx, by, r, 0, 7); ctx.fill();
+  // charge
+  ctx.fillStyle = '#ff6b57'; ctx.beginPath(); ctx.roundRect(cx - 48, by + r + 4, 96, 44, 8); ctx.fill(); ctx.fillStyle = '#16120e'; ctx.font = '700 14px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText('1 000 kg', cx, by + r + 32);
+  ctx.strokeStyle = '#efe6d2'; ctx.beginPath(); ctx.moveTo(cx, by); ctx.lineTo(cx, by + r + 4); ctx.stroke();
+  // brin tiré et personnage
+  const hx = W * .8; ctx.beginPath(); ctx.moveTo(cx + r, cyTop); ctx.lineTo(hx, H * .5 + pull * H * .3); ctx.stroke();
+  ctx.fillStyle = can ? '#8fd18a' : '#ff6b57'; ctx.beginPath(); ctx.arc(hx, H * .5 - 22 + pull * H * .3, 10, 0, 7); ctx.fill(); ctx.fillRect(hx - 5, H * .5 - 12 + pull * H * .3, 10, 30);
+  ctx.fillStyle = '#bfae98'; ctx.font = '12px Inter,sans-serif'; ctx.fillText(can ? 'ça monte !' : 'trop lourd', hx, H * .5 + 40 + pull * H * .3);
+  ctx.fillText('corde tirée : ' + fr(rope, 1) + ' m', hx, H - 10); });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Flotter ou couler</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Flotter ou couler</h1>
+  <p class="sub">Touchez un objet pour le lâcher dans le bac. Changez de liquide : un œuf qui coule dans l'eau douce flotte dans l'eau très salée.</p>
+<div class="board"><div class="fig" style="--ar:1.4"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button id="l0" class="on">Eau douce</button><button class="ghost" id="l1">Eau très salée</button><button class="ghost" id="l2">Huile</button><button class="ghost" id="l3">Mercure</button></div>
+  <div class="note" id="msg">Touchez un objet en haut pour le lâcher.</div>
+  <h2>Le principe d'Archimède</h2>
+  <p>Un objet plongé dans un liquide est poussé vers le haut par une force égale au poids du liquide qu'il déplace. S'il est moins dense que le liquide, cette poussée l'emporte : il flotte, et s'enfonce juste assez pour déplacer son propre poids. La part immergée vaut exactement le rapport des densités : un glaçon (0,92) dépasse d'environ 8 % dans l'eau douce.</p>
+  <p>Un navire en acier flotte parce que sa coque, remplie d'air, a une densité moyenne bien plus faible que l'eau. Un œuf frais (environ 1,03) coule dans l'eau douce mais flotte dans l'eau saturée de sel (1,2), tout comme les baigneurs de la mer Morte. Et dans le mercure (13,5), même une boule de plomb (11,3) flotte. Selon la légende, Archimède aurait compris le principe dans son bain, en vérifiant si la couronne du roi était en or pur.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, liq = 0, objs;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const L = [['eau douce', 1.0, '#2f6e9e'], ['eau très salée', 1.2, '#3f7fa8'], ['huile', .92, '#c9a23a'], ['mercure', 13.5, '#9aa3ad']];
+const O = [['liège', .24, '#d9b48a'], ['bois', .6, '#a8792c'], ['glaçon', .92, '#d8f0ff'], ['œuf', 1.03, '#f3eadb'], ['plastique', 1.15, '#ff6b57'], ['brique', 1.9, '#b5552f'], ['fer', 7.9, '#7a7a7a'], ['plomb', 11.3, '#5d6270'], ['or', 19.3, '#ffd23f']];
+function reset() { objs = O.map((o, i) => ({i, x: (i + .5) / O.length, y: -1, vy: 0, in: false})); }
+cv.addEventListener('pointerdown', e => { const [px, py] = ptr(cv, e); if (py > H * .22) return; const i = Math.floor(px / W * O.length); const o = objs[i]; if (!o || o.in) return; o.in = true; o.y = .12; o.vy = 0;
+  const d = O[i][1], rho = L[liq][1]; $('msg').innerHTML = `${O[i][0]} (densité ${fr(d, 2)}) dans l'${L[liq][0].replace(/^eau/, 'eau').replace('huile', 'huile')} (${fr(rho, 2)}) : <em>${d < rho ? 'il flotte, immergé à ' + fr(d / rho * 100, 0) + ' %' : 'il coule'}</em>.`; });
+['l0', 'l1', 'l2', 'l3'].forEach((id, k) => $(id).onclick = () => { liq = k; ['l0', 'l1', 'l2', 'l3'].forEach((j, m) => $(j).className = m === k ? 'on' : 'ghost'); reset(); $('msg').textContent = 'Touchez un objet en haut pour le lâcher.'; });
+loop(dt => { if (!W) return; const rho = L[liq][1], surf = .45, bot = .95, s = Math.min(W / O.length * .7, H * .09) / H;
+  for (const o of objs) if (o.in) { const d = O[o.i][1], top = o.y - s / 2, sub = Math.max(0, Math.min(1, (o.y + s / 2 - surf) / s)), a = 9.8 * (1 - sub * rho / d) - o.vy * (sub ? 6 : .2); o.vy += a * dt * .1; o.y += o.vy * dt; if (o.y + s / 2 > bot) { o.y = bot - s / 2; o.vy = 0; } }
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = L[liq][2]; ctx.globalAlpha = .8; ctx.fillRect(W * .02, surf * H, W * .96, (bot - surf) * H); ctx.globalAlpha = 1;
+  ctx.strokeStyle = '#bfae98'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(W * .02, H * .3); ctx.lineTo(W * .02, bot * H); ctx.lineTo(W * .98, bot * H); ctx.lineTo(W * .98, H * .3); ctx.stroke();
+  for (const o of objs) { const sz = s * H, x = o.x * W, y = o.in ? o.y * H : H * .1; ctx.fillStyle = O[o.i][2]; ctx.globalAlpha = o.in || true ? 1 : .5; ctx.beginPath(); O[o.i][0] === 'œuf' ? ctx.ellipse(x, y, sz * .4, sz * .5, 0, 0, 7) : ctx.roundRect(x - sz / 2, y - sz / 2, sz, sz, 4); ctx.fill();
+    if (!o.in) { ctx.fillStyle = '#bfae98'; ctx.font = '10px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText(O[o.i][0], x, y + sz * .5 + 12); ctx.fillText(fr(O[o.i][1], 2), x, y + sz * .5 + 24); } }
+  ctx.fillStyle = '#f3eadb'; ctx.font = '600 13px Inter,sans-serif'; ctx.textAlign = 'right'; ctx.fillText(L[liq][0] + ' : densité ' + fr(rho, 2), W * .96, surf * H + 18); });
+reset();
+}
+</script>
+</body>
+</html>

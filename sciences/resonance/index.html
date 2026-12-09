@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La résonance : pousser au bon moment</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La résonance : pousser au bon moment</h1>
+  <p class="sub">Une masse sur un ressort, secouée par une main qui va et vient. Réglez le rythme de la main : à une fréquence précise, de petites secousses produisent d'énormes oscillations.</p>
+<div class="board"><div class="fig" style="--ar:1.5"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Rythme de la main <input type="range" id="f" min="0.2" max="3" step="0.01" value="0.6"><b id="fv"></b></label></div>
+  <div class="ctl"><label class="row">Frottements <input type="range" id="c" min="0.02" max="0.8" step="0.01" value="0.1"><b id="cv2"></b></label></div>
+  <div class="ctl"><button class="ghost" id="res">Aller à la fréquence propre</button><button class="ghost" id="reset">Arrêter la masse</button></div>
+  <div class="board"><div class="fig" style="--ar:2.4"><canvas id="cv3"></canvas></div></div>
+  <p class="hint">En bas : amplitude finale selon le rythme de la main. Le point montre votre réglage.</p>
+  <h2>La fréquence propre</h2>
+  <p>Tout objet élastique a une ou plusieurs <strong>fréquences propres</strong>, auxquelles il oscille naturellement : une balançoire, un pont, un verre, une corde de guitare. Si on le pousse exactement à ce rythme, chaque poussée arrive au bon moment et s'ajoute aux précédentes : l'amplitude grandit jusqu'à ce que les frottements dissipent autant d'énergie qu'on en apporte. Moins il y a de frottements, plus le pic est haut et étroit.</p>
+  <p>C'est pour cela qu'une troupe de soldats rompt le pas sur un pont, depuis l'effondrement du pont de Broughton en 1831. La passerelle du Millénaire à Londres a dû fermer deux jours après son ouverture en 2000 : les piétons, en marchant, se synchronisaient avec son balancement. La résonance est aussi utile : elle permet de régler une radio sur une station, et fait fonctionner l'IRM et les fours à micro-ondes.</p>
+</div>
+<script>
+{
+const cv = $('cv'), cv3 = $('cv3'); let W, H, W3, H3, x = 0, v = 0, t = 0, amp = 0, hist = [];
+const ctx = fit(cv, (w, h) => { W = w; H = h; }), c3 = fit(cv3, (w, h) => { W3 = w; H3 = h; });
+const w0 = 2 * Math.PI * 1.0; // fréquence propre : 1 Hz
+const A = f => { const w = 2 * Math.PI * f, c = +$('c').value * 2 * Math.PI; return w0 * w0 * .1 / Math.sqrt((w0 * w0 - w * w) ** 2 + (c * w) ** 2); };
+$('f').oninput = () => { $('fv').textContent = fr(+$('f').value, 2) + ' Hz'; }; $('f').oninput();
+$('c').oninput = () => { $('cv2').textContent = fr(+$('c').value, 2); }; $('c').oninput();
+$('res').onclick = () => { $('f').value = 1; $('f').oninput(); }; $('reset').onclick = () => { x = 0; v = 0; };
+loop(dt => { if (!W || !W3) return; const f = +$('f').value, c = +$('c').value * 2 * Math.PI, w = 2 * Math.PI * f, sub = 10;
+  for (let k = 0; k < sub; k++) { const h = dt / sub; t += h; const drive = .1 * Math.cos(w * t), a = -w0 * w0 * (x - drive) - c * v; v += a * h; x += v * h; }
+  hist.push(x); if (hist.length > 300) hist.shift();
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); const cx = W * .3, top = 18, sc = H * .9, hand = .1 * Math.cos(w * t), yh = top + hand * sc * .6 + 10, ym = H * .5 + x * sc * .25;
+  ctx.fillStyle = '#e0b354'; ctx.fillRect(cx - 30, yh - 8, 60, 10);
+  ctx.strokeStyle = '#bfae98'; ctx.lineWidth = 2; ctx.beginPath(); const coils = 14; for (let i = 0; i <= coils * 2; i++) { const yy = yh + (ym - yh - 22) * i / (coils * 2), xx = cx + (i % 2 ? 12 : -12) * (i > 0 && i < coils * 2 ? 1 : 0); i ? ctx.lineTo(xx, yy) : ctx.moveTo(xx, yy); } ctx.stroke();
+  ctx.fillStyle = '#6cc3e0'; ctx.beginPath(); ctx.roundRect(cx - 22, ym - 22, 44, 44, 6); ctx.fill();
+  ctx.strokeStyle = '#6cc3e0'; ctx.beginPath(); hist.forEach((hx, i) => { const px = W * .55 + i / 300 * W * .42, py = H * .5 + hx * sc * .25; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }); ctx.stroke();
+  // courbe de résonance
+  c3.fillStyle = '#16120e'; c3.fillRect(0, 0, W3, H3); const fx = q => 10 + (q - .2) / 2.8 * (W3 - 20), mx = A(1) * 1.05, fy = a => H3 - 10 - a / mx * (H3 - 20);
+  c3.strokeStyle = '#e0b354'; c3.lineWidth = 2; c3.beginPath(); for (let i = 0; i <= 200; i++) { const q = .2 + i / 200 * 2.8; i ? c3.lineTo(fx(q), fy(A(q))) : c3.moveTo(fx(q), fy(A(q))); } c3.stroke();
+  c3.fillStyle = '#ff6b57'; c3.beginPath(); c3.arc(fx(f), fy(A(f)), 6, 0, 7); c3.fill(); c3.fillStyle = '#bfae98'; c3.font = '11px Inter,sans-serif'; c3.fillText('1 Hz', fx(1) - 10, H3 - 1); });
+}
+</script>
+</body>
+</html>

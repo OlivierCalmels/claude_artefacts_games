@@ -307,6 +307,16 @@ const ICON = {
   logistique: `${Array.from({length: 120}, (_, i) => { const r = 2.8 + i / 100; let x = .5; for (let k = 0; k < 60; k++) x = r * x * (1 - x); return `<circle cx='${6 + i * .5}' cy='${50 - x * 44}' r='.7' fill='${G}'/>`; }).join('')}`,
   gateau: `<rect x='8' y='18' width='56' height='26' rx='4' fill='#8b5530'/><rect x='8' y='18' width='28' height='8' fill='#5a2a18'/><circle cx='48' cy='22' r='3' fill='${C}'/><circle cx='56' cy='22' r='3' fill='${C}'/><path d='M36 8v42' stroke='${I}' stroke-width='2' stroke-dasharray='3 2'/>`,
   mariagesStables: `${[0,1,2].map(i => `<circle cx='16' cy='${12 + i * 16}' r='5' fill='${G}'/><circle cx='56' cy='${12 + i * 16}' r='5' fill='${B}'/>`).join('')}<path d='M21 12L51 28M21 28L51 44M21 44L51 12' stroke='${V}' stroke-width='2'/>`,
+  engrenages: `<circle cx='24' cy='30' r='14' fill='${G}'/><circle cx='24' cy='30' r='4' fill='#16120e'/><circle cx='50' cy='22' r='8' fill='${B}'/><circle cx='50' cy='22' r='2.5' fill='#16120e'/>`,
+  poulies: `<circle cx='36' cy='10' r='6' fill='none' stroke='${G}' stroke-width='2'/><circle cx='36' cy='30' r='6' fill='none' stroke='${G}' stroke-width='2'/><path d='M30 10v20M42 10v20M42 10v-6' stroke='${I}' stroke-width='1.5'/><rect x='28' y='40' width='16' height='12' fill='${B}'/>`,
+  resonance: `<path d='M6 44C20 44 26 8 36 8S52 44 66 44' stroke='${G}' stroke-width='2.5' fill='none'/><path d='M36 50V8' stroke='${C}' stroke-dasharray='3 3'/>`,
+  archimede: `<rect x='6' y='26' width='60' height='26' fill='#2f6e9e'/><rect x='14' y='18' width='14' height='14' fill='${G}'/><rect x='44' y='40' width='12' height='12' fill='#7a7a7a'/>`,
+  patineuse: `<circle cx='36' cy='12' r='5' fill='${G}'/><path d='M36 17v20M36 22l-16 4M36 22l16 4M36 37l-6 12M36 37l6 12' stroke='${G}' stroke-width='3' stroke-linecap='round'/><path d='M14 44q22 12 44 0' stroke='${B}' stroke-width='2' fill='none'/>`,
+  plumeMarteau: `<path d='M18 10q8 14 0 30' stroke='${I}' stroke-width='3' fill='none'/><rect x='44' y='8' width='16' height='8' fill='#7a7a7a'/><rect x='50' y='16' width='4' height='22' fill='${G}'/><path d='M4 50h64' stroke='#5a4426' stroke-width='2'/>`,
+  angleTir: `<path d='M8 48Q30 -6 64 48' stroke='${G}' stroke-width='2.5' fill='none'/><path d='M8 48Q26 12 44 48' stroke='${B}' stroke-width='2' fill='none'/><path d='M8 48l10-10' stroke='${C}' stroke-width='3'/>`,
+  stroboscope: `<circle cx='36' cy='28' r='20' fill='none' stroke='${G}' stroke-width='3'/>${[0,1,2,3,4,5].map(i => `<path d='M36 28L${36 + Math.cos(i * 1.047) * 20} ${28 + Math.sin(i * 1.047) * 20}' stroke='${G}' stroke-width='2'/>`).join('')}<path d='M56 10a26 26 0 0 0-10-6' stroke='${C}' stroke-width='2' fill='none'/><path d='M46 2l0 4 4 0' stroke='${C}' stroke-width='2' fill='none'/>`,
+  levier: `<path d='M6 34L66 22' stroke='${G}' stroke-width='4'/><path d='M36 28l-6 16h12z' fill='#8a7a66'/><rect x='8' y='20' width='10' height='12' fill='${C}'/><rect x='56' y='14' width='6' height='7' fill='${B}'/>`,
+  siphon: `<rect x='4' y='20' width='22' height='30' fill='none' stroke='${I}' stroke-width='1.5'/><rect x='5' y='26' width='20' height='23' fill='#2f6e9e'/><path d='M16 40V8h30v36' stroke='${B}' stroke-width='3' fill='none'/><rect x='38' y='44' width='22' height='8' fill='#2f6e9e'/>`,
 };
 const GROUPS = [
   ['Chaleur et froid', [
@@ -580,6 +590,17 @@ const GROUPS = [
     ['logistique', 'Du calme au chaos', 'La suite logistique : une formule d\'une ligne devient imprévisible.'],
     ['gateau', 'Partager un gâteau équitablement', '« Je coupe, tu choisis », et le couteau qui glisse.'],
     ['mariagesStables', 'Les mariages stables', 'L\'algorithme de Gale et Shapley, prix Nobel d\'économie.']]],
+  ['Mécanique à toucher', [
+    ['engrenages', 'Les engrenages', 'Échanger de la vitesse contre de la force.'],
+    ['poulies', 'Soulever une voiture à la main', 'Le palan : plus de brins, moins de force, plus de corde.'],
+    ['resonance', 'La résonance', 'Pousser au bon rythme : de petites poussées, une énorme amplitude.'],
+    ['archimede', 'Flotter ou couler', 'La poussée d\'Archimède, dans l\'eau douce, salée ou l\'huile.'],
+    ['patineuse', 'La patineuse qui tourne', 'Rentrer les bras pour tourner plus vite.'],
+    ['plumeMarteau', 'La plume et le marteau', 'Sans air, tout tombe à la même vitesse.'],
+    ['angleTir', 'Le meilleur angle de tir', '45°… sauf quand l\'air s\'en mêle.'],
+    ['stroboscope', 'La roue qui tourne à l\'envers', 'L\'effet stroboscopique des films et des vidéos.'],
+    ['levier', 'Le levier et la balançoire', 'Équilibrer 10 kg avec 2 kg : tout est question de distance.'],
+    ['siphon', 'Le siphon', 'De l\'eau qui monte toute seule avant de redescendre.']]],
   ['Codes et information', [
     ['cesar', 'Casser un message secret', 'Le code de César et l\'analyse des fréquences.'],
     ['hamming', 'Un message qui se répare', 'Le code de Hamming.'],
@@ -614,6 +635,7 @@ const KW = {
   'Encore des paradoxes': 'paradoxe contre intuitif surprise statistique biais relativite pourcentage moyenne election',
   'Encore des illusions': 'illusion perception oeil cerveau vision couleur daltonisme optique',
   'Maths à manipuler': 'maths jeu strategie algorithme graphe fractale chaos nombre partage nim',
+  'Mécanique à toucher': 'mecanique physique force levier poulie engrenage resonance densite flotter chute angle stroboscope siphon',
   'Codes et information': 'code chiffrement cryptographie secret informatique bits'
 };
 const EMO = {'Jamais vu': '✨', 'Au hasard': '🎲'};

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La roue qui tourne à l'envers</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La roue qui tourne à l'envers</h1>
+  <p class="sub">Dans les films, les roues de diligence semblent parfois tourner à l'envers, ou s'arrêter. La caméra ne voit qu'une série de photos. Réglez la vitesse de la roue et le nombre d'images par seconde.</p>
+  <div class="board"><div class="fig" style="--ar:2"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Vitesse de la roue <input type="range" id="w" min="0" max="6" step="0.01" value="1.9"><b id="wv"></b></label></div>
+  <div class="ctl"><label class="row">Images par seconde de la caméra <input type="range" id="fps" min="6" max="30" value="12"><b id="fv"></b></label></div>
+  <div class="note" id="msg"></div>
+  <p class="hint">À gauche, la vraie roue (aussi fluide que votre écran le permet) ; à droite, ce que filme la caméra.</p>
+  <h2>Un problème d'échantillonnage</h2>
+  <p>La roue a 6 rayons identiques : tourner d'un sixième de tour la laisse exactement pareille. Si, entre deux images, elle tourne d'un peu moins d'un sixième de tour, chaque rayon semble avoir légèrement avancé ; d'un peu plus… il semble avoir légèrement reculé, car le cerveau associe chaque rayon au plus proche de l'image précédente. Exactement un sixième de tour par image : la roue paraît immobile.</p>
+  <p>C'est le même phénomène que le <strong>repliement de spectre</strong> (aliasing) en informatique et en son : un signal échantillonné trop lentement se fait passer pour un autre. Pour l'éviter, il faut au moins deux échantillons par période du phénomène (théorème de Nyquist-Shannon), d'où les 44 100 échantillons par seconde des CD pour des sons qui montent jusqu'à 20 000 Hz. On le voit aussi avec les hélices filmées au téléphone, ou sous un éclairage qui clignote.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, ang = 0, camAng = 0, camT = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const SP = 6;
+function wheel(x, y, r, a, col) { ctx.strokeStyle = col; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.stroke(); ctx.lineWidth = 4; for (let i = 0; i < SP; i++) { const t = a + i * 2 * Math.PI / SP; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + r * Math.cos(t), y + r * Math.sin(t)); ctx.stroke(); }
+  ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, 7, 0, 7); ctx.fill(); }
+function upd() { const w = +$('w').value, f = +$('fps').value; $('wv').textContent = fr(w, 2) + ' tour/s'; $('fv').textContent = f;
+  const step = w / f * SP, frac = step - Math.round(step), app = frac * f / SP;
+  $('msg').innerHTML = Math.abs(frac) < .02 ? `Entre deux images, la roue tourne de ${fr(step, 2)} sixièmes de tour, presque un nombre entier : <em>elle paraît immobile</em>.` : frac < 0 ? `Entre deux images, la roue tourne de ${fr(step, 2)} sixièmes de tour : un peu moins qu'un nombre entier, <em>elle paraît tourner à l'envers</em> (${fr(-app, 2)} tour/s).` : `Elle paraît tourner à ${fr(app, 2)} tour/s${Math.round(step) ? ', bien moins vite qu\'en réalité' : ''}.`; }
+$('w').oninput = $('fps').oninput = upd; upd();
+loop(dt => { if (!W) return; const w = +$('w').value, f = +$('fps').value; ang += w * 2 * Math.PI * dt; camT += dt; if (camT >= 1 / f) { camT %= 1 / f; camAng = ang; }
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); const r = Math.min(W / 4, H / 2) * .8;
+  wheel(W * .25, H / 2, r, ang, '#bfae98'); wheel(W * .75, H / 2, r, camAng, '#e0b354');
+  ctx.fillStyle = '#bfae98'; ctx.font = '12px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText('réalité', W * .25, H - 6); ctx.fillText('caméra (' + f + ' images/s)', W * .75, H - 6); });
+}
+</script>
+</body>
+</html>

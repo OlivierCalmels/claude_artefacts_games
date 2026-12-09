@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Les engrenages : vitesse contre force</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Les engrenages : vitesse contre force</h1>
+  <p class="sub">Une roue motrice entraîne une deuxième roue. Changez le nombre de dents : la seconde tourne plus vite ou plus lentement, et dans l'autre sens. Ajoutez une troisième roue.</p>
+<div class="board"><div class="fig" style="--ar:1.6"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Dents de la roue motrice <input type="range" id="a" min="8" max="40" value="30"><b id="av"></b></label></div>
+  <div class="ctl"><label class="row">Dents de la roue entraînée <input type="range" id="b" min="8" max="40" value="10"><b id="bv"></b></label></div>
+  <div class="ctl"><button class="ghost" id="third">Ajouter une roue intermédiaire</button></div>
+  <div class="stats"><div class="st"><b id="sV">–</b><span>vitesse de la dernière roue</span></div><div class="st"><b id="sF">–</b><span>force (couple) de la dernière roue</span></div></div>
+  <h2>On ne gagne jamais les deux</h2>
+  <p>Les dents qui s'engrènent avancent du même nombre de dents à chaque instant. Une roue de 10 dents entraînée par une roue de 30 dents fait donc 3 tours pendant que la grande en fait 1 : elle va 3 fois plus vite, mais avec 3 fois moins de force (de couple). La puissance, vitesse × couple, reste la même (moins les frottements) : c'est la conservation de l'énergie.</p>
+  <p>Deux roues en contact tournent en sens opposés. Une roue intermédiaire, quelle que soit sa taille, ne change pas le rapport final : elle sert seulement à remettre le sens de rotation à l'endroit ou à franchir une distance. Le dérailleur d'un vélo, la boîte de vitesses d'une voiture et les aiguilles d'une horloge sont des jeux de rapports d'engrenages.</p>
+</div>
+<script>
+{
+function gear(ctx, x, y, teeth, m, ang, col) { const R = teeth * m / 2, ro = R + m, ri = R - 1.25 * m; ctx.fillStyle = col; ctx.beginPath();
+  for (let i = 0; i < teeth; i++) { const a = ang + i * 2 * Math.PI / teeth, d = Math.PI / teeth;
+    const p = [[ri, a - d * .5], [ro, a - d * .25], [ro, a + d * .25], [ri, a + d * .5], [ri, a + d * 1.5]]; p.forEach(([r, t], k) => (i || k) ? ctx.lineTo(x + r * Math.cos(t), y + r * Math.sin(t)) : ctx.moveTo(x + r * Math.cos(t), y + r * Math.sin(t))); }
+  ctx.closePath(); ctx.fill(); ctx.fillStyle = '#16120e'; ctx.beginPath(); ctx.arc(x, y, Math.max(3, R * .18), 0, 7); ctx.fill();
+  ctx.strokeStyle = '#16120e'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + R * .7 * Math.cos(ang), y + R * .7 * Math.sin(ang)); ctx.stroke(); }
+const cv = $('cv'); let W, H, mid = false, t = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+function upd() { const a = +$('a').value, b = +$('b').value; $('av').textContent = a; $('bv').textContent = b; $('sV').textContent = '× ' + fr(a / b, 2) + (mid ? ' (même sens)' : ' (sens inverse)'); $('sF').textContent = '× ' + fr(b / a, 2); }
+$('a').oninput = $('b').oninput = upd; $('third').onclick = () => { mid = !mid; $('third').textContent = mid ? 'Retirer la roue intermédiaire' : 'Ajouter une roue intermédiaire'; upd(); }; upd();
+loop(dt => { if (!W) return; t += dt; const a = +$('a').value, b = +$('b').value, c = 14, m = Math.min(W / (a + b + (mid ? c : 0) + 8), H / (Math.max(a, b) + 6)), y = H / 2;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); const w0 = .6, xa = m * (a / 2 + 3);
+  const angA = t * w0; gear(ctx, xa, y, a, m, angA, '#e0b354');
+  let x = xa + (a / 2 + (mid ? c : b) / 2) * m, prevT = a, prevAng = angA, dir = -1;
+  if (mid) { const ang = -angA * a / c + Math.PI / c; gear(ctx, x, y, c, m, ang, '#8a7a66'); prevT = c; prevAng = ang; x += (c / 2 + b / 2) * m; dir = 1; }
+  const angB = dir * angA * a / b + (mid ? 0 : Math.PI / b); gear(ctx, x, y, b, m, angB, '#6cc3e0');
+  ctx.fillStyle = '#bfae98'; ctx.font = '12px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText('motrice', xa, H - 8); ctx.fillText('entraînée', x, H - 8); });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le siphon : l'eau qui monte pour descendre</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le siphon : l'eau qui monte pour descendre</h1>
+  <p class="sub">Un tuyau rempli d'eau relie un réservoir haut à un seau plus bas, en passant par-dessus le bord. L'eau coule toute seule. Déplacez la sortie du tuyau.</p>
+<div class="board"><div class="fig" style="--ar:1.4"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Hauteur de la sortie <input type="range" id="o" min="0.05" max="0.9" step="0.01" value="0.2"></label></div>
+  <div class="ctl"><label class="row">Hauteur du coude <input type="range" id="t" min="0.05" max="0.6" step="0.01" value="0.25"></label></div>
+  <div class="ctl"><button class="ghost" id="refill">Remplir le réservoir</button></div>
+  <div class="note" id="msg"></div>
+  <h2>Ce qui fait marcher un siphon</h2>
+  <p>Une fois le tuyau plein, la colonne d'eau du côté descendant est plus longue que celle du côté montant. Elle est plus lourde, elle tombe, et comme l'eau ne se « déchire » pas facilement, elle entraîne le reste derrière elle, aidée par la pression de l'air sur le réservoir. L'eau coule tant que la sortie est <strong>plus basse que la surface</strong> du réservoir, et d'autant plus vite que la différence de hauteur est grande (vitesse ≈ √(2 × g × h)).</p>
+  <p>Le coude ne peut pas être trop haut : au-dessus d'environ 10 mètres au-dessus de la surface, la pression de l'air ne suffit plus et l'eau se met à bouillir à froid dans le tuyau. On s'en sert pour vider un aquarium, transvaser de l'essence, et les Romains l'utilisaient dans certains aqueducs pour franchir les vallées (le siphon inversé du Gier, près de Lyon).</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, level = .75, drops = [], out = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+$('refill').onclick = () => { level = .75; out = 0; };
+loop(dt => { if (!W) return; const o = +$('o').value, t = +$('t').value, bot = H * .95, Y = v => bot - v * H * .85, tankTop = .8, crest = Math.min(1, level + t);
+  const dh = level - o, flowing = dh > 0 && level > .06; if (flowing) { const q = Math.sqrt(dh) * dt * .04; level -= q; out += q; }
+  $('msg').innerHTML = flowing ? `Ça coule : la sortie est ${fr(dh * 100, 0)} cm sous la surface du réservoir. Vitesse ≈ <em>${fr(Math.sqrt(2 * 9.81 * dh), 1)} m/s</em>.` : level <= .06 ? 'Le réservoir est vide.' : 'La sortie est au-dessus de la surface : <em>plus rien ne coule</em>.';
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); const tx0 = W * .06, tx1 = W * .36;
+  ctx.fillStyle = '#2f6e9e'; ctx.fillRect(tx0, Y(level), tx1 - tx0, Y(0) - Y(level)); ctx.strokeStyle = '#bfae98'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(tx0, Y(tankTop)); ctx.lineTo(tx0, Y(0)); ctx.lineTo(tx1, Y(0)); ctx.lineTo(tx1, Y(tankTop)); ctx.stroke();
+  const px = W * .26, qx = W * .78, cy = Y(crest); ctx.strokeStyle = flowing ? '#6cc3e0' : '#5d6270'; ctx.lineWidth = 9; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(px, Y(.05)); ctx.lineTo(px, cy + 20); ctx.quadraticCurveTo(px, cy, px + 30, cy); ctx.lineTo(qx - 30, cy); ctx.quadraticCurveTo(qx, cy, qx, cy + 20); ctx.lineTo(qx, Y(o)); ctx.stroke();
+  ctx.strokeStyle = '#16120e'; ctx.lineWidth = 3; ctx.stroke();
+  if (flowing) { if (R.rand() < .8) drops.push([qx, Y(o), 0]); }
+  ctx.fillStyle = '#6cc3e0'; drops = drops.filter(d => { d[2] += dt * 300; d[1] += d[2] * dt; ctx.fillRect(d[0] - 2, d[1], 4, 6); return d[1] < bot; });
+  const bw0 = W * .68, bw1 = W * .9, bh = Math.min(.25, out * .6); ctx.fillStyle = '#2f6e9e'; ctx.fillRect(bw0, bot - bh * H * .85, bw1 - bw0, bh * H * .85); ctx.strokeStyle = '#bfae98'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(bw0, bot - H * .22); ctx.lineTo(bw0, bot); ctx.lineTo(bw1, bot); ctx.lineTo(bw1, bot - H * .22); ctx.stroke();
+  ctx.strokeStyle = '#ff6b57'; ctx.setLineDash([5, 4]); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, Y(level)); ctx.lineTo(W, Y(level)); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = '#ff6b57'; ctx.font = '11px Inter,sans-serif'; ctx.fillText('niveau du réservoir', W * .4, Y(level) - 4); });
+}
+</script>
+</body>
+</html>
