@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le bulbe sous la proue des navires</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le bulbe sous la proue des navires</h1>
+  <p class="sub">Pourquoi les grands navires ont-ils une sorte de nez rond sous la ligne de flottaison ? Il crée sa propre vague, qui annule celle de la proue.</p>
+  <div class="board"><div class="fig" style="--ar:1.5"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="on" data-b="1">Avec bulbe</button><button data-b="0">Sans bulbe</button></div>
+  <div class="ctl"><label class="row">Vitesse du navire <input type="range" id="v" min="8" max="26" step="0.5" value="22"><b id="vv"></b></label></div>
+  <div class="stats"><div class="st"><b id="sR">–</b><span>résistance de vagues (relative)</span></div><div class="st"><b id="sL">–</b><span>longueur d'onde des vagues</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Deux vagues qui s'annulent</h2>
+  <p>En avançant, la proue soulève une vague. Le navire dépense une partie importante de son énergie à fabriquer ces vagues, qui l'accompagnent. Le bulbe, placé en avant et sous l'eau, crée une deuxième vague, décalée. Si les creux de l'une tombent sur les crêtes de l'autre, elles s'annulent en partie : c'est une <strong>interférence destructive</strong>.</p>
+  <p>La longueur des vagues d'un navire dépend de sa vitesse (λ = 2π v² / g). Le bulbe ne fonctionne donc bien qu'autour d'une vitesse donnée : à d'autres vitesses, il peut même augmenter la résistance. Il permet d'économiser de 5 à 15 % de carburant à la vitesse de croisière, et beaucoup de navires récents, conçus pour ralentir afin d'économiser, ont dû faire modifier le leur.</p>
+  <p class="hint">Modèle d'interférence de deux trains d'ondes : bulbe 9 m en avant de la proue, amplitude 70 % de celle de la proue. Résistance proportionnelle au carré de l'amplitude résultante.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, bulb = 1, t = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+seg('[data-b]', b => bulb = +b.dataset.b);
+const kn = .5144, D = 9;
+const resid = (v, b) => { const lam = 2 * Math.PI * v * v / 9.81, ph = 2 * Math.PI * D / lam + Math.PI; const re = 1 + (b ? .7 * Math.cos(ph) : 0), im = b ? .7 * Math.sin(ph) : 0; return (re * re + im * im) * v ** 4 / 1e3; };
+loop(dt => {
+  if (!W) return; t += dt; const vk = +$('v').value, v = vk * kn, lam = 2 * Math.PI * v * v / 9.81, r = resid(v, bulb), r0 = resid(v, 0);
+  $('vv').textContent = fr(vk, 1) + ' nœuds'; $('sR').textContent = fr(r / r0 * 100, 0) + ' %'; $('sL').textContent = fr(lam, 0) + ' m';
+  $('msg').innerHTML = !bulb ? 'Sans bulbe : une seule vague de proue, à pleine amplitude.' : r / r0 < .7 ? `<em>Les deux vagues s'annulent</em> en grande partie : ${fr(100 - r / r0 * 100, 0)} % de résistance de vagues en moins.` : r / r0 > 1.05 ? 'À cette vitesse, les vagues s\'additionnent : <em>le bulbe pénalise</em> le navire.' : 'Le bulbe aide un peu à cette vitesse.';
+  const wl = H * .5, sx = W / 180, x0 = W * .78, ampB = H * .045 * (v / 10), k = 2 * Math.PI / lam;
+  ctx.fillStyle = '#2a3a52'; ctx.fillRect(0, 0, W, H);
+  const wave = (x, a, x00) => x > x00 ? 0 : a * Math.sin(k * (x00 - x) / sx - 0) * Math.exp(-(x00 - x) / sx / (lam * 4));
+  ctx.fillStyle = '#23405a'; ctx.beginPath(); ctx.moveTo(0, H); for (let x = 0; x <= W; x += 2) { const y = wl - wave(x, ampB, x0) - (bulb ? wave(x, ampB * .7 * -1, x0 + D * sx) : 0) * 1; ctx.lineTo(x, y); } ctx.lineTo(W, H); ctx.fill();
+  if (bulb) { ctx.strokeStyle = 'rgba(224,179,84,.4)'; ctx.setLineDash([4, 4]); ctx.lineWidth = 1; ctx.beginPath(); for (let x = 0; x <= x0 + D * sx; x += 3) { const y = wl - 30 - wave(x, ampB * .7 * -1, x0 + D * sx); x ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke();
+    ctx.strokeStyle = 'rgba(243,234,219,.4)'; ctx.beginPath(); for (let x = 0; x <= x0; x += 3) { const y = wl - 30 - wave(x, ampB, x0); x ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke(); ctx.setLineDash([]); }
+  ctx.fillStyle = '#4a4a4a'; ctx.beginPath(); ctx.moveTo(0, wl - H * .2); ctx.lineTo(x0, wl - H * .2); ctx.lineTo(x0 + 12, wl - 10); ctx.lineTo(x0, wl + H * .14); ctx.lineTo(0, wl + H * .14); ctx.fill();
+  if (bulb) { ctx.beginPath(); ctx.ellipse(x0 + D * sx * .6, wl + H * .08, D * sx * .55, H * .05, 0, 0, 7); ctx.fill(); }
+  ctx.fillStyle = '#bfae98'; ctx.font = '11px Inter,sans-serif'; ctx.textAlign = 'left'; if (bulb) ctx.fillText('pointillés : vague de la proue et vague du bulbe', 8, 16);
+});
+}
+</script>
+</body>
+</html>

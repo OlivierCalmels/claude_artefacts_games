@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>L'aile qui décroche</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>L'aile qui décroche</h1>
+  <p class="sub">Plus on cabre une aile, plus elle porte… jusqu'à un angle où l'air ne suit plus le dessus de l'aile. La portance s'effondre : c'est le décrochage.</p>
+  <div class="board"><div class="fig" style="--ar:1.4"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Angle d'attaque <input type="range" id="a" min="-4" max="24" step="0.5" value="5"><b id="avv"></b></label></div>
+  <div class="ctl"><label class="row">Vitesse <input type="range" id="v" min="60" max="300" step="5" value="160"><b id="vv"></b></label></div>
+  <div class="stats"><div class="st"><b id="sL">–</b><span>portance / poids de l'avion</span></div><div class="st"><b id="sC">–</b><span>coefficient de portance</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Dévier l'air vers le bas</h2>
+  <p>Une aile inclinée par rapport au vent (l'angle d'attaque) dévie une grande masse d'air vers le bas ; en retour, l'air la pousse vers le haut. L'écoulement accélère sur le dessus de l'aile, où la pression baisse, et ralentit dessous. La portance croît avec le carré de la vitesse et, presque proportionnellement, avec l'angle d'attaque.</p>
+  <p>Au-delà d'environ 15°, l'air ne parvient plus à suivre la courbure du dessus : il décolle de l'aile en tourbillons, et la portance chute brutalement. C'est le <strong>décrochage</strong>, qui dépend de l'angle et non directement de la vitesse. Mais un avion lent doit cabrer davantage pour porter son poids : c'est à basse vitesse, au décollage et à l'atterrissage, qu'il risque d'atteindre cet angle. Les volets et becs sortis à ces moments augmentent la portance.</p>
+  <p class="hint">Avion léger de 1 100 kg, aile de 16 m². C_L ≈ 0,3 + 0,1 par degré jusqu'au décrochage à 15°, puis chute. Air au niveau de la mer.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, t = 0, parts = [];
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+for (let i = 0; i < 160; i++) parts.push({x: R.rand(), y: R.rand(), s: .6 + R.rand() * .4});
+const CL = a => a <= 15 ? .3 + .1 * a : Math.max(.6, 1.8 - (a - 15) * .15);
+loop(dt => {
+  if (!W) return; t += dt; const a = +$('a').value, v = +$('v').value / 3.6, cl = CL(a), L = .5 * 1.225 * v * v * 16 * cl, ratio = L / (1100 * 9.81), stall = a > 15;
+  $('avv').textContent = fr(a, 1) + '°'; $('vv').textContent = $('v').value + ' km/h'; $('sL').textContent = fr(ratio, 2); $('sC').textContent = fr(cl, 2);
+  $('msg').innerHTML = stall ? '<em>Décrochage</em> : l\'air décolle du dessus de l\'aile, la portance s\'effondre.' : ratio > 1.05 ? 'La portance dépasse le poids : <em>l\'avion monte</em>.' : ratio < .95 ? 'Portance insuffisante : <em>l\'avion descend</em>. Cabrez ou accélérez.' : '<em>Vol en palier</em> : la portance équilibre le poids.';
+  const cx = W * .45, cy = H * .5, ch = W * .5, ar = -a * Math.PI / 180;
+  ctx.fillStyle = '#2a3a52'; ctx.fillRect(0, 0, W, H);
+  const prof = u => .12 * (1.48 * Math.sqrt(u) - .63 * u - 1.76 * u * u + 1.42 * u ** 3 - .5 * u ** 4) / .6;
+  parts.forEach(p => { p.x += dt * .35 * p.s * (v / 160); if (p.x > 1.05) { p.x = -.05; p.y = R.rand(); }
+    const X = p.x * W, Y0 = p.y * H; let Y = Y0; const dx = (X - cx) / ch + .5, above = Y0 < cy;
+    if (dx > -.2 && dx < 1.4) { const dist = (Y0 - cy) / H, bump = Math.exp(-dist * dist * 40); Y += (above ? -1 : 1) * bump * H * .03 - Math.sin(-ar) * (dx > 1 ? (dx - .5) : (dx - .5) * .6) * ch * bump * .9;
+      if (stall && above && dx > .3 && Math.abs(dist) < .18) Y += Math.sin(t * 9 + p.y * 40) * 14; }
+    ctx.fillStyle = stall && Y0 < cy && Math.abs((Y0 - cy) / H) < .18 && dx > .3 ? 'rgba(255,107,87,.8)' : 'rgba(191,224,255,.75)'; ctx.fillRect(X, Y, 6, 1.5); });
+  ctx.save(); ctx.translate(cx - ch * .25, cy); ctx.rotate(ar); ctx.fillStyle = '#c9ccd2'; ctx.beginPath(); for (let k = 0; k <= 40; k++) { const u = k / 40; ctx.lineTo(u * ch, -prof(u) * ch); } for (let k = 40; k >= 0; k--) { const u = k / 40; ctx.lineTo(u * ch, prof(u) * ch * .25); } ctx.fill(); ctx.restore();
+  const lw = Math.min(H * .35, ratio * H * .2); ctx.strokeStyle = stall ? '#ff6b57' : '#8fd18a'; ctx.fillStyle = ctx.strokeStyle; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(cx, cy - 10); ctx.lineTo(cx, cy - 10 - lw); ctx.stroke(); ctx.beginPath(); ctx.moveTo(cx, cy - 18 - lw); ctx.lineTo(cx - 7, cy - 6 - lw); ctx.lineTo(cx + 7, cy - 6 - lw); ctx.fill();
+  ctx.strokeStyle = '#e0b354'; ctx.fillStyle = '#e0b354'; const wl = H * .2; ctx.beginPath(); ctx.moveTo(cx + 14, cy + 10); ctx.lineTo(cx + 14, cy + 10 + wl); ctx.stroke(); ctx.beginPath(); ctx.moveTo(cx + 14, cy + 18 + wl); ctx.lineTo(cx + 7, cy + 6 + wl); ctx.lineTo(cx + 21, cy + 6 + wl); ctx.fill();
+  ctx.font = '11px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = '#8fd18a'; ctx.fillText('portance', cx + 8, cy - 14 - lw); ctx.fillStyle = '#e0b354'; ctx.fillText('poids', cx + 24, cy + wl);
+});
+}
+</script>
+</body>
+</html>

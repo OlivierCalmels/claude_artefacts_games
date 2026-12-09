@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La vis d'Archimède</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La vis d'Archimède</h1>
+  <p class="sub">Une hélice qui tourne dans un tube incliné fait monter l'eau, poche après poche, sans pompe ni clapet. Mais pas à n'importe quelle inclinaison.</p>
+  <div class="board"><div class="fig" style="--ar:1.4"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Inclinaison <input type="range" id="a" min="10" max="70" step="1" value="30"><b id="avv"></b></label></div>
+  <div class="ctl"><label class="row">Vitesse de rotation <input type="range" id="w" min="0" max="60" step="1" value="20"><b id="wv"></b></label></div>
+  <div class="stats"><div class="st"><b id="sQ">–</b><span>débit relatif</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Des poches qui montent</h2>
+  <p>L'eau piégée entre deux spires reste toujours au point le plus bas de sa spire, comme dans une gouttière. Quand la vis tourne, ce point bas glisse le long de l'axe : la poche d'eau avance vers le haut, sans jamais être soulevée directement. Ce n'est pas l'eau qui monte la spire, c'est la spire qui se déplace sous l'eau.</p>
+  <p>Cela ne marche que si la pente de la vis est plus faible que celle des spires : au-delà, il n'y a plus de « creux » où l'eau peut rester, et elle redescend. La vis, attribuée à Archimède (IIIᵉ siècle av. J.-C.), sert encore à relever les eaux usées dans les stations d'épuration et, à l'envers, comme turbine qui laisse passer les poissons sans les blesser.</p>
+  <p class="hint">Vis à trois filets, angle d'hélice 55° par rapport à l'axe. Le remplissage des poches diminue quand l'inclinaison approche cette limite (environ 35° pour cette vis), puis s'annule.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, ph = 0, drops = [];
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+loop(dt => {
+  if (!W) return; const a = +$('a').value, w = +$('w').value, lim = 35, fill = Math.max(0, Math.min(1, (lim - a) / 15 + .2)) * (a < lim ? 1 : 0), Q = fill * w; $('avv').textContent = a + '°'; $('wv').textContent = w + ' tr/min'; $('sQ').textContent = fr(Q, 0);
+  $('msg').innerHTML = a >= lim ? 'Trop raide : <em>les poches n\'existent plus</em>, l\'eau redescend aussitôt.' : w === 0 ? 'Faites tourner la vis.' : fill < .5 ? 'Les poches sont à moitié vides : la vis est proche de sa pente limite.' : `<em>L\'eau monte</em>, poche après poche.`;
+  ph += dt * w / 60 * 2 * Math.PI; const ar = a * Math.PI / 180, x0 = W * .12, y0 = H * .88, L = Math.min(W * .85 / Math.cos(ar), H * .8 / Math.sin(ar)), ux = Math.cos(ar), uy = -Math.sin(ar), nx = -uy, ny = ux, R0 = Math.min(W, H) * .07;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#2f6e9e'; ctx.fillRect(0, y0 - 10, x0 + R0 * 2, H); ctx.fillStyle = '#3a3027'; ctx.fillRect(x0 + L * ux - 10, y0 + L * uy, W, H);
+  if (Q > 0) { ctx.fillStyle = '#2f6e9e'; ctx.fillRect(x0 + L * ux + 4, y0 + L * uy + 8, W, 14); }
+  ctx.strokeStyle = '#7a6a58'; ctx.lineWidth = 2; [1, -1].forEach(s => { ctx.beginPath(); ctx.moveTo(x0 + nx * R0 * s, y0 + ny * R0 * s); ctx.lineTo(x0 + L * ux + nx * R0 * s, y0 + L * uy + ny * R0 * s); ctx.stroke(); });
+  const pitch = R0 * 2.4, turns = L / pitch;
+  for (let k = 0; k < turns * 40; k++) { const t = k / 40, s = t * pitch, ang = t * 2 * Math.PI + ph, c = Math.cos(ang), front = Math.sin(ang) > 0; if (s > L) break; const px = x0 + ux * s + nx * R0 * c, py = y0 + uy * s + ny * R0 * c; ctx.fillStyle = front ? '#c9a24a' : '#6a5a3a'; ctx.fillRect(px - 1.5, py - 1.5, 3, 3);
+    if (fill > 0 && k % 40 === 20) { const sp = (s + (ph / (2 * Math.PI)) % 1 * pitch * 0) ; } }
+  if (fill > 0) for (let k = 0; k < turns; k++) { const s = ((k + (ph / (2 * Math.PI)) % 1) * pitch); if (s > L - 4) continue; const cx = x0 + ux * s - nx * R0 * .55, cy = y0 + uy * s - ny * R0 * .55; ctx.fillStyle = 'rgba(80,160,220,.85)'; ctx.beginPath(); ctx.ellipse(cx, cy, pitch * .32 * fill + 2, R0 * .4 * fill + 1, -ar, 0, 7); ctx.fill(); }
+  ctx.strokeStyle = '#9aa0a8'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + L * ux, y0 + L * uy); ctx.stroke();
+});
+}
+</script>
+</body>
+</html>

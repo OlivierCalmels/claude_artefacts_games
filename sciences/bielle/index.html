@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La bielle et la manivelle</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La bielle et la manivelle</h1>
+  <p class="sub">Transformer un va-et-vient en rotation, ou l'inverse. Poussez le piston au mauvais moment, et la roue ne tourne pas : c'est le point mort.</p>
+  <div class="board"><div class="fig" style="--ar:1.3"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Longueur de la bielle <input type="range" id="l" min="1.2" max="5" step="0.1" value="2.5"><b id="lv"></b></label></div>
+  <div class="ctl"><button class="on" data-f="1">Avec volant d'inertie</button><button data-f="0">Sans volant</button></div>
+  <div class="ctl"><button id="go">Pousser le piston</button><button class="ghost" id="stop">Arrêter</button></div>
+  <div class="stats"><div class="st"><b id="sC">–</b><span>couple transmis par la poussée</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Les deux points morts</h2>
+  <p>Quand la manivelle est alignée avec la bielle, en haut ou en bas de sa course, pousser sur le piston revient à pousser l'axe de la roue : le bras de levier est nul, aucun couple n'est transmis. Ce sont les <strong>points morts</strong>. Une machine arrêtée à un point mort ne peut pas redémarrer seule.</p>
+  <p>On les franchit grâce à l'inertie d'un <strong>volant</strong>, une roue lourde qui garde son élan, ou en combinant plusieurs cylindres décalés. La courbe montre aussi que le piston ne va pas à vitesse régulière : il ralentit aux extrémités, et d'autant plus irrégulièrement que la bielle est courte. Le système a été dessiné dès le XVᵉ siècle et a animé les machines à vapeur, les locomotives et les moteurs de voiture.</p>
+  <p class="hint">Manivelle de rayon 1, bielle de longueur réglable. Poussée constante pendant la descente du piston, nulle pendant la remontée.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, th = .6, om = 0, push = false, fly = 1;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+seg('[data-f]', b => fly = +b.dataset.f);
+$('go').onclick = () => { push = true; }; $('stop').onclick = () => { push = false; om = 0; th = .6; };
+loop(dt => {
+  if (!W) return; const L = +$('l').value; $('lv').textContent = fr(L, 1) + ' × le rayon';
+  const pos = t => Math.cos(t) + Math.sqrt(L * L - Math.sin(t) ** 2), xp = pos(th), dx = (pos(th + 1e-3) - pos(th - 1e-3)) / 2e-3;
+  const F = push && Math.sin(th) >= 0 ? 1 : 0, tq = -F * dx * 0 + F * Math.abs(dx);
+  const I = fly ? 6 : .4; om += (tq * 3 - om * (fly ? .05 : .8)) / I * dt * 6; if (om < 0) om = 0; th += om * dt;
+  $('sC').textContent = fr(F ? Math.abs(dx) : 0, 2);
+  const dead = Math.abs(Math.sin(th)) < .06;
+  $('msg').innerHTML = push && om < .02 ? '<em>Bloqué au point mort</em> : la poussée passe par l\'axe de la manivelle. Sans élan, impossible de repartir.' : !fly && push ? 'Sans volant, la roue ralentit fort à chaque point mort, et peut s\'y arrêter.' : push ? 'Le volant franchit les points morts grâce à son élan.' : 'Poussez le piston.';
+  const S = Math.min(W / (L + 3.4), H / 3.2) * .9, cx = W * .2, cy = H * .5, px = cx + Math.cos(th) * S, py = cy - Math.sin(th) * S, pistX = cx + xp * S;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = '#5a5a5a'; ctx.lineWidth = 2; ctx.strokeRect(cx + (L - 1) * S - 10, cy - S * .35, 2 * S + 40, S * .7);
+  ctx.fillStyle = '#9aa0a8'; ctx.fillRect(pistX - 10, cy - S * .3, 26, S * .6);
+  if (F) { ctx.fillStyle = 'rgba(255,140,60,.5)'; ctx.fillRect(pistX + 16, cy - S * .3, cx + (L + 1) * S + 30 - pistX - 16, S * .6); }
+  ctx.fillStyle = fly ? '#6a6a6a' : '#3a3a3a'; ctx.beginPath(); ctx.arc(cx, cy, S * (fly ? 1.25 : 1.05), 0, 7); ctx.fill(); ctx.strokeStyle = '#9aa0a8'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, S * (fly ? 1.25 : 1.05), 0, 7); ctx.stroke();
+  ctx.strokeStyle = '#c9ccd2'; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(px, py); ctx.stroke(); ctx.strokeStyle = dead && push ? '#ff6b57' : '#e0b354'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(pistX, cy); ctx.stroke();
+  ctx.fillStyle = '#f3eadb'; [[cx, cy], [px, py], [pistX, cy]].forEach(([x, y]) => { ctx.beginPath(); ctx.arc(x, y, 4, 0, 7); ctx.fill(); });
+  const gx = W * .05, gy = H * .92, gw = W * .9, gh = H * .12; ctx.strokeStyle = 'rgba(243,234,219,.3)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(gx + gw, gy); ctx.stroke();
+  ctx.strokeStyle = '#6cc3e0'; ctx.lineWidth = 1.5; ctx.beginPath(); for (let k = 0; k <= 100; k++) { const t = k / 100 * 2 * Math.PI, v = (pos(t + 1e-3) - pos(t - 1e-3)) / 2e-3; k ? ctx.lineTo(gx + gw * k / 100, gy - v * gh / 1.4) : ctx.moveTo(gx, gy - v * gh / 1.4); } ctx.stroke();
+  const tt = ((th % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI); ctx.fillStyle = '#6cc3e0'; ctx.beginPath(); ctx.arc(gx + gw * tt / (2 * Math.PI), gy - dx * gh / 1.4, 4, 0, 7); ctx.fill();
+  ctx.fillStyle = '#bfae98'; ctx.font = '11px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText('vitesse du piston sur un tour', gx, gy - gh - 4);
+});
+}
+</script>
+</body>
+</html>

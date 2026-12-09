@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le pas de l'hélice</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le pas de l'hélice</h1>
+  <p class="sub">Une hélice avance dans l'air comme une vis dans le bois. Si l'avion va déjà aussi vite que le « pas » de l'hélice, elle ne pousse plus. Réglez le pas.</p>
+  <div class="board"><div class="fig" style="--ar:1.4"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Pas de l'hélice <input type="range" id="p" min="0.5" max="3" step="0.05" value="1.5"><b id="pv"></b></label></div>
+  <div class="ctl"><label class="row">Régime <input type="range" id="n" min="1000" max="2800" step="50" value="2400"><b id="nv"></b></label></div>
+  <div class="ctl"><label class="row">Vitesse de l'avion <input type="range" id="v" min="0" max="350" step="5" value="150"><b id="vv"></b></label></div>
+  <div class="stats"><div class="st"><b id="sP">–</b><span>vitesse de pas (pas × régime)</span></div><div class="st"><b id="sT">–</b><span>poussée</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Une vis qui tourne dans l'air</h2>
+  <p>Le <strong>pas</strong> d'une hélice est la distance qu'elle avancerait en un tour si elle se vissait dans un milieu solide. Dans l'air, elle « glisse » : elle ne pousse que si l'avion avance moins vite que pas × régime. Les pales attaquent alors l'air avec un petit angle, comme une aile, et le projettent vers l'arrière. Si l'avion atteint la vitesse de pas, l'angle d'attaque devient nul et la poussée disparaît.</p>
+  <p>Petit pas : forte poussée au décollage, mais vitesse maximale faible, comme la première vitesse d'une voiture. Grand pas : bonne vitesse de croisière, mais décollage poussif. Les hélices à pas variable, et leurs régulateurs, changent l'angle des pales en vol.</p>
+  <p class="hint">Hélice de 1,9 m. Poussée approximée par un modèle d'élément de pale : proportionnelle à l'angle d'attaque effectif au bout de pale, maximale vers 6°, puis décrochage des pales.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, rot = 0, t = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+loop(dt => {
+  if (!W) return; t += dt; const p = +$('p').value, n = +$('n').value, v = +$('v').value / 3.6, vp = p * n / 60, r = .7 * .95, u = 2 * Math.PI * r * n / 60, blade = Math.atan(p / (2 * Math.PI * r)), flow = Math.atan(v / u), aoa = (blade - flow) * 180 / Math.PI;
+  const thrust = Math.max(0, aoa <= 8 ? aoa : 8 - (aoa - 8) * .6) * (u * u + v * v) / 1000 * 14;
+  $('pv').textContent = fr(p, 2) + ' m'; $('nv').textContent = n + ' tr/min'; $('vv').textContent = $('v').value + ' km/h'; $('sP').textContent = fr(vp * 3.6, 0) + ' km/h'; $('sT').textContent = fr(thrust, 0) + ' kg';
+  $('msg').innerHTML = aoa <= 0 ? '<em>Plus aucune poussée</em> : l\'avion va aussi vite que le pas de l\'hélice.' : aoa > 14 ? 'Angle d\'attaque des pales trop grand : <em>elles décrochent</em>. Moins de pas ou plus de vitesse.' : `Angle d\'attaque des pales : ${fr(aoa, 1)}°. ${v < 15 ? 'Au point fixe, un petit pas pousse mieux.' : ''}`;
+  rot += dt * n / 60 * 2 * Math.PI * .03;
+  const cx = W * .22, cy = H * .5, Rr = Math.min(W, H) * .32;
+  ctx.fillStyle = '#2a3a52'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#c9ccd2'; ctx.beginPath(); ctx.ellipse(cx + 26, cy, 30, 16, 0, 0, 7); ctx.fill();
+  [0, Math.PI].forEach(o => { const y = Math.cos(rot + o) * Rr, wdt = Math.abs(Math.sin(rot + o)) * 10 + 3; ctx.fillStyle = '#3a3a3a'; ctx.beginPath(); ctx.ellipse(cx, cy + y / 2, wdt, Math.abs(y) / 2 + 2, 0, 0, 7); ctx.fill(); });
+  ctx.strokeStyle = 'rgba(224,179,84,.6)'; ctx.lineWidth = 1.5; ctx.beginPath(); const pitchPx = Math.min(W * .25, p * 60); for (let k = 0; k <= 300; k++) { const a = k / 300 * 6 * Math.PI, x = cx + 40 + a / (2 * Math.PI) * pitchPx, y = cy + Math.cos(a - rot) * Rr * .9; if (x > W - 8) break; k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke();
+  const bx = W * .62, by = H * .5, L = Math.min(W * .3, H * .35); ctx.strokeStyle = '#bfae98'; ctx.lineWidth = 1; ctx.fillStyle = '#bfae98'; ctx.font = '11px Inter,sans-serif';
+  ctx.save(); ctx.translate(bx, by); ctx.fillStyle = '#9aa0a8'; ctx.rotate(-blade); ctx.fillRect(-L * .5, -4, L, 8); ctx.restore();
+  ctx.strokeStyle = '#6cc3e0'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(bx + L * .5, by - L * .5 * Math.tan(flow) * 0 - L * .3 * Math.sin(flow)); ctx.lineTo(bx - L * .5 * Math.cos(flow), by + L * .5 * Math.sin(flow)); ctx.stroke();
+  ctx.fillStyle = '#6cc3e0'; ctx.textAlign = 'left'; ctx.fillText('air vu par la pale', bx - L * .5, by + L * .5 * Math.sin(flow) + 16); ctx.fillStyle = '#e0b354'; ctx.fillText('trajectoire hélicoïdale', cx + 40, 16);
+});
+}
+</script>
+</body>
+</html>

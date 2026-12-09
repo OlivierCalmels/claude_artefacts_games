@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La distance d'arrêt</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La distance d'arrêt</h1>
+  <p class="sub">Un enfant traverse à 27 m devant vous. À 50 km/h, vous vous arrêtez avant lui. À 60 km/h ? Le temps de réaction et le carré de la vitesse font toute la différence.</p>
+  <div class="board"><div class="fig" style="--ar:1.7"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Vitesse <input type="range" id="v" min="20" max="130" step="5" value="50"><b id="vv"></b></label></div>
+  <div class="ctl"><label class="row">Temps de réaction <input type="range" id="r" min="0.5" max="2.5" step="0.1" value="1"><b id="rv"></b></label></div>
+  <div class="ctl"><button class="on" data-s="0.8">Route sèche</button><button data-s="0.5">Mouillée</button><button data-s="0.1">Verglas</button></div>
+  <div class="ctl"><button id="go">L'enfant traverse !</button></div>
+  <div class="stats"><div class="st"><b id="sR">–</b><span>distance de réaction</span></div><div class="st"><b id="sF">–</b><span>distance de freinage</span></div><div class="st"><b id="sI">–</b><span>vitesse au niveau de l'enfant</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Deux distances</h2>
+  <p>Avant même de freiner, on parcourt la <strong>distance de réaction</strong> : environ une seconde pour voir, comprendre et appuyer sur la pédale. À 50 km/h, cela fait déjà 14 m. Puis vient la <strong>distance de freinage</strong>, qui croît comme le carré de la vitesse : v² / (2 μ g). Rouler 20 % plus vite allonge le freinage de 44 %.</p>
+  <p>Le plus frappant est la vitesse résiduelle : à 50 km/h, la voiture s'arrête juste avant un obstacle à 27 m ; à 60 km/h, elle le percute encore à près de 40 km/h, parce que les derniers mètres du freinage sont ceux où l'on perd le moins de vitesse. La fatigue, l'alcool ou le téléphone allongent le temps de réaction ; la pluie et le verglas réduisent l'adhérence μ.</p>
+  <p class="hint">Freinage à décélération constante μ g, sans ABS ni distance de mise en pression des freins. μ : sec 0,8, mouillé 0,5, verglas 0,1.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, mu = .8, t = -1;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+seg('[data-s]', b => { mu = +b.dataset.s; t = -1; });
+$('go').onclick = () => t = 0;
+loop(dt => {
+  if (!W) return; const v = +$('v').value / 3.6, tr = +$('r').value, dr = v * tr, df = v * v / (2 * mu * 9.81), obs = 27;
+  $('vv').textContent = $('v').value + ' km/h'; $('rv').textContent = fr(tr, 1) + ' s'; $('sR').textContent = fr(dr, 0) + ' m'; $('sF').textContent = fr(df, 0) + ' m';
+  const vi = dr >= obs ? v : Math.sqrt(Math.max(0, v * v - 2 * mu * 9.81 * (obs - dr))); $('sI').textContent = fr(vi * 3.6, 0) + ' km/h';
+  $('msg').innerHTML = vi < .1 ? `<em>Arrêt ${fr(obs - dr - df, 1)} m avant l'enfant.</em>` : `<em>Choc à ${fr(vi * 3.6, 0)} km/h</em>${dr >= obs ? ' : vous n\'avez même pas eu le temps de freiner' : ''}.`;
+  let x = 0; if (t >= 0) { t += dt; x = t < tr ? v * t : Math.min(dr + df, dr + v * (t - tr) - .5 * mu * 9.81 * (t - tr) ** 2); if (t > tr + v / (mu * 9.81)) x = dr + df; if (vi > .1 && x > obs) x = obs; }
+  const span = Math.max(60, dr + df + 8), S = W * .9 / span, X = d => W * .05 + d * S, gy = H * .62;
+  ctx.fillStyle = mu < .2 ? '#c8d0dc' : '#3a3a3a'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = mu < .2 ? '#aab' : '#f3eadb'; for (let d = 0; d < span; d += 6) ctx.fillRect(X(d), gy - 1, 3 * S, 2);
+  ctx.fillStyle = 'rgba(224,179,84,.35)'; ctx.fillRect(X(0), gy + 18, dr * S, 10); ctx.fillStyle = 'rgba(255,107,87,.35)'; ctx.fillRect(X(dr), gy + 18, df * S, 10);
+  ctx.fillStyle = '#bfae98'; ctx.font = '11px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText('réaction', X(0), gy + 42); ctx.fillText('freinage', X(dr) + 2, gy + 42);
+  ctx.fillStyle = '#e0b354'; ctx.fillRect(X(obs) + 4, gy - 30, 6, 20); ctx.beginPath(); ctx.arc(X(obs) + 7, gy - 34, 5, 0, 7); ctx.fill();
+  ctx.fillStyle = '#c04040'; ctx.fillRect(X(x) - 4.2 * S, gy - 16, 4.2 * S, 14); ctx.fillStyle = '#8ab0d0'; ctx.fillRect(X(x) - 2.2 * S, gy - 22, 1.6 * S, 7);
+  if (t >= 0 && t > tr) { ctx.fillStyle = '#ff6b57'; ctx.fillRect(X(x) - 4.4 * S, gy - 14, 3, 8); }
+});
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le yo-yo qui tombe lentement</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le yo-yo qui tombe lentement</h1>
+  <p class="sub">Lâchez un yo-yo et une bille en même temps : le yo-yo tombe bien plus lentement. Une partie de son énergie part dans la rotation. Changez l'axe et la roue.</p>
+  <div class="board"><div class="fig" style="--ar:1.2"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Rayon de l'axe <input type="range" id="r" min="2" max="20" step="0.5" value="6"><b id="rv"></b></label></div>
+  <div class="ctl"><button class="on" data-m="0">Disque plein</button><button data-m="1">Roue lourde au bord</button></div>
+  <div class="ctl"><button id="go">Lâcher</button></div>
+  <div class="stats"><div class="st"><b id="sA">–</b><span>accélération du yo-yo</span></div><div class="st"><b id="sE">–</b><span>énergie partie dans la rotation</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Partager l'énergie</h2>
+  <p>En tombant, le yo-yo transforme son énergie de hauteur en vitesse. Mais la ficelle l'oblige à tourner en même temps qu'il descend : une partie de l'énergie sert à faire tourner la roue. Plus l'axe est fin, plus la roue doit tourner vite pour une même descente, et plus elle prend d'énergie. L'accélération vaut g / (1 + I / (m r²)) : avec un axe fin et une roue lourde au bord, elle peut tomber à quelques pour cent de la pesanteur.</p>
+  <p>En bas, la ficelle déroulée, la roue tourne très vite : son élan la fait remonter en réenroulant la ficelle. C'est la roue de Maxwell des cabinets de physique, et le principe des volants d'inertie qui stockent de l'énergie.</p>
+  <p class="hint">Roue de 6 cm de rayon. Disque plein : I = m R²/2 ; roue lourde au bord : I ≈ 0,9 m R². Frottements négligés, hauteur de chute 1 m.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, mm = 0, t = -1, rot = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+seg('[data-m]', b => { mm = +b.dataset.m; t = -1; });
+$('go').onclick = () => { t = 0; rot = 0; };
+loop(dt => {
+  if (!W) return; const r = +$('r').value / 1000, Rw = .06, k = mm ? .9 : .5, a = 9.81 / (1 + k * Rw * Rw / (r * r)), frac = 1 - a / 9.81;
+  $('rv').textContent = fr(r * 1000, 1) + ' mm'; $('sA').textContent = fr(a, 2) + ' m/s² (' + fr(a / 9.81 * 100, 0) + ' % de g)'; $('sE').textContent = fr(frac * 100, 0) + ' %';
+  if (t >= 0) t += dt;
+  const T = t < 0 ? 0 : t, dY = Math.min(1, .5 * a * T * T), dB = Math.min(1, .5 * 9.81 * T * T), tdown = Math.sqrt(2 / a);
+  let y = dY; if (t > tdown) { const t2 = t - tdown, y2 = 1 - (Math.sqrt(2 * a) * t2 - .5 * a * t2 * t2) * .85; y = Math.max(.15, y2); if (y2 <= .15 + 1e-3 && t2 > .3) { } }
+  rot += dt * (t >= 0 ? (t < tdown ? a * T / r : -a * Math.max(0, tdown - (t - tdown)) / r) : 0) * .02;
+  $('msg').innerHTML = t < 0 ? 'Lâchez la bille et le yo-yo ensemble.' : t > tdown ? 'En bas, le yo-yo tourne si vite qu\'il <em>remonte</em> en réenroulant sa ficelle.' : `La bille touche le sol en 0,45 s ; le yo-yo mettra ${fr(tdown, 1)} s.`;
+  const top = H * .08, bot = H * .9, Y = v => top + v * (bot - top), cx = W * .38, bx = W * .72, Rp = Math.min(W, H) * .07;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#5c4f40'; ctx.fillRect(0, bot + Rp, W, H); ctx.fillStyle = '#6a6058'; ctx.fillRect(W * .2, top - 6, W * .65, 6);
+  ctx.strokeStyle = '#f3eadb'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(cx - (r * 1000) / 3, top); ctx.lineTo(cx - (r * 1000) / 3, Y(y)); ctx.stroke();
+  ctx.save(); ctx.translate(cx, Y(y)); ctx.rotate(rot); ctx.fillStyle = mm ? '#3a3a3a' : '#c04040'; ctx.beginPath(); ctx.arc(0, 0, Rp, 0, 7); ctx.fill(); if (mm) { ctx.strokeStyle = '#c04040'; ctx.lineWidth = Rp * .3; ctx.beginPath(); ctx.arc(0, 0, Rp * .85, 0, 7); ctx.stroke(); }
+  ctx.strokeStyle = '#f3eadb'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-Rp * .8, 0); ctx.lineTo(Rp * .8, 0); ctx.stroke(); ctx.fillStyle = '#e0b354'; ctx.beginPath(); ctx.arc(0, 0, Math.max(2, r * 1000 / 3), 0, 7); ctx.fill(); ctx.restore();
+  ctx.fillStyle = '#9aa0a8'; ctx.beginPath(); ctx.arc(bx, Math.min(Y(dB), bot + Rp - 8), 8, 0, 7); ctx.fill();
+  ctx.fillStyle = '#bfae98'; ctx.font = '11px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText('yo-yo', cx, H - 6); ctx.fillText('bille', bx, H - 6);
+});
+}
+</script>
+</body>
+</html>

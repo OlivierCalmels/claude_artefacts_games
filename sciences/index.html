@@ -57,6 +57,16 @@ h2 small{font:400 15px Inter,sans-serif;color:var(--mute);margin-left:6px}
 {
 const G = '#e0b354', C = '#ff6b57', B = '#6cc3e0', V = '#8fd18a', I = '#f3eadb';
 const ICON = {
+  freinage: `<rect width='72' height='56' fill='#3a3a3a'/><rect x='6' y='30' width='22' height='8' fill='rgba(224,179,84,.6)'/><rect x='28' y='30' width='30' height='8' fill='rgba(255,107,87,.6)'/><rect x='6' y='18' width='14' height='8' fill='#c04040'/><circle cx='62' cy='18' r='3' fill='${G}'/><rect x='60' y='21' width='4' height='8' fill='${G}'/>`,
+  bulbe: `<rect width='72' height='56' fill='#2a3a52'/><path d='M0 30Q8 24 16 30T32 30T48 30' stroke='#bfe0ff' fill='none'/><path d='M8 14H50L56 30L50 40H8Z' fill='#4a4a4a'/><ellipse cx='58' cy='38' rx='8' ry='4' fill='#4a4a4a'/>`,
+  bateau: `<rect width='72' height='56' fill='#2a3a52'/><rect y='30' width='72' height='26' fill='#23405a'/><g transform='rotate(14 36 30)'><rect x='16' y='18' width='40' height='20' fill='#b5a48c'/><circle cx='36' cy='28' r='3' fill='${G}'/><circle cx='36' cy='16' r='3' fill='${V}'/></g>`,
+  helice: `<rect width='72' height='56' fill='#2a3a52'/><ellipse cx='16' cy='28' rx='4' ry='22' fill='#3a3a3a'/><path d='M20 6Q30 50 40 6T60 50' stroke='${G}' fill='none'/>`,
+  aile: `<rect width='72' height='56' fill='#2a3a52'/><path d='M10 32Q22 18 60 26Q30 32 10 32Z' fill='#c9ccd2'/><path d='M2 14H70M2 44H70' stroke='rgba(191,224,255,.6)'/><path d='M36 22V6' stroke='${V}' stroke-width='3'/>`,
+  yoyo: `<rect width='72' height='56' fill='#1e1813'/><path d='M24 2V30' stroke='#f3eadb'/><circle cx='26' cy='34' r='10' fill='#c04040'/><circle cx='26' cy='34' r='2' fill='${G}'/><circle cx='54' cy='48' r='5' fill='#9aa0a8'/>`,
+  cames: `<rect width='72' height='56' fill='#1e1813'/><path d='M14 40Q14 24 24 24Q40 26 34 42Q28 50 18 48Q14 46 14 40Z' fill='#c9a24a'/><rect x='22' y='4' width='5' height='20' fill='#9aa0a8'/><path d='M40 40Q46 20 52 40T64 40' stroke='${B}' fill='none' stroke-width='2'/>`,
+  bielle: `<rect width='72' height='56' fill='#1e1813'/><circle cx='18' cy='28' r='12' fill='#6a6a6a'/><path d='M18 28L24 18L52 28' stroke='${G}' stroke-width='3' fill='none'/><rect x='50' y='22' width='14' height='12' fill='#9aa0a8'/>`,
+  visArchimede: `<rect width='72' height='56' fill='#1e1813'/><path d='M8 50L64 10' stroke='#9aa0a8' stroke-width='3'/><path d='M6 44Q14 52 16 40Q24 48 26 34Q34 42 36 28Q44 36 46 22Q54 30 56 16' stroke='#c9a24a' stroke-width='2' fill='none'/><ellipse cx='28' cy='38' rx='5' ry='3' fill='#50a0dc'/>`,
+  abs: `<rect width='72' height='56' fill='#3a3a3a'/><path d='M4 34Q34 34 50 18' stroke='${B}' stroke-width='3' fill='none'/><path d='M4 34H60' stroke='#111' stroke-width='3' stroke-dasharray='4 3'/><rect x='56' y='28' width='8' height='14' fill='${G}'/>`,
   gyroscope: `<rect width='72' height='56' fill='#1e1813'/><path d='M20 0V16L46 20' stroke='#9aa0a8' stroke-width='2'/><ellipse cx='50' cy='22' rx='6' ry='16' stroke='#333' stroke-width='4' fill='none'/><ellipse cx='20' cy='18' rx='26' ry='6' stroke='rgba(243,234,219,.3)' fill='none'/>`,
   mouvementPerpetuel: `<rect width='72' height='56' fill='#1e1813'/><circle cx='36' cy='28' r='16' stroke='#7a5530' stroke-width='3' fill='none'/><path d='M52 28L64 28M36 12L44 4M36 44L30 54M20 28L24 38' stroke='#9aa0a8' stroke-width='2'/><circle cx='64' cy='28' r='4' fill='${B}'/><circle cx='44' cy='4' r='4' fill='${B}'/><circle cx='30' cy='52' r='4' fill='${G}'/><circle cx='24' cy='38' r='4' fill='${G}'/>`,
   echappement: `<rect width='72' height='56' fill='#1e1813'/><circle cx='36' cy='12' r='9' fill='#c9a24a'/><path d='M26 10L36 4L46 10' stroke='#9aa0a8' stroke-width='3' fill='none'/><path d='M36 4L40 44' stroke='#7a5530' stroke-width='2'/><circle cx='40' cy='46' r='6' fill='#c9a24a'/>`,
@@ -800,7 +810,12 @@ const GROUPS = [
     ['boiteVitesses', 'Pourquoi une boîte de vitesses', 'Garder le moteur dans sa plage, de 0 à 150 km/h.'],
     ['echappement', 'L\'échappement d\'une horloge', 'Le pendule bat, l\'ancre libère une dent : tic-tac.'],
     ['mouvementPerpetuel', 'La roue qui devait tourner toute seule', 'Le mouvement perpétuel et ses couples qui s\'annulent.'],
-    ['gyroscope', 'La roue qui défie la gravité', 'La précession d\'une roue qui tourne, suspendue par un bout.']]],
+    ['gyroscope', 'La roue qui défie la gravité', 'La précession d\'une roue qui tourne, suspendue par un bout.'],
+    ['abs', 'Pourquoi l\'ABS empêche les roues de se bloquer', 'Des roues qui tournent encore permettent de braquer en freinant.'],
+    ['visArchimede', 'La vis d\'Archimède', 'L\'eau reste au creux de la spire, et la spire avance.'],
+    ['bielle', 'La bielle et la manivelle', 'Du va-et-vient à la rotation, et les points morts.'],
+    ['cames', 'Les cames des automates', 'La forme de la came dessine le mouvement.'],
+    ['yoyo', 'Le yo-yo qui tombe lentement', 'Une partie de l\'énergie part dans la rotation.']]],
   ['Construction et bâtiment', [
     ['tassement', 'La maison qui se fissure', 'Moitié sur le rocher, moitié sur l\'argile : les fissures du tassement différentiel.']],
     ['pise', 'Jusqu\'où peut pencher la tour de Pise ?', 'Le centre de gravité et le sol qui cède.'],
@@ -833,8 +848,15 @@ const GROUPS = [
     ['parquet', 'Le parquet qui gondole', 'L\'humidité fait gonfler le bois : le joint de dilatation.'],
     ['dosage', 'Trop d\'eau dans le béton', 'La loi d\'Abrams : l\'eau en trop affaiblit le béton.'],
     ['noeuds', 'Le nœud affaiblit la corde', 'La corde casse au nœud : de 50 à 80 % de sa résistance, ou elle glisse.']]],
+  ['Transports', [
+    ['aile', 'L\'aile qui décroche', 'L\'angle d\'attaque, la portance et le décrochage.']],
+    ['helice', 'Le pas de l\'hélice', 'Une vis qui tourne dans l\'air : petit pas, grand pas.'],
+    ['bateau', 'Quand un bateau chavire-t-il ?', 'Centre de gravité, poussée et métacentre.'],
+    ['bulbe', 'Le bulbe sous la proue des navires', 'Une deuxième vague qui annule la première.'],
+    ['freinage', 'La distance d\'arrêt', 'Temps de réaction et carré de la vitesse.']]],
 ];
 const KW = {
+  'Transports': 'transport voiture avion bateau train velo navire freinage vitesse route aile helice',
   'Bricolage et outils': 'bricolage outil vis clou cheville placo plaque de platre etagere equerre fixation bois hache serrage boulon ecrou cle percer scier',
   'Construction et bâtiment': 'batiment construction maison mur fondation beton brique toit neige isolation thermique seisme tour charpente sol fissure',
   'Machines et moteurs': 'machine moteur mecanisme engrenage vitesse rotation tours par minute tr min stroboscope velo voiture horloge vapeur',

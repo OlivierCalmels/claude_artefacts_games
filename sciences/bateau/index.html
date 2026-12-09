@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quand un bateau chavire-t-il ?</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Quand un bateau chavire-t-il ?</h1>
+  <p class="sub">Inclinez le bateau, puis lâchez : il se redresse… sauf si son centre de gravité est trop haut. Chargez le pont et regardez le métacentre.</p>
+  <div class="board"><div class="fig" style="--ar:1.3"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Hauteur du centre de gravité <input type="range" id="g" min="0.3" max="2.6" step="0.02" value="1.1"><b id="gv"></b></label></div>
+  <div class="ctl"><label class="row">Largeur de la coque <input type="range" id="b" min="2" max="6" step="0.1" value="4"><b id="bv"></b></label></div>
+  <div class="ctl"><button id="tilt">Incliner de 20° et lâcher</button></div>
+  <div class="stats"><div class="st"><b id="sM">–</b><span>hauteur métacentrique (GM)</span></div><div class="st"><b id="sA">–</b><span>gîte</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Gravité et poussée qui se décalent</h2>
+  <p>Le poids du bateau s'applique en son centre de gravité G ; la poussée de l'eau, au centre de la partie immergée, B. Quand le bateau penche, la partie immergée change de forme : B se déplace vers le côté qui s'enfonce. La poussée et le poids forment alors un couple. Si ce couple ramène le bateau, il est stable. Le point où la verticale de la poussée coupe l'axe du bateau s'appelle le <strong>métacentre</strong>, M.</p>
+  <p>Tant que G reste sous M, le bateau se redresse. Charger lourdement le pont, empiler des conteneurs, ou laisser entrer de l'eau qui ballotte fait monter G : au-delà de M, le bateau chavire de lui-même. Une coque large éloigne M vers le haut, d'où la grande stabilité des catamarans et des barges.</p>
+  <p class="hint">Coque rectangulaire de 1 m de tirant d'eau. BM = B² / (12 T), formule de la paroi droite pour les grands angles : GZ = sin θ (GM + BM tan² θ / 2).</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, th = 0, om = 0, cap = false;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+$('tilt').onclick = () => { th = .35; om = 0; cap = false; };
+loop(dt => {
+  if (!W) return; const KG = +$('g').value, B = +$('b').value, T = 1, KB = T / 2, BM = B * B / (12 * T), GM = KB + BM - KG;
+  $('gv').textContent = fr(KG, 2) + ' m'; $('bv').textContent = fr(B, 1) + ' m'; $('sM').textContent = fr(GM, 2) + ' m'; $('sA').textContent = fr(th * 180 / Math.PI, 0) + '°';
+  const GZ = a => Math.sin(a) * (GM + BM * Math.tan(a) ** 2 / 2);
+  if (!cap) for (let k = 0; k < 10; k++) { const h = dt / 10, a = Math.max(-1.3, Math.min(1.3, th)); om += (-GZ(a) * 4 - om * .4) * h; th += om * h; }
+  if (Math.abs(th) > 1.2) { cap = true; th = Math.sign(th) * Math.min(Math.PI, Math.abs(th) + dt * 1.5); }
+  $('msg').innerHTML = cap ? '<em>Le bateau a chaviré.</em>' : GM < 0 ? 'G est au-dessus de M : <em>équilibre instable</em>, le moindre roulis le fera chavirer.' : GM < .2 ? 'Faible stabilité : le bateau roule lentement et beaucoup.' : 'G sous M : le bateau se redresse.';
+  const S = Math.min(W / 9, H / 6), cx = W / 2, wl = H * .55;
+  ctx.fillStyle = '#2a3a52'; ctx.fillRect(0, 0, W, wl); ctx.fillStyle = '#23405a'; ctx.fillRect(0, wl, W, H);
+  ctx.save(); ctx.translate(cx, wl); ctx.rotate(th); ctx.fillStyle = '#b5a48c'; ctx.fillRect(-B / 2 * S, -1.6 * S, B * S, 2.6 * S); ctx.fillStyle = '#8a7a60'; ctx.fillRect(-B / 2 * S, .1 * S, B * S, .9 * S);
+  ctx.fillStyle = '#c04040'; const cg = Math.max(0, KG - 1.6); if (KG > 1.2) ctx.fillRect(-B * .35 * S, -1.6 * S - (KG - 1) * S, B * .7 * S, (KG - 1) * S);
+  ctx.fillStyle = '#e0b354'; ctx.beginPath(); ctx.arc(0, (T - KG) * S, 6, 0, 7); ctx.fill(); ctx.fillStyle = '#8fd18a'; ctx.beginPath(); ctx.arc(0, (T - KB - BM) * S, 5, 0, 7); ctx.fill();
+  ctx.font = '600 11px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = '#e0b354'; ctx.fillText('G', 9, (T - KG) * S + 4); ctx.fillStyle = '#8fd18a'; ctx.fillText('M', 9, (T - KB - BM) * S + 4); ctx.restore();
+  const a = Math.max(-1.3, Math.min(1.3, th)), bxL = Math.tan(a) * BM; ctx.fillStyle = '#6cc3e0'; const bx = cx + (Math.cos(th) * bxL) * S * 0 + Math.sin(th) * (T - KB) * S * 0 + bxL * S * Math.cos(a) * .9, by = wl + T * .5 * S; ctx.beginPath(); ctx.arc(bx, by, 5, 0, 7); ctx.fill(); ctx.fillStyle = '#6cc3e0'; ctx.fillText('B', bx + 8, by + 4);
+  ctx.strokeStyle = '#6cc3e0'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx, by - S * 1.6); ctx.stroke();
+});
+}
+</script>
+</body>
+</html>
