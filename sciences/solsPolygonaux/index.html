@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Les cercles de pierres de l'Arctique</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Les cercles de pierres de l'Arctique</h1>
+  <p class="sub">Au Spitzberg, des cailloux dessinent au sol des cercles et des polygones presque parfaits, sans aucune intervention humaine. C'est le travail du gel et du dégel. Faites passer les hivers.</p>
+  <div class="board"><div class="fig" style="--ar:1.4"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Pente du terrain <input type="range" id="p" min="0" max="1" step="0.05" value="0"><b id="pv"></b></label></div>
+  <div class="ctl"><button id="go">Gel et dégel</button><button class="ghost" id="rst">Sol mélangé</button></div>
+  <div class="stats"><div class="st"><b id="sC">–</b><span>cycles de gel</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Le tri par le gel</h2>
+  <p>Quand le sol gèle, l'eau des parties fines (terre, limon) forme des lentilles de glace qui le soulèvent ; les cailloux, qui retiennent peu d'eau, gèlent différemment. À chaque cycle de gel et de dégel, les domaines de terre fine gonflent et poussent les pierres vers leurs bords. Au fil de centaines de cycles, les pierres s'accumulent en bordures et la terre se rassemble au centre : des cercles et des polygones de pierres apparaissent.</p>
+  <p>Sur une pente, la gravité étire les motifs : les cercles deviennent des bandes de pierres alignées dans le sens de la pente. Ces sols structurés existent dans toutes les régions froides, et des motifs semblables ont été photographiés sur Mars, signe probable de glace dans son sol.</p>
+  <p class="hint">Modèle schématique d'après Kessler et Werner (Science, 2003) : à chaque cycle, chaque pierre s'éloigne du centre du domaine de terre fine le plus proche.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, S = [], C = [], cyc = 0, run = false;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+function reset() { S = []; for (let i = 0; i < 1400; i++) S.push([R.rand(), R.rand()]); C = []; for (let i = 0; i < 22; i++) C.push([R.rand(), R.rand()]); cyc = 0; run = false; }
+$('go').onclick = () => run = !run; $('rst').onclick = reset; $('p').oninput = reset; reset();
+loop(dt => {
+  if (!W) return; const sl = +$('p').value, ay = 1 + sl * 5; $('pv').textContent = sl === 0 ? 'plat' : fr(sl * 15, 0) + '°'; $('go').textContent = run ? 'Pause' : 'Gel et dégel';
+  if (run && cyc < 400) { cyc += 2; S = S.map(([x, y]) => { let bd = 1e9, b = null; for (const c of C) { let dx = x - c[0], dy = (y - c[1]) / ay; dx -= Math.round(dx); dy -= Math.round(dy) / ay * 0; const d = dx * dx + dy * dy; if (d < bd) { bd = d; b = [dx, dy]; } } const L = Math.sqrt(bd) + 1e-6; return [((x + b[0] / L * .002 + (R.rand() - .5) * .002) + 1) % 1, ((y + b[1] / L * .002 * ay + (R.rand() - .5) * .002 + sl * .0005) + 1) % 1]; }); }
+  $('sC').textContent = cyc; $('msg').innerHTML = cyc === 0 ? 'Cailloux et terre fine sont mélangés au hasard.' : cyc < 150 ? 'À chaque cycle, la terre fine gonfle et repousse les pierres…' : sl > .3 ? '<em>Des bandes de pierres</em> alignées dans la pente.' : '<em>Des cercles et des polygones de pierres</em> entourent des îlots de terre.';
+  ctx.fillStyle = '#7a6a50'; ctx.fillRect(0, 0, W, H);
+  S.forEach(([x, y], i) => { ctx.fillStyle = i % 3 ? '#b8b0a4' : '#8a8478'; ctx.beginPath(); ctx.arc(x * W, y * H, 2.5 + (i % 4) * .5, 0, 7); ctx.fill(); });
+  if (sl > 0) { ctx.strokeStyle = '#f3eadb'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(W - 16, 10); ctx.lineTo(W - 16, 40); ctx.lineTo(W - 21, 33); ctx.moveTo(W - 16, 40); ctx.lineTo(W - 11, 33); ctx.stroke(); ctx.fillStyle = '#f3eadb'; ctx.font = '10px Inter,sans-serif'; ctx.textAlign = 'right'; ctx.fillText('pente', W - 24, 24); }
+});
+}
+</script>
+</body>
+</html>

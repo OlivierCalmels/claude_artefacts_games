@@ -57,6 +57,16 @@ h2 small{font:400 15px Inter,sans-serif;color:var(--mute);margin-left:6px}
 {
 const G = '#e0b354', C = '#ff6b57', B = '#6cc3e0', V = '#8fd18a', I = '#f3eadb';
 const ICON = {
+  ceintureVenus: `<rect width='72' height='56' fill='#4a6aa0'/><rect y='22' width='72' height='8' fill='#f0a0aa'/><rect y='30' width='72' height='18' fill='#4a5274'/><rect y='48' width='72' height='8' fill='#1a2a1a'/>`,
+  distanceOrage: `<rect width='72' height='56' fill='#303848'/><path d='M50 4L44 22H52L42 44' stroke='#fffff0' stroke-width='3' fill='none'/><rect y='46' width='72' height='10' fill='#2a3a28'/><circle cx='10' cy='40' r='3' fill='#f3eadb'/>`,
+  mpemba: `<rect width='72' height='56' fill='#c8d8e4'/><rect x='12' y='18' width='16' height='30' fill='#e06040'/><rect x='44' y='18' width='16' height='30' fill='#5aa0e0'/><path d='M16 14Q20 8 18 4M24 14Q28 8 26 4' stroke='#fff' fill='none'/>`,
+  solsPolygonaux: `<rect width='72' height='56' fill='#7a6a50'/>${[[20,18],[50,16],[34,40],[62,42],[8,44]].map(([x,y])=>`<circle cx='${x}' cy='${y}' r='11' stroke='#b8b0a4' stroke-width='4' stroke-dasharray='2 2' fill='none'/>`).join('')}`,
+  volcan: `<rect width='72' height='56' fill='#7aa0c8'/><path d='M0 56L30 26H42L72 56Z' fill='#5a4a40'/><circle cx='36' cy='14' r='8' fill='#5a5550'/><circle cx='30' cy='8' r='6' fill='#5a5550'/><path d='M36 26L20 50' stroke='#ff7a20' stroke-width='3'/>`,
+  stalactites: `<rect width='72' height='56' fill='#2a2018'/><path d='M28 0L36 26L44 0Z' fill='#e8dcc4'/><path d='M24 56Q32 36 36 34Q40 36 48 56Z' fill='#e8dcc4'/><circle cx='36' cy='30' r='2' fill='#9ac8f0'/>`,
+  lac4degres: `<rect width='72' height='56' fill='#6a5a48'/><rect x='8' y='10' width='56' height='6' fill='#e8f4fc'/><rect x='8' y='16' width='56' height='10' fill='#3a70c0'/><rect x='8' y='26' width='56' height='24' fill='#4a6aa0'/>`,
+  lenticulaires: `<rect width='72' height='56' fill='#3a6aa8'/><path d='M0 56L14 30L28 56Z' fill='#4a5a48'/><ellipse cx='44' cy='18' rx='14' ry='4' fill='#fff'/><ellipse cx='64' cy='22' rx='8' ry='3' fill='#fff'/>`,
+  brocken: `<rect width='72' height='56' fill='#c8d4e0'/><circle cx='36' cy='20' r='14' stroke='#ff5040' stroke-opacity='.5' stroke-width='3' fill='none'/><circle cx='36' cy='20' r='10' stroke='#50dc78' stroke-opacity='.4' stroke-width='3' fill='none'/><circle cx='36' cy='20' r='5' fill='#465064' fill-opacity='.6'/><path d='M32 24L24 56H48L40 24Z' fill='#465064' fill-opacity='.6'/>`,
+  grelon: `<rect width='72' height='56' fill='#5a6070'/><circle cx='36' cy='28' r='18' fill='#c8e0f0'/><circle cx='36' cy='28' r='13' fill='#f4f8fc'/><circle cx='36' cy='28' r='8' fill='#c8e0f0'/><circle cx='36' cy='28' r='3' fill='#f4f8fc'/>`,
   tornade: `<rect width='72' height='56' fill='#4a5260'/><rect width='72' height='10' fill='#2a2e38'/><path d='M14 10Q30 28 32 50H40Q42 28 58 10Z' fill='#c8c8d2' fill-opacity='.5'/>`,
   meandres: `<rect width='72' height='56' fill='#6a8a4a'/><path d='M0 30C12 30 12 10 24 14S30 46 42 44S50 16 60 20S68 30 72 30' stroke='#3a78a8' stroke-width='5' fill='none'/><path d='M30 44Q20 52 26 38' stroke='#466e82' stroke-width='3' fill='none'/>`,
   rondsSorciere: `<rect width='72' height='56' fill='#5a9040'/><circle cx='36' cy='28' r='18' stroke='#a8a050' stroke-width='4' fill='none'/>${[0,1,2,3,4,5,6,7].map(k=>`<circle cx='${36+18*Math.cos(k*.8)}' cy='${28+18*Math.sin(k*.8)}' r='2.5' fill='#f0e8d8'/>`).join('')}`,
@@ -1017,7 +1027,17 @@ const GROUPS = [
     ['barkhanes', 'Les dunes en croissant qui se dépassent', 'Vitesse inverse de la hauteur, cornes en avant.'],
     ['rondsSorciere', 'Les ronds de sorcière', 'Un mycélium qui s\'étend en anneau depuis une seule spore.'],
     ['meandres', 'Les méandres et les bras morts', 'Érosion à l\'extérieur, dépôt à l\'intérieur, et coupures.'],
-    ['tornade', 'Pourquoi une tornade tourne si vite', 'Une colonne d\'air étirée tourne plus vite : vitesse × rayon constant.']]],
+    ['tornade', 'Pourquoi une tornade tourne si vite', 'Une colonne d\'air étirée tourne plus vite : vitesse × rayon constant.'],
+    ['grelon', 'Comment grossit un grêlon', 'Allers-retours dans l\'orage et couches de glace.'],
+    ['brocken', 'Le spectre de Brocken', 'Une ombre géante dans la brume et sa gloire colorée.'],
+    ['lenticulaires', 'Les nuages lenticulaires', 'Ondes de ressaut derrière une montagne et nuages immobiles.'],
+    ['lac4degres', 'Pourquoi les lacs gèlent par le haut', 'L\'eau la plus dense est à 4 °C : la glace se forme en surface.'],
+    ['stalactites', 'Stalactites et stalagmites', 'Gaz carbonique, calcite et 0,1 mm par an.'],
+    ['volcan', 'Volcan explosif ou effusif', 'Viscosité, gaz et colonne de cendres ou rivière de lave.'],
+    ['solsPolygonaux', 'Les cercles de pierres de l\'Arctique', 'Gel, dégel et tri des cailloux en polygones.'],
+    ['mpemba', 'L\'eau chaude gèle-t-elle plus vite ?', 'L\'eau chaude peut-elle geler avant l\'eau froide ? Un effet discuté.'],
+    ['distanceOrage', 'À quelle distance est l\'orage ?', 'Compter les secondes et diviser par trois.'],
+    ['ceintureVenus', 'La ceinture de Vénus et l\'ombre de la Terre', 'L\'ombre de la planète et la frange rose au crépuscule.']]],
 ];
 const KW = {
   'Phénomènes naturels': 'nature phenomene naturel meteo ciel halo aurore sillage vague nuage desert orage glace',

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stalactites et stalagmites</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Stalactites et stalagmites</h1>
+  <p class="sub">Une goutte d'eau calcaire tombe du plafond d'une grotte. En perdant son gaz carbonique, elle dépose un infime anneau de calcite. Accélérez le temps : des milliers d'années.</p>
+  <div class="board"><div class="fig" style="--ar:1.1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Débit des gouttes <input type="range" id="q" min="1" max="10" step="1" value="5"><b id="qv"></b></label></div>
+  <div class="ctl"><button id="go">Accélérer le temps</button><button class="ghost" id="rst">Grotte neuve</button></div>
+  <div class="stats"><div class="st"><b id="sY">–</b><span>années</span></div><div class="st"><b id="sA">–</b><span>stalactite</span></div><div class="st"><b id="sG">–</b><span>stalagmite</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Le gaz carbonique qui s'échappe</h2>
+  <p>L'eau de pluie s'enrichit en gaz carbonique en traversant le sol, ce qui la rend légèrement acide : elle dissout le calcaire de la roche. Quand elle arrive au plafond d'une grotte, dont l'air est moins chargé en gaz carbonique, elle en perd une partie, et le calcaire dissous recristallise en calcite. Chaque goutte laisse un anneau à sa périphérie : la stalactite commence comme un tube creux, une « fistuleuse », qui s'épaissit ensuite.</p>
+  <p>La goutte qui tombe dépose le reste au sol : la stalagmite monte à sa rencontre. Les deux finissent par se rejoindre en colonne. La croissance est d'environ 0,1 mm par an en moyenne, de quelques centièmes à quelques millimètres selon le débit et la chimie de l'eau. Une stalagmite d'un mètre peut donc avoir dix mille ans, et ses couches servent d'archives du climat passé.</p>
+  <p class="hint">Croissance prise à 0,05 à 0,25 mm/an selon le débit ; un débit trop fort laisse moins de temps au dégazage et dépose davantage au sol. Grotte de 3 m de haut.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, yr = 0, a = 0, g = 0, run = false, drops = [];
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+$('go').onclick = () => run = !run; $('rst').onclick = () => { yr = 0; a = 0; g = 0; run = false; };
+loop(dt => {
+  if (!W) return; const q = +$('q').value; $('qv').textContent = ['1 goutte par heure', '', '', '', '1 goutte par minute', '', '', '', '', '1 goutte par seconde'][q - 1] || q; $('go').textContent = run ? 'Pause' : 'Accélérer le temps';
+  const joined = a + g >= 3000; if (run && !joined) { const y = dt * 1500; yr += y; a += y * (.02 + .015 * q) * (q > 7 ? .6 : 1) / 1; g += y * (.01 + .018 * q) * (q > 7 ? 1.3 : 1); if (a + g > 3000) { const f = 3000 / (a + g); a *= f; g *= f; } }
+  if (R.rand() < q * .03) drops.push({y: 0, v: 0}); drops.forEach(d => { d.v += 900 * dt; d.y += d.v * dt; }); drops = drops.filter(d => d.y < 1e4);
+  $('sY').textContent = yr >= 1000 ? fr(yr / 1000, 1) + ' millier' + (yr >= 2000 ? 's' : '') : fr(yr, 0); $('sA').textContent = fr(a / 10, 0) + ' cm'; $('sG').textContent = fr(g / 10, 0) + ' cm';
+  $('msg').innerHTML = !yr ? 'Une goutte perle au plafond.' : joined ? `<em>Stalactite et stalagmite se sont rejointes</em> en colonne après ${fr(yr / 1000, 0)} mille ans.` : yr < 500 ? 'Une fistuleuse, tube de calcite creux, s\'allonge.' : 'Elles poussent l\'une vers l\'autre, quelques dixièmes de millimètre par an.';
+  const top = H * .06, bot = H * .94, cx = W / 2, Y = mm => (bot - top) * mm / 3000;
+  ctx.fillStyle = '#2a2018'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#5a4a38'; ctx.fillRect(0, 0, W, top); ctx.fillRect(0, bot, W, H - bot);
+  const aw = Math.min(W * .12, 3 + Math.sqrt(a) * .9), gw = Math.min(W * .2, 4 + Math.sqrt(g) * 1.3);
+  ctx.fillStyle = '#e8dcc4'; ctx.beginPath(); ctx.moveTo(cx - aw, top); ctx.quadraticCurveTo(cx - aw * .4, top + Y(a) * .6, cx - 1.5, top + Y(a)); ctx.lineTo(cx + 1.5, top + Y(a)); ctx.quadraticCurveTo(cx + aw * .4, top + Y(a) * .6, cx + aw, top); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(cx - gw, bot); ctx.quadraticCurveTo(cx - gw * .6, bot - Y(g) * .7, cx - gw * .3, bot - Y(g)); ctx.quadraticCurveTo(cx, bot - Y(g) - 6, cx + gw * .3, bot - Y(g)); ctx.quadraticCurveTo(cx + gw * .6, bot - Y(g) * .7, cx + gw, bot); ctx.fill();
+  ctx.strokeStyle = 'rgba(160,130,90,.35)'; for (let k = 1; k < 8; k++) { const yy = bot - Y(g) * k / 8; ctx.beginPath(); ctx.moveTo(cx - gw * (1 - k / 9), yy); ctx.lineTo(cx + gw * (1 - k / 9), yy); ctx.stroke(); }
+  if (!joined) drops.forEach(d => { const y = top + Y(a) + d.y * .3; if (y < bot - Y(g)) { ctx.fillStyle = '#9ac8f0'; ctx.beginPath(); ctx.arc(cx, y, 2.5, 0, 7); ctx.fill(); } });
+  ctx.fillStyle = '#bfae98'; ctx.font = '10px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText('3 m', 6, H / 2);
+});
+}
+</script>
+</body>
+</html>

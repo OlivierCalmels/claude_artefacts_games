@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La ceinture de Vénus et l'ombre de la Terre</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La ceinture de Vénus et l'ombre de la Terre</h1>
+  <p class="sub">Après le coucher du soleil, regardez à l'opposé : au ras de l'horizon s'élève une bande gris-bleu, surmontée d'une frange rose. C'est l'ombre de notre planète projetée sur l'atmosphère.</p>
+  <div class="board"><div class="fig" style="--ar:1.4"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Soleil sous l'horizon <input type="range" id="a" min="-2" max="8" step="0.1" value="2"><b id="av"></b></label></div>
+  <div class="stats"><div class="st"><b id="sS">–</b><span>hauteur de l'ombre de la Terre</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>L'ombre d'une planète</h2>
+  <p>Quand le soleil vient de se coucher, il éclaire encore la haute atmosphère, mais plus les couches basses. Vers l'est, le bas du ciel est donc dans l'ombre de la Terre : une bande sombre, gris-bleu, qui monte au fil des minutes à mesure que le soleil descend. Au-dessus, l'air encore éclairé par la lumière rasante, rougie par sa longue traversée de l'atmosphère, renvoie vers nous une teinte rose : la <strong>ceinture de Vénus</strong>.</p>
+  <p>Le phénomène dure une vingtaine de minutes, jusqu'à ce que l'ombre envahisse tout le ciel. On le voit aussi avant le lever du soleil, à l'ouest. Les jours très clairs, on devine même que le bord de l'ombre est légèrement courbé : c'est la courbure de la Terre elle-même.</p>
+  <p class="hint">Vue vers l'est (en haut) et coupe de la géométrie (en bas). L'ombre monte d'environ autant de degrés que le soleil descend, adoucie par la diffusion.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+loop(() => {
+  if (!W) return; const a = +$('a').value; $('av').textContent = a < 0 ? 'encore levé' : fr(a, 1) + '°'; const sh = Math.max(0, a * .9);
+  $('sS').textContent = a < 0 ? '–' : fr(sh, 1) + '°';
+  $('msg').innerHTML = a < 0 ? 'Le soleil n\'est pas encore couché : le ciel de l\'est est clair.' : a > 6.5 ? 'L\'ombre a envahi presque tout le ciel : c\'est le crépuscule.' : '<em>Bande gris-bleu</em> de l\'ombre de la Terre, surmontée de la <em>ceinture de Vénus</em> rose.';
+  const hz = H * .55, deg = hz / 16, sy = hz - sh * deg;
+  const g = ctx.createLinearGradient(0, 0, 0, hz); g.addColorStop(0, a > 6 ? '#1a2040' : '#4a6aa0'); g.addColorStop(1, '#8aa0c8'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, hz);
+  if (a >= 0) { const pk = ctx.createLinearGradient(0, sy - deg * 5, 0, sy); pk.addColorStop(0, 'rgba(230,150,170,0)'); pk.addColorStop(1, `rgba(240,160,170,${Math.max(0, .85 - a * .1)})`); ctx.fillStyle = pk; ctx.fillRect(0, sy - deg * 5, W, deg * 5);
+    const sg = ctx.createLinearGradient(0, sy, 0, hz); sg.addColorStop(0, '#5a6488'); sg.addColorStop(1, '#3a4260'); ctx.fillStyle = sg; ctx.beginPath(); ctx.moveTo(0, hz); ctx.lineTo(0, sy + 3); ctx.quadraticCurveTo(W / 2, sy - 4, W, sy + 3); ctx.lineTo(W, hz); ctx.fill(); }
+  ctx.fillStyle = '#1a2a1a'; ctx.fillRect(0, hz, W, H * .06); ctx.fillStyle = '#f3eadb'; ctx.font = '10px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText('vers l\'est', 6, 14);
+  const by = H * .61, bh = H - by; ctx.fillStyle = '#16120e'; ctx.fillRect(0, by, W, bh); const ex = W * .5, ey = by + bh * 1.9, Re = bh * 1.6;
+  ctx.fillStyle = 'rgba(108,195,224,.15)'; ctx.beginPath(); ctx.arc(ex, ey, Re + bh * .35, 0, 7); ctx.fill(); ctx.fillStyle = '#2a5a3a'; ctx.beginPath(); ctx.arc(ex, ey, Re, 0, 7); ctx.fill();
+  const ang = -Math.PI / 2 - a * Math.PI / 180 * 4; const tx = ex + Math.cos(-Math.PI / 2) * Re, ty = ey - Re; ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.beginPath(); const s = a * Math.PI / 180 * 4; ctx.moveTo(ex - Math.cos(s) * Re, ey - Math.sin(s) * Re - 0); ctx.lineTo(ex + W, ey - Re * Math.cos(s) - W * Math.tan(s)); ctx.lineTo(ex + W, ey + W); ctx.lineTo(ex - Math.cos(s) * Re, ey + Math.sin(s) * Re); ctx.fill();
+  ctx.strokeStyle = '#ffd060'; ctx.lineWidth = 1.5; for (let k = 0; k < 4; k++) { const y = by + 10 + k * 12; ctx.beginPath(); ctx.moveTo(0, y + s * 60); ctx.lineTo(W * .3, y + s * 60 - W * .3 * Math.tan(s)); ctx.stroke(); }
+  ctx.fillStyle = '#ff6b57'; ctx.beginPath(); ctx.arc(tx, ty, 3, 0, 7); ctx.fill(); ctx.fillStyle = '#bfae98'; ctx.textAlign = 'center'; ctx.fillText('soleil →', W * .12, by + 12); ctx.fillText('observateur', tx, ty - 6); ctx.fillText('ombre de la Terre', W * .8, by + bh * .7);
+});
+}
+</script>
+</body>
+</html>

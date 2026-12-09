@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pourquoi les lacs gèlent par le haut</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Pourquoi les lacs gèlent par le haut</h1>
+  <p class="sub">L'eau est la plus dense à 4 °C, pas à 0 °C. Ce détail étrange fait que la glace se forme en surface, et que le fond des lacs reste liquide tout l'hiver. Refroidissez le lac.</p>
+  <div class="board"><div class="fig" style="--ar:1.4"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="on" data-w="1">Eau réelle (maximum de densité à 4 °C)</button><button data-w="0">Eau imaginaire (plus dense en refroidissant)</button></div>
+  <div class="ctl"><button id="go">L'hiver arrive (air à −10 °C)</button><button class="ghost" id="rst">Automne (lac à 12 °C)</button></div>
+  <div class="stats"><div class="st"><b id="sS">–</b><span>surface</span></div><div class="st"><b id="sB">–</b><span>fond</span></div><div class="st"><b id="sI">–</b><span>épaisseur de glace</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Une anomalie qui sauve les poissons</h2>
+  <p>En automne, l'eau de surface refroidie devient plus dense et coule : le lac se brasse, jusqu'à ce que toute l'eau soit à 4 °C. Ensuite, l'eau de surface qui continue à se refroidir devient <em>moins</em> dense : elle reste en haut, et finit par geler à 0 °C. La glace, encore moins dense, flotte et isole le lac. Le fond reste à 4 °C tout l'hiver : poissons et plantes y survivent.</p>
+  <p>Cette particularité vient des liaisons hydrogène entre molécules d'eau : en dessous de 4 °C, elles commencent à s'organiser en une structure ouverte, préfigurant celle de la glace. Si l'eau se comportait comme la plupart des liquides, le froid s'accumulerait au fond et les lacs gèleraient du bas vers le haut, parfois entièrement.</p>
+  <p class="hint">Colonne d'eau de 10 m en couches. Mélange par convection quand une couche est plus dense que celle du dessous. Temps accéléré.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, T, real = 1, run = false, ice = 0, day = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const N = 30; const reset = () => { T = new Array(N).fill(12); ice = 0; day = 0; run = false; }; reset();
+const rho = t => real ? 1000 - .0068 * (t - 4) ** 2 : 1000 - .1 * t;
+seg('[data-w]', b => { real = +b.dataset.w; reset(); }); $('go').onclick = () => run = true; $('rst').onclick = reset;
+loop(dt => {
+  if (!W) return; if (run && day > 120) run = false; if (run) for (let k = 0; k < 6; k++) { day += .02; const top = Math.floor(ice);
+    if (real) { if (top < N) { T[top] -= .25 / (1 + ice); if (T[top] < 0) { T[top] = 0; ice += .0006 / (1 + ice * .5); } } }
+    else { if (top < N) T[top] = Math.max(0, T[top] - .25); const bot = N - 1 - Math.floor(ice); if (T.slice(0, N).every((t, i) => i >= N - Math.floor(ice) || i < top || t <= 0.05)) ice = Math.min(N, ice + .03); }
+    for (let pass = 0; pass < N; pass++) for (let i = top; i < N - 1; i++) { if (rho(T[i]) > rho(T[i + 1]) + 1e-6) { const m = (T[i] + T[i + 1]) / 2; T[i] = m; T[i + 1] = m; } }
+    for (let i = top + 1; i < N - 1; i++) T[i] += (T[i - 1] + T[i + 1] - 2 * T[i]) * .02; }
+  if (!real && run) { /* gel par le fond */ }
+  const iceTop = real ? ice : 0, iceBot = real ? 0 : (T.filter(t => t <= .05).length >= N ? N : Math.min(N, Math.floor(T.reduce((a, t, i) => t <= .05 && i > N * .3 ? a + 1 : a, 0))));
+  $('sS').textContent = real && ice >= 1 ? 'glace' : fr(T[0], 1) + ' °C'; $('sB').textContent = fr(T[N - 1], 1) + ' °C'; $('sI').textContent = real ? fr(ice / N * 10 * 100, 0) + ' cm' : '–';
+  $('msg').innerHTML = day === 0 ? 'Automne : le lac est à 12 °C partout.' : real ? (T[N - 1] > 4.3 ? 'L\'eau refroidie en surface coule : <em>le lac se brasse</em> jusqu\'à 4 °C.' : ice > .5 ? '<em>La glace flotte en surface</em>, le fond reste à 4 °C.' : 'L\'eau plus froide que 4 °C reste en surface…') : (T[N - 1] <= .1 ? '<em>Le froid s\'accumule au fond</em> : le lac gèlerait par le bas.' : 'L\'eau froide coule toujours au fond…');
+  const lx = W * .1, lw = W * .55, ly = H * .15, lh = H * .78, ch = lh / N;
+  ctx.fillStyle = '#c8d8e8'; ctx.fillRect(0, 0, W, ly); ctx.fillStyle = '#6a5a48'; ctx.fillRect(0, ly, W, H - ly);
+  for (let i = 0; i < N; i++) { const t = T[i], f = Math.min(1, t / 12); const frozen = (real && i < Math.floor(ice)) || (!real && t <= .05 && i >= N * .3); ctx.fillStyle = frozen ? '#e8f4fc' : `rgb(${40 + f * 160},${90 + f * 60},${200 - f * 120})`; ctx.fillRect(lx, ly + i * ch, lw, ch + .5); }
+  ctx.fillStyle = '#8a9a50'; ctx.beginPath(); ctx.ellipse(lx + lw * .5, ly + lh - ch * 2, 14, 5, 0, 0, 7); ctx.fill();
+  const gx = W * .72, gw = W * .24, X = t => gx + t / 12 * gw; ctx.strokeStyle = 'rgba(243,234,219,.25)'; ctx.beginPath(); ctx.moveTo(X(4), ly); ctx.lineTo(X(4), ly + lh); ctx.stroke(); ctx.strokeStyle = '#e0b354'; ctx.lineWidth = 2; ctx.beginPath(); T.forEach((t, i) => i ? ctx.lineTo(X(t), ly + (i + .5) * ch) : ctx.moveTo(X(t), ly + .5 * ch)); ctx.stroke();
+  ctx.fillStyle = '#f3eadb'; ctx.font = '10px Inter,sans-serif'; ctx.textAlign = 'center'; [0, 4, 12].forEach(t => ctx.fillText(t + ' °C', X(t), ly - 4));
+});
+}
+</script>
+</body>
+</html>

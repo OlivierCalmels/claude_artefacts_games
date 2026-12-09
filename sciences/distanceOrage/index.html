@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>À quelle distance est l'orage ?</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>À quelle distance est l'orage ?</h1>
+  <p class="sub">L'éclair arrive presque instantanément, le tonnerre voyage à 340 m/s. Comptez les secondes entre les deux et divisez par trois : vous avez la distance en kilomètres.</p>
+  <div class="board"><div class="fig" style="--ar:1.6"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button id="go">Nouvel éclair</button><button class="ghost" id="hear">Tonnerre !</button></div>
+  <div class="stats"><div class="st"><b id="sT">–</b><span>secondes comptées</span></div><div class="st"><b id="sE">–</b><span>votre estimation</span></div><div class="st"><b id="sR">–</b><span>distance réelle</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Lumière contre son</h2>
+  <p>La lumière parcourt un kilomètre en trois millionièmes de seconde : l'éclair est vu à l'instant où il se produit. Le son, lui, ne va qu'à environ 340 m/s : il lui faut à peu près trois secondes pour parcourir un kilomètre. En comptant les secondes entre l'éclair et le tonnerre et en divisant par trois, on obtient la distance en kilomètres.</p>
+  <p>Le tonnerre s'entend rarement au-delà de 15 à 20 km. Mais la foudre peut frapper à plus de 10 km de l'orage : si l'on entend le tonnerre, on est à portée. La règle des 30/30 recommande de s'abriter si l'écart est inférieur à 30 secondes (10 km), et d'attendre 30 minutes après le dernier coup de tonnerre pour ressortir. Le grondement prolongé vient de ce que l'éclair est long de plusieurs kilomètres : le son de ses différentes parties arrive à des moments différents.</p>
+  <p class="hint">Ici, le temps est réel : comptez vraiment « un… deux… trois… ». Vitesse du son 340 m/s.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, d = 0, tf = -1, heard = -1, flash = 0, t = 0, bolt = [];
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+$('go').onclick = () => { d = 1 + R.rand() * 8; tf = t; heard = -1; flash = 1; bolt = []; let x = .5 + (d / 10) * .4, y = 0; while (y < 1) { bolt.push([x, y]); x += (R.rand() - .5) * .04; y += .05 + R.rand() * .05; } bolt.push([x, 1]); };
+$('hear').onclick = () => { if (tf >= 0 && heard < 0) heard = t - tf; };
+loop(dt => {
+  if (!W) return; t += dt; flash = Math.max(0, flash - dt * 3); const el = tf >= 0 ? t - tf : 0, arr = d * 1000 / 340, sound = tf >= 0 && el >= arr && el < arr + 1.5;
+  $('sT').textContent = heard >= 0 ? fr(heard, 1) + ' s' : tf >= 0 ? fr(el, 0) + ' s' : '–'; $('sE').textContent = heard >= 0 ? fr(heard / 3, 1) + ' km' : '–'; $('sR').textContent = heard >= 0 ? fr(d, 1) + ' km' : '?';
+  $('msg').innerHTML = tf < 0 ? 'Déclenchez un éclair, puis appuyez quand le tonnerre arrive.' : heard >= 0 ? `Vous avez compté ${fr(heard, 1)} s, soit environ <em>${fr(heard / 3, 1)} km</em> ; l'orage était à ${fr(d, 1)} km. ${d < 10 ? 'Vous êtes à portée de la foudre : abritez-vous.' : ''}` : sound ? '<em>BRRROUM !</em>' : 'Comptez : un… deux… trois…';
+  const hz = H * .78, ox = W * .08, sx = ox + (d / 10) * W * .8;
+  ctx.fillStyle = flash > 0 ? `rgb(${60 + flash * 150},${60 + flash * 150},${80 + flash * 150})` : '#303848'; ctx.fillRect(0, 0, W, hz); ctx.fillStyle = '#20242c'; ctx.fillRect(0, 0, W, H * .2); ctx.fillStyle = '#2a3a28'; ctx.fillRect(0, hz, W, H - hz);
+  if (flash > 0 && bolt.length) { ctx.strokeStyle = `rgba(255,255,240,${flash})`; ctx.lineWidth = 3; ctx.beginPath(); bolt.forEach(([x, y], i) => { const X = sx + (x - .5 - (d / 10) * .4) * W * .5, Y = H * .2 + y * (hz - H * .2); i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); }); ctx.stroke(); }
+  if (tf >= 0 && el < arr + 1) { const r = Math.min(el, arr + 1) / arr * (sx - ox); ctx.strokeStyle = 'rgba(224,179,84,.6)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sx, hz, Math.max(1, r), Math.PI, Math.PI * 1.5); ctx.stroke(); }
+  ctx.fillStyle = '#f3eadb'; ctx.beginPath(); ctx.arc(ox, hz - 16, 5, 0, 7); ctx.fill(); ctx.fillRect(ox - 2, hz - 11, 4, 11);
+  ctx.fillStyle = '#bfae98'; ctx.font = '10px Inter,sans-serif'; ctx.textAlign = 'center'; for (let k = 0; k <= 10; k += 2) ctx.fillText(k + ' km', ox + k / 10 * W * .8, H - 6);
+});
+}
+</script>
+</body>
+</html>

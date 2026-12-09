@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Les nuages lenticulaires</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Les nuages lenticulaires</h1>
+  <p class="sub">Derrière une montagne, des nuages en forme de soucoupe restent immobiles des heures, alors que le vent souffle fort à travers eux. Ils sont accrochés à une onde d'air invisible.</p>
+  <div class="board"><div class="fig" style="--ar:1.6"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Vitesse du vent <input type="range" id="u" min="5" max="30" step="1" value="15"><b id="uv"></b></label></div>
+  <div class="ctl"><label class="row">Humidité de l'air <input type="range" id="h" min="0" max="1" step="0.05" value="0.6"><b id="hv"></b></label></div>
+  <div class="stats"><div class="st"><b id="sL">–</b><span>longueur d'onde</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Des ondes stationnaires dans l'air</h2>
+  <p>Quand un vent régulier franchit une montagne dans un air stable, l'air soulevé redescend, dépasse son niveau d'équilibre, remonte, et ainsi de suite : il oscille en une série d'ondes derrière le relief, les ondes de ressaut. Ces ondes restent fixes par rapport à la montagne. Au sommet de chaque onde, l'air se refroidit en montant ; s'il est assez humide, sa vapeur se condense en nuage, puis s'évapore en redescendant de l'autre côté.</p>
+  <p>Le nuage est donc un lieu, pas un objet : l'air le traverse sans cesse, mais la condensation se refait toujours au même endroit. Plus le vent est fort, plus les ondes sont longues. Les pilotes de planeur utilisent ces ondes pour monter à des altitudes impressionnantes.</p>
+  <p class="hint">Longueur d'onde = 2π U / N, avec une fréquence de Brunt-Väisälä N = 0,012 s⁻¹. Les particules jaunes suivent le vent.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, P = [], t = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+for (let i = 0; i < 160; i++) P.push({x: R.rand(), l: R.int(0, 7)});
+loop(dt => {
+  if (!W) return; t += dt; const U = +$('u').value, hu = +$('h').value, lam = 2 * Math.PI * U / .012 / 1000; $('uv').textContent = U + ' m/s'; $('hv').textContent = fr(hu * 100, 0) + ' %'; $('sL').textContent = fr(lam, 1) + ' km';
+  $('msg').innerHTML = hu < .3 ? 'Air trop sec : les ondes sont là, mais <em>invisibles</em>.' : 'Les nuages restent fixes au sommet des ondes, <em>alors que l\'air les traverse</em>.';
+  const mx = W * .2, base = H * .92, kx = 2 * Math.PI / (lam / 60 * W), cond = H * (.52 - hu * .25);
+  const yl = (x, l) => { const y0 = base - H * .1 - l * H * .1, amp = H * .1 * Math.exp(-l * .08), mtn = H * .3 * Math.exp(-(((x - mx) / (W * .08)) ** 2)); return y0 - mtn * Math.exp(-l * .25) - (x > mx ? amp * Math.sin(kx * (x - mx)) * Math.exp(-(x - mx) / (W * 2)) : 0); };
+  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#3a6aa8'); g.addColorStop(1, '#a8c8e8'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  for (let l = 0; l < 8; l++) { ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 1; ctx.beginPath(); for (let x = 0; x <= W; x += 4) { const y = yl(x, l); x ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke();
+    if (hu >= .3) { ctx.fillStyle = 'rgba(255,255,255,.9)'; let inside = false, s0 = 0; const y0l = base - H * .1 - l * H * .1; if (y0l < cond - H * .07) continue; for (let x = mx; x <= W + 4; x += 3) { const y = yl(x, l), up = y < cond && x < W; if (up && !inside) { inside = true; s0 = x; } if ((!up || x > W) && inside) { inside = false; const mid = (s0 + x) / 2, wd = (x - s0) / 2; ctx.beginPath(); ctx.ellipse(mid, yl(mid, l), wd, Math.max(4, wd * .3), 0, 0, 7); ctx.fill(); } } } }
+  P.forEach(p => { p.x += U * dt * .006; if (p.x > 1) p.x = 0; const x = p.x * W; ctx.fillStyle = '#ffd860'; ctx.fillRect(x, yl(x, p.l) - 1, 2.5, 2.5); });
+  ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(0, cond); ctx.lineTo(W, cond); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = '#f3eadb'; ctx.font = '10px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText('niveau de condensation', 6, cond + 12);
+  ctx.fillStyle = '#4a5a48'; ctx.beginPath(); ctx.moveTo(0, H); for (let x = 0; x <= W; x += 4) ctx.lineTo(x, base - H * .32 * Math.exp(-(((x - mx) / (W * .09)) ** 2))); ctx.lineTo(W, H); ctx.fill(); ctx.fillStyle = '#f4f4f4'; ctx.beginPath(); ctx.moveTo(mx - W * .03, base - H * .25); ctx.lineTo(mx, base - H * .32); ctx.lineTo(mx + W * .03, base - H * .25); ctx.fill();
+});
+}
+</script>
+</body>
+</html>

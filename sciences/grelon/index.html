@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Comment grossit un grêlon</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Comment grossit un grêlon</h1>
+  <p class="sub">Un grêlon naît d'une poussière de glace et fait des allers-retours dans le courant ascendant de l'orage, en grossissant couche après couche. Il tombe quand il devient trop lourd pour être porté.</p>
+  <div class="board"><div class="fig" style="--ar:1.3"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Courant ascendant maximal <input type="range" id="u" min="5" max="50" step="1" value="30"><b id="uv"></b></label></div>
+  <div class="ctl"><button id="go">Lâcher un germe de glace</button></div>
+  <div class="stats"><div class="st"><b id="sD">–</b><span>diamètre</span></div><div class="st"><b id="sL">–</b><span>couches</span></div><div class="st"><b id="sV">–</b><span>vitesse de chute propre</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Porté par le vent, puis lâché</h2>
+  <p>Dans un cumulonimbus, l'air monte à des dizaines de mètres par seconde. Au-dessus du niveau du gel, le nuage contient de minuscules gouttes d'eau restées liquides bien en dessous de 0 °C (surfondues). Elles gèlent au contact du grêlon, qui grossit. Sa vitesse de chute augmente avec sa taille ; tant qu'elle reste inférieure au courant ascendant, il est emporté vers le haut, retombe sur les bords, est repris… Il ne sort du nuage que lorsqu'il est assez lourd.</p>
+  <p>En coupe, un grêlon montre des couches alternées : transparentes quand l'eau a gelé lentement dans une zone riche en eau, laiteuses quand elle a gelé instantanément en piégeant de l'air. Plus le courant ascendant est fort, plus les grêlons sont gros : il faut plus de 40 m/s pour porter des grêlons de la taille d'une balle de tennis.</p>
+  <p class="hint">Vitesse de chute ≈ 14 √D m/s (D en cm). Croissance proportionnelle à l'eau surfondue rencontrée. Trajectoire avec turbulence aléatoire.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, s = null, path = [], layers = [], last = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+$('go').onclick = () => { s = {x: .45, z: .35, D: .05, out: false}; path = []; layers = [[.05, 0]]; last = 0; };
+const up = (x, z, U) => U * Math.exp(-(((x - .5) / .18) ** 2)) * Math.sin(Math.PI * Math.min(1, Math.max(0, z)));
+loop(dt => {
+  if (!W) return; const U = +$('u').value; $('uv').textContent = U + ' m/s';
+  if (s && !s.out) { for (let k = 0; k < 4; k++) { const vt = 14 * Math.sqrt(s.D), w = up(s.x, s.z, U); s.z += (w - vt) * dt * .004; s.x += (R.rand() - .5) * dt * .25 + (s.z > .85 ? (s.x < .5 ? -1 : 1) * dt * .05 : 0); s.x = Math.max(.05, Math.min(.95, s.x)); s.z = Math.min(1, s.z);
+      const zone = s.z > .25 && s.z < .85; if (zone) { s.D += dt * .012 * (1 - Math.abs(s.z - .5)); const wet = s.z < .5 ? 1 : 0; if (wet !== last) { layers.push([s.D, wet]); last = wet; } else layers[layers.length - 1][0] = s.D; } if (s.z < 0) { s.out = true; s.z = 0; } }
+    path.push([s.x, s.z]); if (path.length > 2000) path.shift(); }
+  const vt = s ? 14 * Math.sqrt(s.D) : 0; $('sD').textContent = s ? fr(s.D * 10, 0) + ' mm' : '–'; $('sL').textContent = s ? layers.length : '–'; $('sV').textContent = s ? fr(vt, 0) + ' m/s' : '–';
+  $('msg').innerHTML = !s ? 'Lâchez un germe dans le nuage.' : s.out ? `<em>Le grêlon tombe au sol</em> : ${fr(s.D * 10, 0)} mm, ${layers.length} couches. ${s.D > 6 ? 'Gros comme une balle de tennis !' : s.D > 3 ? 'Gros comme une noix.' : s.D > 1 ? 'Gros comme une bille.' : ''}` : vt < U * .8 ? 'Le courant ascendant le remonte : il traverse à nouveau l\'eau surfondue et grossit.' : 'Il devient presque trop lourd pour être porté…';
+  const Y = z => H * .92 - z * H * .84, X = x => x * W * .72;
+  ctx.fillStyle = '#5a6070'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#a8b0c0'; ctx.beginPath(); ctx.moveTo(X(.05), Y(.1)); ctx.lineTo(X(.95), Y(.1)); ctx.lineTo(X(1), Y(.9)); ctx.quadraticCurveTo(X(.5), Y(1.05), X(0), Y(.9)); ctx.fill();
+  ctx.fillStyle = 'rgba(108,195,224,.25)'; ctx.fillRect(X(.05), Y(.85), X(.95) - X(.05), Y(.25) - Y(.85)); ctx.fillStyle = '#2a3a4a'; ctx.font = '10px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText('eau surfondue', X(.07), Y(.83)); ctx.fillText('0 °C', X(.07), Y(.25) + 12);
+  ctx.strokeStyle = 'rgba(255,255,255,.3)'; ctx.lineWidth = 2; for (let k = 0; k < 4; k++) { const x = .38 + k * .08; ctx.beginPath(); ctx.moveTo(X(x), Y(.1)); ctx.lineTo(X(x), Y(.8)); ctx.lineTo(X(x) - 4, Y(.8) + 8); ctx.moveTo(X(x), Y(.8)); ctx.lineTo(X(x) + 4, Y(.8) + 8); ctx.stroke(); }
+  ctx.strokeStyle = 'rgba(224,179,84,.7)'; ctx.lineWidth = 1.2; ctx.beginPath(); path.forEach(([x, z], i) => i ? ctx.lineTo(X(x), Y(z)) : ctx.moveTo(X(x), Y(z))); ctx.stroke();
+  if (s) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(X(s.x), Y(s.z), 3 + s.D * .6, 0, 7); ctx.fill(); }
+  ctx.fillStyle = '#4a5a40'; ctx.fillRect(0, Y(0), W, H - Y(0));
+  const cx = W * .86, cy = H * .3, Rm = W * .12; ctx.fillStyle = '#16120e'; ctx.fillRect(W * .73, 0, W * .27, H * .6); ctx.fillStyle = '#bfae98'; ctx.font = '10px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText('coupe', cx, 14);
+  if (s) { const Dm = s.D; for (let i = layers.length - 1; i >= 0; i--) { const r = Rm * layers[i][0] / Math.max(Dm, .5); ctx.fillStyle = layers[i][1] ? '#c8e0f0' : '#f4f8fc'; ctx.beginPath(); ctx.arc(cx, cy, Math.max(1, r), 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(80,110,140,.4)'; ctx.lineWidth = 1; ctx.stroke(); } }
+});
+}
+</script>
+</body>
+</html>

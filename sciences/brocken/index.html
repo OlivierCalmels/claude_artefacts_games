@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le spectre de Brocken</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le spectre de Brocken</h1>
+  <p class="sub">En montagne, le soleil dans le dos et une mer de nuages devant soi, on voit parfois son ombre immense, entourée d'un halo coloré qui suit sa tête. Changez la taille des gouttes du brouillard.</p>
+  <div class="board"><div class="fig" style="--ar:1.4"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Taille des gouttelettes <input type="range" id="d" min="5" max="40" step="1" value="12"><b id="dv"></b></label></div>
+  <div class="ctl"><button id="arms">Lever les bras</button><button class="ghost" id="friend">Un ami à côté</button></div>
+  <div class="stats"><div class="st"><b id="sG">–</b><span>rayon du premier anneau de la gloire</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Une ombre géante et une gloire</h2>
+  <p>Le brouillard n'est pas un écran plat : l'ombre se projette dans toute l'épaisseur des gouttelettes, et notre cerveau, qui la voit au loin, la juge immense. Comme les rayons du soleil sont parallèles, l'ombre de nos bras levés semble converger vers le point situé juste à l'opposé du soleil, le point antisolaire.</p>
+  <p>Autour de la tête de l'ombre apparaissent des anneaux colorés : la <strong>gloire</strong>. Elle vient de la lumière renvoyée presque exactement vers sa source par les gouttelettes, grâce à des ondes qui en font le tour par la surface. Plus les gouttes sont petites, plus les anneaux sont larges. Chacun ne voit que sa propre gloire : avec un ami à côté, chacun voit l'auréole autour de sa seule ombre. Le phénomène doit son nom au Brocken, un sommet du Harz en Allemagne, souvent dans la brume.</p>
+  <p class="hint">Rayon angulaire du premier anneau rouge approché par 1,1 λ / d (λ = 0,65 µm). Ordres de grandeur.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, arms = 0, friend = false, t = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+$('arms').onclick = () => arms = arms ? 0 : 1; $('friend').onclick = () => friend = !friend;
+loop(dt => {
+  if (!W) return; t += dt; const d = +$('d').value, th = 1.1 * .65 / d * 180 / Math.PI; $('dv').textContent = d + ' µm'; $('sG').textContent = fr(th, 1) + '°';
+  $('msg').innerHTML = friend ? 'Avec un ami, <em>chacun ne voit la gloire qu\'autour de sa propre ombre</em> : ici, celle de l\'ami n\'en a pas.' : d < 10 ? 'Gouttelettes fines : <em>anneaux larges</em> et bien séparés.' : d > 25 ? 'Grosses gouttes : la gloire se resserre autour de la tête.' : 'Votre ombre immense, entourée de sa gloire.';
+  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#8ab0d8'); g.addColorStop(.35, '#c8d4e0'); g.addColorStop(1, '#e8ecf0'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(255,255,255,.4)'; for (let k = 0; k < 6; k++) { ctx.beginPath(); ctx.ellipse((k * 97 + t * 8) % (W + 100) - 50, H * (.4 + k * .1), W * .3, H * .06, 0, 0, 7); ctx.fill(); }
+  const ax = W * .45, ay = H * .38, sc = Math.min(W, H) / 40, Rr = th * sc * .9;
+  const fig = (x, sh, glory) => { ctx.fillStyle = 'rgba(70,80,100,.55)'; ctx.beginPath(); ctx.moveTo(x - 4, ay); ctx.lineTo(x - W * .1 * sh, H); ctx.lineTo(x + W * .1 * sh, H); ctx.lineTo(x + 4, ay); ctx.fill(); ctx.beginPath(); ctx.arc(x, ay - 2, 8 * sh + 4, 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(70,80,100,.55)'; ctx.lineWidth = 10 * sh; ctx.lineCap = 'round'; [-1, 1].forEach(s => { ctx.beginPath(); ctx.moveTo(x + s * 4, ay + H * .12); ctx.lineTo(x + s * W * .18 * sh, arms ? ay - H * .05 : ay + H * .4); ctx.stroke(); });
+    if (glory) { ctx.globalCompositeOperation = 'source-over'; for (let ring = 1; ring <= 3; ring++) [['rgba(80,80,255,.35)', .8], ['rgba(80,220,120,.35)', .9], ['rgba(255,220,80,.4)', .95], ['rgba(255,80,60,.45)', 1]].forEach(([c, f]) => { ctx.strokeStyle = c; ctx.lineWidth = Math.max(2, Rr * .18); ctx.beginPath(); ctx.arc(x, ay - 2, Rr * f * (ring * .9), 0, 7); ctx.stroke(); }); } };
+  fig(ax, 1, true); if (friend) fig(W * .78, .8, false);
+  ctx.fillStyle = '#4a4038'; ctx.beginPath(); ctx.moveTo(0, H); ctx.lineTo(0, H * .8); ctx.lineTo(W * .15, H * .86); ctx.lineTo(W * .25, H); ctx.fill();
+});
+}
+</script>
+</body>
+</html>

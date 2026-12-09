@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>L'eau chaude gèle-t-elle plus vite ?</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>L'eau chaude gèle-t-elle plus vite ?</h1>
+  <p class="sub">L'effet Mpemba affirme que de l'eau chaude peut geler avant de l'eau froide. L'idée paraît absurde, et elle reste discutée. Testez les explications proposées.</p>
+  <div class="board"><div class="fig" style="--ar:1.5"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Eau chaude au départ <input type="range" id="h" min="30" max="95" step="5" value="90"><b id="hv"></b></label></div>
+  <div class="ctl"><button class="on" data-e="1">Évaporation (sans couvercle)</button><button data-e="0">Avec couvercle</button></div>
+  <div class="ctl"><button data-s="1">Surfusion de l'eau froide</button><button class="on" data-s="0">Pas de surfusion</button></div>
+  <div class="ctl"><button id="go">Mettre au congélateur (−18 °C)</button></div>
+  <div class="stats"><div class="st"><b id="sH">–</b><span>gobelet chaud</span></div><div class="st"><b id="sC">–</b><span>gobelet à 20 °C</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Un effet qui fait débat</h2>
+  <p>En 1963, un lycéen tanzanien, Erasto Mpemba, remarque que son mélange de glace chaud prend plus vite que celui de ses camarades. Depuis, de nombreuses explications ont été proposées : l'eau chaude s'évapore, il en reste moins à geler, et l'évaporation emporte beaucoup de chaleur ; elle a perdu une partie de ses gaz dissous ; elle fait fondre le givre du congélateur et touche mieux la paroi froide ; l'eau froide peut rester en <strong>surfusion</strong> sous 0 °C plus longtemps avant de geler.</p>
+  <p>Mais les résultats sont très sensibles aux conditions, et des expériences soigneuses (Burridge et Linden, 2016) n'ont pas trouvé d'effet net quand on mesure proprement l'apparition de la glace. L'effet, s'il existe, dépend des conditions exactes ; ce n'est pas une loi générale. Dans ce modèle, l'eau chaude ne gagne que si l'on combine plusieurs de ces mécanismes.</p>
+  <p class="hint">Gobelets de 100 g. Refroidissement de Newton, évaporation suivant la pression de vapeur, chaleur latente de vaporisation et de fusion. On compte le temps jusqu'aux premiers cristaux de glace. Surfusion : l'eau froide, qui n'a pas été dégazée, ne commence à geler qu'à −8 °C.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, ev = 1, sup = 0, run = false, A, B, t = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const mk = T0 => ({T: T0, m: 100, ice: 0, done: 0, deg: T0 > 50});
+const reset = () => { A = mk(+$('h').value); B = mk(20); t = 0; }; reset();
+seg('[data-e]', b => { ev = +b.dataset.e; reset(); run = false; }); seg('[data-s]', b => { sup = +b.dataset.s; reset(); run = false; }); $('h').oninput = () => { reset(); run = false; }; $('go').onclick = () => { reset(); run = true; };
+const ps = T => 610 * Math.exp(17.27 * T / (T + 237.3));
+function step(c, dt, cold) { if (c.done) return; const k = .0009, Ta = -18; const evap = ev ? 1.5e-6 * ps(Math.max(c.T, 0)) * dt : 0; c.m -= evap; c.T += -k * (c.T - Ta) * dt * 100 / c.m - evap * 2260 / (c.m * 4.18); const nucl = cold && sup ? -8 : 0; if (c.T <= nucl) { c.T = nucl; c.ice = 1; c.done = t; } }
+loop(dt => {
+  if (!W) return; $('hv').textContent = $('h').value + ' °C'; if (run) for (let k = 0; k < 40; k++) { t += 1; step(A, 1, false); step(B, 1, true); } if (A.done && B.done) run = false;
+  const st = c => c.done ? 'glace en ' + fr(c.done / 60, 0) + ' min' : fr(c.T, 1) + ' °C';
+  $('sH').textContent = st(A); $('sC').textContent = st(B);
+  $('msg').innerHTML = !run && !A.done ? 'Deux gobelets : l\'un chaud, l\'autre à 20 °C.' : A.done && B.done ? (A.done < B.done ? `<em>L'eau chaude a commencé à geler la première</em>, ${fr((B.done - A.done) / 60, 0)} min plus tôt, grâce aux mécanismes choisis.` : `<em>L'eau froide a commencé à geler la première</em>, ${fr((A.done - B.done) / 60, 0)} min plus tôt.`) : (A.done || B.done) ? `${A.done ? 'Le gobelet chaud' : 'Le gobelet froid'} a commencé à geler ; l'autre suit…` : `${fr(t / 60, 0)} min au congélateur…`;
+  ctx.fillStyle = '#c8d8e4'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.fillRect(0, H * .9, W, H * .1);
+  [[A, W * .3, 'chaud'], [B, W * .7, '20 °C']].forEach(([c, x, n]) => { const cw = W * .18, ch = H * .55, y0 = H * .88, lvl = ch * c.m / 110;
+    ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.fillRect(x - cw / 2, y0 - ch, cw, ch); const f = Math.min(1, Math.max(0, c.T / 90)); ctx.fillStyle = `rgb(${80 + f * 170},${150 - f * 60},${230 - f * 170})`; ctx.fillRect(x - cw / 2 + 3, y0 - lvl, cw - 6, lvl);
+    if (c.done) { const fi = .3; ctx.fillStyle = 'rgba(240,250,255,.9)'; ctx.fillRect(x - cw / 2 + 3, y0 - lvl, cw - 6, lvl * fi * .5 + 2); ctx.fillRect(x - cw / 2 + 3, y0 - lvl, (cw - 6) * fi * .5, lvl); ctx.fillRect(x + cw / 2 - 3 - (cw - 6) * fi * .5, y0 - lvl, (cw - 6) * fi * .5, lvl); }
+    if (ev && c.T > 30 && run) { ctx.fillStyle = 'rgba(255,255,255,.5)'; for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.arc(x - 10 + k * 7, y0 - ch - 10 - ((t / 3 + k * 13) % 30), 5, 0, 7); ctx.fill(); } }
+    if (!ev) { ctx.fillStyle = '#6a7a88'; ctx.fillRect(x - cw / 2 - 3, y0 - ch - 5, cw + 6, 5); }
+    ctx.fillStyle = '#2a3a48'; ctx.font = '600 12px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText(n, x, y0 + 14); ctx.font = '10px Inter,sans-serif'; ctx.fillText(fr(c.m, 0) + ' g d\'eau', x, y0 - ch - 18); });
+});
+}
+</script>
+</body>
+</html>
