@@ -17,7 +17,7 @@
   <div class="ctl"><label class="row">Dents de la roue motrice <input type="range" id="a" min="8" max="40" value="30"><b id="av"></b></label></div>
   <div class="ctl"><label class="row">Dents de la roue entraînée <input type="range" id="b" min="8" max="40" value="10"><b id="bv"></b></label></div>
   <div class="ctl"><button class="ghost" id="third">Ajouter une roue intermédiaire</button></div>
-  <div class="stats"><div class="st"><b id="sV">–</b><span>vitesse de la dernière roue</span></div><div class="st"><b id="sF">–</b><span>force (couple) de la dernière roue</span></div></div>
+  <div class="stats"><div class="st"><b id="sV">–</b><span id="sDir">vitesse de la dernière roue</span></div><div class="st"><b id="sF">–</b><span>force (couple) de la dernière roue</span></div></div>
   <h2>On ne gagne jamais les deux</h2>
   <p>Les dents qui s'engrènent avancent du même nombre de dents à chaque instant. Une roue de 10 dents entraînée par une roue de 30 dents fait donc 3 tours pendant que la grande en fait 1 : elle va 3 fois plus vite, mais avec 3 fois moins de force (de couple). La puissance, vitesse × couple, reste la même (moins les frottements) : c'est la conservation de l'énergie.</p>
   <p>Deux roues en contact tournent en sens opposés. Une roue intermédiaire, quelle que soit sa taille, ne change pas le rapport final : elle sert seulement à remettre le sens de rotation à l'endroit ou à franchir une distance. Le dérailleur d'un vélo, la boîte de vitesses d'une voiture et les aiguilles d'une horloge sont des jeux de rapports d'engrenages.</p>
@@ -31,7 +31,7 @@ function gear(ctx, x, y, teeth, m, ang, col) { const R = teeth * m / 2, ro = R +
   ctx.strokeStyle = '#16120e'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + R * .7 * Math.cos(ang), y + R * .7 * Math.sin(ang)); ctx.stroke(); }
 const cv = $('cv'); let W, H, mid = false, t = 0;
 const ctx = fit(cv, (w, h) => { W = w; H = h; });
-function upd() { const a = +$('a').value, b = +$('b').value; $('av').textContent = a; $('bv').textContent = b; $('sV').textContent = '× ' + fr(a / b, 2) + (mid ? ' (même sens)' : ' (sens inverse)'); $('sF').textContent = '× ' + fr(b / a, 2); }
+function upd() { const a = +$('a').value, b = +$('b').value; $('av').textContent = a; $('bv').textContent = b; $('sV').textContent = '× ' + fr(a / b, 2); $('sDir').textContent = mid ? 'vitesse de la dernière roue, même sens' : 'vitesse de la dernière roue, sens inverse'; $('sF').textContent = '× ' + fr(b / a, 2); }
 $('a').oninput = $('b').oninput = upd; $('third').onclick = () => { mid = !mid; $('third').textContent = mid ? 'Retirer la roue intermédiaire' : 'Ajouter une roue intermédiaire'; upd(); }; upd();
 loop(dt => { if (!W) return; t += dt; const a = +$('a').value, b = +$('b').value, c = 14, m = Math.min(W / (a + b + (mid ? c : 0) + 8), H / (Math.max(a, b) + 6)), y = H / 2;
   ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); const w0 = .6, xa = m * (a / 2 + 3);
