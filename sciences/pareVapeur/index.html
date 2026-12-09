@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La condensation cachée dans le mur</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La condensation cachée dans le mur</h1>
+  <p class="sub">En hiver, l'air intérieur chargé de vapeur traverse le mur et se refroidit. Là où il passe sous son point de rosée, il condense dans l'isolant. Placez le pare-vapeur du bon côté.</p>
+  <div class="board"><div class="fig" style="--ar:1.4"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="on" data-p="0">Sans pare-vapeur</button><button data-p="1">Pare-vapeur côté chaud</button><button data-p="2">Pare-vapeur côté froid</button></div>
+  <div class="ctl"><label class="row">Température extérieure <input type="range" id="te" min="-15" max="15" step="1" value="-5"><b id="tev"></b></label></div>
+  <div class="ctl"><label class="row">Humidité intérieure <input type="range" id="hr" min="30" max="80" step="1" value="55"><b id="hrv"></b></label></div>
+  <div class="note" id="msg"></div>
+  <h2>Pression de vapeur et point de rosée</h2>
+  <p>L'air chaud et humide de la maison pousse sa vapeur d'eau vers l'extérieur, plus sec. Dans le mur, la température baisse de l'intérieur vers l'extérieur ; or plus l'air est froid, moins il peut contenir de vapeur (courbe en pointillés). Si la vapeur qui arrive (courbe bleue) dépasse ce maximum quelque part, elle condense : l'isolant se mouille, perd ses qualités, et le bois pourrit.</p>
+  <p>Un <strong>pare-vapeur</strong> placé côté chaud, derrière le parement intérieur, arrête la vapeur avant qu'elle n'atteigne les zones froides. Posé côté froid, c'est l'inverse : il piège la vapeur contre lui, à l'endroit le plus froid du mur. La règle des constructeurs : un mur doit être plus étanche à la vapeur à l'intérieur qu'à l'extérieur.</p>
+  <p class="hint">Méthode de Glaser simplifiée : plaque de plâtre, 20 cm de laine minérale, panneau extérieur. Pression de vapeur saturante par la formule de Magnus. Zone de condensation en blanc.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, pv = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+seg('[data-p]', b => pv = +b.dataset.p);
+const psat = t => 610.5 * Math.exp(17.27 * t / (t + 237.3));
+// couches : épaisseur (m), conductivité, résistance à la vapeur relative (sd en m)
+const LAY = [{n: 'plâtre', e: .013, l: .25, sd: .1, c: '#e8e0d0'}, {n: 'laine', e: .2, l: .035, sd: .2, c: '#e8c860'}, {n: 'panneau', e: .02, l: .1, sd: .4, c: '#a0804a'}];
+loop(() => {
+  if (!W) return; const ti = 20, te = +$('te').value, hr = +$('hr').value / 100; $('tev').textContent = te + ' °C'; $('hrv').textContent = (hr * 100 | 0) + ' %';
+  const lay = LAY.map(l => ({...l})), Rsi = .13, Rse = .04; const vb = {e: .002, l: 1, sd: 30, n: 'pv', c: '#6cc3e0'};
+  if (pv === 1) lay.splice(1, 0, vb); if (pv === 2) lay.splice(lay.length - 1, 0, vb);
+  const Rt = Rsi + Rse + lay.reduce((s, l) => s + l.e / l.l, 0), SD = lay.reduce((s, l) => s + l.sd, 0), pi = hr * psat(ti), pe = .8 * psat(te);
+  const pts = []; let R = Rsi, S = 0, x = 0; pts.push({x, T: ti - (ti - te) * R / Rt, p: pi});
+  lay.forEach(l => { for (let k = 1; k <= 20; k++) { R += l.e / l.l / 20; S += l.sd / 20; x += l.e / 20; pts.push({x, T: ti - (ti - te) * R / Rt, p: pi - (pi - pe) * S / SD}); } });
+  const cond = pts.filter(q => q.p > psat(q.T)), X0 = W * .12, X1 = W * .88, xt = x, Xp = v => X0 + v / xt * (X1 - X0), Pmax = psat(ti) * 1.05, Yp = p => H * .92 - p / Pmax * H * .78;
+  $('msg').innerHTML = cond.length ? `<em>Condensation dans le mur</em>${pv === 2 ? ', piégée contre le pare-vapeur posé côté froid' : ''} : la vapeur dépasse le maximum possible à cette température.` : pv === 1 ? 'Le pare-vapeur arrête la vapeur côté chaud : <em>le mur reste sec</em>.' : 'Pas de condensation dans ces conditions.';
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); let xx = 0;
+  lay.forEach(l => { ctx.fillStyle = l.c; ctx.globalAlpha = .28; ctx.fillRect(Xp(xx), H * .1, Math.max(3, Xp(xx + l.e) - Xp(xx)), H * .82); ctx.globalAlpha = 1; xx += l.e; });
+  if (cond.length) { ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillRect(Xp(cond[0].x) - 2, H * .1, Xp(cond[cond.length - 1].x) - Xp(cond[0].x) + 4, H * .82); }
+  ctx.setLineDash([5, 4]); ctx.strokeStyle = '#ff6b57'; ctx.lineWidth = 2; ctx.beginPath(); pts.forEach((q, i) => i ? ctx.lineTo(Xp(q.x), Yp(psat(q.T))) : ctx.moveTo(Xp(q.x), Yp(psat(q.T)))); ctx.stroke(); ctx.setLineDash([]);
+  ctx.strokeStyle = '#6cc3e0'; ctx.lineWidth = 2.5; ctx.beginPath(); pts.forEach((q, i) => i ? ctx.lineTo(Xp(q.x), Yp(Math.min(q.p, Pmax))) : ctx.moveTo(Xp(q.x), Yp(q.p))); ctx.stroke();
+  ctx.font = '11px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = '#ff6b57'; ctx.fillText('vapeur maximale (saturation)', 8, 16); ctx.fillStyle = '#6cc3e0'; ctx.fillText('vapeur réelle', 8, 30);
+  ctx.fillStyle = '#f3eadb'; ctx.fillText('intérieur 20 °C', 8, H - 4); ctx.textAlign = 'right'; ctx.fillText('extérieur ' + te + ' °C', W - 8, H - 4);
+});
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vis ou clou ?</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Vis ou clou ?</h1>
+  <p class="sub">On croit souvent que la vis tient toujours mieux. C'est vrai quand on tire dessus, pas quand on la cisaille. Choisissez la fixation et le sens de l'effort.</p>
+  <div class="board"><div class="fig" style="--ar:1.4"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="on" data-f="0">Clou</button><button data-f="1">Vis à bois</button></div>
+  <div class="ctl"><button class="on" data-d="0">Arrachement (on tire)</button><button data-d="1">Cisaillement (de côté)</button></div>
+  <div class="ctl"><label class="row">Effort <input type="range" id="p" min="0" max="300" step="1" value="30"><b id="pv"></b></label></div>
+  <div class="stats"><div class="st"><b id="sR">–</b><span>résistance dans ce sens</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Frottement contre filets</h2>
+  <p>Un clou ne tient que par le frottement du bois qui se resserre autour de lui : tiré dans l'axe, il glisse et s'arrache assez facilement. Une vis s'ancre par ses filets, qui accrochent des centaines de fibres : il faut arracher un cylindre de bois entier pour la sortir. En arrachement, une vis tient plusieurs fois mieux.</p>
+  <p>Sollicité de côté, en revanche, un clou en acier doux plie sans casser : il prévient, et il tient longtemps. Beaucoup de vis à bois sont en acier trempé, dur mais cassant : elles peuvent se rompre net au ras de la planche. C'est pourquoi les charpentiers clouent les assemblages qui travaillent au cisaillement et vissent ceux qui travaillent à l'arrachement, sauf avec des vis de structure prévues pour cela.</p>
+  <p class="hint">Ordres de grandeur pour un clou de 3 × 70 mm et une vis de 5 × 70 mm dans du sapin, enfoncés de 40 mm : arrachement ≈ 40 et 220 kg ; cisaillement ≈ 90 et 120 kg.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, f = 0, dir = 0, out = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+seg('[data-f]', b => { f = +b.dataset.f; out = 0; }); seg('[data-d]', b => { dir = +b.dataset.d; out = 0; });
+const CAP = [[40, 90], [220, 120]];
+loop(dt => {
+  if (!W) return; const p = +$('p').value, cap = CAP[f][dir], fail = p > cap; $('pv').textContent = p + ' kg'; $('sR').textContent = cap + ' kg';
+  out = fail ? Math.min(1, out + dt * 1.5) : Math.max(0, out - dt * 3);
+  $('msg').innerHTML = fail ? (dir ? (f ? '<em>La vis casse net</em> au ras de la planche : l\'acier trempé est cassant.' : '<em>Le clou plie</em>, puis lâche, en prévenant longtemps.') : (f ? '<em>La vis arrache un cône de bois</em>.' : '<em>Le clou glisse hors du bois</em>.')) : `${f ? 'La vis' : 'Le clou'} tient : ${p} kg sur ${cap} kg possibles.`;
+  const bx = W * .5, by = H * .55, bh = H * .3;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#c9a46a'; ctx.fillRect(W * .1, by, W * .8, bh); ctx.strokeStyle = 'rgba(122,85,48,.5)'; for (let k = 0; k < 8; k++) { ctx.beginPath(); ctx.moveTo(W * .1, by + 6 + k * bh / 8); ctx.bezierCurveTo(W * .4, by + k * bh / 8, W * .6, by + 12 + k * bh / 8, W * .9, by + 6 + k * bh / 8); ctx.stroke(); }
+  ctx.fillStyle = '#a07a4a'; ctx.fillRect(W * .25, by - H * .1, W * .5, H * .1);
+  const L = bh * .9; let dx = 0, dy = 0, rot = 0, snap = false;
+  if (dir === 0) dy = -out * L * 1.1; else if (f === 0) rot = out * .7; else snap = out > .3;
+  ctx.save(); ctx.translate(bx, by - H * .1);
+  if (dir === 0 && f === 1 && out > 0) { ctx.fillStyle = '#b08a58'; ctx.beginPath(); ctx.moveTo(-6, dy + L); ctx.lineTo(6, dy + L); ctx.lineTo(18, dy + H * .1); ctx.lineTo(-18, dy + H * .1); ctx.fill(); }
+  ctx.translate(dx, dy); ctx.rotate(rot);
+  ctx.fillStyle = '#c9ccd2'; ctx.fillRect(-3, 0, 6, snap ? H * .1 : L + H * .1); ctx.fillRect(-9, -4, 18, 5);
+  if (f) { ctx.strokeStyle = '#8a8f98'; ctx.lineWidth = 1.5; for (let y = 8; y < (snap ? H * .1 : L + H * .1); y += 5) { ctx.beginPath(); ctx.moveTo(-5, y); ctx.lineTo(5, y + 3); ctx.stroke(); } }
+  ctx.restore();
+  if (snap) { ctx.fillStyle = '#c9ccd2'; ctx.fillRect(bx - 3 + out * 40, by - H * .1 - out * 30, 6, H * .1); }
+  ctx.strokeStyle = '#ff6b57'; ctx.fillStyle = '#ff6b57'; ctx.lineWidth = 3; const ax = bx + (dir ? -30 : 0), ay = by - H * .1 - (dir ? 2 : 10), al = 20 + p / 5;
+  ctx.beginPath(); if (dir) { ctx.moveTo(ax, ay); ctx.lineTo(ax + al + 30, ay); ctx.stroke(); ctx.beginPath(); ctx.moveTo(ax + al + 38, ay); ctx.lineTo(ax + al + 28, ay - 6); ctx.lineTo(ax + al + 28, ay + 6); ctx.fill(); }
+  else { ctx.moveTo(ax, ay); ctx.lineTo(ax, ay - al); ctx.stroke(); ctx.beginPath(); ctx.moveTo(ax, ay - al - 8); ctx.lineTo(ax - 6, ay - al + 2); ctx.lineTo(ax + 6, ay - al + 2); ctx.fill(); }
+});
+}
+</script>
+</body>
+</html>

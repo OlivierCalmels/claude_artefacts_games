@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Combien peut soulever une grue ?</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Combien peut soulever une grue ?</h1>
+  <p class="sub">Une grue à tour porte des tonnes près du mât, mais bien moins au bout de la flèche. Déplacez le chariot et choisissez la charge : la grue reste-t-elle debout ?</p>
+  <div class="board"><div class="fig" style="--ar:1.2"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Position du chariot <input type="range" id="d" min="3" max="50" step="0.5" value="20"><b id="dv"></b></label></div>
+  <div class="ctl"><label class="row">Charge <input type="range" id="m" min="0" max="10" step="0.1" value="2"><b id="mv"></b></label></div>
+  <div class="stats"><div class="st"><b id="sC">–</b><span>charge maximale à cette distance</span></div><div class="st"><b id="sM">–</b><span>moment de charge</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>La courbe de charge</h2>
+  <p>Ce qui fait basculer une grue n'est pas le poids soulevé, mais le <strong>moment</strong> : la charge multipliée par sa distance au mât. Le contrepoids, sur la contre-flèche, équilibre en partie ce moment ; le lest au pied empêche le reste. Chaque grue a donc une plaque de charge : par exemple 8 t jusqu'à 15 m, puis de moins en moins, jusqu'à 1,5 t en bout de flèche.</p>
+  <p>Les grues modernes ont un limiteur de moment qui coupe le mouvement avant l'excès. Le contrepoids ne doit pas être trop lourd non plus : à vide, il ferait basculer la grue vers l'arrière, surtout par grand vent quand la flèche est libre de tourner en girouette.</p>
+  <p class="hint">Grue fictive : flèche de 50 m, contre-flèche de 15 m avec 12 t de contrepoids, mât lesté. Capacité limitée à 8 t par le treuil et à 120 t·m de moment.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, tip = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const MMAX = 120, CAP = 8;
+loop(dt => {
+  if (!W) return; const d = +$('d').value, m = +$('m').value, cap = Math.min(CAP, MMAX / d), M = m * d; $('dv').textContent = fr(d, 1) + ' m'; $('mv').textContent = fr(m, 1) + ' t';
+  $('sC').textContent = fr(cap, 1) + ' t'; $('sM').textContent = fr(M, 0) + ' t·m';
+  const over = m > cap * 1.25; tip = over ? Math.min(.6, tip + dt * (tip + .05)) : Math.max(0, tip - dt);
+  $('msg').innerHTML = over ? '<em>La grue bascule</em> : le moment de la charge dépasse de loin ce que le lest peut retenir.' : m > cap ? 'Le limiteur de moment <em>bloque</em> : charge trop lourde à cette distance. Rapprochez le chariot.' : `Levage autorisé : ${fr(m, 1)} t à ${fr(d, 1)} m, sur ${fr(cap, 1)} t possibles.`;
+  const S = Math.min(W / 72, H / 62), mx = W * .3, gy = H * .95, X = x => mx + x * S, Y = y => gy - y * S, top = 45;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#3a3027'; ctx.fillRect(0, gy, W, H);
+  ctx.save(); ctx.translate(X(3), Y(0)); ctx.rotate(tip); ctx.translate(-X(3), -Y(0));
+  ctx.fillStyle = '#6a6058'; ctx.fillRect(X(-3), Y(2), 6 * S, 2 * S);
+  ctx.strokeStyle = '#e0b354'; ctx.lineWidth = 2; for (let y = 2; y < top; y += 2.5) { ctx.beginPath(); ctx.moveTo(X(-1), Y(y)); ctx.lineTo(X(1), Y(y + 2.5)); ctx.moveTo(X(1), Y(y)); ctx.lineTo(X(-1), Y(y + 2.5)); ctx.stroke(); }
+  ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(X(-1), Y(2)); ctx.lineTo(X(-1), Y(top)); ctx.moveTo(X(1), Y(2)); ctx.lineTo(X(1), Y(top)); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(X(-15), Y(top)); ctx.lineTo(X(50), Y(top)); ctx.moveTo(X(-15), Y(top + 1.5)); ctx.lineTo(X(50), Y(top + 1.2)); ctx.stroke();
+  ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(X(0), Y(top + 7)); ctx.lineTo(X(50), Y(top + 1.2)); ctx.moveTo(X(0), Y(top + 7)); ctx.lineTo(X(-15), Y(top + 1.5)); ctx.stroke();
+  ctx.fillStyle = '#8a8378'; ctx.fillRect(X(-15), Y(top), 4 * S, 5 * S);
+  ctx.fillStyle = '#5c6a7a'; ctx.fillRect(X(d) - 5, Y(top) - 2, 10, 5); const ly = top - 12 - tip * 30; ctx.strokeStyle = '#bfae98'; ctx.beginPath(); ctx.moveTo(X(d), Y(top)); ctx.lineTo(X(d), Y(ly)); ctx.stroke();
+  const k = Math.sqrt(m / 8); if (m) { ctx.fillStyle = m > cap ? '#ff6b57' : '#a0723e'; ctx.fillRect(X(d) - 4 - 8 * k, Y(ly), 8 + 16 * k, 6 + 10 * k); }
+  ctx.restore();
+  ctx.strokeStyle = 'rgba(143,209,138,.6)'; ctx.lineWidth = 1.5; ctx.beginPath(); for (let x = 3; x <= 50; x += .5) { const c = Math.min(CAP, MMAX / x); const yy = Y(2 + c * 2.2); x === 3 ? ctx.moveTo(X(x), yy) : ctx.lineTo(X(x), yy); } ctx.stroke();
+  ctx.fillStyle = '#8fd18a'; ctx.font = '11px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText('courbe de charge', X(30), Y(2 + 4 * 2.2) - 6);
+});
+}
+</script>
+</body>
+</html>

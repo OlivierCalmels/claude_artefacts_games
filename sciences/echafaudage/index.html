@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>L'échafaudage et le vent</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>L'échafaudage et le vent</h1>
+  <p class="sub">Un échafaudage est haut et étroit : le vent le fait basculer bien avant qu'il ne casse. Montez les étages, levez le vent, et amarrez-le à la façade.</p>
+  <div class="board"><div class="fig" style="--ar:.9"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Étages <input type="range" id="n" min="1" max="10" step="1" value="5"><b id="nv"></b></label></div>
+  <div class="ctl"><label class="row">Vent <input type="range" id="v" min="0" max="120" step="1" value="30"><b id="vv"></b></label></div>
+  <div class="ctl"><button class="on" data-a="0">Sans amarrage</button><button data-a="1">Amarré tous les 4 m</button><button data-a="2">Avec bâche</button></div>
+  <div class="stats"><div class="st"><b id="sR">–</b><span>moment du vent / moment stabilisant</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Élancement et prise au vent</h2>
+  <p>Un échafaudage de façade a une base d'à peine plus d'un mètre de profondeur pour des dizaines de mètres de haut. Le vent pousse sur toute sa hauteur, et le moment qu'il crée au pied croît comme le carré de la hauteur, alors que le poids qui le retient ne croît que comme la hauteur. Au-delà de deux ou trois étages, l'échafaudage autostable n'existe plus : il doit être <strong>amarré</strong> à la façade, à intervalles réguliers.</p>
+  <p>Une bâche ou un filet multiplie la prise au vent : ce sont souvent les échafaudages bâchés qui s'effondrent lors des tempêtes. La pression du vent croît comme le carré de sa vitesse : à 100 km/h, elle est quatre fois plus forte qu'à 50 km/h.</p>
+  <p class="hint">Échafaudage de 1 m de profondeur, 2,5 m de longueur, 2 m par étage, 150 kg par étage. Pression du vent q = ½ ρ v², coefficient de traînée 0,3 sans bâche, 1,3 avec.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, anc = 0, tip = 0, t = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+seg('[data-a]', b => { anc = +b.dataset.a; tip = 0; });
+loop(dt => {
+  if (!W) return; t += dt; const n = +$('n').value, v = +$('v').value / 3.6, h = 2 * n, cd = anc === 2 ? 1.3 : .3, q = .5 * 1.2 * v * v, F = q * cd * 2.5 * h, Mo = F * h / 2, Ms = 150 * 9.81 * n * .5, r = anc === 1 ? 0 : Mo / Ms;
+  $('nv').textContent = n + ' (' + h + ' m)'; $('vv').textContent = $('v').value + ' km/h'; $('sR').textContent = anc === 1 ? 'amarré' : fr(r, 2);
+  if (r > 1) tip = Math.min(1.2, tip + dt * (tip + .08)); else tip = Math.max(0, tip - dt * 2);
+  $('msg').innerHTML = anc === 1 ? 'Les amarrages transmettent la poussée du vent à la façade : <em>l\'échafaudage tient</em>.' : r > 1 ? `<em>L'échafaudage bascule</em> : le vent crée un moment ${fr(r, 1)} fois supérieur à celui de son poids.` : r > .7 ? 'L\'échafaudage tient de justesse.' : 'L\'échafaudage tient.';
+  const S = Math.min(H * .85 / 22, W / 9), gx = W * .55, gy = H * .95, X = x => gx + x * S, Y = y => gy - y * S;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#3a3027'; ctx.fillRect(0, gy, W, H); ctx.fillStyle = '#b5a48c'; ctx.fillRect(X(1.6), Y(22), W, 22 * S);
+  for (let k = 0; k < 22; k += 1.2) { ctx.fillStyle = 'rgba(0,0,0,.08)'; ctx.fillRect(X(1.6), Y(k), W, 1); }
+  ctx.save(); ctx.translate(X(0), Y(0)); ctx.rotate(-tip); ctx.translate(-X(0), -Y(0));
+  if (anc === 2) { ctx.fillStyle = 'rgba(140,190,160,.6)'; ctx.fillRect(X(-.1), Y(h), 1.2 * S, h * S); }
+  ctx.strokeStyle = '#c9ccd2'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(X(0), Y(0)); ctx.lineTo(X(0), Y(h + 1)); ctx.moveTo(X(1), Y(0)); ctx.lineTo(X(1), Y(h + 1)); ctx.stroke();
+  for (let k = 1; k <= n; k++) { ctx.fillStyle = '#a0723e'; ctx.fillRect(X(0), Y(2 * k) - 3, S, 4); ctx.beginPath(); ctx.moveTo(X(0), Y(2 * k - 2)); ctx.lineTo(X(1), Y(2 * k)); ctx.stroke(); }
+  if (anc === 1) { ctx.strokeStyle = '#e0b354'; ctx.lineWidth = 3; for (let y = 4; y <= h; y += 4) { ctx.beginPath(); ctx.moveTo(X(1), Y(y)); ctx.lineTo(X(1.6), Y(y)); ctx.stroke(); } }
+  ctx.restore();
+  ctx.strokeStyle = 'rgba(191,224,255,.4)'; ctx.lineWidth = 1.5; for (let k = 0; k < Math.min(25, v / 2); k++) { const y = Y(((k * 7.3) % 22)), x = ((t * v * 8 + k * 90) % (gx - 20)); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 24, y); ctx.stroke(); }
+});
+}
+</script>
+</body>
+</html>

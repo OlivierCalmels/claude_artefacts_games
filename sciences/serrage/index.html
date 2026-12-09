@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le bon couple de serrage</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le bon couple de serrage</h1>
+  <p class="sub">Un boulon trop peu serré se desserre en vibrant ; trop serré, il s'étire et casse ou arrache son filetage. Réglez la clé dynamométrique, puis secouez.</p>
+  <div class="board"><div class="fig" style="--ar:1.4"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Couple de serrage <input type="range" id="c" min="0" max="60" step="1" value="10"><b id="cvv"></b></label></div>
+  <div class="ctl"><button id="vib">Faire vibrer 1 000 cycles</button><button class="ghost" id="rst">Nouveau boulon</button></div>
+  <div class="stats"><div class="st"><b id="sF">–</b><span>tension dans le boulon (précharge)</span></div><div class="st"><b id="sR">–</b><span>de la limite élastique</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Un ressort tendu</h2>
+  <p>Serrer un boulon, c'est l'<strong>étirer</strong> comme un ressort très raide : il pince alors les pièces avec une force appelée précharge. Tant que cette précharge dépasse les efforts qui tentent d'écarter ou de faire glisser les pièces, rien ne bouge, et l'écrou ne peut pas tourner. Trop faible, les pièces glissent un peu à chaque vibration et l'écrou se dévisse petit à petit.</p>
+  <p>Trop fort, l'acier dépasse sa limite élastique : le boulon s'allonge définitivement, puis casse, ou le filetage s'arrache. La relation entre couple et précharge est approximativement T = 0,2 × F × d (d : diamètre). Environ 90 % du couple sert à vaincre les frottements sous la tête et dans le filetage, d'où l'importance d'une visserie propre et, selon les cas, lubrifiée.</p>
+  <p class="hint">Boulon M8 de classe 8.8 : limite élastique en traction ≈ 23 kN. Couple recommandé ≈ 25 N·m (≈ 70 % de la limite). Desserrage en vibration si la précharge est sous 8 kN.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, rot = 0, vib = 0, loose = 0, broken = false, t = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const Fy = 23000;
+const reset = () => { vib = 0; loose = 0; broken = false; }; $('rst').onclick = reset;
+$('vib').onclick = () => { if (!broken) vib = 3; };
+loop(dt => {
+  if (!W) return; t += dt; const T = +$('c').value, F = Math.max(0, T / (.2 * .008) * (1 - loose)), r = F / Fy;
+  if (r > 1.15 && !broken) broken = true;
+  if (vib > 0) { vib -= dt; if (F < 8000 && !broken) loose = Math.min(1, loose + dt * .35); }
+  $('cvv').textContent = T + ' N·m'; $('sF').textContent = broken ? '0' : fr(F / 1000, 1) + ' kN'; $('sR').textContent = broken ? 'rompu' : fr(r * 100, 0) + ' %';
+  $('msg').innerHTML = broken ? '<em>Le boulon a cassé</em> : il a été étiré au-delà de sa limite élastique.' : r > 1 ? '<em>Trop serré</em> : le boulon s\'allonge définitivement, il est à jeter.' : loose > .9 ? '<em>L\'écrou s\'est desserré</em> pendant les vibrations : précharge insuffisante.' : vib > 0 ? 'Vibrations en cours…' : F < 8000 ? 'Serrage faible : il risque de se desserrer. Faites vibrer pour voir.' : 'Serrage correct : la précharge maintient les pièces.';
+  const cx = W / 2, cy = H * .5, shake = vib > 0 ? Math.sin(t * 80) * 3 : 0;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#6a7078'; ctx.fillRect(cx - W * .3 + shake, cy - 34, W * .6, 28); ctx.fillStyle = '#5a6068'; ctx.fillRect(cx - W * .3 - shake, cy - 2, W * .6, 28);
+  const stretch = broken ? 0 : Math.min(1.3, r) * 6, gapNut = loose * 14;
+  ctx.fillStyle = '#c9ccd2'; if (!broken) ctx.fillRect(cx - 7, cy - 52, 14, 96 + stretch); else { ctx.fillRect(cx - 7, cy - 52, 14, 40); ctx.fillRect(cx - 7 + 20, cy + 10, 14, 40); }
+  ctx.fillStyle = '#9aa0a8'; ctx.fillRect(cx - 18, cy - 62, 36, 12); if (!broken) { ctx.save(); ctx.translate(cx, cy + 32 + stretch + gapNut); ctx.fillStyle = '#9aa0a8'; ctx.fillRect(-18, 0, 36, 12); ctx.restore(); }
+  const g = Math.min(1, r); ctx.fillStyle = r > 1 ? '#ff6b57' : `hsl(${120 - g * 120},60%,55%)`; ctx.fillRect(W * .08, H * .9 - g * H * .7, 14, g * H * .7); ctx.strokeStyle = '#bfae98'; ctx.strokeRect(W * .08, H * .2, 14, H * .7);
+  ctx.strokeStyle = '#8fd18a'; ctx.beginPath(); ctx.moveTo(W * .08 - 4, H * .9 - (8000 / Fy) * H * .7); ctx.lineTo(W * .08 + 18, H * .9 - (8000 / Fy) * H * .7); ctx.stroke();
+  ctx.fillStyle = '#bfae98'; ctx.font = '11px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText('précharge', W * .08 - 4, H * .2 - 6); ctx.fillStyle = '#8fd18a'; ctx.fillText('minimum', W * .08 + 22, H * .9 - (8000 / Fy) * H * .7 + 4);
+});
+}
+</script>
+</body>
+</html>

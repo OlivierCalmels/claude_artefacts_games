@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le soleil d'été dehors, le soleil d'hiver dedans</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le soleil d'été dehors, le soleil d'hiver dedans</h1>
+  <p class="sub">En été, le soleil de midi est haut ; en hiver, il est bas. Un simple débord de toit bien calculé peut donc ombrer la fenêtre en juillet et la laisser au soleil en décembre.</p>
+  <div class="board"><div class="fig" style="--ar:1.2"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Jour de l'année <input type="range" id="j" min="0" max="364" step="1" value="172"><b id="jv"></b></label></div>
+  <div class="ctl"><label class="row">Débord du toit <input type="range" id="d" min="0" max="2" step="0.05" value="0.8"><b id="dv"></b></label></div>
+  <div class="ctl"><label class="row">Latitude <input type="range" id="l" min="35" max="60" step="0.5" value="46"><b id="lv"></b></label></div>
+  <div class="stats"><div class="st"><b id="sH">–</b><span>hauteur du soleil à midi</span></div><div class="st"><b id="sS">–</b><span>de la fenêtre au soleil</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>L'architecture bioclimatique</h2>
+  <p>À midi, la hauteur du soleil au-dessus de l'horizon vaut 90° moins la latitude, plus la déclinaison du jour, qui varie de −23,4° au solstice d'hiver à +23,4° au solstice d'été. À la latitude de la France, le soleil de midi monte à environ 67° fin juin, mais seulement à 20° fin décembre.</p>
+  <p>Une façade vitrée orientée au sud, protégée par un débord de toit ou une casquette de la bonne longueur, reçoit donc le soleil quand on en a besoin et en est protégée quand il ferait trop chaud. Pas de moteur, pas d'électronique : juste de la géométrie. Les arbres à feuilles caduques devant la façade jouent le même rôle.</p>
+  <p class="hint">Façade plein sud, fenêtre de 2 m de haut dont le haut est 30 cm sous le débord. Soleil à midi solaire, déclinaison δ = 23,44° × sin(360° × (j − 80)/365).</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+loop(() => {
+  if (!W) return; const j = +$('j').value, dd = new Date(2025, 0, 1 + j), lat = +$('l').value, d = +$('d').value;
+  $('jv').textContent = dd.getDate() + ' ' + MOIS[dd.getMonth()]; $('dv').textContent = fr(d, 2) + ' m'; $('lv').textContent = fr(lat, 1) + '° N';
+  const dec = 23.44 * Math.sin(2 * Math.PI * (j - 80) / 365), alt = 90 - lat + dec, a = alt * Math.PI / 180, gap = .3, wh = 2, sh = d * Math.tan(a), lit = Math.max(0, Math.min(1, (wh + gap - sh) / wh));
+  $('sH').textContent = fr(alt, 0) + '°'; $('sS').textContent = fr(lit * 100, 0) + ' %';
+  $('msg').innerHTML = lit > .9 ? (alt < 40 ? 'Soleil bas : <em>il entre largement</em> dans la pièce et la chauffe gratuitement.' : 'La fenêtre est au soleil.') : lit < .1 ? (alt > 55 ? 'Soleil haut : <em>la fenêtre est à l\'ombre</em> du débord, la pièce reste fraîche.' : 'Le débord ombre toute la fenêtre.') : `Le débord ombre ${fr((1 - lit) * 100, 0)} % de la fenêtre.`;
+  const S = Math.min(W / 7, H / 5.5), fx = W * .62, gy = H * .9, X = x => fx + x * S, Y = y => gy - y * S, wt = 3.2;
+  ctx.fillStyle = alt > 0 ? '#2a3a52' : '#10141c'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#4a5a3a'; ctx.fillRect(0, gy, W, H);
+  ctx.fillStyle = '#d9cbb3'; ctx.fillRect(X(0), Y(wt + .6), W, (wt + .6) * S);
+  ctx.fillStyle = '#7a3a2c'; ctx.beginPath(); ctx.moveTo(X(-d), Y(wt)); ctx.lineTo(X(3), Y(wt + 1.2)); ctx.lineTo(X(3), Y(wt + .9)); ctx.lineTo(X(-d), Y(wt - .15)); ctx.fill();
+  const w0 = wt - gap, w1 = w0 - wh; ctx.fillStyle = '#6a8ea6'; ctx.fillRect(X(-.08), Y(w0), 8, wh * S); ctx.fillStyle = '#e8c860'; const ly0 = w0 - (1 - lit) * wh; if (lit > 0) ctx.fillRect(X(-.08), Y(ly0), 8, lit * wh * S);
+  if (alt > 0) { const sx = Math.cos(a), sy = Math.sin(a); ctx.fillStyle = '#ffe680'; ctx.beginPath(); ctx.arc(X(-sx * 6), Y(sy * 6 + 0), 14, 0, 7); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,230,128,.55)'; ctx.lineWidth = 1.5; for (let k = 0; k <= 6; k++) { const yy = w1 + (w0 - w1) * k / 6; const shaded = yy > ly0 + .001; const x0 = -6 * sx, y0 = yy + 6 * sy; ctx.beginPath(); ctx.moveTo(X(x0), Y(y0)); if (shaded) { const tt = (-d - 0) / (-sx); ctx.lineTo(X(-d), Y(yy + d * Math.tan(a))); } else { ctx.lineTo(X(0), Y(yy)); ctx.lineTo(X(Math.min(3, yy / Math.tan(a))), Y(Math.max(0, yy - 3 * Math.tan(a)))); } ctx.stroke(); }
+    ctx.fillStyle = 'rgba(255,230,128,.18)'; if (lit > 0) { ctx.beginPath(); ctx.moveTo(X(0), Y(ly0)); ctx.lineTo(X(0), Y(w1)); ctx.lineTo(X(w1 / Math.tan(a)), Y(0)); ctx.lineTo(X(ly0 / Math.tan(a)), Y(0)); ctx.fill(); } }
+  ctx.fillStyle = '#f3eadb'; ctx.font = '11px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText('sud', 8, gy - 6); ctx.textAlign = 'right'; ctx.fillText('intérieur', W - 8, gy - 6);
+});
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fendre ou couper : le fil du bois</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Fendre ou couper : le fil du bois</h1>
+  <p class="sub">Le bois est fait de longues fibres collées entre elles. Frappez une bûche avec une hache dans le sens des fibres, puis en travers.</p>
+  <div class="board"><div class="fig" style="--ar:1.2"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="on" data-s="0">Dans le sens du fil (fendre)</button><button data-s="1">En travers (couper)</button></div>
+  <div class="ctl"><label class="row">Force du coup <input type="range" id="f" min="10" max="100" step="1" value="50"><b id="fv"></b></label></div>
+  <div class="ctl"><button class="on" data-k="0">Bois droit</button><button data-k="1">Avec un nœud</button></div>
+  <div class="ctl"><button id="hit">Frapper</button><button class="ghost" id="rst">Nouvelle bûche</button></div>
+  <div class="note" id="msg"></div>
+  <h2>Un matériau anisotrope</h2>
+  <p>Le bois est environ <strong>trente fois plus résistant</strong> le long de ses fibres qu'en travers. Dans le sens du fil, la hache n'a pas à couper les fibres : le coin les écarte, la fente s'ouvre, se propage d'elle-même devant le tranchant, et la bûche se sépare en deux. En travers, il faut trancher chaque fibre une à une : on n'enlève que des copeaux.</p>
+  <p>C'est pourquoi on fend le bois de chauffage dans le sens du fil, avec un merlin en forme de coin, et pourquoi on scie en travers. Un nœud, où les fibres d'une ancienne branche partent dans une autre direction, dévie la fente et bloque le merlin. La même anisotropie explique qu'une planche se fende si l'on plante un clou trop près de son bout.</p>
+  <p class="hint">Résistance à la traction du chêne : environ 100 MPa le long des fibres, 3 MPa en travers. Animation schématique.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, s = 0, knot = 0, split = 0, chips = 0, anim = 0, hits = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const reset = () => { split = 0; chips = 0; anim = 0; hits = 0; $('msg').textContent = 'Visez, puis frappez.'; };
+seg('[data-s]', b => { s = +b.dataset.s; reset(); }); seg('[data-k]', b => { knot = +b.dataset.k; reset(); }); $('rst').onclick = reset;
+$('f').oninput = () => $('fv').textContent = $('f').value + ' %'; $('f').oninput();
+$('hit').onclick = () => { if (split >= 1) return; anim = 1; hits++; const f = +$('f').value / 100;
+  if (s === 0) { const need = knot ? .9 : .35; if (f >= need) { split = 1; $('msg').innerHTML = `<em>La bûche s'ouvre en deux</em> d'un seul coup : la fente court le long des fibres.`; } else { split = Math.min(.6, split + f * .5); $('msg').innerHTML = knot ? 'La fente bute sur le <em>nœud</em> : les fibres y changent de direction. Frappez plus fort.' : 'La fente s\'amorce. Encore un coup.'; } }
+  else { chips += f * .06; $('msg').innerHTML = `Seulement des copeaux : il faut trancher les fibres une à une. ${hits} coup${hits > 1 ? 's' : ''}, entaille de ${fr(chips * 30, 1)} cm.`; } };
+reset();
+loop(dt => {
+  if (!W) return; anim = Math.max(0, anim - dt * 3); const cx = W / 2, cy = H * .6, lw = W * .36, lh = H * .5;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#4a3a2c'; ctx.fillRect(0, cy + lh / 2, W, H);
+  const gap = split >= 1 ? 30 : split * 8;
+  if (s === 0) { [-1, 1].forEach(sd => { ctx.save(); ctx.translate(cx + sd * gap / 2, cy); if (split >= 1) ctx.rotate(sd * .25); ctx.fillStyle = '#c9a46a'; ctx.beginPath(); ctx.ellipse(sd * lw / 4, -lh / 2, lw / 4, lw * .12, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#a07a4a'; ctx.fillRect(sd > 0 ? 0 : -lw / 2, -lh / 2, lw / 2, lh);
+      ctx.strokeStyle = 'rgba(80,50,25,.5)'; ctx.lineWidth = 1; for (let k = 1; k < 7; k++) { const x = (sd > 0 ? 0 : -lw / 2) + k * lw / 14; ctx.beginPath(); ctx.moveTo(x, -lh / 2); ctx.lineTo(x + (knot && Math.abs(x) < lw * .15 ? 6 : 0), lh / 2); ctx.stroke(); }
+      ctx.fillStyle = '#c9a46a'; ctx.beginPath(); ctx.ellipse(0, -lh / 2, lw / 2 * 0 + 1, 1, 0, 0, 7); ctx.fill(); ctx.restore(); });
+    if (split < 1) { ctx.fillStyle = '#d9b880'; ctx.beginPath(); ctx.ellipse(cx, cy - lh / 2, lw / 2, lw * .12, 0, 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(120,80,40,.6)'; for (let r = 1; r < 5; r++) { ctx.beginPath(); ctx.ellipse(cx, cy - lh / 2, lw / 2 * r / 5, lw * .12 * r / 5, 0, 0, 7); ctx.stroke(); } }
+    if (split > 0 && split < 1) { ctx.strokeStyle = '#2a1a0c'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx, cy - lh / 2); ctx.lineTo(cx + (knot ? 4 : 0), cy - lh / 2 + lh * split); ctx.stroke(); }
+    if (knot) { ctx.fillStyle = '#5a3a1c'; ctx.beginPath(); ctx.ellipse(cx + 6, cy, 8, 12, 0, 0, 7); ctx.fill(); } }
+  else { ctx.fillStyle = '#a07a4a'; ctx.fillRect(cx - lh / 1.2, cy - lw / 4, lh * 1.66, lw / 2); ctx.strokeStyle = 'rgba(80,50,25,.5)'; for (let k = 1; k < 6; k++) { const y = cy - lw / 4 + k * lw / 12; ctx.beginPath(); ctx.moveTo(cx - lh / 1.2, y); ctx.lineTo(cx + lh / 1.2 * .99, y); ctx.stroke(); }
+    const dep = Math.min(lw / 2, chips * lw); ctx.fillStyle = '#16120e'; ctx.beginPath(); ctx.moveTo(cx - dep * .5, cy - lw / 4); ctx.lineTo(cx, cy - lw / 4 + dep); ctx.lineTo(cx + dep * .5, cy - lw / 4); ctx.fill();
+    ctx.fillStyle = '#d9b880'; for (let k = 0; k < Math.min(30, hits * 3); k++) ctx.fillRect(cx - 60 + (k * 37) % 120, cy + lw / 4 + 8 + (k * 13) % 30, 5, 2); }
+  const ay = s === 0 ? cy - lh / 2 - 60 + (1 - anim) * 0 + anim * 50 : cy - lw / 4 - 60 + anim * 50;
+  ctx.save(); ctx.translate(cx, ay); ctx.fillStyle = '#7a5530'; ctx.fillRect(-4, -90, 8, 80); ctx.fillStyle = '#9aa0a8'; ctx.beginPath(); ctx.moveTo(-18, -16); ctx.lineTo(18, -16); ctx.lineTo(0, 10); ctx.fill(); ctx.restore();
+});
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Que tient une cheville dans le placo ?</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Que tient une cheville dans le placo ?</h1>
+  <p class="sub">Une plaque de plâtre de 13 mm, et une étagère à fixer. Choisissez la cheville, la charge et la profondeur de l'étagère : la vis du haut tiendra-t-elle ?</p>
+  <div class="board"><div class="fig" style="--ar:1.3"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="on" data-c="0">Vis seule</button><button data-c="1">Cheville plastique</button><button data-c="2">Cheville à expansion</button><button data-c="3">Cheville à bascule</button></div>
+  <div class="ctl"><label class="row">Charge sur l'étagère <input type="range" id="p" min="0" max="60" step="1" value="10"><b id="pv"></b></label></div>
+  <div class="ctl"><label class="row">Profondeur de l'étagère <input type="range" id="d" min="15" max="50" step="1" value="25"><b id="dv"></b></label></div>
+  <div class="stats"><div class="st"><b id="sT">–</b><span>arrachement de la vis du haut</span></div><div class="st"><b id="sC">–</b><span>tenue de la cheville</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Le plâtre ne retient presque rien</h2>
+  <p>Une plaque de plâtre est un carton qui enferme du plâtre friable. Une vis seule n'y accroche que quelques millimètres de matière : elle s'arrache sous quelques kilos. Une cheville plastique fait un peu mieux. Les chevilles métalliques à expansion et à bascule, elles, se déploient <strong>derrière</strong> la plaque et répartissent l'effort sur une grande surface : c'est la plaque entière qui doit céder.</p>
+  <p>Le piège est le <strong>bras de levier</strong>. Une étagère chargée au bord fait pivoter son équerre autour de sa vis du bas, et la vis du haut est arrachée avec une force bien supérieure à la charge : charge × profondeur ÷ distance entre les vis. Pour les charges lourdes, il faut viser les montants métalliques ou en bois derrière la plaque.</p>
+  <p class="hint">Plaque BA13, ordres de grandeur en arrachement : vis seule 3 kg, cheville plastique 8 kg, à expansion 20 kg, à bascule 30 kg. Équerre de 20 cm de haut, vis espacées de 15 cm, charge au milieu de l'étagère, une équerre sur deux comptée.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, c = 0, out = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+seg('[data-c]', b => { c = +b.dataset.c; out = 0; });
+const CAP = [3, 8, 20, 30], NAMES = ['La vis seule', 'La cheville plastique', 'La cheville à expansion', 'La cheville à bascule'];
+loop(dt => {
+  if (!W) return; const p = +$('p').value / 2, d = +$('d').value, T = p * (d / 2) / 15, cap = CAP[c], fail = T > cap;
+  $('pv').textContent = $('p').value + ' kg'; $('dv').textContent = d + ' cm'; $('sT').textContent = fr(T, 1) + ' kg'; $('sC').textContent = cap + ' kg';
+  out = fail ? Math.min(1, out + dt) : Math.max(0, out - dt * 3);
+  $('msg').innerHTML = fail ? `<em>${NAMES[c]} s'arrache</em> : la vis du haut subit ${fr(T, 1)} kg, bien plus que la moitié de la charge.` : `${NAMES[c]} tient : ${fr(T, 1)} kg d'arrachement pour ${cap} kg possibles.`;
+  const wx = W * .35, S = Math.min(W / 70, H / 50), Y = y => H * .2 + y * S, X = x => wx + x * S;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#ece6da'; ctx.fillRect(X(-1.3), 0, 1.3 * S, H); ctx.fillStyle = '#2a2420'; ctx.fillRect(0, 0, X(-1.3), H);
+  const rot = out * .5; ctx.save(); ctx.translate(X(0), Y(20)); ctx.rotate(rot); ctx.translate(-X(0), -Y(20));
+  ctx.fillStyle = '#8a8f98'; ctx.fillRect(X(0), Y(0), 1.5 * S, 20 * S); ctx.beginPath(); ctx.moveTo(X(0), Y(20)); ctx.lineTo(X(d * .6), Y(1.5)); ctx.lineTo(X(d * .6), Y(0)); ctx.lineTo(X(0), Y(17)); ctx.fill();
+  ctx.fillStyle = '#c9a46a'; ctx.fillRect(X(0), Y(-2), d * S, 2 * S);
+  const k = Math.sqrt(+$('p').value / 60); ctx.fillStyle = '#7a3a2c'; for (let i = 0; i < Math.ceil(k * 5); i++) ctx.fillRect(X(d / 2) - 8 + i * 3 - 8, Y(-2) - (10 + i * 4) * (k + .3), 6, (10 + i * 4) * (k + .3));
+  ctx.restore();
+  [[2.5, T, true], [17.5, 0, false]].forEach(([y, f, top]) => { const pull = top ? out * 3 : 0; ctx.fillStyle = '#c9ccd2'; ctx.fillRect(X(-4) + pull * S, Y(y) - 2, 5 * S, 4);
+    if (c >= 2 && top) { ctx.strokeStyle = '#c9ccd2'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(X(-1.3) - 2 + pull * S, Y(y) - 7); ctx.lineTo(X(-1.3) - 2 + pull * S, Y(y) + 7); ctx.stroke(); }
+    if (top && out > .1) { ctx.fillStyle = '#ece6da'; ctx.beginPath(); ctx.arc(X(-1.3) + pull * S, Y(y), 6 + out * 6, 0, 7); ctx.fill(); } });
+  if (T > 0) { ctx.strokeStyle = '#ff6b57'; ctx.fillStyle = '#ff6b57'; ctx.lineWidth = 2; const l = Math.min(60, T * 2); ctx.beginPath(); ctx.moveTo(X(1.5), Y(2.5)); ctx.lineTo(X(1.5) + l, Y(2.5)); ctx.stroke(); ctx.font = '600 11px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText(fr(T, 1) + ' kg', X(1.5) + l + 4, Y(2.5) + 4); }
+});
+}
+</script>
+</body>
+</html>
