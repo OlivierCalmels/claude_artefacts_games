@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pourquoi la montgolfière monte</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Pourquoi la montgolfière monte</h1>
+  <p class="sub">Chauffer l'air de l'enveloppe le rend plus léger que l'air autour. Réglez le brûleur : jusqu'où monte-t-on ?</p>
+  <div class="board"><div class="fig" style="--ar:.95"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Température dans l'enveloppe <input type="range" id="t" min="15" max="120" step="1" value="90"><b id="tv"></b></label></div>
+  <div class="ctl"><label class="row">Charge (nacelle et passagers) <input type="range" id="m" min="200" max="900" step="10" value="500"><b id="mv"></b></label></div>
+  <div class="stats"><div class="st"><b id="sL">–</b><span>poussée nette au sol</span></div><div class="st"><b id="sA">–</b><span>altitude</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Un ballon d'air plus léger que l'air</h2>
+  <p>Un mètre cube d'air pèse environ 1,2 kg au niveau de la mer. Chauffé à 100 °C, il se dilate et ne pèse plus que 0,95 kg environ. Une enveloppe de 2 800 m³ d'air chaud pèse donc environ 700 kg de moins que le même volume d'air froid : c'est sa force ascensionnelle, qui doit porter l'enveloppe, la nacelle, les brûleurs et les passagers.</p>
+  <p>En montant, l'air extérieur devient moins dense, et la différence de poids diminue : la montgolfière s'arrête à l'altitude où la poussée égale la charge. Pour monter, on chauffe ; pour descendre, on laisse refroidir ou on ouvre la soupape. Le premier vol habité, celui de Pilâtre de Rozier et du marquis d'Arlandes, eut lieu le 21 novembre 1783 à Paris, dans un ballon des frères Montgolfier.</p>
+  <p class="hint">Enveloppe de 2 800 m³ (120 kg). Densité de l'air ∝ pression / température ; atmosphère standard à 15 °C au sol, −6,5 °C par km.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, alt = 0, vz = 0, t = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const V = 2800, env = 120;
+const rhoAt = h => 1.225 * Math.pow(1 - .0000226 * h, 4.256), TAt = h => 288.15 - .0065 * h;
+const lift = (h, Ti) => V * rhoAt(h) * (1 - TAt(h) / (Ti + 273.15));
+loop(dt => {
+  if (!W) return; t += dt; const Ti = +$('t').value, m = +$('m').value; $('tv').textContent = Ti + ' °C'; $('mv').textContent = m + ' kg';
+  const net0 = lift(0, Ti) - m - env, net = lift(alt, Ti) - m - env; vz += (net / (m + env + V * 1.2) * 9.81 * 6 - vz * .5) * dt; alt += vz * dt * 20; if (alt < 0) { alt = 0; vz = Math.max(0, vz); }
+  $('sL').textContent = (net0 > 0 ? '+' : '') + fr(net0, 0) + ' kg'; $('sA').textContent = fr(alt, 0) + ' m';
+  let eq = 0; for (let h = 0; h < 6000; h += 10) if (lift(h, Ti) - m - env < 0) { eq = h; break; } else eq = 6000;
+  $('msg').innerHTML = net0 <= 0 ? 'L\'air n\'est pas assez chaud pour décoller : <em>poussée insuffisante</em>.' : `La montgolfière se stabilise vers <em>${fr(eq, 0)} m</em>, là où l'air devient trop peu dense.`;
+  const sky = ctx.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#16203a'); sky.addColorStop(1, '#4a6a9a'); ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+  const gy = H * .92 + Math.min(H * .8, alt * .15) * 0, groundY = H * .92 + alt * .08; if (groundY < H) { ctx.fillStyle = '#4a5a3a'; ctx.fillRect(0, groundY, W, H); }
+  const by = Math.max(H * .25, H * .75 - alt * .1), cx = W / 2, R0 = Math.min(W, H) * .2;
+  const col = `hsl(${10 + (120 - Ti) * .2},70%,50%)`; ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(cx - R0 * .4, by + R0 * .9); ctx.bezierCurveTo(cx - R0 * 1.3, by, cx - R0, by - R0 * 1.3, cx, by - R0 * 1.3); ctx.bezierCurveTo(cx + R0, by - R0 * 1.3, cx + R0 * 1.3, by, cx + R0 * .4, by + R0 * .9); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.3)'; ctx.lineWidth = 2; [-.5, 0, .5].forEach(u => { ctx.beginPath(); ctx.moveTo(cx + u * R0 * .5, by + R0 * .9); ctx.quadraticCurveTo(cx + u * R0 * 1.4, by - R0 * .2, cx, by - R0 * 1.3); ctx.stroke(); });
+  ctx.strokeStyle = '#bfae98'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(cx - R0 * .4, by + R0 * .9); ctx.lineTo(cx - R0 * .2, by + R0 * 1.3); ctx.moveTo(cx + R0 * .4, by + R0 * .9); ctx.lineTo(cx + R0 * .2, by + R0 * 1.3); ctx.stroke();
+  ctx.fillStyle = '#7a5530'; ctx.fillRect(cx - R0 * .2, by + R0 * 1.3, R0 * .4, R0 * .3);
+  if (Ti > 60 && Math.sin(t * 6) > 0) { ctx.fillStyle = 'rgba(255,200,80,.9)'; ctx.beginPath(); ctx.moveTo(cx - 5, by + R0 * 1.25); ctx.lineTo(cx, by + R0 * .95); ctx.lineTo(cx + 5, by + R0 * 1.25); ctx.fill(); }
+});
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rouler dans l'aspiration</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Rouler dans l'aspiration</h1>
+  <p class="sub">Les cyclistes du peloton roulent collés les uns aux autres. Derrière un coureur, on économise une grande partie de l'effort. Réglez l'écart.</p>
+  <div class="board"><div class="fig" style="--ar:1.6"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="on" data-l="0">Derrière un cycliste</button><button data-l="1">Derrière un camion</button></div>
+  <div class="ctl"><label class="row">Écart <input type="range" id="d" min="0.2" max="15" step="0.1" value="0.6"><b id="dv"></b></label></div>
+  <div class="ctl"><label class="row">Vitesse <input type="range" id="v" min="20" max="60" step="1" value="45"><b id="vv"></b></label></div>
+  <div class="stats"><div class="st"><b id="sP0">–</b><span>puissance en tête</span></div><div class="st"><b id="sP">–</b><span>puissance dans l'aspiration</span></div><div class="st"><b id="sG">–</b><span>économie</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Le sillage</h2>
+  <p>À plus de 25 km/h, l'essentiel de l'effort d'un cycliste sert à pousser l'air. Celui qui roule devant laisse derrière lui une zone où l'air est déjà entraîné vers l'avant et où la pression est plus basse : le <strong>sillage</strong>. Le suivant, abrité, peut économiser 25 à 40 % de sa puissance s'il reste à moins d'un mètre. Au milieu d'un peloton, l'économie peut dépasser 90 %.</p>
+  <p>L'effet faiblit vite avec la distance. Derrière un camion, il est énorme, mais extrêmement dangereux : en cas de freinage, aucune distance de réaction. Les coureurs se relaient en tête pour partager l'effort, et le premier coureur profite même un peu de la présence du second, qui réduit la dépression derrière lui.</p>
+  <p class="hint">Cycliste de 0,35 m² de surface frontale × traînée, résistance au roulement comptée. Réduction de traînée ≈ 40 % × e^(−écart/1,6 m) derrière un cycliste, 70 % × e^(−écart/8 m) derrière un camion (ordres de grandeur).</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, lead = 0, t = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+seg('[data-l]', b => lead = +b.dataset.l);
+loop(dt => {
+  if (!W) return; t += dt; const d = +$('d').value, v = +$('v').value / 3.6, P0 = .5 * 1.2 * .35 * v ** 3 + 80 * 9.81 * .004 * v, red = lead ? .7 * Math.exp(-d / 8) : .4 * Math.exp(-d / 1.6), P = .5 * 1.2 * .35 * v ** 3 * (1 - red) + 80 * 9.81 * .004 * v;
+  $('dv').textContent = fr(d, 1) + ' m'; $('vv').textContent = $('v').value + ' km/h'; $('sP0').textContent = fr(P0, 0) + ' W'; $('sP').textContent = fr(P, 0) + ' W'; $('sG').textContent = fr((1 - P / P0) * 100, 0) + ' %';
+  $('msg').innerHTML = lead && d < 10 ? `<em>${fr((1 - P / P0) * 100, 0)} % d'effort en moins</em>… mais aucun temps pour réagir si le camion freine.` : red > .25 ? `Bien abrité : <em>${fr(P, 0)} W</em> au lieu de ${fr(P0, 0)} W.` : 'Trop loin : l\'aspiration ne joue presque plus.';
+  const S = W / 22, X = m => W * .82 - m * S, gy = H * .72;
+  ctx.fillStyle = '#2a3a52'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#4a4a48'; ctx.fillRect(0, gy, W, H);
+  ctx.fillStyle = 'rgba(191,224,255,.12)'; ctx.beginPath(); ctx.moveTo(X(0), gy - (lead ? 120 : 50)); ctx.quadraticCurveTo(X(lead ? 10 : 3), gy - (lead ? 90 : 35), X(lead ? 20 : 6), gy - 20); ctx.lineTo(X(lead ? 20 : 6), gy); ctx.lineTo(X(0), gy); ctx.fill();
+  for (let k = 0; k < 40; k++) { const y = (k * 23) % (gy - 10) + 6, xx = W - ((t * v * 14 + k * 61) % (W + 40)); const inWake = xx < X(0) && xx > X(lead ? 18 : 5) && y > gy - (lead ? 110 : 45); ctx.strokeStyle = inWake ? 'rgba(191,224,255,.15)' : 'rgba(191,224,255,.5)'; ctx.beginPath(); ctx.moveTo(xx, y); ctx.lineTo(xx + (inWake ? 6 : 22), y); ctx.stroke(); }
+  if (lead) { ctx.fillStyle = '#d9d9d9'; ctx.fillRect(X(0), gy - 120, W, 100); ctx.fillStyle = '#222'; [X(0) + 20, X(0) + 70].forEach(x => { ctx.beginPath(); ctx.arc(x, gy - 12, 12, 0, 7); ctx.fill(); }); }
+  else { const cyc = (x, col) => { ctx.strokeStyle = '#ddd'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x - 14, gy - 12, 11, 0, 7); ctx.arc(x + 14, gy - 12, 11, 0, 7); ctx.stroke(); ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(x, gy - 38, 14, 8, -.4, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(x + 14, gy - 46, 6, 0, 7); ctx.fill(); }; cyc(X(0) + 20, '#e0b354'); }
+  const fx = X(d) - 20; ctx.strokeStyle = '#ddd'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(fx - 14, gy - 12, 11, 0, 7); ctx.arc(fx + 14, gy - 12, 11, 0, 7); ctx.stroke(); ctx.fillStyle = '#6cc3e0'; ctx.beginPath(); ctx.ellipse(fx, gy - 38, 14, 8, -.4, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(fx + 14, gy - 46, 6, 0, 7); ctx.fill();
+});
+}
+</script>
+</body>
+</html>

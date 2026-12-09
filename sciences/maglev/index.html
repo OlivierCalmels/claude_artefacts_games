@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le train qui flotte sur des aimants</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le train qui flotte sur des aimants</h1>
+  <p class="sub">Un électroaimant sous le rail attire le train vers le haut. Mais une attraction magnétique est instable : trop près, elle colle ; trop loin, elle lâche. Il faut corriger en permanence.</p>
+  <div class="board"><div class="fig" style="--ar:1.5"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="on" data-c="1">Régulation active</button><button data-c="0">Courant fixe</button></div>
+  <div class="ctl"><label class="row">Courant (en mode fixe) <input type="range" id="i" min="0.8" max="1.2" step="0.001" value="1"><b id="iv"></b></label></div>
+  <div class="ctl"><label class="row">Réactivité de la régulation <input type="range" id="k" min="0" max="100" step="1" value="60"><b id="kv"></b></label></div>
+  <div class="ctl"><button class="ghost" id="bump">Secousse</button><button class="ghost" id="rst">Remettre à 10 mm</button></div>
+  <div class="stats"><div class="st"><b id="sG">–</b><span>entrefer</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Un équilibre impossible sans électronique</h2>
+  <p>La force d'un électroaimant croît très vite quand l'entrefer diminue. À courant fixe, il existe un entrefer où l'attraction égale le poids, mais c'est un équilibre <strong>instable</strong> : si le train monte d'un millimètre, l'attraction augmente et il vient se coller au rail ; s'il descend, elle diminue et il tombe. Le physicien Samuel Earnshaw a montré dès 1842 qu'aucun assemblage d'aimants fixes ne peut léviter de façon stable.</p>
+  <p>La solution est la <strong>régulation</strong> : des capteurs mesurent l'entrefer des milliers de fois par seconde et ajustent le courant. Le Transrapid allemand (ligne de Shanghai, 2004) maintient ainsi un entrefer d'environ 10 mm. Le Maglev japonais utilise une autre méthode, avec des bobines supraconductrices qui repoussent le train par induction au-dessus d'une certaine vitesse.</p>
+  <p class="hint">Force ∝ (courant / entrefer)², régulateur proportionnel-dérivé. Entrefer nominal 10 mm.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, ctl = 1, g = 10, v = 0, i0 = 1, t = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+seg('[data-c]', b => ctl = +b.dataset.c);
+$('bump').onclick = () => v += 25; $('rst').onclick = () => { g = 10; v = 0; };
+loop(dt => {
+  if (!W) return; t += dt; const k = +$('k').value / 100; $('iv').textContent = fr(+$('i').value, 3); $('kv').textContent = $('k').value + ' %';
+  for (let s = 0; s < 40; s++) { const h = dt / 40; let I = ctl ? 1 + k * (.3 * (g - 10) + .03 * v) : +$('i').value; I = Math.max(0, Math.min(2, I)); const F = 9.81 * (I * 10 / Math.max(.5, g)) ** 2; const acc = 9.81 - F; v += acc * 1000 * h * .02; g += v * h; if (g < .5) { g = .5; v = 0; } if (g > 40) { g = 40; v = 0; } }
+  $('sG').textContent = g <= .51 ? 'collé' : g >= 39.9 ? 'tombé' : fr(g, 1) + ' mm';
+  $('msg').innerHTML = g <= .51 ? '<em>Le train est venu se coller au rail.</em>' : g >= 39.9 ? '<em>Le train est tombé</em> sur ses patins.' : ctl && k > .4 ? 'La régulation corrige en permanence : <em>le train flotte</em> à environ 10 mm.' : ctl ? 'Régulation trop lente : elle ne rattrape pas les écarts.' : 'Courant fixe : le moindre écart s\'amplifie.';
+  const gy = H * .3, S = H * .012, bodyY = gy + 14 + g * S;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#6a6058'; ctx.fillRect(W * .1, gy - 20, W * .8, 20);
+  ctx.fillStyle = '#e8e0d0'; ctx.fillRect(W * .05, bodyY + 10, W * .9, H * .35); ctx.fillStyle = '#3a6a9a'; ctx.fillRect(W * .05, bodyY + 30, W * .9, 10);
+  ctx.fillStyle = '#8a8f98'; [.2, .5, .8].forEach(u => { ctx.fillRect(W * u - 30, bodyY - 4, 60, 14); ctx.strokeStyle = '#c87533'; ctx.lineWidth = 2; for (let j = 0; j < 6; j++) { ctx.beginPath(); ctx.moveTo(W * u - 28 + j * 10, bodyY - 4); ctx.lineTo(W * u - 28 + j * 10, bodyY + 10); ctx.stroke(); } });
+  ctx.strokeStyle = 'rgba(108,195,224,.6)'; ctx.setLineDash([3, 3]); ctx.lineWidth = 1; [.2, .5, .8].forEach(u => { ctx.beginPath(); ctx.moveTo(W * u, gy); ctx.lineTo(W * u, bodyY - 4); ctx.stroke(); }); ctx.setLineDash([]);
+  ctx.fillStyle = '#bfae98'; ctx.font = '11px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText('rail (vu de côté)', W * .1, gy - 26); ctx.fillText('électroaimants', W * .2 + 34, bodyY + 6);
+});
+}
+</script>
+</body>
+</html>

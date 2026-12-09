@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jusqu'où va un planeur ?</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Jusqu'où va un planeur ?</h1>
+  <p class="sub">Sans moteur, un planeur descend toujours un peu. Sa finesse dit combien de mètres il avance pour un mètre perdu. Choisissez sa vitesse et cherchez la meilleure.</p>
+  <div class="board"><div class="fig" style="--ar:1.5"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="on" data-p="0">Planeur moderne</button><button data-p="1">Parapente</button><button data-p="2">Avion de ligne moteurs coupés</button></div>
+  <div class="ctl"><label class="row">Vitesse de vol <input type="range" id="v" min="20" max="260" step="1" value="100"><b id="vv"></b></label></div>
+  <div class="ctl"><label class="row">Vent de face <input type="range" id="w" min="0" max="60" step="1" value="0"><b id="wv"></b></label></div>
+  <div class="stats"><div class="st"><b id="sF">–</b><span>finesse à cette vitesse</span></div><div class="st"><b id="sD">–</b><span>distance depuis 1 000 m</span></div><div class="st"><b id="sZ">–</b><span>taux de chute</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>La polaire des vitesses</h2>
+  <p>La finesse, rapport entre la portance et la traînée, indique aussi la pente de descente : avec une finesse de 50, un planeur parcourt 50 km en perdant 1 000 m. Elle dépend de la vitesse : trop lent, l'aile doit beaucoup cabrer et sa traînée augmente ; trop rapide, c'est la traînée de forme qui croît. Il existe une vitesse de finesse maximale, que les pilotes connaissent par cœur.</p>
+  <p>Par vent de face, il vaut mieux voler plus vite que cette vitesse, pour passer moins de temps à lutter contre le vent. En 2001, un Airbus A330 d'Air Transat, à court de carburant, a plané près de 120 km, moteurs arrêtés, jusqu'aux Açores. Les planeurs de compétition dépassent une finesse de 60.</p>
+  <p class="hint">Polaires simplifiées : taux de chute = a v² + b / v² + c, réglées pour donner une finesse maximale d'environ 50 (planeur), 9 (parapente) et 17 (avion de ligne).</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, pp = 0, t = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const P = [{vb: 100, f: 50, min: 65, max: 250, n: 'planeur'}, {vb: 37, f: 9, min: 25, max: 55, n: 'parapente'}, {vb: 400, f: 17, min: 250, max: 600, n: 'avion'}];
+seg('[data-p]', b => { pp = +b.dataset.p; const p = P[pp]; $('v').min = p.min; $('v').max = p.max; $('v').value = p.vb; });
+const sink = (p, v) => { const r = v / p.vb, s0 = p.vb / 3.6 / p.f; return s0 * (r * r * r + 1 / r) / 2 * (r < .8 ? 1 + (.8 - r) * 3 : 1); };
+loop(dt => {
+  if (!W) return; t += dt; const p = P[pp], v = +$('v').value, w = +$('w').value, s = sink(p, v), gs = Math.max(0, v - w) / 3.6, fin = gs / s, D = 1000 * fin;
+  $('vv').textContent = v + ' km/h'; $('wv').textContent = w + ' km/h'; $('sF').textContent = fr(fin, 1); $('sD').textContent = fr(D / 1000, 1) + ' km'; $('sZ').textContent = fr(s, 2) + ' m/s';
+  let best = p.min, bf = 0; for (let x = p.min; x <= p.max; x++) { const f = Math.max(0, x - w) / 3.6 / sink(p, x); if (f > bf) { bf = f; best = x; } }
+  $('msg').innerHTML = Math.abs(v - best) < 4 ? `<em>Vitesse optimale</em> pour ces conditions : ${best} km/h.` : `La meilleure distance s'obtient vers <em>${best} km/h</em> (finesse ${fr(bf, 1)}).${w > 10 ? ' Le vent de face oblige à voler plus vite.' : ''}`;
+  const gx = W * .08, gy = H * .55, gw = W * .84, gh = H * .4; ctx.fillStyle = '#2a4a7a'; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = 'rgba(255,255,255,.3)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(gx + gw * Math.min(1, D / 60000), gy + gh); ctx.stroke(); ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(gx + gw * Math.min(1, 1000 * bf / 60000), gy + gh); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = '#4a5a3a'; ctx.fillRect(0, gy + gh, W, H); const u = (t * .08) % 1, px = gx + gw * Math.min(1, D / 60000) * u, py = gy + gh * u;
+  ctx.fillStyle = '#f3eadb'; ctx.save(); ctx.translate(px, py); ctx.rotate(Math.atan2(gh, gw * Math.min(1, D / 60000))); ctx.fillRect(-14, -2, 28, 4); ctx.fillRect(-2, -16, 5, 32); ctx.restore();
+  ctx.fillStyle = '#bfae98'; ctx.font = '11px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText('1 000 m', 6, gy - 4); ctx.textAlign = 'right'; ctx.fillText('60 km', gx + gw, gy + gh + 14);
+  const qx = W * .55, qy = H * .06, qw = W * .4, qh = H * .32; ctx.strokeStyle = 'rgba(243,234,219,.3)'; ctx.strokeRect(qx, qy, qw, qh); ctx.strokeStyle = '#e0b354'; ctx.lineWidth = 2; ctx.beginPath(); for (let x = p.min; x <= p.max; x++) { const X = qx + (x - p.min) / (p.max - p.min) * qw, Y = qy + Math.min(1, sink(p, x) / (sink(p, p.max) * 1.05)) * qh; x === p.min ? ctx.moveTo(X, Y) : ctx.lineTo(X, Y); } ctx.stroke();
+  ctx.fillStyle = '#ff6b57'; ctx.beginPath(); ctx.arc(qx + (v - p.min) / (p.max - p.min) * qw, qy + Math.min(1, s / (sink(p, p.max) * 1.05)) * qh, 4, 0, 7); ctx.fill(); ctx.fillStyle = '#bfae98'; ctx.textAlign = 'left'; ctx.fillText('taux de chute selon la vitesse', qx + 4, qy + 12);
+});
+}
+</script>
+</body>
+</html>

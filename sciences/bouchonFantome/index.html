@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le bouchon sans raison</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le bouchon sans raison</h1>
+  <p class="sub">Des voitures roulent en cercle, sans obstacle. Un seul conducteur freine un peu trop fort… et une onde d'arrêt se met à remonter la file, pendant longtemps.</p>
+  <div class="board"><div class="fig" style="--ar:1.1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Nombre de voitures <input type="range" id="n" min="10" max="30" step="1" value="22"><b id="nv"></b></label></div>
+  <div class="ctl"><label class="row">Temps de réaction des conducteurs <input type="range" id="r" min="0.2" max="1.5" step="0.05" value="0.8"><b id="rv"></b></label></div>
+  <div class="ctl"><button id="brk">Un conducteur freine</button><button class="ghost" id="rst">Flux régulier</button></div>
+  <div class="stats"><div class="st"><b id="sS">–</b><span>voitures à l'arrêt ou presque</span></div><div class="st"><b id="sV">–</b><span>vitesse moyenne</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Une onde qui recule</h2>
+  <p>Chaque conducteur adapte sa vitesse à la distance qui le sépare de la voiture de devant, avec un temps de réaction. Quand celle-ci ralentit, il ralentit un peu plus tard, et souvent un peu plus fort, par prudence. Le suivant fait de même, en amplifiant encore. Au-delà d'une certaine densité, une petite perturbation grossit en remontant la file et finit par arrêter des voitures, alors qu'il n'y a aucun obstacle.</p>
+  <p>Des chercheurs japonais l'ont montré en 2008 : 22 voitures roulant sur un cercle de 230 m, qui devaient garder une vitesse constante, ont formé spontanément un bouchon qui reculait à environ 20 km/h. Garder une distance plus grande et freiner doucement, ou des régulateurs adaptatifs, suffit souvent à l'étouffer.</p>
+  <p class="hint">Modèle du conducteur intelligent (IDM) sur une boucle de 230 m, avec un temps de réaction simulé par un retard. Couleur des voitures : vert, rapide ; rouge, à l'arrêt.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, cars = [], t = 0, hist = [];
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const L = 230;
+function reset() { const n = +$('n').value; cars = []; for (let i = 0; i < n; i++) cars.push({x: i * L / n, v: 6, a: 0, buf: []}); hist = []; }
+$('n').oninput = () => { $('nv').textContent = $('n').value; reset(); }; $('n').oninput(); $('rst').onclick = reset;
+$('brk').onclick = () => { cars[0].v = Math.max(0, cars[0].v - 6); cars[0].brake = 1.5; };
+loop(dt => {
+  if (!W) return; t += dt; const rt = +$('r').value; $('rv').textContent = fr(rt, 2) + ' s'; const n = cars.length;
+  for (let s = 0; s < 4; s++) { const h = dt / 4;
+    cars.forEach((c, i) => { const f = cars[(i + 1) % n]; let gap = (f.x - c.x + L) % L - 4; if (n === 1) gap = 100; const v0 = 14, T = 1, a0 = 1, b = 1.5, s0 = 1, ss = s0 + Math.max(0, c.v * T + c.v * (c.v - f.v) / (2 * Math.sqrt(a0 * b))), acc = a0 * (1 - (c.v / v0) ** 4 - (ss / Math.max(.5, gap)) ** 2);
+      c.buf.push(acc); while (c.buf.length > Math.max(1, Math.round(rt / h))) c.buf.shift(); c.a = c.brake > 0 ? -4 : c.buf[0]; if (c.brake > 0) c.brake -= h; });
+    cars.forEach(c => { c.v = Math.max(0, c.v + c.a * h); c.x = (c.x + c.v * h) % L; }); }
+  const stop = cars.filter(c => c.v < 1).length, vm = cars.reduce((s, c) => s + c.v, 0) / n;
+  $('sS').textContent = stop; $('sV').textContent = fr(vm * 3.6, 0) + ' km/h';
+  $('msg').innerHTML = stop > 2 ? `<em>Un bouchon fantôme</em> : ${stop} voitures presque arrêtées, sans aucun obstacle.` : rt < .5 ? 'Conducteurs très réactifs : la perturbation s\'amortit.' : 'Le flux est régulier. Faites freiner un conducteur.';
+  const cx = W / 2, cy = H / 2, Rr = Math.min(W, H) * .4; ctx.fillStyle = '#4a5a3a'; ctx.fillRect(0, 0, W, H); ctx.strokeStyle = '#4a4a48'; ctx.lineWidth = 24; ctx.beginPath(); ctx.arc(cx, cy, Rr, 0, 7); ctx.stroke();
+  cars.forEach(c => { const a = c.x / L * 2 * Math.PI; ctx.save(); ctx.translate(cx + Math.cos(a) * Rr, cy + Math.sin(a) * Rr); ctx.rotate(a + Math.PI / 2); ctx.fillStyle = `hsl(${Math.min(120, c.v / 14 * 120)},70%,50%)`; ctx.fillRect(-5, -9, 10, 18); ctx.restore(); });
+  hist.push(cars.map(c => [c.x, c.v])); if (hist.length > 220) hist.shift();
+  const gw = Rr * 1.1, gh = Rr * 1.1, gx = cx - gw / 2, gy = cy - gh / 2; ctx.fillStyle = 'rgba(22,18,14,.7)'; ctx.fillRect(gx, gy, gw, gh);
+  hist.forEach((row, j) => row.forEach(([x, v]) => { ctx.fillStyle = `hsl(${Math.min(120, v / 14 * 120)},70%,50%)`; ctx.fillRect(gx + x / L * gw, gy + gh - j / 220 * gh, 2, 2); }));
+  ctx.fillStyle = '#bfae98'; ctx.font = '10px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText('position →', cx, gy + gh + 12); ctx.save(); ctx.translate(gx - 6, cy); ctx.rotate(-Math.PI / 2); ctx.fillText('temps →', 0, 0); ctx.restore();
+});
+}
+</script>
+</body>
+</html>

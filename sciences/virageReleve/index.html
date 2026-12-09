@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le virage relevé</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le virage relevé</h1>
+  <p class="sub">Sur un circuit ou une voie rapide, les virages sont inclinés vers l'intérieur. Inclinez la route, choisissez la vitesse : la voiture tient-elle ?</p>
+  <div class="board"><div class="fig" style="--ar:1.4"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Inclinaison de la route <input type="range" id="a" min="0" max="45" step="1" value="10"><b id="avv"></b></label></div>
+  <div class="ctl"><label class="row">Vitesse <input type="range" id="v" min="20" max="250" step="5" value="90"><b id="vv"></b></label></div>
+  <div class="ctl"><button class="on" data-m="0.8">Sec</button><button data-m="0.4">Mouillé</button><button data-m="0.1">Verglas</button></div>
+  <div class="stats"><div class="st"><b id="sMin">–</b><span>vitesse minimale</span></div><div class="st"><b id="sMax">–</b><span>vitesse maximale</span></div><div class="st"><b id="sI">–</b><span>vitesse idéale (sans frottement)</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>La route aide à tourner</h2>
+  <p>Pour tourner, une voiture a besoin d'une force dirigée vers le centre du virage. Sur une route plate, seule l'adhérence des pneus la fournit. Sur une route inclinée, la réaction de la route, perpendiculaire à sa surface, penche vers l'intérieur et fournit une partie de cette force. À une vitesse précise, la vitesse idéale, elle suffit à elle seule : on pourrait tourner sur de la glace.</p>
+  <p>Plus vite, la voiture a besoin du frottement pour ne pas glisser vers l'extérieur ; plus lentement, sur un virage très relevé, elle glisse vers l'intérieur. Les anneaux de vitesse, comme celui de Daytona (31°), permettent de tourner à plus de 300 km/h. Les rails de chemin de fer sont relevés de la même façon : c'est le dévers.</p>
+  <p class="hint">Virage de 100 m de rayon. v_idéale = √(r g tan α) ; limites avec frottement : v² = r g (sin α ± μ cos α) / (cos α ∓ μ sin α).</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, mu = .8, slide = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+seg('[data-m]', b => mu = +b.dataset.m);
+loop(dt => {
+  if (!W) return; const a = +$('a').value * Math.PI / 180, v = +$('v').value / 3.6, r = 100, g = 9.81, s = Math.sin(a), c = Math.cos(a);
+  const vmax2 = r * g * (s + mu * c) / (c - mu * s), vmin2 = r * g * (s - mu * c) / (c + mu * s), vmax = vmax2 > 0 && c - mu * s > 0 ? Math.sqrt(vmax2) : Infinity, vmin = vmin2 > 0 ? Math.sqrt(vmin2) : 0, vid = Math.sqrt(r * g * Math.tan(a));
+  $('avv').textContent = $('a').value + '°'; $('vv').textContent = $('v').value + ' km/h'; $('sMin').textContent = vmin ? fr(vmin * 3.6, 0) + ' km/h' : '0'; $('sMax').textContent = vmax === Infinity ? 'illimitée' : fr(vmax * 3.6, 0) + ' km/h'; $('sI').textContent = fr(vid * 3.6, 0) + ' km/h';
+  const out = v > vmax, inn = v < vmin; slide = out ? Math.min(1, slide + dt) : inn ? Math.max(-1, slide - dt) : slide * Math.max(0, 1 - dt * 4);
+  $('msg').innerHTML = out ? '<em>La voiture glisse vers l\'extérieur</em> : trop vite pour l\'adhérence disponible.' : inn ? '<em>La voiture glisse vers l\'intérieur</em> : trop lente sur une route si inclinée.' : Math.abs(v - vid) < 3 ? '<em>Vitesse idéale</em> : la route seule fait tourner la voiture, sans solliciter les pneus.' : 'La voiture tient : les pneus fournissent le complément.';
+  const cx = W / 2, cy = H * .62, L = W * .42; ctx.fillStyle = '#2a3a52'; ctx.fillRect(0, 0, W, H);
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(-a); ctx.fillStyle = '#4a4a48'; ctx.fillRect(-L, 0, 2 * L, 14); ctx.fillStyle = '#5c4f40'; ctx.fillRect(-L, 14, 2 * L, H);
+  const x = slide * L * .6; ctx.fillStyle = '#c04040'; ctx.fillRect(x - 30, -26, 60, 20); ctx.fillStyle = '#8ab0d0'; ctx.fillRect(x - 18, -38, 36, 12); ctx.fillStyle = '#111'; ctx.fillRect(x - 28, -8, 12, 8); ctx.fillRect(x + 16, -8, 12, 8);
+  ctx.strokeStyle = '#8fd18a'; ctx.fillStyle = '#8fd18a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x, -16); ctx.lineTo(x, -16 - 60); ctx.stroke(); ctx.restore();
+  const px = cx + Math.cos(a) * slide * L * .6, py = cy - Math.sin(a) * slide * L * .6 - 16; const need = v * v / r * 6; ctx.strokeStyle = '#e0b354'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px - Math.min(W * .4, need), py); ctx.stroke();
+  ctx.font = '11px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = '#e0b354'; ctx.fillText('force nécessaire pour tourner (vers le centre)', 8, 16); ctx.fillStyle = '#8fd18a'; ctx.fillText('réaction de la route', 8, 30);
+  ctx.fillStyle = '#bfae98'; ctx.textAlign = 'right'; ctx.fillText('extérieur du virage →', W - 8, H - 8); ctx.textAlign = 'left'; ctx.fillText('← centre', 8, H - 8);
+});
+}
+</script>
+</body>
+</html>

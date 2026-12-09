@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Comment plonge un sous-marin</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Comment plonge un sous-marin</h1>
+  <p class="sub">Un sous-marin ne coule pas et ne flotte pas : il règle son poids en remplissant d'eau ou d'air ses ballasts. Remplissez-les et pilotez la profondeur.</p>
+  <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Remplissage des ballasts <input type="range" id="b" min="0" max="100" step="1" value="0"><b id="bv"></b></label></div>
+  <div class="ctl"><button class="ghost" id="chasse">Chasse d'air d'urgence</button></div>
+  <div class="stats"><div class="st"><b id="sD">–</b><span>profondeur</span></div><div class="st"><b id="sB">–</b><span>flottabilité</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Archimède, réglable</h2>
+  <p>La poussée d'Archimède vaut le poids de l'eau déplacée. Un sous-marin, ballasts vides, est plus léger que l'eau qu'il déplace : il flotte. En ouvrant ses ballasts, il les laisse se remplir d'eau de mer : il s'alourdit jusqu'à égaler, puis dépasser, le poids de l'eau qu'il déplace, et il plonge. Pour remonter, on chasse l'eau des ballasts avec de l'air comprimé.</p>
+  <p>Le difficile est l'équilibre parfait : un sous-marin en plongée ajuste sa « pesée » à quelques dizaines de kilos près, avec de petites caisses de réglage, et se pilote ensuite comme un avion, avec ses barres de plongée. Avec la profondeur, la coque se comprime un peu, ce qui réduit sa poussée et tend à le faire couler davantage : l'équilibre est instable verticalement.</p>
+  <p class="hint">Sous-marin de 2 000 t, ballasts de 200 m³. Neutralité vers 52 % de remplissage. Compressibilité de la coque : −0,2 t par 100 m. Fond à 400 m.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, z = 0, vz = 0, t = 0, bubbles = [];
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+$('chasse').onclick = () => { $('b').value = 0; for (let k = 0; k < 40; k++) bubbles.push({x: R.rand(), y: 0, v: 40 + R.rand() * 40}); };
+loop(dt => {
+  if (!W) return; t += dt; const b = +$('b').value / 100, M = 2000 + 200 * 1.025 * b, disp = 2000 + 106 - .002 * z, net = (disp - M); $('bv').textContent = $('b').value + ' %';
+  const surf = z <= 0 && net > 0; vz += (-net * 9.81 / M * 3 - vz * .3) * dt; z += vz * dt; if (z < 0) { z = 0; vz = Math.min(0, vz) * 0; } if (z > 400) { z = 400; vz = 0; }
+  $('sD').textContent = fr(z, 0) + ' m'; $('sB').textContent = (net > 0 ? '+' : '') + fr(net, 1) + ' t';
+  $('msg').innerHTML = z >= 400 ? '<em>Posé sur le fond.</em> Chassez de l\'eau des ballasts.' : z <= .1 && net > 0 ? 'En surface : plus léger que l\'eau déplacée, il flotte.' : Math.abs(net) < 1 ? '<em>Presque neutre</em> : il reste entre deux eaux.' : net < 0 ? 'Trop lourd : <em>il descend</em>.' : 'Plus léger que l\'eau : <em>il remonte</em>.';
+  const sy = H * .12, S = (H * .82) / 400; ctx.fillStyle = '#2a3a52'; ctx.fillRect(0, 0, W, sy); const g = ctx.createLinearGradient(0, sy, 0, H); g.addColorStop(0, '#23506a'); g.addColorStop(1, '#0a1a2a'); ctx.fillStyle = g; ctx.fillRect(0, sy, W, H);
+  ctx.fillStyle = '#4a3a2c'; ctx.fillRect(0, sy + 400 * S + 12, W, H);
+  const cx = W / 2, cy = sy + z * S - (z <= .1 && net > 0 ? 6 : 0), L = W * .55, h = L * .16;
+  ctx.fillStyle = '#3a3e44'; ctx.beginPath(); ctx.ellipse(cx, cy, L / 2, h / 2, 0, 0, 7); ctx.fill(); ctx.fillRect(cx - L * .06, cy - h * 1.1, L * .12, h * .7);
+  ctx.save(); ctx.beginPath(); ctx.ellipse(cx, cy, L / 2 - 4, h / 2 - 4, 0, 0, 7); ctx.clip(); [-1, 1].forEach(s => { const x0 = cx + s * L * .32 - L * .08; ctx.fillStyle = 'rgba(200,220,240,.5)'; ctx.fillRect(x0, cy - h / 2, L * .16, h); ctx.fillStyle = 'rgba(40,120,170,.95)'; ctx.fillRect(x0, cy + h / 2 - h * b, L * .16, h * b); }); ctx.restore();
+  bubbles.forEach(p => { p.y += p.v * dt; ctx.fillStyle = 'rgba(220,240,255,.6)'; ctx.beginPath(); ctx.arc(cx + (p.x - .5) * L * .7, cy - p.y, 3, 0, 7); ctx.fill(); }); bubbles = bubbles.filter(p => p.y < 200);
+  ctx.fillStyle = '#bfae98'; ctx.font = '11px Inter,sans-serif'; ctx.textAlign = 'left'; [100, 200, 300].forEach(d => ctx.fillText(d + ' m', 6, sy + d * S));
+});
+}
+</script>
+</body>
+</html>

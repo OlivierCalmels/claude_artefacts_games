@@ -57,6 +57,16 @@ h2 small{font:400 15px Inter,sans-serif;color:var(--mute);margin-left:6px}
 {
 const G = '#e0b354', C = '#ff6b57', B = '#6cc3e0', V = '#8fd18a', I = '#f3eadb';
 const ICON = {
+  aquaplaning: `<rect width='72' height='56' fill='#2a3a52'/><rect y='42' width='72' height='14' fill='#3a3a3a'/><rect y='38' width='72' height='4' fill='rgba(90,150,210,.7)'/><circle cx='30' cy='24' r='16' fill='#1a1a1a'/><path d='M44 38Q40 32 34 42' fill='rgba(90,150,210,.9)'/>`,
+  bouchonFantome: `<rect width='72' height='56' fill='#4a5a3a'/><circle cx='36' cy='28' r='20' stroke='#4a4a48' stroke-width='8' fill='none'/>${[0,1,2,3,4,5,6,7,8,9].map(k=>{const a=k*.62;return `<rect x='${34+Math.cos(a)*20}' y='${26+Math.sin(a)*20}' width='4' height='4' fill='${k<4?C:V}'/>`}).join('')}`,
+  choc: `<rect width='72' height='56' fill='#2a3a52'/><rect x='6' y='10' width='16' height='40' fill='#b5a48c'/><path d='M6 20H22M6 30H22M6 40H22' stroke='#4a6a8a'/><circle cx='28' cy='34' r='3' fill='${C}'/><rect x='38' y='36' width='24' height='10' fill='#c04040'/><rect x='64' y='26' width='4' height='24' fill='#6a6058'/>`,
+  planeur: `<rect width='72' height='56' fill='#2a4a7a'/><path d='M6 10L66 46' stroke='rgba(255,255,255,.4)' stroke-dasharray='3 3'/><path d='M18 16H46M30 12V22' stroke='#f3eadb' stroke-width='2'/><rect y='46' width='72' height='10' fill='#4a5a3a'/>`,
+  parachute: `<rect width='72' height='56' fill='#4a7aaa'/><path d='M14 22A22 12 0 0 1 58 22Z' fill='#e05030'/><path d='M14 22L34 44M58 22L38 44' stroke='#ddd'/><rect x='33' y='40' width='6' height='12' fill='#3a4a6a'/>`,
+  montgolfiere: `<rect width='72' height='56' fill='#2a4a7a'/><path d='M30 38C16 30 20 6 36 6S56 30 42 38Z' fill='#e05030'/><rect x='32' y='44' width='8' height='6' fill='#7a5530'/><path d='M30 38L33 44M42 38L39 44' stroke='#bfae98'/>`,
+  sousMarin: `<rect width='72' height='56' fill='#23506a'/><ellipse cx='36' cy='30' rx='28' ry='8' fill='#3a3e44'/><rect x='32' y='16' width='8' height='8' fill='#3a3e44'/><rect x='14' y='28' width='8' height='6' fill='#2878aa'/><rect x='50' y='28' width='8' height='6' fill='#2878aa'/>`,
+  maglev: `<rect width='72' height='56' fill='#1e1813'/><rect x='6' y='10' width='60' height='8' fill='#6a6058'/><rect x='4' y='24' width='64' height='22' fill='#e8e0d0'/><rect x='14' y='20' width='10' height='5' fill='#c87533'/><rect x='48' y='20' width='10' height='5' fill='#c87533'/><path d='M19 18V20M53 18V20' stroke='${B}'/>`,
+  aspiration: `<rect width='72' height='56' fill='#2a3a52'/><circle cx='50' cy='40' r='6' stroke='#ddd' fill='none'/><circle cx='62' cy='40' r='6' stroke='#ddd' fill='none'/><circle cx='22' cy='40' r='6' stroke='#ddd' fill='none'/><circle cx='34' cy='40' r='6' stroke='#ddd' fill='none'/><ellipse cx='56' cy='28' rx='7' ry='4' fill='${G}'/><ellipse cx='28' cy='28' rx='7' ry='4' fill='${B}'/>`,
+  virageReleve: `<rect width='72' height='56' fill='#2a3a52'/><path d='M4 46L68 22V30L4 54Z' fill='#4a4a48'/><g transform='rotate(-20 36 34)'><rect x='26' y='24' width='20' height='8' fill='#c04040'/></g>`,
   freinage: `<rect width='72' height='56' fill='#3a3a3a'/><rect x='6' y='30' width='22' height='8' fill='rgba(224,179,84,.6)'/><rect x='28' y='30' width='30' height='8' fill='rgba(255,107,87,.6)'/><rect x='6' y='18' width='14' height='8' fill='#c04040'/><circle cx='62' cy='18' r='3' fill='${G}'/><rect x='60' y='21' width='4' height='8' fill='${G}'/>`,
   bulbe: `<rect width='72' height='56' fill='#2a3a52'/><path d='M0 30Q8 24 16 30T32 30T48 30' stroke='#bfe0ff' fill='none'/><path d='M8 14H50L56 30L50 40H8Z' fill='#4a4a4a'/><ellipse cx='58' cy='38' rx='8' ry='4' fill='#4a4a4a'/>`,
   bateau: `<rect width='72' height='56' fill='#2a3a52'/><rect y='30' width='72' height='26' fill='#23405a'/><g transform='rotate(14 36 30)'><rect x='16' y='18' width='40' height='20' fill='#b5a48c'/><circle cx='36' cy='28' r='3' fill='${G}'/><circle cx='36' cy='16' r='3' fill='${V}'/></g>`,
@@ -853,7 +863,17 @@ const GROUPS = [
     ['helice', 'Le pas de l\'hélice', 'Une vis qui tourne dans l\'air : petit pas, grand pas.'],
     ['bateau', 'Quand un bateau chavire-t-il ?', 'Centre de gravité, poussée et métacentre.'],
     ['bulbe', 'Le bulbe sous la proue des navires', 'Une deuxième vague qui annule la première.'],
-    ['freinage', 'La distance d\'arrêt', 'Temps de réaction et carré de la vitesse.']]],
+    ['freinage', 'La distance d\'arrêt', 'Temps de réaction et carré de la vitesse.'],
+    ['virageReleve', 'Le virage relevé', 'Une route inclinée qui aide à tourner, même sur la glace.'],
+    ['aspiration', 'Rouler dans l\'aspiration', 'Le sillage du coureur de tête : jusqu\'à 40 % d\'effort en moins.'],
+    ['maglev', 'Le train qui flotte sur des aimants', 'Un équilibre magnétique instable, tenu par l\'électronique.'],
+    ['sousMarin', 'Comment plonge un sous-marin', 'Remplir et vider les ballasts pour régler son poids.'],
+    ['montgolfiere', 'Pourquoi la montgolfière monte', 'L\'air chaud plus léger que l\'air froid, et l\'altitude d\'équilibre.'],
+    ['parachute', 'Le parachute et la vitesse limite', 'La vitesse limite : 200 km/h en chute libre, 18 sous voile.'],
+    ['planeur', 'Jusqu\'où va un planeur ?', 'La finesse et la polaire des vitesses.'],
+    ['choc', 'Un choc à 50 km/h, c\'est tomber de combien ?', 'L\'énergie d\'un choc en étages, et le rôle de la ceinture.'],
+    ['bouchonFantome', 'Le bouchon sans raison', 'Une onde d\'arrêt qui remonte la file, sans obstacle.'],
+    ['aquaplaning', 'L\'aquaplaning', 'Le coin d\'eau qui soulève le pneu.']]],
 ];
 const KW = {
   'Transports': 'transport voiture avion bateau train velo navire freinage vitesse route aile helice',
