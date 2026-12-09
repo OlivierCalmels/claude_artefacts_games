@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Combien de chiffres retenez-vous ?</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+<style>
+#show{font:700 64px/1.2 "JetBrains Mono",monospace;text-align:center;min-height:90px;color:var(--brass);margin:10px 0}#ans{font:600 22px "JetBrains Mono",monospace;width:100%;text-align:center;letter-spacing:.2em}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Combien de chiffres retenez-vous ?</h1>
+  <p class="sub">Une suite de chiffres s'affiche, un par un. Retapez-la. À chaque réussite, elle s'allonge d'un chiffre.</p>
+  <div id="show">?</div>
+  <div class="ctl"><input id="ans" inputmode="numeric" autocomplete="off" placeholder="tapez la suite ici"></div>
+  <div class="ctl"><button id="go">Commencer</button><button class="ghost" id="ok">Valider</button><label class="row"><input type="checkbox" id="chunk"> Regrouper par 2</label></div>
+  <div class="stats"><div class="st"><b id="sL">–</b><span>longueur actuelle</span></div><div class="st"><b id="sB">–</b><span>votre record</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Le nombre magique</h2>
+  <p>En 1956, le psychologue George Miller publie « Le nombre magique sept, plus ou moins deux » : notre mémoire de travail ne garde que quelques éléments à la fois. Les études plus récentes parlent plutôt de 4 « blocs ». L'astuce est de regrouper : 0 6 1 2 4 5 7 8 devient « zéro-six, douze, quarante-cinq, soixante-dix-huit », quatre blocs au lieu de huit chiffres. C'est pour cela qu'on écrit les numéros de téléphone par paires.</p>
+  <p>Les champions de mémoire retiennent des centaines de chiffres en les transformant en images et en les plaçant dans un « palais mental » ; leur mémoire de travail brute reste pourtant ordinaire. Essayez avec l'option « Regrouper par 2 » pour voir la différence.</p>
+</div>
+<script>
+{
+let seq = '', len = 4, best = 0, busy = false;
+$('go').onclick = () => { len = 4; run(); };
+function run() { busy = true; seq = Array.from({length: len}, () => R.int(10)).join(''); $('sL').textContent = len; $('ans').value = ''; $('msg').textContent = 'Regardez bien…';
+  const parts = $('chunk').checked ? seq.match(/.{1,2}/g) : seq.split(''); let i = 0;
+  const step = () => { if (i < parts.length) { $('show').textContent = parts[i++]; setTimeout(() => { $('show').textContent = ''; setTimeout(step, 250); }, 750); } else { $('show').textContent = '?'; busy = false; $('msg').textContent = 'À vous : tapez la suite et validez.'; $('ans').focus(); } };
+  step(); }
+function check() { if (busy || !seq) return; const a = $('ans').value.replace(/\D/g, '');
+  if (a === seq) { best = Math.max(best, len); $('sB').textContent = best; $('msg').innerHTML = `<em>Bravo !</em> ${len} chiffres. On passe à ${len + 1}.`; len++; setTimeout(run, 1200); }
+  else { $('msg').innerHTML = `C'était <em>${seq}</em>. Votre empan est d'environ ${len - 1} chiffres. Recommencez, ou essayez de regrouper par 2.`; seq = ''; } }
+$('ok').onclick = check; $('ans').onkeydown = e => { if (e.key === 'Enter') check(); };
+}
+</script>
+</body>
+</html>

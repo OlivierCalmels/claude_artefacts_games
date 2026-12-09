@@ -327,6 +327,16 @@ const ICON = {
   canonNewton: `<circle cx='36' cy='34' r='16' fill='${B}'/><path d='M36 18q24 0 18 22' stroke='${G}' stroke-width='2' fill='none'/><rect x='32' y='12' width='8' height='6' fill='${I}'/>`,
   eratosthene: `<circle cx='36' cy='36' r='18' fill='${B}'/><path d='M36 18v-10M50 24l7-7' stroke='${G}' stroke-width='3'/><path d='M8 4l28 14M24 0l33 17' stroke='${V}' stroke-width='1'/>`,
   lumierePasse: `<circle cx='12' cy='28' r='5' fill='${B}'/><path d='M18 28h40' stroke='${G}' stroke-width='2' stroke-dasharray='2 3'/><circle cx='62' cy='28' r='6' fill='${V}'/>`,
+  harmoniques: `${[0,1,2,3,4,5].map(i => `<rect x='${8+i*10}' y='${50-40/(i+1)}' width='7' height='${40/(i+1)}' fill='${i?C:G}'/>`).join('')}`,
+  sonar: `<path d='M8 28h4' stroke='${G}' stroke-width='3'/>${[10,18,26].map(r => `<path d='M${12+r} ${28-r*.6}q${r*.3} ${r*.6} 0 ${r*1.2}' stroke='${C}' stroke-width='1.5' fill='none'/>`).join('')}<rect x='58' y='14' width='6' height='28' fill='${I}'/>`,
+  audition: `<path d='M24 44c-8-2-10-14-4-22s20-8 22 2c1 6-6 8-6 14s-4 8-12 6z' fill='none' stroke='${G}' stroke-width='3'/>${[0,1,2].map(i => `<path d='M${50+i*6} 16q6 12 0 24' stroke='${C}' stroke-width='2' fill='none'/>`).join('')}`,
+  fitts: `<circle cx='14' cy='40' r='4' fill='${I}'/><circle cx='56' cy='18' r='10' fill='none' stroke='${G}' stroke-width='3'/><path d='M18 38L48 22' stroke='${C}' stroke-width='1.5' stroke-dasharray='3 3'/>`,
+  hick: `${[0,1,2,3].map(i => `<rect x='${6+i*16}' y='${i%2?30:14}' width='12' height='12' rx='2' fill='${i==2?G:C}'/>`).join('')}`,
+  empan: `<text x='6' y='36' font-size='18' font-family='monospace' fill='${G}'>4 8 2</text><text x='6' y='52' font-size='12' font-family='monospace' fill='${C}'>7 1 9 3</text>`,
+  oracle: `<rect x='10' y='14' width='22' height='28' rx='4' fill='${C}'/><rect x='40' y='14' width='22' height='28' rx='4' fill='${G}'/><text x='16' y='34' font-size='14' fill='#111'>G</text><text x='46' y='34' font-size='14' fill='#111'>D</text>`,
+  ancrage: `<path d='M36 8v36M24 16h24M16 36q20 20 40 0' stroke='${G}' stroke-width='3' fill='none'/><circle cx='36' cy='8' r='4' fill='${C}'/>`,
+  positionSerielle: `${[0,1,2,3,4,5,6].map(i => `<rect x='${6+i*9}' y='${[14,22,34,40,36,24,12][i]}' width='7' height='${50-[14,22,34,40,36,24,12][i]}' fill='${i<2||i>4?G:C}'/>`).join('')}`,
+  horlogeInterne: `<circle cx='36' cy='30' r='20' fill='none' stroke='${G}' stroke-width='3'/><path d='M36 30V16M36 30l9 6' stroke='${C}' stroke-width='3'/>`,
 };
 const GROUPS = [
   ['Chaleur et froid', [
@@ -568,7 +578,10 @@ const GROUPS = [
     ['battements', 'Battements', 'Deux notes proches qui pulsent.'],
     ['shepard', 'Le son qui monte pour toujours', 'La gamme de Shepard.'],
     ['decibels', 'L\'échelle des décibels', 'Compter le bruit en multiplications.'],
-    ['consonance', 'Pourquoi des notes vont bien ensemble', 'Les rapports simples de Pythagore.']]],
+    ['consonance', 'Pourquoi des notes vont bien ensemble', 'Les rapports simples de Pythagore.'],
+    ['harmoniques', 'Le timbre des instruments', 'Même note, sons différents : tout est dans les harmoniques.'],
+    ['sonar', 'L\'écho et le sonar', 'Mesurer une distance avec un cri, comme les chauves-souris.'],
+    ['audition', 'Jusqu\'où entendez-vous ?', 'Testez la fréquence la plus aiguë que votre oreille perçoit.']]],
   ['Lumière et couleurs', [
     ['refraction', 'La paille brisée', 'Réfraction et réflexion totale.'],
     ['couleurs', 'Rouge + vert = jaune ?', 'Synthèse additive et soustractive.'],
@@ -618,6 +631,14 @@ const GROUPS = [
     ['logistique', 'Du calme au chaos', 'La suite logistique : une formule d\'une ligne devient imprévisible.'],
     ['gateau', 'Partager un gâteau équitablement', '« Je coupe, tu choisis », et le couteau qui glisse.'],
     ['mariagesStables', 'Les mariages stables', 'L\'algorithme de Gale et Shapley, prix Nobel d\'économie.']]],
+  ['Cerveau et décisions', [
+    ['fitts', 'Viser vite : la loi de Fitts', 'Petit et loin, c\'est lent. Pourquoi les boutons importants sont gros.'],
+    ['hick', 'Trop de choix ralentit : loi de Hick', 'Plus il y a d\'options, plus on met de temps à choisir.'],
+    ['empan', 'Combien de chiffres retenez-vous ?', 'La mémoire de travail : le fameux « 7 plus ou moins 2 ».'],
+    ['oracle', 'La machine qui devine vos choix', 'Essayez d\'être imprévisible : la machine apprend vos habitudes.'],
+    ['ancrage', 'L\'effet d\'ancrage', 'Un nombre sans rapport influence votre estimation.'],
+    ['positionSerielle', 'Le début et la fin d\'une liste', 'On retient mieux les premiers et les derniers mots : l\'effet de position.'],
+    ['horlogeInterne', 'Comptez 10 secondes dans votre tête', 'Notre horloge interne et ce qui la fait accélérer ou ralentir.']]],
   ['Codes et information', [
     ['cesar', 'Casser un message secret', 'Le code de César et l\'analyse des fréquences.'],
     ['hamming', 'Un message qui se répare', 'Le code de Hamming.'],
@@ -650,6 +671,7 @@ const KW = {
   'Algorithmes': 'algorithme informatique programmation tri',
   'Développement': 'developpement dev programmation code informatique algorithme securite web base de donnees javascript git cache',
   'Jeux et énigmes mathématiques': 'maths jeu strategie algorithme graphe fractale chaos nombre partage nim',
+  'Cerveau et décisions': 'cerveau mémoire attention décision choix biais cognitif temps de réaction',
   'Codes et information': 'code chiffrement cryptographie secret informatique bits'
 };
 const EMO = {'Jamais vu': '✨', 'Au hasard': '🎲'};

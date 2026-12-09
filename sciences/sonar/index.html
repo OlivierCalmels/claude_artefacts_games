@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>L'écho et le sonar</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>L'écho et le sonar</h1>
+  <p class="sub">Un bateau envoie un « ping » vers le fond. Le son descend, rebondit et remonte. Chronométrez l'écho et déduisez la profondeur. Touchez la mer pour déplacer le bateau.</p>
+<div class="board"><div class="fig" style="--ar:1.6"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button id="ping">Ping !</button><label class="row">Milieu <select id="med"><option value="1500">eau (1 500 m/s)</option><option value="343">air (343 m/s)</option></select></label></div>
+  <div class="stats"><div class="st"><b id="sT">–</b><span>temps de l'aller-retour</span></div><div class="st"><b id="sD">–</b><span>profondeur calculée</span></div></div>
+  <div class="note" id="msg">Envoyez un ping.</div>
+  <h2>Distance = vitesse × temps ÷ 2</h2>
+  <p>Le son va à 343 m/s dans l'air et environ 1 500 m/s dans l'eau. En mesurant le temps entre le cri et l'écho, puis en divisant par deux (le son fait l'aller et le retour), on obtient la distance. Un orage fonctionne pareil : comptez les secondes entre l'éclair et le tonnerre, divisez par 3, vous avez la distance en km.</p>
+  <p>Les chauves-souris et les dauphins font ainsi de l'<strong>écholocation</strong>, avec des cris aigus qui révèlent même la taille et la texture des proies. Les sondeurs de bateau, les radars de recul des voitures et l'échographie médicale (avec des ultrasons de plusieurs millions de hertz) utilisent le même principe.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const floor = Array.from({length: 121}, (_, i) => .55 + .3 * Math.sin(i * .09) * Math.cos(i * .033) + .1 * Math.sin(i * .31));
+let bx = .4, t = -1, T = 0;
+cv.addEventListener('pointerdown', e => { bx = Math.min(.95, Math.max(.05, ptr(cv, e)[0] / W)); t = -1; });
+const depth = () => floor[Math.round(bx * 120)] * 200; // mètres
+$('ping').onclick = () => { t = 0; T = 2 * depth() / +$('med').value; $('sT').textContent = '…'; $('sD').textContent = '…'; };
+loop(dt => { if (!W) return; const sea = H * .15, scale = (H - sea) / 200; ctx.fillStyle = '#8fb7d8'; ctx.fillRect(0, 0, W, sea); ctx.fillStyle = '#0c2c48'; ctx.fillRect(0, sea, W, H);
+  ctx.fillStyle = '#5a4426'; ctx.beginPath(); ctx.moveTo(0, H); floor.forEach((f, i) => ctx.lineTo(i / 120 * W, sea + f * 200 * scale)); ctx.lineTo(W, H); ctx.fill();
+  const x = bx * W; ctx.fillStyle = '#efe6d2'; ctx.beginPath(); ctx.moveTo(x - 22, sea - 8); ctx.lineTo(x + 22, sea - 8); ctx.lineTo(x + 14, sea + 4); ctx.lineTo(x - 14, sea + 4); ctx.fill();
+  if (t >= 0) { t += dt * T / 2.5; const f = Math.min(t / T, 1), d = depth() * scale, y = f < .5 ? f * 2 * d : (1 - f) * 2 * d;
+    ctx.strokeStyle = f < .5 ? '#e0b354' : '#8fd18a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, sea + y, 14, f < .5 ? .2 : Math.PI + .2, f < .5 ? Math.PI - .2 : -.2); ctx.stroke();
+    if (f >= 1) { t = -1; $('sT').textContent = fr(T, 3) + ' s'; $('sD').textContent = fr(T * +$('med').value / 2, 0) + ' m'; $('msg').innerHTML = `Écho reçu après ${fr(T, 3)} s : ${fr(T, 3)} × ${fr(+$('med').value)} ÷ 2 = <em>${fr(T * +$('med').value / 2, 0)} m</em>.`; } } });
+}
+</script>
+</body>
+</html>

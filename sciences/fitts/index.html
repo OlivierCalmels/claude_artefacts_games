@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Viser vite : la loi de Fitts</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Viser vite : la loi de Fitts</h1>
+  <p class="sub">Touchez les cibles le plus vite possible. Elles changent de taille et de distance : votre temps est mesuré à chaque fois, et chaque point s'ajoute au graphique.</p>
+<div class="board"><div class="fig" style="--ar:1.4"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="ghost" id="reset">Effacer les mesures</button></div>
+  <div class="board"><div class="fig" style="--ar:2.4"><canvas id="gr"></canvas></div></div>
+  <div class="note" id="msg">Touchez la cible jaune.</div>
+  <h2>Difficulté = log₂(distance ÷ taille + 1)</h2>
+  <p>En 1954, Paul Fitts mesure que le temps pour atteindre une cible croît avec le logarithme du rapport distance / taille. Doubler la distance ou diviser la taille par deux ajoute à peu près le même temps. Vos points doivent s'aligner à peu près sur une droite montante.</p>
+  <p>C'est une loi d'or des interfaces : les boutons fréquents doivent être gros et proches. Les bords et coins de l'écran sont des cibles « infiniment grandes » avec une souris, car le curseur s'y arrête tout seul : c'est pour cela que le menu du Mac est collé en haut. Sur téléphone, le pouce atteint mal le haut de l'écran, d'où les boutons qui descendent vers le bas.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const gr = $('gr'); let GW, GH; const g2 = fit(gr, (w, h) => { GW = w; GH = h; });
+let tg = null, last = null, t0 = 0, pts = [];
+function next(from) { const r = 8 + R.rand() * 40; let x, y, k = 0; do { x = r + R.rand() * (W - 2 * r); y = r + R.rand() * (H - 2 * r); k++; } while (from && Math.hypot(x - from[0], y - from[1]) < 60 && k < 50); tg = {x, y, r}; t0 = performance.now(); }
+cv.addEventListener('pointerdown', e => { const [x, y] = ptr(cv, e); if (!tg) return; if (Math.hypot(x - tg.x, y - tg.y) <= tg.r) { const dt = performance.now() - t0;
+  if (last) { const D = Math.hypot(tg.x - last[0], tg.y - last[1]), ID = Math.log2(D / (2 * tg.r) + 1); if (dt < 3000) pts.push([ID, dt]); $('msg').textContent = `${fr(dt)} ms pour une cible de difficulté ${fr(ID, 1)}.`; }
+  last = [x, y]; next(last); } });
+$('reset').onclick = () => { pts = []; };
+loop(() => { if (!W) return; if (!tg) next(); ctx.fillStyle = '#0d0b09'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#e0b354'; ctx.beginPath(); ctx.arc(tg.x, tg.y, tg.r, 0, 7); ctx.fill();
+  if (!GW) return; g2.fillStyle = '#0d0b09'; g2.fillRect(0, 0, GW, GH); g2.strokeStyle = '#5a4426'; g2.beginPath(); g2.moveTo(30, 6); g2.lineTo(30, GH - 20); g2.lineTo(GW - 6, GH - 20); g2.stroke();
+  g2.fillStyle = '#bfae98'; g2.font = '11px Inter,sans-serif'; g2.fillText('difficulté →', GW - 70, GH - 6); g2.fillText('temps', 2, 14);
+  const X = v => 30 + v / 6 * (GW - 40), Y = v => GH - 20 - v / 1500 * (GH - 30);
+  pts.forEach(([a, b]) => { g2.fillStyle = '#6cc3e0'; g2.beginPath(); g2.arc(X(a), Y(b), 3, 0, 7); g2.fill(); });
+  if (pts.length > 4) { const n = pts.length, mx = pts.reduce((s, p) => s + p[0], 0) / n, my = pts.reduce((s, p) => s + p[1], 0) / n, b = pts.reduce((s, p) => s + (p[0] - mx) * (p[1] - my), 0) / (pts.reduce((s, p) => s + (p[0] - mx) ** 2, 0) || 1), a = my - b * mx;
+    g2.strokeStyle = '#e0b354'; g2.beginPath(); g2.moveTo(X(0), Y(a)); g2.lineTo(X(6), Y(a + 6 * b)); g2.stroke(); g2.fillStyle = '#e0b354'; g2.fillText(`≈ ${fr(a)} ms + ${fr(b)} ms par bit de difficulté`, 40, 14); } });
+}
+</script>
+</body>
+</html>

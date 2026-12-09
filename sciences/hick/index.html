@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trop de choix ralentit : la loi de Hick</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+<style>
+#pad{display:grid;gap:8px;margin:12px 0}#pad button{height:64px;border-radius:12px;border:3px solid transparent}#lamp{height:70px;border-radius:14px;margin:10px 0;display:grid;place-items:center;font-weight:600;background:#222}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Trop de choix ralentit : la loi de Hick</h1>
+  <p class="sub">Une couleur s'allume : touchez vite le bouton de la même couleur. Testez avec 2, 4 puis 8 boutons et comparez vos temps.</p>
+  <div class="ctl"><button data-n="2" class="ghost">2 choix</button><button data-n="4">4 choix</button><button data-n="8" class="ghost">8 choix</button></div>
+  <div id="lamp">Prêt ?</div><div id="pad"></div>
+  <div class="bars" id="bars"></div>
+  <div class="note" id="msg">Choisissez un nombre de boutons, puis touchez la lampe pour commencer.</div>
+  <h2>Un bit de plus, un peu plus de temps</h2>
+  <p>William Hick (1952) et Ray Hyman ont mesuré que le temps de décision croît avec le logarithme du nombre de choix : passer de 2 à 4 options ajoute à peu près autant que de passer de 4 à 8. Chaque doublement ajoute environ 150 ms, le temps de trancher une question oui/non de plus.</p>
+  <p>D'où les menus courts, les modes « simplifiés », les cartes de restaurant resserrées. Attention, la loi vaut pour des choix simples et connus : quand il faut lire et comprendre chaque option, c'est bien pire que logarithmique. Et l'entraînement réduit fortement le temps : un pianiste ne « choisit » plus ses touches.</p>
+</div>
+<script>
+{
+const COL = ['#e5484d', '#3b82f6', '#22c55e', '#eab308', '#a855f7', '#f97316', '#14b8a6', '#ec4899'];
+let n = 4, target = -1, t0 = 0, wait = null, res = {2: [], 4: [], 8: []};
+function draw() { $('pad').style.gridTemplateColumns = `repeat(${Math.min(n, 4)},1fr)`; $('pad').innerHTML = COL.slice(0, n).map((c, i) => `<button data-i="${i}" style="background:${c}"></button>`).join(''); $('pad').querySelectorAll('[data-i]').forEach(b => b.onclick = () => hit(+b.dataset.i)); }
+function bars() { $('bars').innerHTML = [2, 4, 8].map(k => { const a = res[k], m = a.length ? a.reduce((s, x) => s + x, 0) / a.length : 0; return `<div class="bar"><span>${k} choix</span><i style="width:${Math.min(100, m / 12)}%"></i><b>${a.length ? fr(m) + ' ms (' + a.length + ')' : '–'}</b></div>`; }).join(''); }
+function arm() { target = -1; $('lamp').style.background = '#222'; $('lamp').textContent = 'Attendez…'; clearTimeout(wait); wait = setTimeout(() => { target = R.int(n); $('lamp').style.background = COL[target]; $('lamp').textContent = ''; t0 = performance.now(); }, 600 + R.rand() * 1200); }
+function hit(i) { if (target < 0) { $('msg').textContent = 'Trop tôt ! Attendez que la lampe s\'allume.'; arm(); return; } const dt = performance.now() - t0;
+  if (i === target) { res[n].push(dt); $('msg').textContent = `${fr(dt)} ms. Encore !`; } else $('msg').textContent = 'Mauvaise couleur : non compté.'; bars(); arm(); }
+$('lamp').onclick = arm;
+document.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { n = +b.dataset.n; document.querySelectorAll('[data-n]').forEach(x => x.className = x === b ? '' : 'ghost'); draw(); arm(); });
+draw(); bars();
+}
+</script>
+</body>
+</html>

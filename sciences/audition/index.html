@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jusqu'où entendez-vous ?</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Jusqu'où entendez-vous ?</h1>
+  <p class="sub">Mettez le volume à un niveau modéré (pas fort !). Le son monte lentement vers l'aigu : appuyez dès que vous ne l'entendez plus.</p>
+<div class="board"><div class="fig" style="--ar:2.4"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button id="go">▶ Commencer la montée</button><button class="ghost" id="stop">Je n'entends plus</button><button class="ghost" id="tone">Écouter un son fixe</button></div>
+  <div class="ctl"><label class="row">Son fixe <input type="range" id="f" min="20" max="20000" step="10" value="1000"><b id="fv"></b></label></div>
+  <div class="stats"><div class="st"><b id="sF">–</b><span>votre limite aiguë</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>L'oreille vieillit par les aigus</h2>
+  <p>Un jeune enfant entend de 20 Hz (très grave) à 20 000 Hz (très aigu). Avec l'âge, les cellules ciliées de l'oreille interne qui captent les aigus s'abîment, et ne repoussent pas : vers 30 ans, on n'entend souvent plus au-delà de 16 000 Hz, vers 50 ans plus au-delà de 12 000 Hz. C'est la <strong>presbyacousie</strong>. L'exposition aux bruits forts (concerts, écouteurs trop forts) accélère beaucoup cette perte.</p>
+  <p>Attention : les haut-parleurs de téléphone ou d'ordinateur portable rendent mal les sons très aigus et très graves, donc le résultat dépend aussi de votre matériel. Les chiens entendent jusqu'à 45 000 Hz, les chauves-souris jusqu'à plus de 100 000 Hz.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+let ac = null, o = null, g = null, mode = 0, f = 1000, hist = [];
+function start() { if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)(); if (o) return; o = ac.createOscillator(); g = ac.createGain(); g.gain.value = 0; o.connect(g).connect(ac.destination); o.start(); g.gain.setTargetAtTime(.08, ac.currentTime, .05); }
+function stopS() { if (o) { g.gain.setTargetAtTime(0, ac.currentTime, .03); const oo = o; setTimeout(() => oo.stop(), 200); o = null; } mode = 0; $('tone').textContent = 'Écouter un son fixe'; }
+$('go').onclick = () => { stopS(); f = 4000; hist = []; start(); mode = 1; $('msg').textContent = 'Le son monte…'; };
+$('stop').onclick = () => { if (mode === 1) { $('sF').textContent = fr(Math.round(f / 100) * 100) + ' Hz'; $('msg').innerHTML = f > 17000 ? 'Excellente oreille (ou très bons haut-parleurs) !' : f > 14000 ? 'Une oreille typique de jeune adulte.' : 'Une limite fréquente après 40 ans, ou des haut-parleurs qui coupent les aigus.'; } stopS(); };
+$('tone').onclick = () => { if (mode === 2) { stopS(); return; } stopS(); start(); mode = 2; f = +$('f').value; $('tone').textContent = '■ Arrêter'; };
+$('f').oninput = () => { $('fv').textContent = fr(+$('f').value) + ' Hz'; if (mode === 2) f = +$('f').value; }; $('f').oninput();
+loop(dt => { if (!W) return; if (mode === 1) { f *= Math.pow(2, dt / 5); if (f > 21000) { $('msg').textContent = 'Arrivé à 21 000 Hz : au-delà, personne n’entend.'; stopS(); } } if (o) o.frequency.setValueAtTime(f, ac.currentTime);
+  ctx.fillStyle = '#0d0b09'; ctx.fillRect(0, 0, W, H); const lx = v => Math.log(v / 20) / Math.log(1000) * (W - 20) + 10;
+  [[20, 'grave'], [440, 'la du diapason'], [4000, ''], [12000, '50 ans'], [16000, '30 ans'], [20000, 'enfant']].forEach(([v, l]) => { ctx.strokeStyle = '#3d2e23'; ctx.beginPath(); ctx.moveTo(lx(v), 20); ctx.lineTo(lx(v), H - 20); ctx.stroke(); ctx.fillStyle = '#bfae98'; ctx.font = '11px Inter,sans-serif'; if (v < 12000) ctx.fillText(fr(v) + ' Hz', Math.min(W - 60, lx(v) - 18), H - 6); if (l) { ctx.textAlign = v > 4000 ? 'right' : 'left'; ctx.fillText(l, lx(v) + (v > 4000 ? -3 : 3), 14 + (v > 4000 ? (v / 4000 % 3) * 0 + [12000, 16000, 20000].indexOf(v) * 13 : 0)); ctx.textAlign = 'left'; } });
+  if (o) { ctx.strokeStyle = '#e0b354'; ctx.lineWidth = 2; ctx.beginPath(); for (let y = 24; y < H - 24; y++) { const x = lx(f) + Math.sin(y * f / 600 + performance.now() / 40) * 10; y > 24 ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke(); ctx.lineWidth = 1; ctx.fillStyle = '#e0b354'; ctx.font = '600 14px Inter,sans-serif'; ctx.fillText(fr(Math.round(f)) + ' Hz', Math.min(W - 80, lx(f) + 14), H / 2); } });
+}
+</script>
+</body>
+</html>

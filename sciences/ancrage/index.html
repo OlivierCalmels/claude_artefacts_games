@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>L'effet d'ancrage</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+<style>
+#wheel{font:700 54px "JetBrains Mono",monospace;text-align:center;color:var(--brass);min-height:70px;margin:8px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>L'effet d'ancrage</h1>
+  <p class="sub">Lancez la roue, puis estimez. La roue tire un nombre au hasard qui n'a aucun rapport avec la question. Et pourtant…</p>
+  <div id="wheel">–</div>
+  <div class="ctl"><button id="spin">Lancer la roue</button></div>
+  <div class="note" id="q" style="font-size:16px"></div>
+  <div class="ctl"><input type="number" id="est" placeholder="votre estimation" style="max-width:10em"><button class="ghost" id="ok">Valider</button></div>
+  <div class="board"><div class="fig" style="--ar:1.8"><canvas id="cv"></canvas></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Un nombre qui colle</h2>
+  <p>En 1974, Amos Tversky et Daniel Kahneman font tourner une roue truquée qui s'arrête sur 10 ou sur 65, puis demandent le pourcentage de pays africains à l'ONU. Ceux qui ont vu 10 répondent en moyenne 25 % ; ceux qui ont vu 65, 45 %. Le nombre, pourtant visiblement aléatoire, sert d'<strong>ancre</strong> dont on s'éloigne trop peu.</p>
+  <p>L'ancrage est partout : le prix « barré » d'une promotion, le premier chiffre lancé dans une négociation, le prix demandé pour une maison. Le graphique montre chacune de vos réponses en fonction du nombre de la roue : si les points montent vers la droite, l'ancre a agi. Il faut plusieurs essais pour le voir, l'effet est statistique.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const Q = [['Combien de mètres mesure le plus haut arbre du monde ?', 116], ['En quelle année (après 1000) a été construite la première horloge mécanique connue en Europe ?', 1283], ['Combien d\'os y a-t-il dans le corps humain adulte ?', 206], ['Quelle est la température moyenne à la surface de Vénus, en °C ?', 464], ['Combien de pays sont membres de l\'ONU ?', 193], ['Combien de touches a un piano standard ?', 88], ['Combien de kilomètres mesure la Loire ?', 1006], ['Quelle est la vitesse maximale d\'un guépard, en km/h ?', 110]];
+let anchor = null, qi = 0, pts = [];
+$('spin').onclick = () => { let k = 0; const big = R.bit(); const iv = setInterval(() => { $('wheel').textContent = R.int(100); if (++k > 18) { clearInterval(iv); const [q, a] = Q[qi % Q.length]; anchor = Math.round(a * (big ? 1.6 + R.rand() * .8 : .2 + R.rand() * .3)); $('wheel').textContent = fr(anchor); $('q').textContent = `La vraie réponse est-elle plus grande ou plus petite que ${fr(anchor)} ? Puis : ${q}`; $('est').value = ''; $('est').focus(); } }, 60); };
+$('ok').onclick = () => { if (anchor === null) return; const v = +$('est').value; if (!v) return; const [, a] = Q[qi % Q.length]; pts.push([anchor / a, v / a]); $('msg').innerHTML = `Réponse exacte : <em>${fr(a)}</em>. Vous avez dit ${fr(v)}, avec une ancre de ${fr(anchor)}. Relancez la roue pour une autre question.`; qi++; anchor = null; };
+loop(() => { if (!W) return; ctx.fillStyle = '#0d0b09'; ctx.fillRect(0, 0, W, H); const X = v => 30 + Math.min(v, 2.6) / 2.6 * (W - 40), Y = v => H - 20 - Math.min(v, 2.5) / 2.5 * (H - 30);
+  ctx.strokeStyle = '#5a4426'; ctx.beginPath(); ctx.moveTo(30, 8); ctx.lineTo(30, H - 20); ctx.lineTo(W - 6, H - 20); ctx.stroke(); ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(30, Y(1)); ctx.lineTo(W, Y(1)); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = '#bfae98'; ctx.font = '11px Inter,sans-serif'; ctx.fillText('ancre (÷ vraie valeur) →', W - 140, H - 6); ctx.fillText('bonne réponse', 34, Y(1) - 4); ctx.fillText('votre estimation', 34, 16);
+  pts.forEach(([a, b]) => { ctx.fillStyle = '#e0b354'; ctx.beginPath(); ctx.arc(X(a), Y(b), 4, 0, 7); ctx.fill(); }); });
+}
+</script>
+</body>
+</html>

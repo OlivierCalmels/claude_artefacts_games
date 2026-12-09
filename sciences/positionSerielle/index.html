@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le début et la fin d'une liste</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+<style>
+#word{font:700 40px Inter,sans-serif;text-align:center;min-height:60px;color:var(--brass);margin:8px 0}#rec{width:100%;min-height:80px;font:16px Inter,sans-serif;background:var(--panel);color:var(--ink);border:1px solid var(--edge);border-radius:10px;padding:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le début et la fin d'une liste</h1>
+  <p class="sub">Quinze mots vont défiler. Ensuite, écrivez tous ceux dont vous vous souvenez, dans n'importe quel ordre. Après plusieurs essais, la courbe en U apparaît.</p>
+  <div id="word">–</div>
+  <div class="ctl"><button id="go">Faire défiler 15 mots</button></div>
+  <textarea id="rec" placeholder="Écrivez ici les mots retenus, séparés par des espaces"></textarea>
+  <div class="ctl"><button class="ghost" id="ok">Valider</button></div>
+  <div class="board"><div class="fig" style="--ar:2.4"><canvas id="cv"></canvas></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Primauté et récence</h2>
+  <p>Les premiers mots ont eu le temps d'être répétés dans la tête et passent en mémoire à long terme : c'est l'<strong>effet de primauté</strong>. Les derniers sont encore dans la mémoire de travail au moment de les écrire : c'est l'<strong>effet de récence</strong>. Ceux du milieu n'ont ni l'un ni l'autre. Hermann Ebbinghaus l'a décrit dès 1885.</p>
+  <p>Si l'on attend 30 secondes en comptant à rebours avant d'écrire, l'effet de récence disparaît, preuve qu'il dépend de la mémoire immédiate. Conséquence pratique : dans un exposé, une réunion ou un entretien, ce qui est dit au début et à la fin marque le plus ; et les candidats passés au milieu d'une longue journée d'oraux sont désavantagés.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const POOL = 'arbre bouteille cheval nuage marteau village fenêtre crayon tigre montagne lampe orange bateau jardin église miroir piano chemise forêt valise rivière couteau tambour gâteau girafe trésor plume ballon citron tortue fusée château horloge écharpe violon renard moulin cerise étoile pont'.split(' ');
+let list = [], hits = Array(15).fill(0), trials = 0, busy = false;
+$('go').onclick = () => { if (busy) return; busy = true; list = POOL.slice().sort(() => R.rand() - .5).slice(0, 15); $('rec').value = ''; let i = 0;
+  const st = () => { if (i < 15) { $('word').textContent = list[i++]; setTimeout(st, 1100); } else { $('word').textContent = 'À vous !'; busy = false; $('rec').focus(); } }; st(); };
+const norm = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+$('ok').onclick = () => { if (!list.length || busy) return; const got = new Set($('rec').value.split(/[\s,;]+/).map(norm)); let c = 0; list.forEach((w, i) => { if (got.has(norm(w))) { hits[i]++; c++; } }); trials++;
+  $('msg').innerHTML = `${c} mots sur 15. Graphique cumulé sur ${trials} essai${trials > 1 ? 's' : ''}. Refaites-en quelques-uns.`; list = []; $('word').textContent = '–'; };
+loop(() => { if (!W) return; ctx.fillStyle = '#0d0b09'; ctx.fillRect(0, 0, W, H); const bw = (W - 20) / 15;
+  hits.forEach((h, i) => { const v = trials ? h / trials : 0, bh = v * (H - 34); ctx.fillStyle = i < 3 || i > 11 ? '#e0b354' : '#6cc3e0'; ctx.fillRect(10 + i * bw + 2, H - 18 - bh, bw - 4, bh); ctx.fillStyle = '#bfae98'; ctx.font = '10px Inter,sans-serif'; ctx.fillText(i + 1, 10 + i * bw + bw / 2 - 4, H - 5); });
+  ctx.fillStyle = '#bfae98'; ctx.font = '11px Inter,sans-serif'; ctx.fillText('% de fois où le mot n° k a été retenu', 10, 12); });
+}
+</script>
+</body>
+</html>

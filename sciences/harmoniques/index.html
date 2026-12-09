@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le timbre des instruments</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le timbre des instruments</h1>
+  <p class="sub">Une flûte et un violon qui jouent le même la ne sonnent pas pareil. Montez ou baissez chaque harmonique, écoutez, et regardez la forme de l'onde changer.</p>
+<div class="board"><div class="fig" style="--ar:2.2"><canvas id="cv"></canvas></div></div>
+  <div class="ctl" id="sl" style="display:grid;grid-template-columns:repeat(8,1fr);gap:6px"></div>
+  <div class="ctl"><button id="play">▶ Écouter</button><button class="ghost" data-p="0">Flûte</button><button class="ghost" data-p="1">Clarinette</button><button class="ghost" data-p="2">Violon</button><button class="ghost" data-p="3">Son pur</button></div>
+  <h2>Une note, plein de fréquences</h2>
+  <p>Une corde ou une colonne d'air qui vibre à 220 Hz vibre aussi, en même temps, à 440, 660, 880 Hz… : ce sont les <strong>harmoniques</strong>, des multiples entiers de la fondamentale. L'oreille entend une seule note, celle de la fondamentale, mais le dosage des harmoniques fait le <strong>timbre</strong>. Une flûte en a peu : son onde est presque une sinusoïde. Une clarinette, tube fermé d'un côté, renforce surtout les harmoniques impaires. Un violon les a presque toutes.</p>
+  <p>Joseph Fourier a montré vers 1807 que toute onde périodique est une somme de sinusoïdes. C'est ce que font les synthétiseurs « additifs », et à l'inverse ce que calcule l'application d'accordeur de votre téléphone pour trouver la note jouée.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const N = 8, PRE = [[1, .3, .1, .05, 0, 0, 0, 0], [1, 0, .6, 0, .4, 0, .25, 0], [1, .5, .33, .25, .2, .17, .14, .12], [1, 0, 0, 0, 0, 0, 0, 0]];
+let amp = PRE[2].slice(), ac = null, osc = [], gains = [], on = false;
+$('sl').innerHTML = amp.map((a, i) => `<label style="display:flex;flex-direction:column;align-items:center;font-size:12px"><input type="range" min="0" max="1" step="0.01" value="${a}" data-i="${i}" style="writing-mode:vertical-lr;direction:rtl;height:90px;width:24px">${i + 1}</label>`).join('');
+const ins = [...$('sl').querySelectorAll('input')];
+ins.forEach(r => r.oninput = () => { amp[+r.dataset.i] = +r.value; apply(); });
+document.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { amp = PRE[+b.dataset.p].slice(); ins.forEach((r, i) => r.value = amp[i]); apply(); });
+function apply() { if (!ac) return; const s = amp.reduce((a, b) => a + b, 0) || 1; gains.forEach((g, i) => g.gain.setTargetAtTime(on ? amp[i] / s * .3 : 0, ac.currentTime, .03)); }
+$('play').onclick = () => { if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); for (let i = 0; i < N; i++) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = 220 * (i + 1); g.gain.value = 0; o.connect(g).connect(ac.destination); o.start(); osc.push(o); gains.push(g); } }
+  on = !on; $('play').textContent = on ? '■ Arrêter' : '▶ Écouter'; apply(); };
+let ph = 0;
+loop(dt => { if (!W) return; ph += dt * .6; ctx.fillStyle = '#0d0b09'; ctx.fillRect(0, 0, W, H); const s = amp.reduce((a, b) => a + b, 0) || 1;
+  ctx.strokeStyle = 'rgba(108,195,224,.25)'; ctx.lineWidth = 1; amp.forEach((a, i) => { if (!a) return; ctx.beginPath(); for (let x = 0; x <= W; x += 2) { const y = H / 2 - Math.sin((x / W * 3 * 2 * Math.PI - ph) * (i + 1)) * a / s * H * .4; x ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke(); });
+  ctx.strokeStyle = '#e0b354'; ctx.lineWidth = 2.5; ctx.beginPath(); for (let x = 0; x <= W; x += 2) { let v = 0; amp.forEach((a, i) => v += a / s * Math.sin((x / W * 3 * 2 * Math.PI - ph) * (i + 1))); const y = H / 2 - v * H * .4; x ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke();
+  ctx.fillStyle = '#bfae98'; ctx.font = '11px Inter,sans-serif'; ctx.fillText('en bleu : chaque harmonique ; en jaune : leur somme, ce que vous entendez', 8, H - 8); });
+}
+</script>
+</body>
+</html>

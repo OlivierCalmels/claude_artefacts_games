@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Comptez 10 secondes dans votre tête</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+<style>
+#big{height:120px;font-size:22px;width:100%}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Comptez 10 secondes dans votre tête</h1>
+  <p class="sub">Appuyez, comptez 10 secondes sans regarder d'horloge, puis appuyez de nouveau. Essayez aussi en lisant des mots qui défilent : la distraction change votre estimation.</p>
+  <div class="ctl"><label class="row">Cible <select id="tg"><option>5</option><option selected>10</option><option>30</option></select> s</label><label class="row"><input type="checkbox" id="dis"> Avec distraction (calculs)</label></div>
+  <button id="big">Appuyez pour démarrer</button>
+  <div class="note" id="task" style="font-size:20px;text-align:center;min-height:32px"></div>
+  <div class="bars" id="bars"></div>
+  <div class="note" id="msg"></div>
+  <h2>Une horloge élastique</h2>
+  <p>Nous n'avons pas de chronomètre précis dans le cerveau : la durée est estimée par plusieurs mécanismes, influencés par l'attention et l'émotion. Quand on prête attention au temps qui passe, il semble long (« l'eau qui ne bout jamais quand on la regarde ») ; quand on est occupé, il file, et l'on sous-estime souvent la durée écoulée.</p>
+  <p>Les erreurs typiques sont de 10 à 20 %. La fièvre, la caféine ou la peur accélèrent l'horloge interne ; la fatigue la ralentit. Et après coup, c'est l'inverse : une période remplie d'événements nouveaux semble longue en souvenir, une période routinière semble avoir passé vite. D'où l'impression que les années filent avec l'âge.</p>
+</div>
+<script>
+{
+let t0 = 0, run = false, res = {n: [], d: []}, iv = null;
+function bars() { $('bars').innerHTML = [['n', 'sans distraction'], ['d', 'avec distraction']].map(([k, l]) => { const a = res[k], m = a.length ? a.reduce((s, x) => s + x, 0) / a.length : 0; return `<div class="bar"><span>${l}</span><i style="width:${Math.min(100, m * 50)}%"></i><b>${a.length ? fr(m * 100, 0) + ' % de la cible (' + a.length + ')' : '–'}</b></div>`; }).join(''); }
+function task() { const a = 2 + R.int(8), b = 2 + R.int(8); $('task').textContent = `${a} × ${b} = ?`; }
+$('big').onclick = () => { const tg = +$('tg').value; if (!run) { run = true; t0 = performance.now(); $('big').textContent = 'Appuyez quand vous pensez que ' + tg + ' s sont passées'; $('msg').textContent = ''; if ($('dis').checked) { task(); iv = setInterval(task, 1800); } }
+  else { run = false; clearInterval(iv); $('task').textContent = ''; const s = (performance.now() - t0) / 1000; (res[$('dis').checked ? 'd' : 'n']).push(s / tg); $('big').textContent = 'Appuyez pour recommencer';
+    $('msg').innerHTML = `Vous avez compté <em>${fr(s, 2)} s</em> pour ${tg} s (${s > tg ? 'trop long' : 'trop court'} de ${fr(Math.abs(s - tg) / tg * 100, 0)} %).`; bars(); } };
+bars();
+}
+</script>
+</body>
+</html>

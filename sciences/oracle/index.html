@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La machine qui devine vos choix</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+<style>
+#keys{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}#keys button{height:90px;font-size:22px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La machine qui devine vos choix</h1>
+  <p class="sub">Appuyez sur Gauche ou Droite, au hasard, le plus imprévisiblement possible. Avant chaque appui, la machine a déjà parié. Si vous étiez vraiment aléatoire, elle aurait raison une fois sur deux.</p>
+<div class="board"><div class="fig" style="--ar:2.6"><canvas id="cv"></canvas></div></div>
+  <div id="keys"><button id="L">◀ Gauche</button><button id="Rt">Droite ▶</button></div>
+  <div class="stats"><div class="st"><b id="sP">–</b><span>prédictions justes</span></div><div class="st"><b id="sN">0</b><span>appuis</span></div></div>
+  <div class="note" id="msg">Vous pouvez aussi utiliser les touches F et J du clavier.</div>
+  <h2>Nous sommes de piètres générateurs de hasard</h2>
+  <p>Cette idée vient du « oracle d'Aaronson » : la machine retient, pour chaque suite de vos 5 derniers choix, ce que vous avez fait ensuite, et parie sur le plus fréquent. Après une centaine d'appuis, elle devine juste 60 à 70 % du temps chez la plupart des gens. Nous évitons les longues séries, nous alternons trop, et nous retombons dans les mêmes motifs.</p>
+  <p>Le vrai hasard contient pourtant des séries : 5 « Gauche » de suite arrivent régulièrement. C'est pour cela que les mots de passe inventés « au hasard » sont devinables, et que les joueurs de pierre-feuille-ciseaux expérimentés exploitent les habitudes de leurs adversaires.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const K = 5; let hist = '', tbl = {}, ok = 0, n = 0, curve = [];
+function guess() { const k = hist.slice(-K), c = tbl[k] || [0, 0]; return c[0] === c[1] ? (R.bit() ? 'L' : 'R') : c[0] > c[1] ? 'L' : 'R'; }
+function press(x) { const g = guess(); if (hist.length >= K) { n++; if (g === x) ok++; curve.push(ok / n); } const k = hist.slice(-K); if (hist.length >= K) { tbl[k] = tbl[k] || [0, 0]; tbl[k][x === 'L' ? 0 : 1]++; } hist += x;
+  $('sP').textContent = n ? fr(ok / n * 100, 0) + ' %' : '–'; $('sN').textContent = hist.length; $('msg').innerHTML = n < 10 ? 'La machine apprend…' : `La machine avait parié <em>${g === 'L' ? 'Gauche' : 'Droite'}</em>.` + (n > 50 && ok / n > .58 ? ' Elle vous lit bien !' : ''); }
+$('L').onclick = () => press('L'); $('Rt').onclick = () => press('R');
+document.addEventListener('keydown', e => { if (e.key === 'f' || e.key === 'ArrowLeft') press('L'); if (e.key === 'j' || e.key === 'ArrowRight') press('R'); });
+loop(() => { if (!W) return; ctx.fillStyle = '#0d0b09'; ctx.fillRect(0, 0, W, H); const y = v => H - 14 - v * (H - 24);
+  ctx.strokeStyle = '#5a4426'; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(0, y(.5)); ctx.lineTo(W, y(.5)); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = '#bfae98'; ctx.font = '11px Inter,sans-serif'; ctx.fillText('50 % : le pur hasard', 6, y(.5) - 4);
+  ctx.strokeStyle = '#e0b354'; ctx.lineWidth = 2; ctx.beginPath(); curve.forEach((v, i) => { const x = i / Math.max(100, curve.length) * W; i ? ctx.lineTo(x, y(v)) : ctx.moveTo(x, y(v)); }); ctx.stroke(); ctx.lineWidth = 1; });
+}
+</script>
+</body>
+</html>
