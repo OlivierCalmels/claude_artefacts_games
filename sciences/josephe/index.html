@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le problème de Josèphe</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le problème de Josèphe</h1>
+  <p class="sub">Des personnes forment un cercle. En partant de la n°1, on élimine une personne sur deux (ou sur trois), en tournant, jusqu'à ce qu'il n'en reste qu'une. Où faut-il se placer pour survivre ? Touchez votre place, puis lancez.</p>
+<div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Personnes <input type="range" id="n" min="5" max="41" value="13"><b id="nv"></b></label></div>
+  <div class="ctl"><label class="row">On élimine une personne sur <select id="k"><option>2</option><option>3</option></select></label><button id="go">Lancer</button></div>
+  <div class="note" id="msg">Touchez la place que vous choisissez.</div>
+  <h2>La formule, avec du binaire</h2>
+  <p>Avec une élimination sur deux, la réponse a une formule étonnante : écrivez n en binaire, et déplacez le premier 1 à la fin. Pour 13 = 1101 en binaire, on obtient 1011 = 11 : la place 11 survit. Autrement dit, si n = 2<sup>m</sup> + l, le survivant est 2l + 1. Quand n est une puissance de 2, c'est toujours le n°1 qui gagne, car chaque tour divise le cercle exactement par deux.</p>
+  <p>Selon la légende, l'historien juif Flavius Josèphe, assiégé par les Romains en 67 avec ses compagnons qui préféraient la mort à la capture, se serait placé au bon endroit du cercle pour être parmi les derniers… et se rendre. Le problème est devenu un classique de la programmation (liste circulaire, récursion).</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, n = 13, k = 2, alive = [], mine = -1, cur = 0, cnt = 0, run = false, acc = 0, out = [];
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+function reset() { n = +$('n').value; k = +$('k').value; $('nv').textContent = n; alive = Array.from({length: n}, (_, i) => i); cur = 0; cnt = 0; run = false; out = []; }
+const surv = () => { let j = 0; for (let m = 2; m <= n; m++) j = (j + k) % m; return j; };
+function step() { // cur = index dans alive de la personne qui compte « 1 »
+  const idx = (cur + k - 1) % alive.length, gone = alive[idx]; out.push(gone); alive.splice(idx, 1); cur = idx % alive.length;
+  if (alive.length === 1) { run = false; const s = alive[0];
+    $('msg').innerHTML = `Survivant : la place <em>${s + 1}</em>. ${mine === s ? 'C\'était la vôtre, bravo !' : mine >= 0 ? 'Vous étiez à la place ' + (mine + 1) + '.' : ''}${k === 2 ? ` En binaire, ${n} = ${n.toString(2)} → ${(s + 1).toString(2)} = ${s + 1}.` : ''}`; } }
+cv.addEventListener('pointerdown', e => { if (run) return; const [x, y] = ptr(cv, e), cx = W / 2, cy = H / 2, R0 = Math.min(W, H) * .4; let best = -1, bd = 1e9;
+  for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + i / n * 2 * Math.PI, d = Math.hypot(x - cx - R0 * Math.cos(a), y - cy - R0 * Math.sin(a)); if (d < bd) { bd = d; best = i; } }
+  if (bd < 30) { mine = best; reset(); $('msg').textContent = `Vous êtes à la place ${mine + 1}. Lancez !`; } });
+$('n').oninput = $('k').onchange = () => { mine = -1; reset(); $('msg').textContent = 'Touchez la place que vous choisissez.'; };
+$('go').onclick = () => { reset(); run = true; $('msg').textContent = 'Élimination…'; };
+loop(dt => { if (!W) return; if (run) { acc += dt; if (acc > Math.max(.08, 2.4 / n)) { acc = 0; step(); } }
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); const cx = W / 2, cy = H / 2, R0 = Math.min(W, H) * .4, r = Math.min(16, R0 * Math.PI / n * .8);
+  for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + i / n * 2 * Math.PI, x = cx + R0 * Math.cos(a), y = cy + R0 * Math.sin(a), dead = !alive.includes(i), last = out[out.length - 1] === i;
+    ctx.fillStyle = dead ? (last ? '#ff6b57' : '#2a211a') : alive.length === 1 ? '#8fd18a' : '#e0b354'; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+    if (i === mine) { ctx.strokeStyle = '#6cc3e0'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, r + 4, 0, 7); ctx.stroke(); }
+    ctx.fillStyle = dead ? '#5a4426' : '#16120e'; ctx.font = `700 ${Math.max(9, r * .8)}px Inter,sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(i + 1, x, y + .5); }
+  if (alive.length > 1 && run) { const a = -Math.PI / 2 + alive[cur] / n * 2 * Math.PI; ctx.fillStyle = '#6cc3e0'; ctx.beginPath(); ctx.arc(cx + (R0 - r - 10) * Math.cos(a), cy + (R0 - r - 10) * Math.sin(a), 4, 0, 7); ctx.fill(); } });
+reset();
+}
+</script>
+</body>
+</html>

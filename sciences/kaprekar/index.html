@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le nombre magique 6174</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+<style>
+.steps{font:600 17px ui-monospace,monospace;line-height:1.9}.steps b{color:var(--brass)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le nombre magique 6174</h1>
+  <p class="sub">Prenez un nombre à 4 chiffres (pas tous identiques). Rangez ses chiffres du plus grand au plus petit, puis du plus petit au plus grand, et soustrayez. Recommencez avec le résultat. Où arrive-t-on ?</p>
+  <div class="ctl"><input type="text" inputmode="numeric" id="x" maxlength="4" value="3524" aria-label="Nombre à 4 chiffres" style="font:600 22px ui-monospace,monospace;max-width:8em"><button id="go">Calculer</button><button class="ghost" id="rnd">Au hasard</button></div>
+  <div class="ctl"><button class="ghost" id="d3">Version à 3 chiffres</button></div>
+  <div class="note steps" id="steps"></div>
+  <div class="bars" id="hist"></div>
+  <p class="hint">Nombre d'étapes nécessaires, pour tous les nombres possibles.</p>
+  <h2>Un « trou noir » des nombres</h2>
+  <p>Le mathématicien indien D. R. Kaprekar a découvert en 1949 que cette opération mène toujours à <strong>6174</strong>, en 7 étapes au plus, et que 6174 se reproduit lui-même : 7641 − 1467 = 6174. Avec 3 chiffres, on tombe toujours sur 495. (Les nombres de moins de 4 chiffres comptent avec des zéros devant : 0999.)</p>
+  <p>Pourquoi ? L'opération ne dépend que des chiffres triés, et le résultat est toujours un multiple de 9. Il ne reste qu'une poignée de nombres possibles après une étape, et la suite finit forcément par tourner en rond. Pour 4 chiffres, la seule boucle est 6174. Avec 5 ou 6 chiffres, en revanche, il existe plusieurs cycles : la magie ne marche pas pour toutes les longueurs.</p>
+</div>
+<script>
+{
+let D = 4; const K = D => D === 4 ? 6174 : 495;
+const kap = (v, D) => { const s = String(v).padStart(D, '0').split('').sort(), a = +s.slice().reverse().join(''), b = +s.join(''); return [a, b, a - b]; };
+function run() { const raw = $('x').value.replace(/\D/g, ''), v = +raw; if (!raw || raw.length > D || new Set(raw.padStart(D, '0')).size < 2) { $('steps').textContent = `Entrez un nombre de ${D} chiffres, pas tous identiques.`; return; }
+  let x = v, out = [], g = 0; while (x !== K(D) && g < 10) { const [a, b, c] = kap(x, D); out.push(`${String(a).padStart(D, '0')} − ${String(b).padStart(D, '0')} = <b>${String(c).padStart(D, '0')}</b>`); x = c; g++; }
+  if (x === K(D) && !out.length) { const [a, b, c] = kap(x, D); out.push(`${a} − ${String(b).padStart(D, '0')} = <b>${c}</b> : il se reproduit !`); }
+  $('steps').innerHTML = out.join('<br>') + `<br>→ ${out.length} étape${out.length > 1 ? 's' : ''}`; }
+function hist() { const c = {}; let tot = 0; for (let v = 0; v < 10 ** D; v++) { const s = String(v).padStart(D, '0'); if (new Set(s).size < 2) continue; let x = v, g = 0; while (x !== K(D)) { x = kap(x, D)[2]; g++; } c[g] = (c[g] || 0) + 1; tot++; }
+  $('hist').innerHTML = Object.entries(c).map(([g, n]) => `<div class="bar"><span>${g} étape${g > 1 ? 's' : ''}</span><i style="width:${n / tot * 100 * 2.5}%"></i><b>${fr(n)}</b></div>`).join(''); }
+$('go').onclick = run; $('x').onkeydown = e => { if (e.key === 'Enter') run(); };
+$('rnd').onclick = () => { let v; do { v = R.int(10 ** D); } while (new Set(String(v).padStart(D, '0')).size < 2); $('x').value = String(v).padStart(D, '0'); run(); };
+$('d3').onclick = () => { D = D === 4 ? 3 : 4; $('d3').textContent = D === 4 ? 'Version à 3 chiffres' : 'Version à 4 chiffres'; $('x').maxLength = D; $('x').value = D === 4 ? '3524' : '352'; run(); hist(); };
+run(); hist();
+}
+</script>
+</body>
+</html>

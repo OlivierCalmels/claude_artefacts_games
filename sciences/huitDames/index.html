@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le problème des huit dames</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le problème des huit dames</h1>
+  <p class="sub">Placez 8 reines sur l'échiquier sans qu'aucune n'en menace une autre (ni sur la même ligne, ni sur la même colonne, ni sur une diagonale). Puis regardez l'ordinateur chercher par retour en arrière.</p>
+<div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <div class="stats"><div class="st"><b id="sQ">0</b><span>reines posées</span></div><div class="st"><b id="sS">0</b><span>essais de l'ordinateur</span></div></div>
+  <div class="ctl"><label class="row">Taille <input type="range" id="n" min="4" max="10" value="8"><b id="nv"></b></label></div>
+  <div class="ctl"><button id="solve">Chercher par retour en arrière</button><button class="ghost" id="clear">Vider</button></div>
+  <div class="note" id="msg">Touchez une case pour poser ou retirer une reine. Les cases menacées sont assombries.</div>
+  <h2>Le retour en arrière (backtracking)</h2>
+  <p>L'ordinateur pose une reine par ligne, dans la première colonne libre. Quand une ligne n'a plus aucune case possible, il revient à la ligne précédente et déplace sa reine d'un cran : c'est le <strong>retour en arrière</strong>. Il évite ainsi d'essayer les 4,4 milliards de façons de poser 8 reines sur 64 cases : il trouve la première solution en 876 essais.</p>
+  <p>Le problème des huit dames a été posé en 1848 par un joueur d'échecs allemand, Max Bezzel. Il a exactement 92 solutions, dont 12 vraiment différentes si l'on ne compte pas les rotations et symétries. Le retour en arrière est la méthode utilisée pour résoudre les sudokus, les mots croisés, les emplois du temps ou les problèmes de placement.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, n = 8, Q = [], gen = null, tries = 0, acc = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const attacks = (a, b) => a[0] === b[0] || a[1] === b[1] || Math.abs(a[0] - b[0]) === Math.abs(a[1] - b[1]);
+function* bt() { const cols = []; let r = 0, c = 0;
+  while (r >= 0 && r < n) { let placed = false;
+    for (; c < n; c++) { tries++; Q = cols.map((cc, i) => [i, cc]).concat([[r, c]]); yield; if (cols.every((cc, i) => cc !== c && Math.abs(cc - c) !== r - i)) { cols.push(c); placed = true; break; } }
+    if (placed) { r++; c = 0; } else { r--; c = cols.pop() + 1; } Q = cols.map((cc, i) => [i, cc]); yield; } }
+function info() { $('sQ').textContent = Q.length; $('sS').textContent = tries; const bad = Q.some((a, i) => Q.some((b, j) => i < j && attacks(a, b)));
+  if (!gen) $('msg').innerHTML = Q.length === n && !bad ? '<em>Bravo, c\'est une solution !</em>' : bad ? 'Deux reines se menacent (en rouge).' : 'Touchez une case pour poser ou retirer une reine. Les cases menacées sont assombries.'; }
+cv.addEventListener('pointerdown', e => { if (gen) return; const [x, y] = ptr(cv, e), S = Math.min(W, H), c = Math.floor((x - (W - S) / 2) / (S / n)), r = Math.floor((y - (H - S) / 2) / (S / n)); if (r < 0 || c < 0 || r >= n || c >= n) return;
+  const i = Q.findIndex(q => q[0] === r && q[1] === c); if (i >= 0) Q.splice(i, 1); else Q.push([r, c]); info(); });
+$('n').oninput = () => { n = +$('n').value; $('nv').textContent = n; Q = []; gen = null; tries = 0; info(); };
+$('clear').onclick = () => { Q = []; gen = null; tries = 0; info(); };
+$('solve').onclick = () => { Q = []; tries = 0; gen = bt(); $('msg').textContent = 'L\'ordinateur pose une reine par ligne et revient en arrière quand il est bloqué…'; };
+loop(dt => { if (!W) return;
+  if (gen) { acc += dt; while (acc > .03) { acc -= .03; const r = gen.next(); if (r.done || Q.length === n && Q.every((a, i) => Q.every((b, j) => i === j || !attacks(a, b)))) { gen = null; $('msg').innerHTML = `Solution trouvée en <em>${tries}</em> essais.`; break; } } info(); }
+  const S = Math.min(W, H), cs = S / n, ox = (W - S) / 2, oy = (H - S) / 2; ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H);
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) { const thr = Q.some(q => attacks(q, [r, c])); ctx.fillStyle = (r + c) % 2 ? (thr ? '#3a2818' : '#6b4a2a') : (thr ? '#6e5a40' : '#c99a5e'); ctx.fillRect(ox + c * cs, oy + r * cs, cs, cs); }
+  Q.forEach((a, i) => { const bad = Q.some((b, j) => i !== j && attacks(a, b)); ctx.fillStyle = bad ? '#ff6b57' : '#f3eadb'; ctx.font = `${cs * .72}px serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('♛', ox + (a[1] + .5) * cs, oy + (a[0] + .55) * cs); }); });
+$('n').oninput();
+}
+</script>
+</body>
+</html>

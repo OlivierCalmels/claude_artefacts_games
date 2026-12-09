@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Les ponts de Königsberg</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Les ponts de Königsberg</h1>
+  <p class="sub">La ville de Königsberg avait 7 ponts entre deux rives et deux îles. Peut-on faire une promenade qui passe une fois et une seule par chaque pont ? Touchez un quartier pour partir, puis les ponts pour les traverser.</p>
+<div class="board"><div class="fig" style="--ar:1.3"><canvas id="cv"></canvas></div></div>
+  <div class="stats"><div class="st"><b id="sU">0 / 7</b><span>ponts traversés</span></div></div>
+  <div class="ctl"><button class="ghost" id="reset">Recommencer la promenade</button><button class="ghost" id="add">Ajouter un 8<sup>e</sup> pont</button><button class="ghost" id="deg">Compter les ponts de chaque quartier</button></div>
+  <div class="note" id="msg">Touchez un quartier (rond) pour choisir votre départ.</div>
+  <h2>La réponse d'Euler</h2>
+  <p>En 1736, Leonhard Euler montre que c'est impossible, sans essayer tous les chemins. Il remplace chaque quartier par un point et chaque pont par un trait : c'est la naissance de la <strong>théorie des graphes</strong>. Au milieu d'une promenade, chaque fois qu'on entre dans un quartier, on doit en ressortir : les ponts y vont par paires. Seuls le départ et l'arrivée peuvent avoir un nombre impair de ponts.</p>
+  <p>Une telle promenade existe donc seulement si 0 ou 2 quartiers ont un nombre impair de ponts. À Königsberg, les quatre en ont un nombre impair (5, 3, 3 et 3) : c'est impossible. Ajoutez un 8<sup>e</sup> pont entre deux quartiers impairs, et la promenade devient possible, en partant d'un des deux quartiers restés impairs. Les graphes servent aujourd'hui aux GPS, aux réseaux sociaux, aux circuits électroniques et aux tournées des facteurs.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, E, used, at = -1, showDeg = false, extra = false;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const N = [[.42, .14, 'Rive nord'], [.42, .86, 'Rive sud'], [.32, .5, 'Île'], [.8, .5, 'Est']];
+function edges() { const e = [[0, 2, -.12], [0, 2, .12], [1, 2, -.12], [1, 2, .12], [0, 3, 0], [1, 3, 0], [2, 3, 0]]; if (extra) e.push([0, 1, .48]); return e; }
+function reset() { E = edges(); used = []; at = -1; $('msg').textContent = 'Touchez un quartier (rond) pour choisir votre départ.'; upd(); }
+const P = i => [N[i][0] * W, N[i][1] * H];
+function mid(e) { const [a, b, o] = e, [x1, y1] = P(a), [x2, y2] = P(b), mx = (x1 + x2) / 2, my = (y1 + y2) / 2, dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy); return [mx - dy / L * o * W * .5, my + dx / L * o * W * .5]; }
+const deg = i => E.filter(e => e[0] === i || e[1] === i).length;
+function upd() { $('sU').textContent = used.length + ' / ' + E.length;
+  if (used.length === E.length) $('msg').innerHTML = '<em>Réussi !</em> Tous les ponts traversés une seule fois.';
+  else if (at >= 0 && !E.some((e, i) => !used.includes(i) && (e[0] === at || e[1] === at))) $('msg').innerHTML = `Bloqué à « ${N[at][2]} » : il reste ${E.length - used.length} pont${E.length - used.length > 1 ? 's' : ''} non traversé${E.length - used.length > 1 ? 's' : ''}. ${extra ? '' : 'Ce n\'est pas votre faute : comptez les ponts de chaque quartier.'}`; }
+cv.addEventListener('pointerdown', ev => { const [x, y] = ptr(cv, ev);
+  if (at < 0) { const i = N.findIndex((_, k) => Math.hypot(x - P(k)[0], y - P(k)[1]) < 40); if (i >= 0) { at = i; $('msg').textContent = `Départ : ${N[i][2]}. Touchez un pont relié à ce quartier.`; } return; }
+  let best = -1, bd = 36; E.forEach((e, i) => { const [mx, my] = mid(e), d = Math.hypot(x - mx, y - my); if (d < bd && !used.includes(i) && (e[0] === at || e[1] === at)) { bd = d; best = i; } });
+  if (best < 0) return; used.push(best); at = E[best][0] === at ? E[best][1] : E[best][0]; $('msg').textContent = `Vous êtes à « ${N[at][2]} ».`; upd(); });
+$('reset').onclick = reset; $('add').onclick = () => { extra = !extra; $('add').innerHTML = extra ? 'Retirer le 8<sup>e</sup> pont' : 'Ajouter un 8<sup>e</sup> pont'; reset(); };
+$('deg').onclick = () => { showDeg = !showDeg; };
+loop(() => { if (!W) return; ctx.fillStyle = '#3d6b3a'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#2f6e9e'; ctx.beginPath(); ctx.moveTo(0, H * .33); ctx.bezierCurveTo(W * .3, H * .25, W * .6, H * .32, W, H * .3); ctx.lineTo(W, H * .7); ctx.bezierCurveTo(W * .6, H * .7, W * .3, H * .76, 0, H * .67); ctx.fill();
+  ctx.fillStyle = '#3d6b3a'; ctx.beginPath(); ctx.ellipse(W * .32, H * .5, W * .14, H * .1, 0, 0, 7); ctx.fill(); ctx.beginPath(); ctx.moveTo(W * .66, H * .5); ctx.lineTo(W, H * .38); ctx.lineTo(W, H * .62); ctx.fill();
+  E.forEach((e, i) => { const [x1, y1] = P(e[0]), [x2, y2] = P(e[1]), [mx, my] = mid(e); ctx.strokeStyle = used.includes(i) ? '#8fd18a' : '#c99a5e'; ctx.lineWidth = used.includes(i) ? 5 : 4; ctx.setLineDash(used.includes(i) ? [] : [2, 0]);
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.quadraticCurveTo(2 * mx - (x1 + x2) / 2, 2 * my - (y1 + y2) / 2, x2, y2); ctx.stroke();
+    ctx.fillStyle = used.includes(i) ? '#8fd18a' : '#f3eadb'; ctx.beginPath(); ctx.arc(mx, my, 9, 0, 7); ctx.fill(); ctx.fillStyle = '#16120e'; ctx.font = '700 11px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(used.includes(i) ? used.indexOf(i) + 1 : '', mx, my + .5); });
+  N.forEach((nd, i) => { const [x, y] = P(i); ctx.fillStyle = i === at ? '#6cc3e0' : '#e0b354'; ctx.beginPath(); ctx.arc(x, y, 15, 0, 7); ctx.fill();
+    ctx.fillStyle = '#16120e'; ctx.font = '700 12px Inter,sans-serif'; ctx.fillText(showDeg ? deg(i) : '', x, y + .5);
+    ctx.fillStyle = '#f3eadb'; ctx.font = '600 12px Inter,sans-serif'; ctx.fillText(nd[2] + (showDeg ? (deg(i) % 2 ? ' (impair)' : ' (pair)') : ''), x, y + (nd[1] < .5 ? -24 : 26)); }); });
+reset();
+}
+</script>
+</body>
+</html>

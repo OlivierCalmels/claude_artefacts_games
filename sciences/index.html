@@ -297,6 +297,16 @@ const ICON = {
   ceciteChangement: `<rect x='6' y='10' width='26' height='34' rx='3' fill='#2f4f3a'/><rect x='40' y='10' width='26' height='34' rx='3' fill='#2f4f3a'/><circle cx='19' cy='22' r='5' fill='${G}'/><circle cx='53' cy='22' r='5' fill='#2f4f3a'/><path d='M12 40h14M46 40h14' stroke='${I}' stroke-width='2'/>`,
   daltonisme: `${Array.from({length: 30}, (_, i) => { const a = i * 2.4, r = 3 + (i * 7) % 20; return `<circle cx='${36 + Math.cos(a) * r}' cy='${28 + Math.sin(a) * r * .9}' r='2.6' fill='${i % 3 ? '#c9a23a' : '#d0573a'}'/>`; }).join('')}`,
   bandesMach: `${[0,1,2,3,4,5,6,7].map(i => `<rect x='${4 + i * 8}' y='10' width='8' height='36' fill='rgb(${40 + i * 25},${40 + i * 25},${40 + i * 25})'/>`).join('')}`,
+  nim: `${[3,5,7].map((n, r) => Array.from({length: n}, (_, i) => `<rect x='${8 + i * 8}' y='${8 + r * 16}' width='3' height='12' rx='1' fill='${G}'/><circle cx='${9.5 + i * 8}' cy='${8 + r * 16}' r='2.2' fill='${C}'/>`).join('')).join('')}`,
+  josephe: `${Array.from({length: 12}, (_, i) => `<circle cx='${36 + Math.cos(i * .524) * 20}' cy='${28 + Math.sin(i * .524) * 20}' r='3.5' fill='${i === 8 ? V : i % 2 ? '#3d2e23' : G}'/>`).join('')}`,
+  huitDames: `${[0,1,2,3,4,5].map(r => [0,1,2,3,4,5].map(c => `<rect x='${12 + c * 8}' y='${4 + r * 8}' width='8' height='8' fill='${(r + c) % 2 ? '#6b4a2a' : '#c99a5e'}'/>`).join('')).join('')}${[[1,0],[3,1],[5,2],[0,3],[2,4],[4,5]].map(([c,r]) => `<circle cx='${16 + c * 8}' cy='${8 + r * 8}' r='2.8' fill='${C}'/>`).join('')}`,
+  konigsberg: `<path d='M0 24h72M0 36h72' stroke='#2f6e9e' stroke-width='6'/><circle cx='26' cy='30' r='6' fill='${G}'/><circle cx='56' cy='30' r='5' fill='${G}'/>${[[18,16,18,44],[32,16,32,44],[44,16,44,44]].map(([a,b,c,d]) => `<path d='M${a} ${b}V${d}' stroke='${I}' stroke-width='2'/>`).join('')}`,
+  kaprekar: `<text x='36' y='34' font-size='18' text-anchor='middle' fill='${G}' font-family='Spectral'>6174</text><path d='M14 42q22 10 44 0' stroke='${B}' stroke-width='2' fill='none'/>`,
+  regardeEtDis: `<text x='36' y='18' font-size='9' text-anchor='middle' fill='${I}' font-family='monospace'>1</text><text x='36' y='28' font-size='9' text-anchor='middle' fill='${I}' font-family='monospace'>11</text><text x='36' y='38' font-size='9' text-anchor='middle' fill='${G}' font-family='monospace'>21</text><text x='36' y='48' font-size='9' text-anchor='middle' fill='${C}' font-family='monospace'>1211</text>`,
+  dragon: `<path d='M10 40h8v-8h8v8h8v-8h-8v-8h8v-8h8v8h8' stroke='${G}' stroke-width='2.5' fill='none'/>`,
+  logistique: `${Array.from({length: 120}, (_, i) => { const r = 2.8 + i / 100; let x = .5; for (let k = 0; k < 60; k++) x = r * x * (1 - x); return `<circle cx='${6 + i * .5}' cy='${50 - x * 44}' r='.7' fill='${G}'/>`; }).join('')}`,
+  gateau: `<rect x='8' y='18' width='56' height='26' rx='4' fill='#8b5530'/><rect x='8' y='18' width='28' height='8' fill='#5a2a18'/><circle cx='48' cy='22' r='3' fill='${C}'/><circle cx='56' cy='22' r='3' fill='${C}'/><path d='M36 8v42' stroke='${I}' stroke-width='2' stroke-dasharray='3 2'/>`,
+  mariagesStables: `${[0,1,2].map(i => `<circle cx='16' cy='${12 + i * 16}' r='5' fill='${G}'/><circle cx='56' cy='${12 + i * 16}' r='5' fill='${B}'/>`).join('')}<path d='M21 12L51 28M21 28L51 44M21 44L51 12' stroke='${V}' stroke-width='2'/>`,
 };
 const GROUPS = [
   ['Chaleur et froid', [
@@ -559,6 +569,17 @@ const GROUPS = [
     ['ceciteChangement', 'Trouvez la différence… si vous pouvez', 'La cécité au changement : un gros détail disparaît sous vos yeux.'],
     ['daltonisme', 'Voir comme un daltonien', 'Les couleurs vues par les 8 % d\'hommes daltoniens.'],
     ['bandesMach', 'Les bandes de Mach', 'Des marches grises unies qui semblent dégradées.']]],
+  ['Maths à manipuler', [
+    ['nim', 'Le jeu de Nim', 'Battez l\'ordinateur… s\'il ne connaît pas le secret binaire.'],
+    ['josephe', 'Le problème de Josèphe', 'Où se placer dans le cercle pour être le dernier ?'],
+    ['huitDames', 'Le problème des huit dames', 'Placer 8 reines sans qu\'aucune ne menace une autre.'],
+    ['konigsberg', 'Les ponts de Königsberg', 'Traverser chaque pont une seule fois : le premier problème de graphes.'],
+    ['kaprekar', 'Le nombre magique 6174', 'Trier les chiffres, soustraire, recommencer : on tombe toujours sur 6174.'],
+    ['regardeEtDis', 'La suite « regarde et dis »', '1, 11, 21, 1211… une suite qu\'on lit à voix haute.'],
+    ['dragon', 'La courbe du dragon', 'Pliez une bande de papier en deux, encore et encore, puis dépliez.'],
+    ['logistique', 'Du calme au chaos', 'La suite logistique : une formule d\'une ligne devient imprévisible.'],
+    ['gateau', 'Partager un gâteau équitablement', '« Je coupe, tu choisis », et le couteau qui glisse.'],
+    ['mariagesStables', 'Les mariages stables', 'L\'algorithme de Gale et Shapley, prix Nobel d\'économie.']]],
   ['Codes et information', [
     ['cesar', 'Casser un message secret', 'Le code de César et l\'analyse des fréquences.'],
     ['hamming', 'Un message qui se répare', 'Le code de Hamming.'],
@@ -592,6 +613,7 @@ const KW = {
   'Développement': 'developpement dev programmation code informatique algorithme securite web base de donnees javascript git cache',
   'Encore des paradoxes': 'paradoxe contre intuitif surprise statistique biais relativite pourcentage moyenne election',
   'Encore des illusions': 'illusion perception oeil cerveau vision couleur daltonisme optique',
+  'Maths à manipuler': 'maths jeu strategie algorithme graphe fractale chaos nombre partage nim',
   'Codes et information': 'code chiffrement cryptographie secret informatique bits'
 };
 const EMO = {'Jamais vu': '✨', 'Au hasard': '🎲'};

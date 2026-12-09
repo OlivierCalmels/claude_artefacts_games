@@ -7,34 +7,64 @@
 <link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../commun.css">
 <script src="../commun.js"></script>
+<style>
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin:8px 0;font-size:14px}.legend span{display:inline-flex;align-items:center;gap:6px}.legend i{width:16px;height:16px;border-radius:4px;display:inline-block}
+.mixr{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3em;gap:8px;align-items:center;margin:4px 0;font-size:14px}.mixr input{width:100%}.mixr b{text-align:right}
+</style>
 </head>
 <body>
 <div class="wrap">
   <a class="back" href="../">← Sciences</a>
   <h1>Des quartiers qui se séparent tout seuls</h1>
-  <p class="sub">Deux groupes de voisins, chacun voulant seulement ne pas être trop minoritaire autour de lui. Une préférence modeste… qui produit des quartiers très séparés.</p>
+  <p class="sub">Des groupes de voisins (deux à quatre), chacun voulant seulement ne pas être trop minoritaire autour de lui. Une préférence modeste… qui produit des quartiers très séparés.</p>
   <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <div class="legend" id="leg"></div>
   <div class="ctl"><label class="row">Voisins semblables souhaités <input type="range" id="p" min="0" max="80" value="35"><b id="pv"></b></label></div>
-  <div class="ctl"><button id="reset">Mélanger</button><button class="ghost" id="play">Pause</button></div>
-  <div class="stats"><div class="st"><b id="sS">–</b><span>voisins semblables en moyenne</span></div><div class="st"><b id="sU">–</b><span>habitants insatisfaits</span></div></div>
+  <div class="ctl"><label class="row">Vitesse <input type="range" id="v" min="0" max="1" step="0.01" value="0.55"><b id="vv"></b></label></div>
+  <div class="ctl"><button id="play">Pause</button><button class="ghost" id="one">Un déménagement</button><button class="ghost" id="reset">Mélanger</button></div>
+  <div class="ctl"><label class="row">Types de voisins <select id="k"><option>2</option><option>3</option><option>4</option></select></label><label class="row">Cases vides <input type="range" id="e" min="3" max="30" value="10"><b id="ev"></b></label></div>
+  <div id="mix"></div>
+  <p class="hint">Les proportions s'appliquent au prochain mélange.</p>
+  <div class="stats"><div class="st"><b id="sS">–</b><span>voisins semblables en moyenne</span></div><div class="st"><b id="sU">–</b><span>habitants insatisfaits</span></div><div class="st"><b id="sM">0</b><span>déménagements</span></div></div>
   <h2>Micro-motifs, macro-comportements</h2>
   <p>En 1971, l'économiste Thomas Schelling (prix Nobel 2005) joue avec des pièces sur un échiquier. Chaque pièce est satisfaite si au moins un tiers de ses voisins sont de sa couleur ; sinon, elle déménage vers une case libre. Personne ne demande à vivre séparé : chacun accepte d'être largement minoritaire.</p>
   <p>Pourtant, à force de petits déménagements, la ville se découpe en grandes zones homogènes : au-delà de 70 % de voisins semblables. C'est l'exemple le plus célèbre d'émergence en sciences sociales : un résultat collectif que personne n'a voulu. Il ne dit pas pourquoi les gens se séparent dans la réalité (les causes sont nombreuses), mais il montre qu'il n'est pas nécessaire que chacun le veuille pour que cela arrive.</p>
-  <p class="hint">Grille de 50 × 50, 10 % de cases vides, voisinage de 8 cases. Déménagements au hasard (<code>crypto.getRandomValues</code>).</p>
+  <p>Essayez des proportions inégales : le groupe minoritaire est bien plus souvent insatisfait au départ, et c'est lui qui déménage le plus. Avec trois ou quatre groupes, la même exigence produit encore plus de déménagements, car chacun a moins de chances d'avoir des voisins semblables par hasard.</p>
+  <p class="hint">Grille de 50 × 50, voisinage de 8 cases. Un habitant insatisfait déménage vers une case vide tirée au hasard.</p>
 </div>
 <script>
 {
-const G = 50, cv = $('cv'); let W, H, g, p = .35, play = true;
+const G = 50, cv = $('cv'); let W, H, g, p = .35, play = true, acc = 0, moves = 0, flash = new Map();
 const ctx = fit(cv, (w, h) => { W = w; H = h; });
-function reset() { g = new Uint8Array(G * G); for (let i = 0; i < G * G; i++) { const r = R.rand(); g[i] = r < .1 ? 0 : r < .55 ? 1 : 2; } }
+const COL = ['', '#e0b354', '#6cc3e0', '#ff6b57', '#8fd18a'], NAME = ['', 'orange', 'bleu', 'rouge', 'vert'];
+let K = 2, share = [0, 50, 50, 50, 50];
+function legend() { $('leg').innerHTML = Array.from({length: K}, (_, t) => `<span><i style="background:${COL[t + 1]}"></i>Groupe ${NAME[t + 1]}</span>`).join('') +
+  '<span><i style="background:#16120e;border:1px solid #5a4426"></i>Case vide</span><span><i style="background:#888;box-shadow:inset 0 0 0 4px #888;position:relative"><b style="position:absolute;inset:5px;border-radius:50%;background:#16120e"></b></i>Point noir : insatisfait</span><span><i style="background:#fff"></i>Vient de déménager</span>'; }
+function mixUI() { $('mix').innerHTML = Array.from({length: K}, (_, t) => `<div class="mixr"><span style="color:${COL[t + 1]}">Part ${NAME[t + 1]}</span><input type="range" min="5" max="100" value="${share[t + 1]}" data-t="${t + 1}" aria-label="Part du groupe ${NAME[t + 1]}"><b id="sh${t + 1}"></b></div>`).join('');
+  $('mix').querySelectorAll('input').forEach(r => r.oninput = () => { share[+r.dataset.t] = +r.value; pct(); }); pct(); }
+function pct() { const tot = share.slice(1, K + 1).reduce((a, b) => a + b, 0); for (let t = 1; t <= K; t++) { const e = $('sh' + t); if (e) e.textContent = Math.round(share[t] / tot * 100) + ' %'; } }
+function reset() { const e = +$('e').value / 100, tot = share.slice(1, K + 1).reduce((a, b) => a + b, 0); g = new Uint8Array(G * G); moves = 0; flash.clear();
+  for (let i = 0; i < G * G; i++) { let r = R.rand(); if (r < e) { g[i] = 0; continue; } r = (r - e) / (1 - e) * tot; let t = 1; while (t < K && r > share[t]) { r -= share[t]; t++; } g[i] = t; } }
 function nb(i) { const x = i % G, y = (i / G) | 0; let s = 0, n = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { if (!dx && !dy) continue; const X = (x + dx + G) % G, Y = (y + dy + G) % G, v = g[Y * G + X]; if (v) { n++; if (v === g[i]) s++; } } return n ? s / n : 1; }
-loop(() => { if (!W || !g) return; let unhappy = [], empty = [], simSum = 0, cnt = 0; for (let i = 0; i < G * G; i++) { if (!g[i]) { empty.push(i); continue; } const s = nb(i); simSum += s; cnt++; if (s < p) unhappy.push(i); }
-  if (play) for (let k = 0; k < Math.min(60, unhappy.length); k++) { const a = unhappy[R.int(unhappy.length)], e = R.int(empty.length), b = empty[e]; if (!g[a]) continue; g[b] = g[a]; g[a] = 0; empty[e] = a; }
-  const s = Math.min(W, H) / G, ox = (W - s * G) / 2, oy = (H - s * G) / 2; ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H);
-  for (let i = 0; i < G * G; i++) { if (!g[i]) continue; ctx.fillStyle = g[i] === 1 ? '#e0b354' : '#6cc3e0'; ctx.fillRect(ox + (i % G) * s, oy + ((i / G) | 0) * s, s - .5, s - .5); }
-  $('sS').textContent = Math.round(simSum / cnt * 100) + ' %'; $('sU').textContent = Math.round(unhappy.length / cnt * 100) + ' %'; });
+function stats() { const unhappy = [], empty = []; let sim = 0, cnt = 0; for (let i = 0; i < G * G; i++) { if (!g[i]) { empty.push(i); continue; } const s = nb(i); sim += s; cnt++; if (s < p) unhappy.push(i); } return {unhappy, empty, sim: sim / cnt, cnt}; }
+function move(st) { if (!st.unhappy.length || !st.empty.length) return false; const a = st.unhappy[R.int(st.unhappy.length)], e = R.int(st.empty.length), b = st.empty[e]; g[b] = g[a]; g[a] = 0; st.empty[e] = a; flash.set(b, 1); moves++; return true; }
+// vitesse : de 1 déménagement par seconde à 600
+const rate = () => Math.round(Math.pow(600, +$('v').value));
+loop(dt => { if (!W || !g) return; let st = stats();
+  if (play) { acc += dt * rate(); let n = Math.floor(acc); acc -= n; while (n-- > 0) { if (!move(st)) break; if (n % 20 === 0) st = stats(); } }
+  const s = Math.min(W, H) / G, ox = (W - s * G) / 2, oy = (H - s * G) / 2, un = new Set(st.unhappy); ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H);
+  for (let i = 0; i < G * G; i++) { if (!g[i]) continue; const x = ox + (i % G) * s, y = oy + ((i / G) | 0) * s, f = flash.get(i);
+    ctx.fillStyle = COL[g[i]]; ctx.fillRect(x, y, s - .5, s - .5);
+    if (f) { ctx.fillStyle = `rgba(255,255,255,${f})`; ctx.fillRect(x, y, s - .5, s - .5); const nf = f - dt * 1.2; nf > 0 ? flash.set(i, nf) : flash.delete(i); }
+    if (un.has(i) && s > 5) { ctx.fillStyle = '#16120e'; ctx.beginPath(); ctx.arc(x + s / 2, y + s / 2, s * .16, 0, 7); ctx.fill(); } }
+  $('sS').textContent = Math.round(st.sim * 100) + ' %'; $('sU').textContent = Math.round(st.unhappy.length / st.cnt * 100) + ' %'; $('sM').textContent = fr(moves); });
 $('p').oninput = () => { p = $('p').value / 100; $('pv').textContent = $('p').value + ' %'; }; $('p').oninput();
-$('reset').onclick = reset; $('play').onclick = () => { play = !play; $('play').textContent = play ? 'Pause' : 'Reprendre'; }; reset();
+$('v').oninput = () => { const r = rate(); $('vv').textContent = r + ' / s'; }; $('v').oninput();
+$('e').oninput = () => { $('ev').textContent = $('e').value + ' %'; }; $('e').oninput();
+$('k').onchange = () => { K = +$('k').value; legend(); mixUI(); reset(); };
+$('reset').onclick = reset; $('play').onclick = () => { play = !play; $('play').textContent = play ? 'Pause' : 'Reprendre'; };
+$('one').onclick = () => { play = false; $('play').textContent = 'Reprendre'; move(stats()); };
+legend(); mixUI(); reset();
 }
 </script>
 </body>

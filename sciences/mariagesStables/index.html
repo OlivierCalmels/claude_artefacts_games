@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Les mariages stables</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+<style>
+.mt{display:grid;grid-template-columns:1fr 1fr;gap:8px}.side{display:grid;gap:5px}.who{background:var(--panel);border:1px solid var(--edge);border-radius:10px;padding:6px 8px;font-size:13px}.who b{font:700 15px Inter,sans-serif}.who .pr{font:12.5px ui-monospace,monospace;color:var(--mute)}.who .pr .cur{color:var(--ink);background:#e0b35444;border-radius:3px;padding:0 2px}.who .pr s{opacity:.5}.who.f{border-color:var(--green)}.who .with{float:right;font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Les mariages stables</h1>
+  <p class="sub">Cinq étudiants et cinq écoles (une place chacune) ont chacun leur classement. Comment les répartir pour que personne n'ait envie de « tricher » ensemble ? Suivez l'algorithme pas à pas.</p>
+  <div class="mt"><div class="side" id="A"></div><div class="side" id="B"></div></div>
+  <div class="note" id="msg"></div>
+  <div class="ctl"><button id="step">Étape suivante</button><button class="ghost" id="all">Jusqu'au bout</button><button class="ghost" id="swap">Ce sont les écoles qui proposent</button><button class="ghost" id="neu">Nouveaux classements</button></div>
+  <h2>Proposer, accepter provisoirement, refuser</h2>
+  <p>Chaque étudiant libre postule à l'école qu'il préfère parmi celles qui ne l'ont pas encore refusé. Chaque école garde <strong>provisoirement</strong> le meilleur candidat reçu jusqu'ici et refuse les autres, quitte à lâcher son candidat actuel si un meilleur arrive. On recommence jusqu'à ce que tout le monde soit placé.</p>
+  <p>David Gale et Lloyd Shapley ont prouvé en 1962 que le résultat est toujours <strong>stable</strong> : il n'existe aucun étudiant et aucune école qui se préféreraient mutuellement à ce qu'ils ont obtenu. Mieux, il est le meilleur possible pour le côté qui propose : essayez d'inverser les rôles. Shapley et Alvin Roth ont reçu le prix Nobel d'économie en 2012 pour ces travaux, utilisés pour affecter les internes en médecine aux hôpitaux, les élèves aux lycées à New York ou à Boston, et les reins dans les dons croisés.</p>
+</div>
+<script>
+{
+const NA = ['Ana', 'Ben', 'Chloé', 'Dan', 'Eva'], NB = ['École 1', 'École 2', 'École 3', 'École 4', 'École 5'];
+let pa, pb, swap = false, st;
+const shuf = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = R.int(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function neu() { pa = NA.map(() => shuf([0, 1, 2, 3, 4])); pb = NB.map(() => shuf([0, 1, 2, 3, 4])); start(); }
+function start() { const P = swap ? pb : pa; st = {next: P.map(() => 0), match: Array(5).fill(-1), held: Array(5).fill(-1), log: '', done: false}; $('msg').textContent = 'Appuyez sur « Étape suivante » : un candidat libre propose.'; render(); }
+function step() { const P = swap ? pb : pa, Q = swap ? pa : pb, nmP = swap ? NB : NA, nmQ = swap ? NA : NB; const i = st.match.findIndex(m => m < 0); if (i < 0) { st.done = true; return; }
+  const j = P[i][st.next[i]++], cur = st.held[j], rank = x => Q[j].indexOf(x);
+  if (cur < 0) { st.held[j] = i; st.match[i] = j; st.log = `${nmP[i]} propose à ${nmQ[j]}, qui accepte provisoirement.`; }
+  else if (rank(i) < rank(cur)) { st.held[j] = i; st.match[i] = j; st.match[cur] = -1; st.log = `${nmP[i]} propose à ${nmQ[j]}, qui le préfère à ${nmP[cur]} : ${nmP[cur]} redevient libre.`; }
+  else st.log = `${nmP[i]} propose à ${nmQ[j]}, qui refuse : elle garde ${nmP[cur]}.`;
+  if (st.match.every(m => m >= 0)) { st.done = true; st.log += ' Tout le monde est placé : le résultat est stable.'; } }
+function render() { const P = swap ? pb : pa, Q = swap ? pa : pb, nmP = swap ? NB : NA, nmQ = swap ? NA : NB;
+  const box = (name, prefs, nms, cur, k, with_) => `<div class="who${with_ >= 0 ? ' f' : ''}"><b>${name}</b>${with_ >= 0 ? `<span class="with">→ ${nms[with_].replace('École ', 'É')}</span>` : ''}<div class="pr">${prefs.map((x, t) => t < k ? `<s>${nms[x].replace('École ', 'É')}</s>` : x === cur ? `<span class="cur">${nms[x].replace('École ', 'É')}</span>` : nms[x].replace('École ', 'É')).join(' › ')}</div></div>`;
+  const left = P.map((pr, i) => box(nmP[i], pr, nmQ, st.match[i], st.match[i] >= 0 ? 0 : st.next[i], st.match[i]));
+  const right = Q.map((pr, j) => box(nmQ[j], pr, nmP, st.held[j], 0, st.held[j]));
+  $(swap ? 'B' : 'A').innerHTML = (swap ? '' : '') + left.join(''); $(swap ? 'A' : 'B').innerHTML = right.join('');
+  if (st.log) $('msg').innerHTML = st.log + (st.done ? ' ' + happiness() : ''); }
+function happiness() { const ra = NA.map((_, i) => { const s = swap ? pb.findIndex((_, j) => st.match[j] === i) : st.match[i]; return pa[i].indexOf(s) + 1; }), mean = ra.reduce((a, b) => a + b) / 5;
+  return `Les étudiants ont en moyenne leur choix n°<em>${fr(mean, 1)}</em>.`; }
+$('step').onclick = () => { if (!st.done) step(); render(); };
+$('all').onclick = () => { while (!st.done) step(); render(); };
+$('swap').onclick = () => { swap = !swap; $('swap').textContent = swap ? 'Ce sont les étudiants qui proposent' : 'Ce sont les écoles qui proposent'; start(); };
+$('neu').onclick = neu;
+neu();
+}
+</script>
+</body>
+</html>

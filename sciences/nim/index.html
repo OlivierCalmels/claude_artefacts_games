@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le jeu de Nim</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+<style>
+.heap{display:flex;align-items:center;gap:4px;min-height:64px;padding:6px 8px;border-radius:12px;background:var(--panel);border:1px solid var(--edge);margin:6px 0;flex-wrap:wrap}
+.heap .lbl{width:5.5em;color:var(--mute);font-size:13px;flex:none}
+.m{all:unset;cursor:pointer;width:14px;height:52px;position:relative;flex:none}
+.m::before{content:"";position:absolute;left:5px;top:10px;width:4px;height:40px;background:#e8c98e;border-radius:2px}
+.m::after{content:"";position:absolute;left:2px;top:2px;width:10px;height:12px;border-radius:50%;background:#d8322e}
+.m.sel::before{background:#8fd18a}.m.sel::after{background:#8fd18a}
+.bin{font:600 15px ui-monospace,monospace;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le jeu de Nim</h1>
+  <p class="sub">Chacun son tour, on prend autant d'allumettes qu'on veut, mais dans un seul tas. Celui qui prend la dernière allumette gagne. L'ordinateur joue parfaitement… quand vous lui laissez une chance.</p>
+  <div id="heaps"></div>
+  <div class="ctl"><button id="take" disabled>Prendre</button><button class="ghost" id="neu">Nouvelle partie</button></div>
+  <div class="ctl"><label class="row">Ordinateur <select id="lvl"><option value="1">imbattable</option><option value="0">débutant</option></select></label><button class="ghost" id="first">L'ordinateur commence</button></div>
+  <div class="note" id="msg">Touchez une allumette : elle et toutes celles à sa droite seront prises.</div>
+  <div class="ctl"><button class="ghost" id="sec">Montrer le secret</button></div>
+  <div class="note bin" id="bin" hidden></div>
+  <h2>Le secret : la somme de Nim</h2>
+  <p>Écrivez la taille de chaque tas en binaire et faites, colonne par colonne, un « ou exclusif » (XOR) : on compte les 1, et on note 1 si leur nombre est impair, 0 s'il est pair. C'est la <strong>somme de Nim</strong>. Si elle vaut 0 au moment où l'adversaire doit jouer, il est perdu : quoi qu'il fasse, la somme deviendra non nulle, et vous pourrez toujours la ramener à 0, jusqu'à prendre la dernière allumette.</p>
+  <p>Charles Bouton a publié cette solution complète en 1901. Elle est le point de départ du théorème de Sprague-Grundy : tout jeu de ce type (deux joueurs, information complète, sans hasard) se ramène à un tas de Nim. En 1951, l'ordinateur Nimrod jouait déjà à Nim devant le public d'un festival à Londres, et gagnait presque toujours.</p>
+</div>
+<script>
+{
+let H = [], sel = null, busy = false, show = false;
+function neu() { H = [3, 4, 5].map(n => n + R.int(3)); sel = null; busy = false; $('msg').textContent = 'À vous. Touchez une allumette : elle et toutes celles à sa droite seront prises.'; render(); }
+const xr = () => H.reduce((a, b) => a ^ b, 0);
+function render() {
+  $('heaps').innerHTML = H.map((n, h) => `<div class="heap"><span class="lbl">Tas ${h + 1} : ${n}</span>${Array.from({length: n}, (_, i) => `<button class="m${sel && sel[0] === h && i >= sel[1] ? ' sel' : ''}" data-h="${h}" data-i="${i}" aria-label="Allumette ${i + 1} du tas ${h + 1}"></button>`).join('')}</div>`).join('');
+  $('heaps').querySelectorAll('.m').forEach(b => b.onclick = () => { if (busy) return; sel = [+b.dataset.h, +b.dataset.i]; render(); });
+  $('take').disabled = !sel || busy; const w = Math.max(...H, 1).toString(2).length;
+  $('bin').innerHTML = H.map((n, i) => `Tas ${i + 1} : ${n.toString(2).padStart(w, '0')}  (${n})`).join('<br>') + `<br>XOR    : <b style="color:${xr() ? 'var(--curve)' : 'var(--green)'}">${xr().toString(2).padStart(w, '0')}</b> ${xr() ? '→ position gagnante pour celui qui joue' : '→ position perdante pour celui qui joue'}`;
+}
+function over(who) { if (H.every(n => n === 0)) { $('msg').innerHTML = who ? '<em>Vous avez gagné !</em> Rejouez contre l\'ordinateur imbattable…' : 'L\'ordinateur a pris la dernière allumette. Indice : montrez le secret.'; return true; } return false; }
+function cpu() { busy = true; render(); setTimeout(() => {
+  let h = -1, k = 1; const x = xr();
+  if (x && +$('lvl').value) { h = H.findIndex(n => (n ^ x) < n); k = H[h] - (H[h] ^ x); }
+  else { const nz = H.map((n, i) => n ? i : -1).filter(i => i >= 0); h = nz[R.int(nz.length)]; k = 1 + R.int(Math.min(H[h], 3)); }
+  H[h] -= k; busy = false; $('msg').textContent = `L'ordinateur prend ${k} allumette${k > 1 ? 's' : ''} dans le tas ${h + 1}. À vous.`; render(); over(false); }, 700); }
+$('take').onclick = () => { if (!sel) return; const [h, i] = sel; H[h] = i; sel = null; render(); if (!over(true)) cpu(); };
+$('neu').onclick = neu; $('first').onclick = () => { neu(); cpu(); };
+$('sec').onclick = () => { show = !show; $('bin').hidden = !show; $('sec').textContent = show ? 'Cacher le secret' : 'Montrer le secret'; };
+neu();
+}
+</script>
+</body>
+</html>

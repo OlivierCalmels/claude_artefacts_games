@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La suite « regarde et dis »</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+<style>
+.lines{font:600 16px ui-monospace,monospace;line-height:1.8;overflow-wrap:anywhere}.lines .say{color:var(--mute);font:400 13px Inter,sans-serif}.grp{border-radius:4px;padding:0 1px}.g0{background:#e0b35433}.g1{background:#6cc3e033}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La suite « regarde et dis »</h1>
+  <p class="sub">1, 11, 21, 1211, 111221… Quelle est la ligne suivante ? Indice : lisez la ligne précédente à voix haute.</p>
+  <div class="ctl"><input type="text" id="guess" placeholder="Votre réponse pour la ligne suivante" inputmode="numeric" aria-label="Votre réponse"><button id="check">Vérifier</button></div>
+  <div class="note lines" id="lines"></div>
+  <div class="ctl"><button id="next">Ligne suivante</button><button class="ghost" id="reset">Recommencer</button><label class="row" style="flex:1">Départ <input type="text" id="seed" value="1" maxlength="6" inputmode="numeric" style="max-width:6em"></label></div>
+  <div class="stats"><div class="st"><b id="sL">1</b><span>chiffres dans la dernière ligne</span></div><div class="st"><b id="sR">–</b><span>longueur ÷ longueur précédente</span></div></div>
+  <h2>Une suite qu'on « lit »</h2>
+  <p>Chaque ligne décrit la précédente : « 1211 » se lit « un 1, un 2, deux 1 », d'où « 111221 ». John Horton Conway l'a étudiée en 1986. En partant de 1, on ne voit jamais apparaître de chiffre supérieur à 3 : il faudrait quatre chiffres identiques à la suite, ce que la description ne peut pas produire.</p>
+  <p>Plus surprenant : la longueur des lignes est multipliée, à la longue, par une constante d'environ <strong>1,3036</strong>, la constante de Conway, racine d'un polynôme de degré 71. Il a montré que chaque ligne finit par se découper en 92 « éléments » qui évoluent séparément, et il les a nommés comme les éléments chimiques, de l'hydrogène à l'uranium.</p>
+</div>
+<script>
+{
+let L = [];
+const next = s => s.replace(/(\d)\1*/g, m => m.length + m[0]);
+const say = s => s.match(/(\d)\1*/g).map(m => `${['', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf'][m.length] || m.length} ${m[0]}`).join(', ');
+const mark = s => s.match(/(\d)\1*/g).map((m, i) => `<span class="grp g${i % 2}">${m}</span>`).join('');
+function render() { const show = L.slice(-14), off = L.length - show.length;
+  $('lines').innerHTML = show.map((s, i) => `${off + i + 1}. ${s.length > 400 ? mark(s.slice(0, 400)) + '…' : mark(s)}${i === show.length - 1 && s.length < 60 ? `<br><span class="say">se lit : « ${say(s)} »</span>` : ''}`).join('<br>');
+  const a = L[L.length - 1]; $('sL').textContent = fr(a.length); $('sR').textContent = L.length > 1 ? fr(a.length / L[L.length - 2].length, 4) : '–'; }
+function reset() { const s = $('seed').value.replace(/\D/g, '') || '1'; L = [s]; render(); }
+$('next').onclick = () => { if (L[L.length - 1].length > 2e5) return; L.push(next(L[L.length - 1])); render(); };
+$('reset').onclick = reset; $('seed').onchange = reset;
+$('check').onclick = () => { const g = $('guess').value.replace(/\D/g, ''), t = next(L[L.length - 1]); $('guess').value = ''; L.push(t); render();
+  $('lines').innerHTML += `<br><span class="say">${g === t ? 'Bravo, c\'est juste !' : 'Votre réponse : ' + (g || '—') + '. Lisez la ligne d\'avant à voix haute.'}</span>`; };
+reset(); for (let i = 0; i < 4; i++) $('next').onclick();
+}
+</script>
+</body>
+</html>

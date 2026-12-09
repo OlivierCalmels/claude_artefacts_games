@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Partager un gâteau équitablement</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Partager un gâteau équitablement</h1>
+  <p class="sub">Un gâteau moitié chocolat, moitié fraises. Vous aimez surtout le chocolat ; votre frère, surtout les fraises. Comment couper pour que chacun pense avoir au moins sa juste part ?</p>
+<div class="board"><div class="fig" style="--ar:2.2"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button id="m2" class="on">À deux : je coupe, tu choisis</button><button class="ghost" id="m3">À trois : le couteau qui glisse</button></div>
+  <div id="two"><div class="ctl"><label class="row">Où couper ? <input type="range" id="cut" min="0.05" max="0.95" step="0.005" value="0.5"></label><button id="choose">Mon frère choisit</button></div></div>
+  <div id="three" hidden><div class="ctl"><button id="slide">Faire glisser le couteau</button></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Équitable ne veut pas dire égal</h2>
+  <p><strong>Je coupe, tu choisis</strong> : celui qui coupe a intérêt à faire deux parts qui valent autant <em>pour lui</em>, puisqu'il aura la moins bonne. Celui qui choisit prend celle qu'il préfère, donc au moins la moitié <em>à ses yeux</em>. Chacun estime avoir au moins 50 %, même si les parts sont de tailles très différentes. Mieux : comme les goûts diffèrent, les deux peuvent penser avoir plus de la moitié.</p>
+  <p>À trois, la méthode du <strong>couteau qui glisse</strong> (Dubins et Spanier, 1961) : un couteau avance lentement sur le gâteau. Dès que la part à gauche du couteau vaut un tiers pour quelqu'un, il crie « stop » et la prend. On recommence avec les autres. Ces méthodes servent pour les héritages, le partage de territoires ou la répartition de créneaux, et la recherche du partage « sans jalousie » (personne ne préfère la part d'un autre) a occupé les mathématiciens jusqu'à une solution générale en 2016.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, mode = 2, cut = .5, chosen = null, slide = null;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+// goûts : densité de valeur le long du gâteau (0 = côté chocolat, 1 = côté fraises)
+const PEOPLE = [['Vous', x => x < .5 ? 3 : 1, '#e0b354'], ['Votre frère', x => x < .5 ? 1 : 3, '#ff6b57'], ['Votre sœur', x => 1 + 2 * Math.abs(x - .5), '#6cc3e0']];
+const val = (p, a, b) => { let s = 0, t = 0; for (let i = 0; i < 400; i++) { const x = (i + .5) / 400, v = PEOPLE[p][1](x); t += v; if (x >= a && x < b) s += v; } return s / t; };
+function draw2() { cut = +$('cut').value; if (chosen === null) $('msg').innerHTML = `Pour vous, la part de gauche vaut <em>${fr(val(0, 0, cut) * 100, 0)} %</em> et celle de droite <em>${fr(val(0, cut, 1) * 100, 0)} %</em>. Coupez pour que les deux vous conviennent autant.`; }
+$('cut').oninput = () => { chosen = null; draw2(); };
+$('choose').onclick = () => { const l = val(1, 0, cut), r = val(1, cut, 1); chosen = l >= r ? 0 : 1; const mine = chosen ? val(0, 0, cut) : val(0, cut, 1), his = Math.max(l, r);
+  $('msg').innerHTML = `Votre frère prend la part de ${chosen ? 'droite' : 'gauche'} (elle vaut ${fr(his * 100, 0)} % pour lui). Il vous reste une part qui vaut <em>${fr(mine * 100, 0)} %</em> pour vous. ${mine >= .495 ? 'Chacun a au moins la moitié à ses yeux.' : 'Vous avez moins de la moitié : il fallait couper là où les deux parts vous semblent égales.'}`; };
+$('slide').onclick = () => { slide = {x: 0, start: 0, left: [0, 1, 2], parts: []}; $('msg').textContent = 'Le couteau avance…'; };
+function step3(dt) { const s = slide; if (!s || s.left.length <= 1) return; s.x += dt * .12;
+  for (const p of s.left) if (val(p, s.start, s.x) >= 1 / 3) { s.parts.push([p, s.start, s.x]); s.left = s.left.filter(q => q !== p); s.start = s.x;
+    if (s.left.length === 1) { s.parts.push([s.left[0], s.start, 1]); $('msg').innerHTML = s.parts.map(([q, a, b]) => `${PEOPLE[q][0]} : ${fr(val(q, a, b) * 100, 0)} % à ses yeux`).join(' · ') + '. Chacun a au moins un tiers.'; s.left = []; } else $('msg').innerHTML = `<em>Stop !</em> crie ${PEOPLE[p][0].toLowerCase()}. Le couteau repart pour les autres.`; break; } }
+$('m2').onclick = () => { mode = 2; $('m2').className = 'on'; $('m3').className = 'ghost'; $('two').hidden = false; $('three').hidden = true; slide = null; chosen = null; draw2(); };
+$('m3').onclick = () => { mode = 3; $('m3').className = 'on'; $('m2').className = 'ghost'; $('two').hidden = true; $('three').hidden = false; $('msg').textContent = 'Vous aimez le chocolat, votre frère les fraises, votre sœur les bords.'; };
+loop(dt => { if (!W) return; if (mode === 3) step3(dt); ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); const x0 = 16, x1 = W - 16, y0 = H * .25, y1 = H * .85, X = v => x0 + v * (x1 - x0);
+  ctx.fillStyle = '#5a2a18'; ctx.fillRect(X(0), y0, X(.5) - X(0), y1 - y0); ctx.fillStyle = '#e8b7a0'; ctx.fillRect(X(.5), y0, X(1) - X(.5), y1 - y0);
+  for (let i = 0; i < 14; i++) { ctx.fillStyle = '#d8322e'; ctx.beginPath(); ctx.arc(X(.55 + (i % 7) * .063), y0 + (y1 - y0) * (.3 + Math.floor(i / 7) * .4), 7, 0, 7); ctx.fill(); }
+  for (let i = 0; i < 10; i++) { ctx.fillStyle = '#3a1a0c'; ctx.fillRect(X(.04 + (i % 5) * .09), y0 + (y1 - y0) * (.25 + Math.floor(i / 5) * .4), 14, 8); }
+  const knife = v => { ctx.strokeStyle = '#f3eadb'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(X(v), y0 - 12); ctx.lineTo(X(v), y1 + 6); ctx.stroke(); };
+  if (mode === 2) { knife(cut); if (chosen !== null) { ctx.fillStyle = 'rgba(255,107,87,.35)'; ctx.fillRect(chosen ? X(cut) : X(0), y0, chosen ? X(1) - X(cut) : X(cut) - X(0), y1 - y0); ctx.fillStyle = '#ff6b57'; ctx.font = '600 13px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText('frère', chosen ? (X(cut) + X(1)) / 2 : (X(0) + X(cut)) / 2, y0 - 6); } }
+  else if (slide) { slide.parts.forEach(([q, a, b]) => { ctx.fillStyle = PEOPLE[q][2] + '55'; ctx.fillRect(X(a), y0, X(b) - X(a), y1 - y0); ctx.fillStyle = PEOPLE[q][2]; ctx.font = '600 13px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText(PEOPLE[q][0], (X(a) + X(b)) / 2, y0 - 6); knife(b); }); if (slide.left.length > 1) knife(slide.x); }
+  ctx.fillStyle = '#bfae98'; ctx.font = '12px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText('chocolat', X(0), H - 4); ctx.textAlign = 'right'; ctx.fillText('fraises', X(1), H - 4); });
+draw2();
+}
+</script>
+</body>
+</html>

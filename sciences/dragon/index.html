@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La courbe du dragon</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La courbe du dragon</h1>
+  <p class="sub">Pliez une bande de papier en deux, toujours dans le même sens, plusieurs fois. Dépliez-la en laissant chaque pli à angle droit : un dragon apparaît.</p>
+<div class="board"><div class="fig" style="--ar:1.2"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Nombre de pliages <input type="range" id="n" min="1" max="15" value="10"><b id="nv"></b></label></div>
+  <div class="ctl"><label class="row">Ouverture des plis <input type="range" id="a" min="0" max="90" value="90"><b id="av"></b></label></div>
+  <div class="ctl"><button id="play">Déplier en animation</button><button class="ghost" id="four">Quatre dragons</button></div>
+  <h2>Une fractale de papier</h2>
+  <p>Chaque pliage double le nombre de segments : 10 pliages donnent 1 024 segments. La suite des plis (vers la gauche ou vers la droite) suit une règle simple, la « suite de pliage du papier » : chaque nouvelle moitié est l'ancienne, retournée et inversée. Dépliée à angle droit, la bande ne se croise jamais elle-même, même après des milliers de plis.</p>
+  <p>Découverte par des physiciens de la NASA (John Heighway, Bruce Banks, William Harter) dans les années 1960, la courbe a été popularisée par Martin Gardner et figure en tête de chapitre du roman <em>Jurassic Park</em>. Quatre dragons placés tête-bêche autour d'un point recouvrent le plan sans trou ni chevauchement : essayez.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, anim = false, four = false;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+function folds(n) { let s = []; for (let i = 0; i < n; i++) s = s.concat([1], s.slice().reverse().map(x => -x)); return s; }
+let cache = {};
+loop(dt => { if (!W) return; if (anim) { let a = +$('a').value + dt * 25; if (a >= 90) { a = 90; anim = false; } $('a').value = a; $('av').textContent = Math.round(a) + '°'; }
+  const n = +$('n').value, t = folds(n), ang = (180 - +$('a').value) * Math.PI / 180;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H);
+  const reps = four ? 4 : 1, COLS = ['#e0b354', '#6cc3e0', '#ff6b57', '#8fd18a'];
+  // points de la courbe
+  const pts = [[0, 0]]; let x = 0, y = 0, d = 0; x += 1; pts.push([x, y]); for (const s of t) { d += s * ang; x += Math.cos(d); y += Math.sin(d); pts.push([x, y]); }
+  let minx = 1e9, maxx = -1e9, miny = 1e9, maxy = -1e9; const all = [];
+  for (let r = 0; r < reps; r++) { const c = Math.cos(r * Math.PI / 2), s = Math.sin(r * Math.PI / 2), P = pts.map(([px, py]) => [px * c - py * s, px * s + py * c]); all.push(P); P.forEach(([px, py]) => { minx = Math.min(minx, px); maxx = Math.max(maxx, px); miny = Math.min(miny, py); maxy = Math.max(maxy, py); }); }
+  const sc = Math.min((W - 20) / (maxx - minx || 1), (H - 20) / (maxy - miny || 1)), ox = (W - (maxx - minx) * sc) / 2 - minx * sc, oy = (H - (maxy - miny) * sc) / 2 - miny * sc;
+  all.forEach((P, r) => { ctx.strokeStyle = COLS[r]; ctx.lineWidth = Math.max(1, Math.min(3, sc * .35)); ctx.beginPath(); P.forEach(([px, py], i) => i ? ctx.lineTo(ox + px * sc, oy + py * sc) : ctx.moveTo(ox + px * sc, oy + py * sc)); ctx.stroke(); }); });
+$('n').oninput = () => $('nv').textContent = $('n').value + ' (' + fr(2 ** +$('n').value) + ' segments)'; $('n').oninput();
+$('a').oninput = () => { anim = false; $('av').textContent = $('a').value + '°'; }; $('a').oninput();
+$('play').onclick = () => { $('a').value = 0; anim = true; };
+$('four').onclick = () => { four = !four; $('four').textContent = four ? 'Un seul dragon' : 'Quatre dragons'; };
+}
+</script>
+</body>
+</html>

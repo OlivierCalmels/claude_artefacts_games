@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Du calme au chaos : la suite logistique</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Du calme au chaos : la suite logistique</h1>
+  <p class="sub">Une population de l'année suivante vaut r × x × (1 − x) : elle grandit, mais la place manque quand elle devient trop grande. Faites varier r et regardez la population se stabiliser, osciller… puis devenir chaotique.</p>
+  <div class="board"><div class="fig" style="--ar:1.6"><canvas id="cv"></canvas></div></div>
+  <div class="board"><div class="fig" style="--ar:2.2"><canvas id="cv2"></canvas></div></div>
+  <div class="ctl"><label class="row">Taux de croissance r <input type="range" id="r" min="2.4" max="4" step="0.001" value="3.2"><b id="rv"></b></label></div>
+  <div class="ctl"><button class="ghost" data-r="2.8">Stable</button><button class="ghost" data-r="3.2">2 valeurs</button><button class="ghost" data-r="3.5">4 valeurs</button><button class="ghost" data-r="3.83">Fenêtre de 3</button><button class="ghost" data-r="3.9">Chaos</button></div>
+  <div class="note" id="msg"></div>
+  <h2>Le doublement de période</h2>
+  <p>En haut, le diagramme de bifurcation : pour chaque r (en abscisse), les valeurs où la population finit par s'installer. Jusqu'à r = 3, une seule valeur. Puis la population oscille entre 2 valeurs, puis 4, 8, 16… de plus en plus vite. À partir de r ≈ 3,57, c'est le <strong>chaos</strong> : la population ne se répète jamais, et deux départs presque identiques divergent complètement. En bas, les années successives pour le r choisi.</p>
+  <p>Le biologiste Robert May a montré en 1976 qu'une équation aussi simple pouvait produire un comportement aussi complexe, ce qui a bouleversé l'écologie. Mitchell Feigenbaum a ensuite découvert que les doublements s'enchaînent avec un rapport constant, 4,669…, le même pour une foule d'autres systèmes : robinets qui gouttent, circuits électriques, fluides chauffés. Dans le chaos se cachent des fenêtres d'ordre, comme le cycle de 3 vers r = 3,83.</p>
+</div>
+<script>
+{
+const cv = $('cv'), cv2 = $('cv2'); let W, H, W2, H2, bif = null;
+const ctx = fit(cv, (w, h) => { W = w; H = h; bif = null; }), c2 = fit(cv2, (w, h) => { W2 = w; H2 = h; });
+function makeBif() { const off = document.createElement('canvas'), d = cv.width / W; off.width = cv.width; off.height = cv.height; const o = off.getContext('2d'); o.fillStyle = '#16120e'; o.fillRect(0, 0, off.width, off.height); o.fillStyle = 'rgba(224,179,84,.35)';
+  for (let px = 0; px < off.width; px++) { const r = 2.4 + px / off.width * 1.6; let x = .5; for (let k = 0; k < 300; k++) x = r * x * (1 - x); for (let k = 0; k < 160; k++) { x = r * x * (1 - x); o.fillRect(px, (1 - x) * off.height, 1, 1); } } return off; }
+loop(() => { if (!W || !W2) return; if (!bif) bif = makeBif(); const r = +$('r').value; $('rv').textContent = fr(r, 3);
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(bif, 0, 0); ctx.restore();
+  const X = (r - 2.4) / 1.6 * W; ctx.strokeStyle = '#6cc3e0'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(X, 0); ctx.lineTo(X, H); ctx.stroke();
+  // série temporelle
+  c2.fillStyle = '#16120e'; c2.fillRect(0, 0, W2, H2); let x = .2, y = .2 + 1e-4; const N = 60; const pts = [], pts2 = [];
+  for (let k = 0; k < N; k++) { pts.push(x); pts2.push(y); x = r * x * (1 - x); y = r * y * (1 - y); }
+  for (const [p, col] of [[pts2, 'rgba(255,107,87,.7)'], [pts, '#e0b354']]) { c2.strokeStyle = col; c2.lineWidth = 2; c2.beginPath(); p.forEach((v, k) => { const px = 10 + k / (N - 1) * (W2 - 20), py = H2 - 10 - v * (H2 - 20); k ? c2.lineTo(px, py) : c2.moveTo(px, py); }); c2.stroke(); }
+  c2.fillStyle = '#bfae98'; c2.font = '11px Inter,sans-serif'; c2.fillText('années →  (rouge : départ décalé d\'un dix-millième)', 12, 14); });
+function msg() { const r = +$('r').value; let x = .5; for (let k = 0; k < 2000; k++) x = r * x * (1 - x); const s = new Set(); for (let k = 0; k < 64; k++) { x = r * x * (1 - x); s.add(x.toFixed(4)); }
+  $('msg').innerHTML = s.size === 1 ? 'La population se <em>stabilise</em> sur une seule valeur.' : s.size <= 16 ? `La population <em>oscille entre ${s.size} valeurs</em>, d'une année à l'autre.` : 'Régime <em>chaotique</em> : la population ne se répète jamais, et la courbe rouge, partie d\'un point presque identique, finit par n\'avoir plus rien à voir.'; }
+$('r').oninput = msg; document.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { $('r').value = b.dataset.r; msg(); }); msg();
+}
+</script>
+</body>
+</html>
