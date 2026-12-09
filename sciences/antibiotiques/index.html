@@ -28,8 +28,8 @@ const cv = $('cv'); let W, H, B = [], treat = false, day = 0, t = 0;
 const ctx = fit(cv, (w, h) => { W = w; H = h; });
 function reset() { B = Array.from({length: 400}, () => ({x: R.rand(), y: R.rand(), r: Math.max(0, Math.min(1, .15 + R.gauss() * .1))})); treat = false; day = 0; $('msg').textContent = 'Une infection s\'installe. Commencez le traitement.'; }
 loop(dt => { if (!W) return; t += dt; if (t > .1) { t = 0; if (treat) day += .1;
-    B = B.filter(b => !(treat && R.rand() < .09 * Math.max(0, 1 - b.r * 1.6)));
-    const room = 600 - B.length; if (room > 0) { const kids = []; B.forEach(b => { if (R.rand() < .05 * room / 600) kids.push({x: Math.min(.99, Math.max(.01, b.x + (R.rand() - .5) * .05)), y: Math.min(.99, Math.max(.01, b.y + (R.rand() - .5) * .05)), r: Math.max(0, Math.min(1, b.r + R.gauss() * .03))}); }); B.push(...kids); }
+    B = B.filter(b => !(treat && R.rand() < .09 * Math.max(.04, 1 - b.r * 1.4)));
+    const room = 600 - B.length; if (room > 0) { const kids = []; B.forEach(b => { if (R.rand() < .05 * room / 600 * (treat ? .12 : 1)) kids.push({x: Math.min(.99, Math.max(.01, b.x + (R.rand() - .5) * .05)), y: Math.min(.99, Math.max(.01, b.y + (R.rand() - .5) * .05)), r: Math.max(0, Math.min(1, b.r + R.gauss() * .03))}); }); B.push(...kids); }
     if (treat && B.length === 0) { treat = false; $('msg').innerHTML = `Traitement complet : <em>toutes les bactéries ont été éliminées</em> en ${fr(day, 0)} jours.`; } }
   ctx.fillStyle = '#f2e8e0'; ctx.fillRect(0, 0, W, H); if (treat) { ctx.fillStyle = 'rgba(120,180,255,.12)'; ctx.fillRect(0, 0, W, H); }
   B.forEach(b => { ctx.fillStyle = `hsl(${120 - b.r * 120},70%,${45 - b.r * 10}%)`; ctx.beginPath(); ctx.ellipse(b.x * W, b.y * H, 5, 2.6, b.x * 9, 0, 7); ctx.fill(); });
