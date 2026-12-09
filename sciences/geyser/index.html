@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Comment fonctionne un geyser</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Comment fonctionne un geyser</h1>
+  <p class="sub">Un geyser est une colonne d'eau chauffée par le bas. Au fond, la pression empêche l'eau de bouillir, jusqu'à un point de bascule. Chauffez et attendez l'éruption.</p>
+  <div class="board"><div class="fig" style="--ar:1.3"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Flux de chaleur volcanique <input type="range" id="q" min="1" max="10" step="1" value="5"><b id="qv"></b></label></div>
+  <div class="stats"><div class="st"><b id="sT">–</b><span>température au fond</span></div><div class="st"><b id="sB">–</b><span>ébullition au fond à</span></div><div class="st"><b id="sP">–</b><span>intervalle entre éruptions</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Une cocotte-minute naturelle</h2>
+  <p>Sous un geyser, un conduit étroit rempli d'eau descend vers des roches chauffées par le magma. Au fond, le poids de la colonne d'eau augmente la pression : l'eau peut y dépasser largement 100 °C sans bouillir (environ 140 °C sous 30 m d'eau). Elle se réchauffe lentement, jusqu'à ce qu'une bulle de vapeur se forme et soulève la colonne. Un peu d'eau déborde en haut, la pression baisse au fond, et toute l'eau surchauffée se met à bouillir d'un coup : la vapeur projette la colonne en l'air.</p>
+  <p>Puis le conduit se remplit d'eau plus froide et le cycle recommence. Comme le temps de chauffe dépend surtout du flux de chaleur et du volume du conduit, certains geysers sont étonnamment réguliers : Old Faithful, dans le parc de Yellowstone, entre en éruption toutes les 60 à 110 minutes environ.</p>
+  <p class="hint">Conduit de 30 m. Température d'ébullition en fonction de la profondeur (pression hydrostatique). Temps accéléré.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, Tz = new Array(30).fill(20), st = 0, et = 0, t = 0, last = 0, period = 0, drops = [];
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const Tb = z => 100 + 41 * Math.log(1 + z * .0968) / Math.log(1 + 30 * .0968) * 1.02;
+loop(dt => {
+  if (!W) return; const qh = +$('q').value; $('qv').textContent = qh; const sd = Math.min(dt, .03) * 600; t += sd;
+  if (st === 0) { for (let z = 0; z < 30; z++) { const heat = z > 22 ? qh * .0035 : 0; Tz[z] += heat * sd + (z > 0 ? (Tz[z - 1] - Tz[z]) * .002 * sd : 0) + (z < 29 ? (Tz[z + 1] - Tz[z]) * .02 * sd : 0); Tz[z] = Math.min(Tz[z], Tb(z) + 1); } if (Tz[0] > 99) Tz[0] = 99; if (Tz.some((T, z) => z > 5 && T >= Tb(z))) { st = 1; et = 0; if (last) period = t - last; last = t; } }
+  else { et += dt; if (R.rand() < .9) for (let k = 0; k < 6; k++) drops.push({x: (R.rand() - .5) * 10, y: 0, vx: (R.rand() - .5) * 40, vy: -260 - R.rand() * 120 * (1 - et / 4), l: 2}); if (et > 4) { st = 0; Tz = Tz.map((_, z) => 30 + z * 1.5); } }
+  drops.forEach(d => { d.x += d.vx * dt; d.y += d.vy * dt; d.vy += 300 * dt; d.l -= dt; }); drops = drops.filter(d => d.l > 0 && d.y < 5);
+  $('sT').textContent = fr(Tz[29], 0) + ' °C'; $('sB').textContent = fr(Tb(29), 0) + ' °C'; $('sP').textContent = period ? fr(period / 60, 0) + ' min' : '–';
+  $('msg').innerHTML = st ? '<em>Éruption !</em> La pression a chuté, l\'eau surchauffée se vaporise d\'un coup.' : Tz[29] > 105 ? `L'eau au fond est à ${fr(Tz[29], 0)} °C mais <em>ne bout pas</em> : le poids de l'eau au-dessus l'en empêche.` : 'Le conduit se réchauffe par le bas…';
+  const cx = W * .35, top = H * .35, bot = H * .95, cw = W * .06, zy = z => top + (bot - top) * z / 29;
+  ctx.fillStyle = '#9ac0e0'; ctx.fillRect(0, 0, W, top); ctx.fillStyle = '#6a5a48'; ctx.fillRect(0, top, W, H - top); ctx.fillStyle = '#ff7040'; ctx.fillRect(0, bot - 6, W * .7, 6);
+  for (let z = 0; z < 30; z++) { const T = st ? 100 : Tz[z], f = Math.min(1, (T - 20) / 130); ctx.fillStyle = `rgb(${60 + f * 190},${100 - f * 30},${200 - f * 160})`; ctx.fillRect(cx - cw / 2, zy(z), cw, (bot - top) / 29 + 1); }
+  if (st) { ctx.fillStyle = 'rgba(255,255,255,.6)'; for (let k = 0; k < 20; k++) { ctx.beginPath(); ctx.arc(cx + (R.rand() - .5) * cw, top + R.rand() * (bot - top), 2 + R.rand() * 3, 0, 7); ctx.fill(); } }
+  drops.forEach(d => { ctx.fillStyle = 'rgba(230,240,255,.8)'; ctx.fillRect(cx + d.x, top + d.y, 3, 3); }); if (st) { ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.arc(cx, top - H * .25, W * .08, 0, 7); ctx.fill(); }
+  const gx = W * .6, gw = W * .35, X = T => gx + (T - 20) / 140 * gw; ctx.strokeStyle = '#ff6b57'; ctx.lineWidth = 2; ctx.setLineDash([4, 4]); ctx.beginPath(); for (let z = 0; z < 30; z++) { z ? ctx.lineTo(X(Tb(z)), zy(z)) : ctx.moveTo(X(Tb(z)), zy(z)); } ctx.stroke(); ctx.setLineDash([]);
+  ctx.strokeStyle = '#e0b354'; ctx.beginPath(); for (let z = 0; z < 30; z++) { const T = st ? 100 : Tz[z]; z ? ctx.lineTo(X(T), zy(z)) : ctx.moveTo(X(T), zy(z)); } ctx.stroke();
+  ctx.fillStyle = '#f3eadb'; ctx.font = '10px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText('ébullition', X(Tb(4)) + 4, zy(4)); ctx.fillStyle = '#e0b354'; ctx.fillText('eau', X(Tz[15]) + 4, zy(15));
+});
+}
+</script>
+</body>
+</html>

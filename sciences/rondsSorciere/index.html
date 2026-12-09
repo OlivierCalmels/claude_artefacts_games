@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Les ronds de sorcière</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Les ronds de sorcière</h1>
+  <p class="sub">Dans les prés, des champignons poussent parfois en cercle parfait, et le cercle s'agrandit d'année en année. Tout part d'une seule spore. Semez-la.</p>
+  <div class="board"><div class="fig" style="--ar:1.3"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button id="go">Faire passer les saisons</button><button class="ghost" id="rain">Pluie d'automne</button><button class="ghost" id="rst">Nouvelle prairie</button></div>
+  <div class="hint">Touchez la prairie pour y déposer une spore.</div>
+  <div class="stats"><div class="st"><b id="sY">–</b><span>années</span></div><div class="st"><b id="sD">–</b><span>diamètre du cercle</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Un front qui s'éloigne de son point de départ</h2>
+  <p>Le champignon vit surtout sous terre, sous forme d'un réseau de filaments, le mycélium. Parti d'une spore, il s'étend dans toutes les directions à la même vitesse, en consommant la matière organique du sol. Au centre, il a épuisé sa nourriture et dépérit : seul subsiste un anneau vivant qui s'élargit, de quelques centimètres à un mètre par an selon les espèces. Les champignons, ses organes de reproduction, sortent sur cet anneau après les pluies.</p>
+  <p>Souvent, l'herbe est plus verte juste à l'extérieur du cercle, là où le mycélium libère de l'azote en décomposant la matière, et plus jaune sur l'anneau lui-même. Certains ronds, en France, ont plusieurs siècles et des centaines de mètres de diamètre. Les légendes y voyaient la trace de danses de fées ou de sorcières.</p>
+  <p class="hint">Automate cellulaire : le mycélium colonise les cases voisines riches en nourriture, épuise sa case, puis meurt.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, G = 120, food, my, age, run = false, yr = 0, rain = 0, seeds = [];
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+function reset() { food = new Float32Array(G * G).fill(1); my = new Uint8Array(G * G); age = new Float32Array(G * G); yr = 0; run = false; seed(60, 60); }
+function seed(x, y) { my[y * G + x] = 1; seeds.push([x, y]); }
+$('go').onclick = () => run = !run; $('rain').onclick = () => rain = 3; $('rst').onclick = () => { seeds = []; reset(); }; reset();
+cv.addEventListener('pointerdown', e => { const p = ptr(cv, e); seed(Math.floor(p.x / W * G), Math.floor(p.y / H * G)); });
+let acc = 0;
+loop(dt => {
+  if (!W) return; rain = Math.max(0, rain - dt); $('go').textContent = run ? 'Pause' : 'Faire passer les saisons';
+  if (run) { acc += dt; if (acc > .12) { acc = 0; yr += .25; const nm = my.slice(); for (let y = 1; y < G - 1; y++) for (let x = 1; x < G - 1; x++) { const i = y * G + x; if (my[i] === 1) { food[i] -= .25; age[i] += 1; if (food[i] <= 0) { nm[i] = 2; } [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([a, b]) => { const j = i + a + b * G; if (my[j] === 0 && food[j] > .5 && R.rand() < .35) nm[j] = 1; }); } } my = nm; for (let i = 0; i < G * G; i++) if (my[i] === 2) food[i] = Math.min(.6, food[i] + .002); } }
+  let r = 0; for (let y = 0; y < G; y++) for (let x = 0; x < G; x++) if (my[y * G + x] === 1) r = Math.max(r, Math.hypot(x - 60, y - 60));
+  $('sY').textContent = fr(yr, 0); $('sD').textContent = fr(r * 2 * .15, 1) + ' m';
+  $('msg').innerHTML = yr === 0 ? 'Une spore germe au centre de la prairie.' : rain > 0 ? '<em>Après la pluie, les champignons sortent sur l\'anneau.</em>' : 'Le mycélium s\'étend en anneau : le centre, épuisé, se vide.';
+  const cw = W / G, ch = H / G; for (let y = 0; y < G; y++) for (let x = 0; x < G; x++) { const i = y * G + x; const m = my[i]; let near = false; if (m === 0) { for (const [a, b] of [[2, 0], [-2, 0], [0, 2], [0, -2]]) { const j = i + a + b * G; if (j >= 0 && j < G * G && my[j] === 1) near = true; } }
+    ctx.fillStyle = m === 1 ? '#a8a050' : near ? '#3a8a2a' : m === 2 ? '#5a8a3a' : '#5a9040'; ctx.fillRect(x * cw, y * ch, cw + .5, ch + .5); }
+  if (rain > 0) { for (let y = 0; y < G; y += 2) for (let x = 0; x < G; x += 2) { if (my[y * G + x] === 1 && ((x * 7 + y * 13) % 5 === 0)) { ctx.fillStyle = '#f0e8d8'; ctx.beginPath(); ctx.arc(x * cw, y * ch - 3, 4, Math.PI, 0); ctx.fill(); ctx.fillRect(x * cw - 1, y * ch - 3, 2, 4); } } ctx.strokeStyle = 'rgba(180,200,230,.4)'; for (let k = 0; k < 30; k++) { const x = R.rand() * W, y = R.rand() * H; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 3, y + 10); ctx.stroke(); } }
+});
+}
+</script>
+</body>
+</html>

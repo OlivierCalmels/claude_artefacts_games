@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La forme d'un flocon de neige</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La forme d'un flocon de neige</h1>
+  <p class="sub">Étoile, plaquette, aiguille ou colonne : la forme d'un cristal de neige dépend de la température et de l'humidité du nuage où il pousse. Choisissez les conditions et faites-le grandir.</p>
+  <div class="board"><div class="fig" style="--ar:1.6"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Température <input type="range" id="t" min="-30" max="0" step="1" value="-15"><b id="tv"></b></label></div>
+  <div class="ctl"><label class="row">Humidité (sursaturation) <input type="range" id="h" min="0" max="1" step="0.05" value="0.8"><b id="hv"></b></label></div>
+  <div class="ctl"><button id="go">Faire pousser</button></div>
+  <div class="stats"><div class="st"><b id="sF">–</b><span>forme</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Le diagramme de Nakaya</h2>
+  <p>Dans les années 1930, le physicien japonais Ukichiro Nakaya a fait pousser des cristaux de neige en laboratoire et dressé une carte de leurs formes. Autour de −2 °C, ils poussent en plaquettes ; vers −5 °C en aiguilles et colonnes ; vers −15 °C en plaquettes à nouveau, et en étoiles ramifiées (dendrites) si l'air est très humide ; en dessous de −22 °C en colonnes et en plaquettes. Il disait qu'un flocon est « une lettre envoyée du ciel » : sa forme raconte le voyage qu'il a fait dans le nuage.</p>
+  <p>La symétrie à six branches vient de la structure de la glace, dont les molécules s'empilent en réseau hexagonal. Les branches poussent plus vite aux pointes, qui captent mieux la vapeur : quand l'air est très humide, ce sont elles qui s'allongent et se ramifient. Comme les six branches voient les mêmes conditions au même moment, elles poussent de façon semblable.</p>
+  <p class="hint">Formes simplifiées d'après le diagramme de Nakaya et les travaux de Kenneth Libbrecht.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, g = 1, run = false, seed = 1;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+$('go').onclick = () => { g = 0; run = true; seed = R.int(1, 1e6); };
+const kind = (T, h) => T > -4 ? (h > .7 ? 'plaquette à bords ramifiés' : 'plaquette hexagonale') : T > -10 ? (h > .6 ? 'aiguilles' : 'colonne') : T > -22 ? (h > .65 ? 'étoile ramifiée (dendrite)' : h > .35 ? 'plaquette à branches' : 'plaquette hexagonale') : (h > .5 ? 'colonnes et plaquettes' : 'colonne');
+function rnd(i) { const x = Math.sin(seed + i * 12.9898) * 43758.5453; return x - Math.floor(x); }
+loop(dt => {
+  if (!W) return; if (run) { g = Math.min(1, g + dt * .25); if (g >= 1) run = false; } const T = +$('t').value, h = +$('h').value; $('tv').textContent = T + ' °C'; $('hv').textContent = fr(h * 100, 0) + ' %'; const k = kind(T, h);
+  $('sF').textContent = k; $('msg').innerHTML = `À ${T} °C et ${h > .65 ? 'très humide' : h > .35 ? 'assez humide' : 'peu humide'} : <em>${k}</em>.`;
+  ctx.fillStyle = '#10182a'; ctx.fillRect(0, 0, W, H); const cx = W * .32, cy = H * .5, R0 = Math.min(W * .28, H * .44) * g;
+  ctx.strokeStyle = '#e8f4ff'; ctx.fillStyle = 'rgba(220,240,255,.75)'; ctx.lineCap = 'round';
+  if (k.startsWith('colonne') || k === 'aiguilles') { const nd = k === 'aiguilles'; const L = R0 * (nd ? 1.8 : 1.1), w = R0 * (nd ? .12 : .35); ctx.beginPath(); ctx.moveTo(cx - w, cy - L / 2); ctx.lineTo(cx, cy - L / 2 - w * .4); ctx.lineTo(cx + w, cy - L / 2); ctx.lineTo(cx + w, cy + L / 2); ctx.lineTo(cx, cy + L / 2 + w * .4); ctx.lineTo(cx - w, cy + L / 2); ctx.closePath(); ctx.fill(); ctx.lineWidth = 1; ctx.stroke(); if (k.includes('plaquettes')) { [-1, 1].forEach(s => { ctx.beginPath(); for (let j = 0; j < 6; j++) { const a = j * Math.PI / 3; ctx.lineTo(cx + Math.cos(a) * R0 * .5, cy + s * L / 2 + Math.sin(a) * R0 * .12); } ctx.closePath(); ctx.fill(); }); } }
+  else { const plate = k.startsWith('plaquette hex'), dend = k.includes('dendrite'), br = k.includes('branches') || k.includes('ramifiés');
+    if (plate || br) { ctx.beginPath(); for (let j = 0; j < 6; j++) { const a = j * Math.PI / 3; ctx.lineTo(cx + Math.cos(a) * R0 * (plate ? 1 : .35), cy + Math.sin(a) * R0 * (plate ? 1 : .35)); } ctx.closePath(); ctx.fill(); ctx.lineWidth = 1; ctx.stroke(); }
+    if (!plate) for (let j = 0; j < 6; j++) { const a = j * Math.PI / 3 + Math.PI / 6 * 0; ctx.save(); ctx.translate(cx, cy); ctx.rotate(a); ctx.lineWidth = dend ? 3 : 7; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(R0, 0); ctx.stroke(); const nb = dend ? 7 : 3; for (let b = 1; b <= nb; b++) { const x = R0 * b / (nb + 1), l = R0 * (dend ? .35 : .2) * (1 - b / (nb + 2)) * (.7 + rnd(b) * .6); ctx.lineWidth = dend ? 2 : 6; [-1, 1].forEach(s => { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + l * .5, s * l * .87); ctx.stroke(); if (dend && l > R0 * .12) { ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(x + l * .25, s * l * .43); ctx.lineTo(x + l * .55, s * l * .2); ctx.stroke(); ctx.lineWidth = 2; } }); } ctx.restore(); } }
+  const gx = W * .64, gy = H * .1, gw = W * .32, gh = H * .78, X = T => gx + (-T / 30) * gw, Y = v => gy + gh * (1 - v);
+  [[0, -4, 'plaquettes'], [-4, -10, 'colonnes, aiguilles'], [-10, -22, 'plaquettes, étoiles'], [-22, -30, 'colonnes']].forEach(([a, b, n], i) => { ctx.fillStyle = i % 2 ? 'rgba(108,195,224,.15)' : 'rgba(224,179,84,.12)'; ctx.fillRect(X(a), gy, X(b) - X(a), gh); ctx.save(); ctx.translate((X(a) + X(b)) / 2, gy + gh - 4); ctx.rotate(-Math.PI / 2); ctx.fillStyle = '#bfae98'; ctx.font = '9px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText(n, 0, 3); ctx.restore(); });
+  ctx.fillStyle = '#ff6b57'; ctx.beginPath(); ctx.arc(X(T), Y(h), 5, 0, 7); ctx.fill(); ctx.fillStyle = '#bfae98'; ctx.font = '10px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText('0 °C', X(0), gy + gh + 12); ctx.fillText('−30 °C', X(-30) - 8, gy + gh + 12); ctx.textAlign = 'left'; ctx.fillText('humide ↑', gx, gy - 3);
+});
+}
+</script>
+</body>
+</html>

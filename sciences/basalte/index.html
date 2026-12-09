@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Les orgues basaltiques</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Les orgues basaltiques</h1>
+  <p class="sub">En refroidissant, une coulée de lave se contracte et se fissure. Les fissures finissent par dessiner des colonnes presque hexagonales, comme à la Chaussée des Géants. Laissez la lave refroidir.</p>
+  <div class="board"><div class="fig" style="--ar:1.4"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Vitesse de refroidissement <input type="range" id="v" min="1" max="5" step="1" value="3"><b id="vv"></b></label></div>
+  <div class="ctl"><button id="go">Refroidir</button><button class="ghost" id="rst">Nouvelle coulée</button></div>
+  <div class="stats"><div class="st"><b id="sH">–</b><span>colonnes à six côtés</span></div><div class="st"><b id="sN">–</b><span>côtés en moyenne</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Des fissures qui s'organisent</h2>
+  <p>Une lave épaisse qui refroidit se contracte. La surface, en se rétractant, se déchire : comme la boue qui sèche, elle se divise en polygones. Les premières fissures se croisent à angle droit, au hasard. Mais à mesure que le front de refroidissement descend dans la coulée, les fissures progressent pas à pas et se réajustent : les jonctions à 120° libèrent le mieux les contraintes, et le motif évolue vers des hexagones, la forme qui pave le plan avec le moins de longueur de fissure.</p>
+  <p>La taille des colonnes dépend de la vitesse de refroidissement : un refroidissement lent donne de grosses colonnes, un refroidissement rapide de fines colonnes. On en trouve en Irlande du Nord, en Écosse (grotte de Fingal), en Islande, ou en France à Murat et à Saint-Flour.</p>
+  <p class="hint">Les fissures sont simulées par un diagramme de Voronoï dont les centres se réajustent pas à pas (relaxation de Lloyd).</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, pts = [], run = false, it = 0, gw = 140, gh = 100, lab = null, nb = [];
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+function reset() { const n = [140, 90, 60, 40, 26][+$('v').value - 1] * 0 + [26, 40, 60, 90, 140][+$('v').value - 1]; pts = []; for (let i = 0; i < n; i++) pts.push([R.rand() * gw, R.rand() * gh]); it = 0; run = false; compute(); }
+function compute() { lab = new Int16Array(gw * gh); const sx = new Float64Array(pts.length), sy = new Float64Array(pts.length), c = new Float64Array(pts.length);
+  for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) { let b = 0, bd = 1e9; for (let i = 0; i < pts.length; i++) { let dx = Math.abs(x - pts[i][0]), dy = Math.abs(y - pts[i][1]); dx = Math.min(dx, gw - dx); dy = Math.min(dy, gh - dy); const d = dx * dx + dy * dy; if (d < bd) { bd = d; b = i; } } lab[y * gw + x] = b; }
+  nb = pts.map(() => new Set()); for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) { const a = lab[y * gw + x], r = lab[y * gw + (x + 1) % gw], d = lab[((y + 1) % gh) * gw + x]; if (a !== r) { nb[a].add(r); nb[r].add(a); } if (a !== d) { nb[a].add(d); nb[d].add(a); } }
+  return {sx, sy, c}; }
+function lloyd() { const n = pts.length, ax = new Float64Array(n), ay = new Float64Array(n), c = new Float64Array(n); for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) { const i = lab[y * gw + x]; let dx = x - pts[i][0], dy = y - pts[i][1]; if (dx > gw / 2) dx -= gw; if (dx < -gw / 2) dx += gw; if (dy > gh / 2) dy -= gh; if (dy < -gh / 2) dy += gh; ax[i] += dx; ay[i] += dy; c[i]++; }
+  pts = pts.map((p, i) => c[i] ? [((p[0] + ax[i] / c[i] * .9) + gw) % gw, ((p[1] + ay[i] / c[i] * .9) + gh) % gh] : p); compute(); it++; }
+$('go').onclick = () => run = !run; $('rst').onclick = reset; $('v').oninput = reset; reset();
+let acc = 0;
+loop(dt => {
+  if (!W) return; $('vv').textContent = ['très lent', 'lent', 'moyen', 'rapide', 'très rapide'][+$('v').value - 1]; $('go').textContent = run ? 'Pause' : 'Refroidir';
+  if (run && it < 40) { acc += dt; if (acc > .15) { acc = 0; lloyd(); } } if (it >= 40) run = false;
+  const hex = nb.filter(s => s.size === 6).length / pts.length, mean = nb.reduce((a, s) => a + s.size, 0) / pts.length;
+  $('sH').textContent = fr(hex * 100, 0) + ' %'; $('sN').textContent = fr(mean, 1);
+  $('msg').innerHTML = it === 0 ? 'Premières fissures : des polygones irréguliers.' : it < 40 ? 'Le front de refroidissement descend, les fissures se réajustent…' : `<em>Des colonnes surtout hexagonales</em> : ${fr(hex * 100, 0)} % à six côtés.`;
+  const cw = W / gw, ch = H / gh; for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) { const i = lab[y * gw + x]; const edge = lab[y * gw + (x + 1) % gw] !== i || lab[((y + 1) % gh) * gw + x] !== i; const s = nb[i].size; ctx.fillStyle = edge ? '#0e0c0a' : s === 6 ? `hsl(30,6%,${30 + (i * 7) % 12}%)` : `hsl(15,25%,${26 + (i * 7) % 10}%)`; ctx.fillRect(x * cw, y * ch, cw + .6, ch + .6); }
+});
+}
+</script>
+</body>
+</html>

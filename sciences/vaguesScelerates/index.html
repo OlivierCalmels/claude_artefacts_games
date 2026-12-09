@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Les vagues scélérates</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Les vagues scélérates</h1>
+  <p class="sub">En pleine mer, des vagues de toutes longueurs se croisent. Il arrive qu'elles s'additionnent au même endroit au même moment : une vague deux ou trois fois plus haute que les autres surgit, puis disparaît.</p>
+  <div class="board"><div class="fig" style="--ar:1.8"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button id="foc">Aligner les crêtes au centre</button><button class="ghost" id="rnd">Mer aléatoire</button></div>
+  <div class="stats"><div class="st"><b id="sH">–</b><span>hauteur significative</span></div><div class="st"><b id="sM">–</b><span>plus haute vague observée</span></div><div class="st"><b id="sR">–</b><span>vagues scélérates</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Quand les vagues se donnent rendez-vous</h2>
+  <p>La mer est la somme de nombreuses vagues de longueurs et de directions différentes. En eau profonde, les longues vagues vont plus vite que les courtes : elles se dépassent sans cesse. Le plus souvent, crêtes et creux se compensent. Mais de temps en temps, par hasard, beaucoup de crêtes coïncident : une vague bien plus haute que ses voisines apparaît pendant quelques secondes. On parle de vague scélérate quand elle dépasse le double de la hauteur significative (la moyenne du tiers des plus hautes vagues).</p>
+  <p>Longtemps considérées comme des légendes de marins, elles ont été mesurées pour la première fois le 1er janvier 1995 sur la plateforme pétrolière Draupner, en mer du Nord : 25,6 m dans une mer de 12 m. Les courants contraires et des effets non linéaires peuvent les rendre plus fréquentes que ne le prédit le simple hasard.</p>
+  <p class="hint">Superposition linéaire de 30 ondes en eau profonde (ω² = g k), sans effets non linéaires. Le bouton règle les phases pour que toutes les crêtes se retrouvent au centre dans 20 secondes.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, comps = [], t = 0, maxH = 0, rogue = 0, cool = 0, x0 = 600;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+function mk(phase) { comps = []; for (let i = 0; i < 30; i++) { const T = 6 + R.rand() * 8, w = 2 * Math.PI / T, k = w * w / 9.81, a = .45 + R.rand() * .35; comps.push({k, w, a, p: phase ? phase(k, w) : R.rand() * 2 * Math.PI}); } }
+mk(); $('rnd').onclick = () => { mk(); maxH = 0; rogue = 0; }; $('foc').onclick = () => { const tf = t + 20; comps.forEach(c => c.p = -(c.k * x0 - c.w * tf)); };
+const eta = (x, tt) => comps.reduce((s, c) => s + c.a * Math.cos(c.k * x - c.w * tt + c.p), 0);
+loop(dt => {
+  if (!W) return; t += dt; cool = Math.max(0, cool - dt); const Hs = 4 * Math.sqrt(comps.reduce((s, c) => s + c.a * c.a / 2, 0)); let mx = -1e9, mxx = 0; const N = 300, L = 1200;
+  const ys = []; for (let i = 0; i <= N; i++) { const x = i / N * L, e = eta(x, t); ys.push(e); if (e > mx) { mx = e; mxx = x; } }
+  const crest = mx * 2; if (crest > maxH) maxH = crest; if (crest > 2 * Hs && cool === 0) { rogue++; cool = 6; }
+  $('sH').textContent = fr(Hs, 1) + ' m'; $('sM').textContent = fr(maxH, 1) + ' m'; $('sR').textContent = rogue;
+  $('msg').innerHTML = cool > 0 ? `<em>Vague scélérate !</em> ${fr(crest, 1)} m, plus du double de la hauteur significative.` : 'Les vagues se croisent et se dépassent ; la plupart du temps, elles se compensent.';
+  const Y = e => H * .55 - e / 14 * H * .45; ctx.fillStyle = '#20384e'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#123048'; ctx.beginPath(); ctx.moveTo(0, H); ys.forEach((e, i) => ctx.lineTo(i / N * W, Y(e))); ctx.lineTo(W, H); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 1.5; ctx.beginPath(); ys.forEach((e, i) => i ? ctx.lineTo(i / N * W, Y(e)) : ctx.moveTo(0, Y(e))); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,107,87,.5)'; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(0, Y(Hs)); ctx.lineTo(W, Y(Hs)); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = '#ff6b57'; ctx.font = '10px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText('crête à 2 × hauteur significative', 6, Y(Hs) - 4);
+  const sx = mxx / L * W; ctx.fillStyle = '#d8d0c0'; ctx.fillRect(W * .8 - 20, Y(eta(L * .8, t)) - 10, 40, 10); ctx.fillRect(W * .8 - 4, Y(eta(L * .8, t)) - 26, 8, 16);
+});
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pourquoi une tornade tourne si vite</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Pourquoi une tornade tourne si vite</h1>
+  <p class="sub">Une tornade naît d'une lente rotation de l'air dans un orage. Étirée vers le haut par le courant ascendant, la colonne d'air se resserre et accélère, comme une patineuse qui ramène les bras.</p>
+  <div class="board"><div class="fig" style="--ar:1.2"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Étirement par le courant ascendant <input type="range" id="s" min="1" max="40" step="1" value="10"><b id="sv"></b></label></div>
+  <div class="stats"><div class="st"><b id="sR">–</b><span>rayon du tourbillon</span></div><div class="st"><b id="sV">–</b><span>vent autour</span></div><div class="st"><b id="sF">–</b><span>échelle de Fujita améliorée</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>La conservation du moment cinétique</h2>
+  <p>Dans un orage supercellulaire, le cisaillement du vent (des vents de vitesses et de directions différentes selon l'altitude) crée de larges tourbillons horizontaux que le courant ascendant redresse à la verticale : un cylindre d'air de plusieurs kilomètres de large tourne lentement, le mésocyclone. Quand le courant ascendant étire cette colonne, elle s'amincit, et comme le moment cinétique se conserve, elle tourne plus vite : vitesse × rayon reste constant.</p>
+  <p>Un rayon divisé par 20 multiplie la vitesse par 20 : un vent de 10 km/h à 2 km du centre devient 200 km/h à 100 m. Les tornades les plus violentes dépassent 300 km/h. Le même principe fait tourner plus vite l'eau qui s'écoule par la bonde d'un évier, ou la patineuse qui ramène ses bras.</p>
+  <p class="hint">Vitesse = 10 km/h × (rayon initial / rayon), rayon initial 2 km, en négligeant le frottement. Échelle EF : EF0 dès 105 km/h, EF5 au-delà de 322 km/h.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, P = [], t = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+for (let i = 0; i < 260; i++) P.push({a: R.rand() * 7, z: R.rand(), r: .5 + R.rand() * .5});
+loop(dt => {
+  if (!W) return; t += dt; const s = +$('s').value, r = 2000 / s, v = 10 * s, ef = v < 105 ? '—' : v < 138 ? 'EF0' : v < 178 ? 'EF1' : v < 218 ? 'EF2' : v < 266 ? 'EF3' : v < 322 ? 'EF4' : 'EF5';
+  $('sv').textContent = '× ' + s; $('sR').textContent = r >= 1000 ? fr(r / 1000, 1) + ' km' : fr(r, 0) + ' m'; $('sV').textContent = fr(v, 0) + ' km/h'; $('sF').textContent = ef;
+  $('msg').innerHTML = s < 5 ? 'Large tourbillon lent dans l\'orage : un mésocyclone.' : ef === '—' ? 'La colonne s\'étire et s\'amincit : la rotation s\'accélère.' : `<em>Tornade ${ef}</em> : ${fr(v, 0)} km/h.`;
+  ctx.fillStyle = '#4a5260'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#2a2e38'; ctx.fillRect(0, 0, W, H * .18); ctx.fillStyle = '#6a6040'; ctx.fillRect(0, H * .92, W, H * .08);
+  const cx = W / 2, rw = Math.max(6, W * .42 / Math.sqrt(s)), top = H * .18, bot = H * .92;
+  ctx.fillStyle = 'rgba(200,200,210,.25)'; ctx.beginPath(); ctx.moveTo(cx - rw * 2.2, top); ctx.quadraticCurveTo(cx - rw * .8, (top + bot) / 2, cx - rw, bot); ctx.lineTo(cx + rw, bot); ctx.quadraticCurveTo(cx + rw * .8, (top + bot) / 2, cx + rw * 2.2, top); ctx.fill();
+  P.forEach(p => { const om = v / 100 / (rw / 40); p.a += om * dt * 2; p.z -= dt * .15 * Math.sqrt(s); if (p.z < 0) p.z = 1; const y = top + (bot - top) * p.z, wid = rw * (1 + (1 - p.z) * 1.2) * p.r; const x = cx + Math.cos(p.a) * wid; ctx.fillStyle = Math.sin(p.a) > 0 ? 'rgba(230,230,235,.8)' : 'rgba(160,160,170,.4)'; ctx.fillRect(x, y, 2, 2); });
+  ctx.strokeStyle = '#e0b354'; ctx.lineWidth = 1.5; const R1 = Math.min(W * .45, rw * 3); ctx.beginPath(); ctx.arc(cx, H * .1, Math.min(W * .45, W * .42), Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+});
+}
+</script>
+</body>
+</html>

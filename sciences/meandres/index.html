@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Les méandres et les bras morts</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Les méandres et les bras morts</h1>
+  <p class="sub">Une rivière ne coule jamais longtemps droit : la moindre courbe s'accentue d'elle-même. Jusqu'au jour où deux boucles se touchent et où la rivière abandonne un bras mort.</p>
+  <div class="board"><div class="fig" style="--ar:1.5"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button id="go">Laisser couler les siècles</button><button class="ghost" id="rst">Nouvelle rivière presque droite</button></div>
+  <div class="stats"><div class="st"><b id="sS">–</b><span>sinuosité (longueur / distance)</span></div><div class="st"><b id="sO">–</b><span>bras morts</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Creuser l'extérieur, déposer à l'intérieur</h2>
+  <p>Dans un virage, l'eau la plus rapide est projetée vers la rive extérieure, qu'elle creuse ; sur la rive intérieure, l'eau ralentit et dépose du sable et des galets. La rivière se déplace donc vers l'extérieur de chaque courbe, et les courbes s'accentuent. Petit à petit, les boucles s'allongent et se resserrent à leur base.</p>
+  <p>Lors d'une crue, la rivière finit par couper au plus court à travers le pédoncule d'une boucle. La boucle abandonnée devient un lac en croissant, un <strong>bras mort</strong>, qui se comblera peu à peu. La Loire, l'Allier ou le Mississippi en montrent de magnifiques exemples vus d'avion. Une rivière à méandres libres atteint souvent une sinuosité voisine de 1,5 à 3.</p>
+  <p class="hint">Modèle cinématique simplifié : chaque point de la rive migre vers l'extérieur proportionnellement à une courbure moyennée vers l'amont. Coupure quand deux points éloignés le long du cours se rapprochent.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, P = [], ox = [], run = false, cut = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+function reset() { P = []; for (let i = 0; i <= 120; i++) P.push([i / 120, .5 + (R.rand() - .5) * .01 + Math.sin(i * .3) * .004]); ox = []; cut = 0; run = false; }
+$('go').onclick = () => run = !run; $('rst').onclick = reset; reset();
+function resample(ds) { const Q = [P[0]]; let acc = 0; for (let i = 1; i < P.length; i++) { let [x0, y0] = Q[Q.length - 1]; const [x1, y1] = P[i]; let d = Math.hypot(x1 - x0, y1 - y0); while (d >= ds) { const f = ds / d; x0 += (x1 - x0) * f; y0 += (y1 - y0) * f; Q.push([x0, y0]); d = Math.hypot(x1 - x0, y1 - y0); } } Q.push(P[P.length - 1]); P = Q; }
+function step() { const n = P.length, c = new Float64Array(n); for (let i = 1; i < n - 1; i++) { const ax = P[i][0] - P[i - 1][0], ay = P[i][1] - P[i - 1][1], bx = P[i + 1][0] - P[i][0], by = P[i + 1][1] - P[i][1]; c[i] = Math.atan2(ax * by - ay * bx, ax * bx + ay * by); }
+  const cb = new Float64Array(n); for (let i = 1; i < n - 1; i++) { let s = 0, w = 0; for (let k = 0; k < 12 && i - k > 0; k++) { const e = Math.exp(-k / 4); s += c[i - k] * e; w += e; } cb[i] = s / w; }
+  const NP = P.map((p, i) => { if (i === 0 || i === n - 1) return p; const tx = P[i + 1][0] - P[i - 1][0], ty = P[i + 1][1] - P[i - 1][1], L = Math.hypot(tx, ty); const nx = -ty / L, ny = tx / L; const m = -cb[i] * .004 * Math.min(1, i / 15, (n - 1 - i) / 15); return [p[0] + nx * m, Math.max(.04, Math.min(.96, p[1] + ny * m))]; });
+  P = NP.map((p, i) => i === 0 || i === n - 1 ? p : [p[0] * .9 + .05 * (NP[i - 1][0] + NP[i + 1][0]), p[1] * .9 + .05 * (NP[i - 1][1] + NP[i + 1][1])]); resample(1 / 120);
+  for (let i = 0; i < P.length; i++) for (let j = i + 30; j < P.length; j++) { if (Math.hypot(P[i][0] - P[j][0], P[i][1] - P[j][1]) < .012) { ox.push(P.slice(i, j + 1).map(p => p.slice())); P.splice(i + 1, j - i - 1); cut++; return; } } }
+loop(() => {
+  if (!W) return; $('go').textContent = run ? 'Pause' : 'Laisser couler les siècles'; if (run) for (let k = 0; k < 3; k++) step();
+  let L = 0; for (let i = 1; i < P.length; i++) L += Math.hypot((P[i][0] - P[i - 1][0]) * W, (P[i][1] - P[i - 1][1]) * H); const S = L / W;
+  $('sS').textContent = fr(S, 2); $('sO').textContent = cut;
+  $('msg').innerHTML = cut ? `<em>Coupure !</em> La rivière a abandonné ${cut > 1 ? cut + ' boucles' : 'une boucle'}, devenue${cut > 1 ? 's des bras morts' : ' un bras mort'}.` : S > 1.3 ? 'Les boucles s\'allongent et se resserrent à leur base…' : 'Les petites courbes s\'accentuent d\'elles-mêmes.';
+  ctx.fillStyle = '#6a8a4a'; ctx.fillRect(0, 0, W, H); ox.forEach(o => { ctx.strokeStyle = 'rgba(70,110,130,.8)'; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.beginPath(); o.forEach(([x, y], i) => i ? ctx.lineTo(x * W, y * H) : ctx.moveTo(x * W, y * H)); ctx.stroke(); });
+  ctx.strokeStyle = '#d8c890'; ctx.lineWidth = 14; ctx.lineJoin = 'round'; ctx.beginPath(); P.forEach(([x, y], i) => i ? ctx.lineTo(x * W, y * H) : ctx.moveTo(x * W, y * H)); ctx.stroke();
+  ctx.strokeStyle = '#3a78a8'; ctx.lineWidth = 8; ctx.beginPath(); P.forEach(([x, y], i) => i ? ctx.lineTo(x * W, y * H) : ctx.moveTo(x * W, y * H)); ctx.stroke();
+});
+}
+</script>
+</body>
+</html>
