@@ -57,6 +57,17 @@ h2 small{font:400 15px Inter,sans-serif;color:var(--mute);margin-left:6px}
 {
 const G = '#e0b354', C = '#ff6b57', B = '#6cc3e0', V = '#8fd18a', I = '#f3eadb';
 const ICON = {
+  tachyStrobo: `<rect width='72' height='56' fill='#0b0907'/><circle cx='36' cy='28' r='20' fill='#2a2622'/><rect x='46' y='25' width='9' height='6' fill='#f3eadb'/><path d='M8 6L14 16L10 16L16 26' stroke='${G}' stroke-width='2' fill='none'/>`,
+  flambage: `<rect width='72' height='56' fill='#1e1813'/><path d='M36 50Q50 30 36 8' stroke='${C}' stroke-width='4' fill='none'/><rect x='26' y='2' width='20' height='6' fill='#6a5a48'/><rect x='26' y='50' width='20' height='4' fill='${G}'/>`,
+  contreventement: `<rect width='72' height='56' fill='#1e1813'/><path d='M22 50L30 8M48 50L56 8M24 36L50 36M28 20L54 20M30 8L56 8' stroke='#a0723e' stroke-width='3'/><path d='M22 50L50 36' stroke='${B}' stroke-width='2'/>`,
+  accordeon: `<rect width='72' height='56' fill='#1e1813'/><path d='M6 34L12 28L18 34L24 28L30 34L36 28L42 34L48 28L54 34L60 28L66 34' stroke='#f3eadb' stroke-width='1.5' fill='none'/><rect x='22' y='14' width='28' height='12' fill='#7a3a2c'/><rect x='6' y='36' width='8' height='16' fill='rgba(180,220,240,.4)'/><rect x='58' y='36' width='8' height='16' fill='rgba(180,220,240,.4)'/>`,
+  poutreI: `<rect width='72' height='56' fill='#1e1813'/><path d='M22 10H50M22 46H50M36 10V46' stroke='#9bb0c0' stroke-width='6'/>`,
+  pontLeonard: `<rect width='72' height='56' fill='#1e1813'/><path d='M4 46L22 20M16 30L40 14M32 14L56 30M50 20L68 46' stroke='#a0723e' stroke-width='5' stroke-linecap='round'/><circle cx='19' cy='25' r='4' fill='#7a5530'/><circle cx='36' cy='15' r='4' fill='#7a5530'/><circle cx='53' cy='25' r='4' fill='#7a5530'/>`,
+  tacoma: `<rect width='72' height='56' fill='#1e1813'/><path d='M4 30Q20 14 36 30T68 30' stroke='#b5a48c' stroke-width='3' fill='none'/><path d='M4 36Q20 46 36 36T68 36' stroke='#8a7a68' stroke-width='3' fill='none'/><path d='M8 10h14M14 18h12' stroke='#bfe0ff' opacity='.6'/>`,
+  haubans: `<rect width='72' height='56' fill='#1e1813'/><path d='M36 6V48' stroke='#8a8378' stroke-width='3'/><path d='M36 8L6 42M36 8L14 42M36 8L24 42M36 8L66 42M36 8L58 42M36 8L48 42' stroke='${B}' stroke-width='1.5'/><path d='M2 42H70' stroke='#9b9488' stroke-width='3'/>`,
+  pontSuspendu: `<rect width='72' height='56' fill='#1e1813'/><path d='M14 8V50M58 8V50' stroke='#8a8378' stroke-width='3'/><path d='M14 8Q36 46 58 8M2 40L14 8M70 40L58 8' stroke='${B}' stroke-width='2' fill='none'/><path d='M14 40H58' stroke='#9b9488' stroke-width='3'/>`,
+  voute: `<rect width='72' height='56' fill='#1e1813'/><path d='M10 50A26 26 0 0 1 62 50' stroke='#b5a48c' stroke-width='9' fill='none'/><path d='M12 50A24 24 0 0 1 60 50' stroke='${C}' stroke-width='1.5' fill='none'/>`,
+  treillis: `<rect width='72' height='56' fill='#1e1813'/><path d='M6 40H66M14 24H58M6 40L14 24M66 40L58 24M22 40V24M32 40V24M40 40V24M50 40V24M14 24L22 40M22 24L32 40M50 24L40 40M58 24L50 40' stroke='${B}' stroke-width='2'/><path d='M14 24H58' stroke='${C}' stroke-width='3'/>`,
   galton: `<g fill="${G}">${[[36,10],[30,18],[42,18],[24,26],[36,26],[48,26]].map(([x,y]) => `<circle cx="${x}" cy="${y}" r="2"/>`).join('')}</g><path d="M8 50C20 50 24 32 36 32S52 50 64 50" stroke="${C}" stroke-width="2.5" fill="none"/>`,
   buffon: `<path d="M0 14h72M0 28h72M0 42h72" stroke="#5a4426" stroke-width="2"/><path d="M10 8l12 12M30 34l14-6M50 18l6 14M20 44l14 4" stroke="${C}" stroke-width="2.5" stroke-linecap="round"/><path d="M56 40l10 8" stroke="${G}" stroke-width="2.5" stroke-linecap="round"/>`,
   montecarlo: `<rect x="16" y="4" width="48" height="48" fill="none" stroke="#8a6a3c"/><path d="M16 4a48 48 0 0 1 48 48H16z" fill="#2f2219" stroke="#8a6a3c"/><g fill="${C}"><circle cx="24" cy="40" r="2"/><circle cx="34" cy="22" r="2"/><circle cx="44" cy="44" r="2"/><circle cx="22" cy="16" r="2"/></g><g fill="${B}"><circle cx="58" cy="10" r="2"/><circle cx="52" cy="16" r="2"/></g>`,
@@ -707,8 +718,23 @@ const GROUPS = [
     ['vigenere', 'Le chiffre indéchiffrable', 'Vigenère : un César qui change à chaque lettre.'],
     ['luhn', 'Le chiffre qui détecte les fautes', 'La clé de Luhn des cartes bancaires et des numéros SIREN.'],
     ['rsa', 'Le cadenas à deux clés (RSA)', 'Chiffrer avec une clé publique, déchiffrer avec une clé secrète.']]],
+  ['Ponts et structures', [
+    ['treillis', 'Le pont en treillis', 'Traction, compression : retirez une barre et tout s\'effondre.']],
+    ['voute', 'La voûte qui tient sans mortier', 'Pourquoi un arc de pierres tient tout seul, et quand il s\'effondre.'],
+    ['pontSuspendu', 'Le pont suspendu', 'La flèche du câble : trop tendu à plat, il rompt.'],
+    ['haubans', 'Le pont à haubans', 'Éventail ou harpe : l\'angle des câbles fait tout.'],
+    ['tacoma', 'Le pont qui s\'est tordu dans le vent', 'Le flottement aéroélastique : quand le vent amplifie le mouvement.'],
+    ['pontLeonard', 'Le pont de Léonard de Vinci', 'Des bâtons posés sans clou qui se tiennent les uns les autres.'],
+    ['poutreI', 'Pourquoi les poutres sont en I', 'Même poids d\'acier, quatre formes : la rigidité change du tout au tout.'],
+    ['accordeon', 'La feuille de papier qui porte un livre', 'Pliée en accordéon, une feuille porte un livre.'],
+    ['contreventement', 'L\'étagère qui se couche', 'Sans diagonale, un rectangle se couche en parallélogramme.'],
+    ['flambage', 'La colonne qui flambe', 'Longue et fine, une colonne se dérobe bien avant de s\'écraser.']]],
+  ['Machines et moteurs', [
+    ['tachyStrobo', 'Le stroboscope qui mesure une vitesse', 'Trouver les tours par minute d\'un moteur, sans tomber dans le piège.']]]],
 ];
 const KW = {
+  'Machines et moteurs': 'machine moteur mecanisme engrenage vitesse rotation tours par minute tr min stroboscope velo voiture horloge vapeur',
+  'Ponts et structures': 'pont treillis arc voute pierre structure poutre cable hauban suspendu flambage colonne charge rupture genie civil ingenierie construction triangle',
   'Chaleur et froid': 'clim climatisation frigo refrigeration froid chaud chaleur temperature thermodynamique pompe a chaleur compresseur detendeur vapeur fluide frigorigene',
   'Air et ventilation': 'aeration ventilation air vmc courant d air humidite pression vent',
   'Phénomènes surprenants': 'etonnant bizarre curieux contre intuitif eau tension superficielle evaporation',

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le pont qui s'est tordu dans le vent</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le pont qui s'est tordu dans le vent</h1>
+  <p class="sub">Le 7 novembre 1940, le pont de Tacoma Narrows se tord, ondule, puis s'effondre sous un vent modéré. Augmentez le vent et changez la forme du tablier.</p>
+  <div class="board"><div class="fig" style="--ar:1.4"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="on" data-d="0">Tablier plein (1940)</button><button data-d="1">Tablier en caisson profilé</button></div>
+  <div class="ctl"><label class="row">Vent <input type="range" id="v" min="0" max="140" step="1" value="40"><b id="vv"></b></label></div>
+  <div class="ctl"><button class="ghost" id="rst">Reconstruire</button></div>
+  <div class="stats"><div class="st"><b id="sA">–</b><span>torsion du tablier</span></div><div class="st"><b id="sZ">–</b><span>amortissement total</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Pas une simple résonance</h2>
+  <p>On raconte souvent que le vent a « fait résonner » le pont. C'est plus subtil : le vent n'était pas rythmé. C'est le pont lui-même qui, en se tordant, modifiait l'écoulement de l'air autour de son tablier plein, et cet écoulement le poussait dans le sens du mouvement. Au-delà d'une certaine vitesse, le vent apporte à chaque oscillation plus d'énergie que la structure n'en dissipe : l'amortissement devient <strong>négatif</strong>, et l'amplitude grandit d'elle-même. C'est le <strong>flottement aéroélastique</strong>.</p>
+  <p>Le pont, surnommé « Galloping Gertie », s'est effondré quatre mois après son inauguration, sous un vent d'environ 65 km/h. Depuis, les tabliers des grands ponts sont essayés en soufflerie et dessinés en caissons profilés, ou ajourés, qui laissent passer l'air sans tourbillons organisés.</p>
+  <p class="hint">Modèle d'oscillateur en torsion : θ'' + 2ζω θ' + ω² θ = 0, avec un amortissement apporté par le vent qui diminue avec sa vitesse. Valeurs choisies pour retrouver l'ordre de grandeur de 1940.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, th = .02, om = 0, t = 0, broken = 0, deck = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+seg('[data-d]', b => { deck = +b.dataset.d; });
+$('rst').onclick = () => { th = .02; om = 0; broken = 0; };
+const w0 = 2 * Math.PI * .6, VC = [58, 260];
+const zeta = v => .02 * (1 - (v / VC[deck]) ** 2);
+$('v').oninput = () => $('vv').textContent = $('v').value + ' km/h'; $('v').oninput();
+loop(dt => {
+  if (!W) return; t += dt; const v = +$('v').value, z = zeta(v);
+  if (!broken) { for (let i = 0; i < 10; i++) { const h = dt / 10, a = -2 * z * w0 * om - w0 * w0 * th + .0004 * v * Math.sin(t * 3.1); om += a * h; th += om * h; } if (Math.abs(th) > .5) broken = .001; }
+  else broken += dt;
+  const amp = Math.abs(th) * 180 / Math.PI; $('sA').textContent = broken ? 'rupture' : fr(amp, 1) + '°'; $('sZ').textContent = fr(z * 100, 1) + ' %';
+  $('msg').innerHTML = broken ? '<em>Le tablier s\'est rompu.</em> Le vent apportait plus d\'énergie que le pont ne pouvait en dissiper.' : z < 0 ? `Amortissement <em>négatif</em> : chaque oscillation grandit la suivante.` : v > 20 ? 'Le pont vibre un peu, mais les oscillations s\'éteignent.' : 'Vent faible : le pont est calme.';
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#23405a'; ctx.fillRect(0, H * .8, W, H);
+  ctx.strokeStyle = 'rgba(191,224,255,.25)'; ctx.lineWidth = 1; for (let k = 0; k < Math.min(30, v / 4); k++) { const y = (k * 37) % (H * .7), x = ((t * v * 4 + k * 113) % (W + 80)) - 40; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 30, y); ctx.stroke(); }
+  const x0 = W * .08, x1 = W * .92, y0 = H * .45; ctx.fillStyle = '#8a8378'; [x0, x1].forEach(x => ctx.fillRect(x - 4, H * .15, 8, H * .65));
+  // tablier en perspective : bord avant et bord arrière, torsion selon un demi-mode (ventre au milieu, nœud au centre pour le mode antisymétrique)
+  const edge = s => { ctx.beginPath(); for (let k = 0; k <= 60; k++) { const u = k / 60, x = x0 + (x1 - x0) * u, tw = th * Math.sin(2 * Math.PI * u) * 1.4, fallY = broken && u > .3 && u < .7 ? broken * broken * 300 : 0; const y = y0 + s * 14 * Math.cos(tw) + s * 60 * Math.sin(tw) + fallY; k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke(); };
+  ctx.lineWidth = 4; ctx.strokeStyle = deck ? '#9bc0d8' : '#b5a48c'; edge(-1); ctx.strokeStyle = deck ? '#6a8ea6' : '#8a7a68'; edge(1);
+  ctx.strokeStyle = 'rgba(191,174,152,.5)'; ctx.lineWidth = 1.5; ctx.beginPath(); for (let k = 0; k <= 60; k++) { const u = k / 60, x = x0 + (x1 - x0) * u; ctx.lineTo(x, H * .15 + 4 * (H * .25) * u * (1 - u)); } ctx.stroke();
+});
+}
+</script>
+</body>
+</html>

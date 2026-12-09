@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le pont à haubans</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le pont à haubans</h1>
+  <p class="sub">Des câbles droits relient le tablier au pylône. Disposés en éventail ou en harpe, ils ne travaillent pas pareil. Baissez le pylône et regardez les haubans souffrir.</p>
+  <div class="board"><div class="fig" style="--ar:1.5"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="on" data-m="0">Éventail</button><button data-m="1">Harpe</button></div>
+  <div class="ctl"><label class="row">Hauteur du pylône <input type="range" id="h" min="0.12" max="0.6" step="0.01" value="0.35"><b id="hv"></b></label></div>
+  <div class="stats"><div class="st"><b id="sM">–</b><span>hauban le plus tendu</span></div><div class="st"><b id="sA">–</b><span>acier de haubans nécessaire</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>L'angle fait tout</h2>
+  <p>Chaque hauban soutient un morceau de tablier. Il ne peut tirer que dans sa direction : pour porter une charge verticale P, sa tension vaut P / sin(angle). Un hauban presque vertical travaille à peine plus que la charge ; un hauban couché à 15° doit tirer presque quatre fois plus fort. Un pylône trop bas couche tous les haubans et fait exploser les tensions.</p>
+  <p>En <strong>éventail</strong>, tous les haubans partent du sommet : ils sont plus redressés, donc moins tendus, mais leur ancrage se concentre en haut du pylône. En <strong>harpe</strong>, ils sont parallèles : plus élégant et plus simple à ancrer, mais il faut plus d'acier. Le pont de Normandie (856 m entre pylônes, 1995) et le viaduc de Millau utilisent une disposition proche de l'éventail.</p>
+  <p class="hint">Demi-travée de 400 m, 10 haubans par côté, 150 t de tablier par hauban. Un hauban rompt au-delà de 1 200 t.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, mode = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+seg('[data-m]', b => { mode = +b.dataset.m; upd(); });
+const N = 10, P = 150, CAP = 1200; let stays = [];
+function upd() {
+  const hp = +$('h').value, top = hp * 400; $('hv').textContent = fr(top, 0) + ' m';
+  stays = []; for (const sd of [-1, 1]) for (let k = 1; k <= N; k++) { const x = sd * 40 * k, ya = mode === 0 ? top : top * (.35 + .65 * k / N), ang = Math.atan2(ya, Math.abs(x)), T = P / Math.sin(ang); stays.push({x, ya, T, L: Math.hypot(x, ya)}); }
+  const mx = Math.max(...stays.map(s => s.T)), steel = stays.reduce((s, h) => s + h.T * h.L, 0);
+  $('sM').textContent = fr(mx, 0) + ' t'; $('sA').textContent = fr(steel / 1e5, 1) + ' unités';
+  const nb = stays.filter(s => s.T > CAP).length;
+  $('msg').innerHTML = nb ? `<em>${nb} haubans rompent</em> : ils sont trop couchés. Montez le pylône.` : `Tous les haubans tiennent. Le plus tendu porte ${fr(mx / P, 1)} fois sa charge.`;
+}
+$('h').oninput = upd; upd();
+loop(() => {
+  if (!W) return; const S = W / 900, cx = W / 2, deck = H * .78, Y = y => deck - y * S;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#23405a'; ctx.fillRect(0, deck + 20, W, H);
+  const top = Math.max(...stays.map(s => s.ya));
+  ctx.fillStyle = '#8a8378'; ctx.fillRect(cx - 5, Y(top) - 8, 10, deck - Y(top) + 30);
+  stays.forEach(s => { const r = s.T / CAP; ctx.strokeStyle = r > 1 ? '#ff6b57' : `hsl(${200 - 160 * Math.min(1, r)},70%,60%)`; ctx.lineWidth = r > 1 ? 1 : 1 + 2.5 * Math.min(1, r); if (r > 1) ctx.setLineDash([3, 5]);
+    ctx.beginPath(); ctx.moveTo(cx, Y(s.ya)); ctx.lineTo(cx + s.x * S, deck); ctx.stroke(); ctx.setLineDash([]); });
+  const fail = stays.some(s => s.T > CAP);
+  ctx.save(); if (fail) { ctx.translate(cx, deck); ctx.rotate(0); }
+  ctx.fillStyle = '#9b9488'; if (!fail) ctx.fillRect(cx - 430 * S, deck, 860 * S, 6); else { ctx.restore(); ctx.save(); ctx.fillStyle = '#9b9488'; ctx.translate(cx, deck); ctx.rotate(.18); ctx.fillRect(0, 0, 430 * S, 6); ctx.rotate(-.36); ctx.fillRect(-430 * S, 0, 430 * S, 6); }
+  ctx.restore();
+  ctx.fillStyle = '#bfae98'; ctx.font = '12px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText('bleu : peu tendu · jaune : très tendu · rouge : rompu', 8, 16);
+});
+}
+</script>
+</body>
+</html>

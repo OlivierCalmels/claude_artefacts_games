@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La colonne qui flambe</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La colonne qui flambe</h1>
+  <p class="sub">Écrasez une règle en plastique entre vos mains : d'un coup, elle se courbe. C'est le flambage. Réglez la longueur, l'épaisseur et la fixation d'une colonne d'acier.</p>
+  <div class="board"><div class="fig" style="--ar:1.15"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="on" data-k="1">Articulée aux deux bouts</button><button data-k="2">Encastrée en bas, libre en haut</button><button data-k="0.5">Encastrée aux deux bouts</button></div>
+  <div class="ctl"><label class="row">Longueur <input type="range" id="l" min="0.5" max="8" step="0.1" value="3"><b id="lv"></b></label></div>
+  <div class="ctl"><label class="row">Côté de la section carrée <input type="range" id="a" min="20" max="120" step="1" value="50"><b id="av"></b></label></div>
+  <div class="ctl"><label class="row">Charge <input type="range" id="p" min="0" max="300" step="1" value="8"><b id="pv"></b></label></div>
+  <div class="stats"><div class="st"><b id="sE">–</b><span>charge de flambage (Euler)</span></div><div class="st"><b id="sY">–</b><span>charge d'écrasement</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Ruine soudaine</h2>
+  <p>Une colonne trapue cède par <strong>écrasement</strong> : le métal lui-même ne supporte plus la contrainte. Une colonne élancée cède bien avant, par <strong>flambage</strong> : au-delà d'une charge critique, la moindre courbure s'amplifie et elle se dérobe sur le côté. Leonhard Euler a calculé cette charge en 1757 : P = π² E I / (K L)². Doubler la longueur divise la charge par quatre.</p>
+  <p>La fixation compte autant : une colonne encastrée en bas et libre en haut (un mât, un poteau planté) flambe sous une charge quatre fois plus faible qu'une colonne articulée aux deux bouts, et seize fois plus faible qu'une colonne encastrée aux deux bouts. C'est pourquoi les barres comprimées des treillis sont plus épaisses que les barres tirées.</p>
+  <p class="hint">Acier : E = 210 GPa, limite élastique 235 MPa. K : coefficient de longueur de flambage (1, 2 ou 0,5).</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, K = 1, bow = 0, t = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+seg('[data-k]', b => { K = +b.dataset.k; bow = 0; });
+function calc() { const L = +$('l').value * 1000, a = +$('a').value, I = a ** 4 / 12, Pe = Math.PI ** 2 * 210000 * I / (K * L) ** 2 / 9810, Py = 235 * a * a / 9810, P = +$('p').value; return {L, a, Pe, Py, P}; }
+function upd() { const c = calc(); $('lv').textContent = fr(+$('l').value, 1) + ' m'; $('av').textContent = c.a + ' mm'; $('pv').textContent = c.P + ' t';
+  $('sE').textContent = c.Pe > 9999 ? '> 10 000 t' : fr(c.Pe, c.Pe < 10 ? 1 : 0) + ' t'; $('sY').textContent = fr(c.Py, 0) + ' t';
+  const lim = Math.min(c.Pe, c.Py); $('msg').innerHTML = c.P < lim ? `La colonne tient : elle peut porter jusqu'à <em>${fr(lim, lim < 10 ? 1 : 0)} t</em> avant de ${c.Pe < c.Py ? 'flamber' : 's\'écraser'}.` : c.Pe < c.Py ? '<em>Flambage</em> : la colonne se dérobe sur le côté, bien avant que l\'acier ne s\'écrase.' : '<em>Écrasement</em> : la colonne est trapue, c\'est l\'acier lui-même qui cède.'; return c; }
+['l', 'a', 'p'].forEach(id => $(id).oninput = upd); upd();
+loop(dt => {
+  if (!W) return; t += dt; const c = upd(), fail = c.P >= Math.min(c.Pe, c.Py), buck = fail && c.Pe < c.Py;
+  bow += ((buck ? 1 : fail ? 0 : Math.min(.15, c.P / c.Pe * .15)) - bow) * Math.min(1, dt * (buck ? 2 : 6));
+  const base = H * .9, len = Math.min(H * .8, H * .1 * +$('l').value + H * .1), top = base - len * (fail && !buck ? .9 : 1), cx = W / 2, th = Math.max(3, c.a / 6);
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#3a3027'; ctx.fillRect(0, base, W, H);
+  const amp = bow * len * .35, shape = u => K === 2 ? 1 - Math.cos(Math.PI * u / 2) : K === .5 ? (1 - Math.cos(2 * Math.PI * u)) / 2 : Math.sin(Math.PI * u);
+  ctx.strokeStyle = fail ? '#ff6b57' : '#9bb0c0'; ctx.lineWidth = th; ctx.lineCap = 'butt'; ctx.beginPath();
+  for (let k = 0; k <= 40; k++) { const u = k / 40, x = cx + amp * shape(u), y = base - (base - top) * u * (1 - bow * bow * .25); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke();
+  const yt = base - (base - top) * (1 - bow * bow * .25), xt = cx + amp * shape(1), k3 = Math.cbrt(c.P + 1);
+  ctx.fillStyle = '#6a5a48'; ctx.fillRect(xt - 10 * k3, yt - 12 * k3, 20 * k3, 12 * k3); ctx.fillStyle = '#f3eadb'; ctx.font = '600 11px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText(c.P + ' t', xt, yt - 12 * k3 - 4);
+  ctx.fillStyle = '#e0b354'; if (K !== 2) { ctx.beginPath(); ctx.arc(xt, yt, 4, 0, 7); ctx.fill(); } ctx.fillRect(cx - 18, base, 36, 5);
+});
+}
+</script>
+</body>
+</html>

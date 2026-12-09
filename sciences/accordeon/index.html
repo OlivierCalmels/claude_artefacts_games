@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La feuille de papier qui porte un livre</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La feuille de papier qui porte un livre</h1>
+  <p class="sub">Une feuille de papier posée entre deux verres s'effondre sous une pièce. Pliez-la en accordéon : elle porte un livre.</p>
+  <div class="board"><div class="fig" style="--ar:1.5"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Nombre de plis <input type="range" id="n" min="0" max="24" step="1" value="0"><b id="nv"></b></label></div>
+  <div class="ctl"><label class="row">Charge posée <input type="range" id="m" min="0" max="1500" step="2" value="6"><b id="mv"></b></label></div>
+  <div class="stats"><div class="st"><b id="sR">–</b><span>rigidité par rapport à la feuille plate</span></div><div class="st"><b id="sM">–</b><span>charge maximale estimée</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Gagner de la hauteur</h2>
+  <p>Une feuille plate est très fine : sa matière est toute près de son plan médian et elle n'oppose presque aucune résistance à la flexion. En la pliant en accordéon, on écarte la matière de part et d'autre, sur toute la hauteur des plis. La rigidité grandit avec le carré de cette hauteur : quelques plis la multiplient par des centaines.</p>
+  <p>C'est le principe de la tôle ondulée des toits, du carton ondulé des colis, des palplanches des quais et des plaques nervurées des planchers. Le même poids de matière, mais une forme qui travaille.</p>
+  <p class="hint">Feuille A4 de 80 g/m² (0,1 mm d'épaisseur) entre deux appuis distants de 15 cm. Estimation par le moment d'inertie de la section plissée (largeur dépliée 21 cm). Au-delà d'une certaine charge, les plis s'écrasent.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const t = .1, Ld = 210; // mm
+function calc() { const n = +$('n').value, hgt = n ? Math.min(25, Ld / (n + 1) / 2) : 0, wid = n ? Ld * Math.cos(Math.asin(Math.min(.99, 2 * hgt / (Ld / (n + 1))))) : Ld;
+  const I0 = Ld * t ** 3 / 12, I = n ? I0 + t * Ld * hgt * hgt / 12 : I0; const r = I / I0;
+  const cap = n ? Math.min(.004 * r, .9 + n * .03) : .004; // kg, borné par l'écrasement des plis
+  return {n, hgt, wid, r, cap: (n ? cap : .004) * 1000}; }
+function upd() { const c = calc(), m = +$('m').value; $('nv').textContent = c.n; $('mv').textContent = m >= 1000 ? fr(m / 1000, 2) + ' kg' : m + ' g';
+  $('sR').textContent = '× ' + fr(c.r, 0); $('sM').textContent = c.cap >= 1000 ? fr(c.cap / 1000, 1) + ' kg' : fr(c.cap, 0) + ' g';
+  const ok = m <= c.cap; $('msg').innerHTML = ok ? `La feuille tient : <em>${m >= 1000 ? fr(m / 1000, 2) + ' kg' : m + ' g'}</em>${c.n ? ` grâce à ${c.n} plis` : ''}.` : `<em>La feuille s'effondre.</em> ${c.n ? 'Les plis s\'écrasent : ajoutez-en.' : 'À plat, elle ne porte presque rien : pliez-la.'}`; return {c, ok, m}; }
+$('n').oninput = $('m').oninput = upd; upd();
+loop(() => {
+  if (!W) return; const {c, ok, m} = upd(), x0 = W * .16, x1 = W * .84, y0 = H * .45;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#3a3027'; ctx.fillRect(0, H * .88, W, H);
+  ctx.fillStyle = 'rgba(180,220,240,.35)'; ctx.strokeStyle = 'rgba(200,230,250,.7)'; ctx.lineWidth = 2; [x0 - W * .08, x1].forEach(x => { ctx.fillRect(x, y0 + 3, W * .08, H * .88 - y0 - 3); ctx.strokeRect(x, y0 + 3, W * .08, H * .88 - y0 - 3); });
+  const sag = ok ? Math.min(14, m / c.cap * 10) : H * .3, amp = c.n ? Math.max(3, c.hgt * .6) : 0;
+  ctx.strokeStyle = '#f3eadb'; ctx.lineWidth = 1.6; ctx.beginPath();
+  const span0 = x0 - W * .06, span1 = x1 + W * .06;
+  for (let k = 0; k <= 400; k++) { const u = k / 400, x = span0 + (span1 - span0) * u, inner = x > x0 && x < x1 ? Math.sin(Math.PI * (x - x0) / (x1 - x0)) : 0;
+    const z = c.n ? ((u * (c.n + 1)) % 1 < .5 ? ((u * (c.n + 1)) % 1) * 2 : 2 - ((u * (c.n + 1)) % 1) * 2) * amp - amp / 2 : 0; const y = y0 + z + sag * inner; k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke();
+  if (m > 0) { const k = Math.cbrt(m / 100), bw = Math.min(W * .4, 30 + 20 * k), bh = Math.min(H * .25, 8 + 8 * k); ctx.fillStyle = m > 300 ? '#7a3a2c' : '#c9a24a'; const yb = y0 - amp / 2 - bh + sag; ctx.fillRect(W / 2 - bw / 2, yb, bw, bh);
+    if (m > 300) { ctx.fillStyle = '#e8dcc0'; ctx.fillRect(W / 2 - bw / 2 + 3, yb + 3, bw - 6, bh - 6); ctx.fillStyle = '#7a3a2c'; ctx.fillRect(W / 2 - bw / 2 + 6, yb + 6, bw - 12, bh - 12); } }
+  ctx.fillStyle = '#bfae98'; ctx.font = '11px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText('vue de profil des plis', 8, 16);
+});
+}
+</script>
+</body>
+</html>

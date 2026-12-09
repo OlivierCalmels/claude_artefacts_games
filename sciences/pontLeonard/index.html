@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le pont de Léonard de Vinci</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le pont de Léonard de Vinci</h1>
+  <p class="sub">Un pont fait uniquement de bâtons posés les uns sur les autres, sans clou, sans corde ni encoche. Construisez-le bâton par bâton, puis montez dessus.</p>
+  <div class="board"><div class="fig" style="--ar:1.6"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button id="add">Poser un bâton</button><button class="ghost" id="all">Tout poser</button><button class="ghost" id="pull">Retirer un bâton du milieu</button><button class="ghost" id="rst">Recommencer</button></div>
+  <div class="ctl"><label class="row">Poids sur le pont <input type="range" id="w" min="0" max="100" step="1" value="0"><b id="wv"></b></label></div>
+  <div class="note" id="msg"></div>
+  <h2>Le poids qui verrouille</h2>
+  <p>Chaque bâton passe au-dessus d'un voisin et en dessous d'un autre, comme dans un tissage. Le poids appuie sur les bâtons, qui coincent leurs voisins plus fort : plus on charge le pont, plus il se serre. C'est le principe de la <strong>structure réciproque</strong> : chaque élément porte un autre et est porté par lui, en boucle.</p>
+  <p>Léonard de Vinci a dessiné ce pont vers 1485-1490 dans le Codex Atlanticus, pour des armées en campagne : quelques troncs suffisent, sans outils. Il tient tant que la boucle n'est pas rompue. Retirez un seul bâton au milieu, et ses voisins perdent leur appui.</p>
+  <p class="hint">Animation schématique d'un pont à 2 rangs de bâtons entrecroisés. Seul le frottement entre bâtons empêche le glissement.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, n = 0, t = 0, fallen = false, fall = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+// Bâtons : alternance de bâtons « longs » (rangée A, deux appuis sur la rangée B) et « transversaux » (rangée B, vus en bout)
+const STICKS = []; const NA = 7;
+for (let k = 0; k < NA; k++) { const u0 = k / NA, u1 = (k + 1.6) / NA; STICKS.push({t: 'A', u0, u1: Math.min(1.08, u1)}); if (k < NA - 1) STICKS.push({t: 'B', u: (k + 1) / NA + .1 / NA}); }
+const total = STICKS.length;
+const arch = u => Math.sin(Math.PI * Math.max(0, Math.min(1, u)));
+$('add').onclick = () => { if (fallen) return; n = Math.min(total, n + 1); msg(); };
+$('all').onclick = () => { if (fallen) return; n = total; msg(); };
+$('rst').onclick = () => { n = 0; fallen = false; fall = 0; msg(); };
+$('pull').onclick = () => { if (n < total) { $('msg').textContent = 'Terminez d\'abord le pont.'; return; } fallen = true; msg(); };
+$('w').oninput = () => { $('wv').textContent = $('w').value + ' kg'; msg(); };
+function msg() { const w = +$('w').value;
+  $('msg').innerHTML = fallen ? 'Un bâton du milieu retiré : <em>ses voisins n\'ont plus d\'appui</em>, la boucle est rompue et le pont s\'effondre.' : n < total ? `${n} bâton${n > 1 ? 's' : ''} sur ${total}. Tant que le pont n\'est pas fermé, il ne peut porter que lui-même${n > 3 ? ', et il faut le retenir' : ''}.` : w ? `Le pont porte <em>${w} kg</em> : le poids serre les bâtons les uns contre les autres. Il tient d\'autant mieux.` : 'Le pont est fermé : il tient seul. Ajoutez du poids.'; }
+$('w').oninput();
+loop(dt => {
+  if (!W) return; t += dt; if (fallen) fall += dt;
+  const x0 = W * .06, x1 = W * .94, base = H * .78, rise = H * .42, w = +$('w').value;
+  const X = u => x0 + (x1 - x0) * u, Y = u => base - rise * arch(u) + (n === total && !fallen ? w * .06 * arch(u) : 0);
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#23405a'; ctx.fillRect(0, base + 10, W, H); ctx.fillStyle = '#4a3a2c'; ctx.fillRect(0, base, x0 + 10, H); ctx.fillRect(x1 - 10, base, W, H);
+  STICKS.slice(0, n).forEach((s, i) => { const mid = Math.abs(i - total / 2) < 2.5, d = fallen ? (mid ? fall * fall * 500 : fall * fall * 200 * (1 - Math.abs(i - total / 2) / total)) : 0;
+    if (fallen && i === Math.floor(total / 2)) return;
+    if (s.t === 'A') { ctx.strokeStyle = '#a0723e'; ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(X(s.u0), Y(s.u0) - 4 + d); ctx.lineTo(X(Math.min(1, s.u1)), Y(Math.min(1, s.u1)) + 4 + d); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,.15)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(X(s.u0), Y(s.u0) - 6 + d); ctx.lineTo(X(Math.min(1, s.u1)), Y(Math.min(1, s.u1)) + 2 + d); ctx.stroke(); }
+    else { ctx.fillStyle = '#7a5530'; ctx.beginPath(); ctx.arc(X(s.u), Y(s.u) + d, 7, 0, 7); ctx.fill(); ctx.strokeStyle = '#c99a5e'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(X(s.u), Y(s.u) + d, 4, 0, 7); ctx.stroke(); } });
+  if (n === total && !fallen && w > 0) { const k = Math.min(1, w / 80); ctx.fillStyle = '#e0b354'; const px = X(.5), py = Y(.5) - 14; ctx.beginPath(); ctx.arc(px, py - 22 - k * 6, 7 + k * 3, 0, 7); ctx.fill(); ctx.fillRect(px - 5 - k * 3, py - 14 - k * 6, 10 + k * 6, 22 + k * 6); }
+});
+}
+</script>
+</body>
+</html>

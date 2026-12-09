@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La voûte qui tient sans mortier</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La voûte qui tient sans mortier</h1>
+  <p class="sub">Des pierres posées sans colle, et pourtant l'arc tient. Choisissez une forme et une épaisseur, puis retirez le cintre de bois qui le soutient.</p>
+  <div class="board"><div class="fig" style="--ar:1.4"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="on" data-f="0">Plein cintre</button><button data-f="1">Arc brisé</button><button data-f="2">Chaînette</button><button data-f="3">Surbaissé</button></div>
+  <div class="ctl"><label class="row">Épaisseur des pierres <input type="range" id="e" min="0.03" max="0.3" step="0.005" value="0.14"><b id="ev"></b></label></div>
+  <div class="ctl"><button id="go">Retirer le cintre</button><button class="ghost" id="rst">Remettre le cintre</button></div>
+  <div class="note" id="msg"></div>
+  <h2>La ligne des poussées</h2>
+  <p>Chaque pierre pousse sur sa voisine. En suivant ces poussées de la clé (la pierre du sommet) jusqu'au sol, on obtient une courbe : la <strong>ligne des poussées</strong>, en rouge. Tant qu'elle reste à l'intérieur de la maçonnerie, toutes les pierres sont comprimées les unes contre les autres et l'arc tient, sans mortier. Si elle sort de l'épaisseur, les pierres pivotent comme des charnières et l'arc s'effondre.</p>
+  <p>Robert Hooke l'a résumé en 1675 : « comme pend le fil souple, ainsi, renversé, se tiendra l'arc rigide ». La forme idéale est la <strong>chaînette renversée</strong>, celle d'une chaîne suspendue : elle suit exactement la ligne des poussées et peut être très fine. Gaudí concevait ses voûtes avec des maquettes de chaînes pendues tête en bas. Les arcs brisés gothiques s'en approchent mieux que le plein cintre romain, qui demande des pierres plus épaisses.</p>
+  <p class="hint">Calcul par tranches verticales : on cherche une ligne des poussées (poussée horizontale et hauteur à la clé) qui reste dans la maçonnerie et retombe sur l'appui. Pierres de densité uniforme, sans frottement limité.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+let form = 0, state = 'cintre', t0 = 0, blocks = [], line = null;
+// Ligne moyenne de l'arc, demi-portée 1, de la clé (s = 0) à l'appui (s = 1), en coordonnées (x, y)
+function mid(s) {
+  if (form === 0) { const a = s * Math.PI / 2; return [Math.sin(a), Math.cos(a)]; }
+  if (form === 1) { const R = 1.6, a0 = Math.acos((R - 1) / R), a = a0 * (1 - s); return [1 - R + R * Math.cos(a), R * Math.sin(a)]; }
+  if (form === 2) { const k = 1.7, x = s, c = Math.cosh(k); return [x, (c - Math.cosh(k * x)) / (c - 1) * 1.05]; }
+  const R = 1.45, a0 = Math.asin(1 / R), a = a0 * s; return [R * Math.sin(a), R * Math.cos(a) - R * Math.cos(a0)];
+}
+function shape(e) { // intrados et extrados, échantillonnés
+  const n = 120, inn = [], out = [];
+  for (let k = 0; k <= n; k++) { const s = k / n, [x, y] = mid(s), [x2, y2] = mid(Math.min(1, s + .001)), [x1, y1] = mid(Math.max(0, s - .001));
+    let tx = x2 - x1, ty = y2 - y1; const l = Math.hypot(tx, ty); tx /= l; ty /= l; const nx = -ty, ny = tx; // normale vers l'extérieur
+    inn.push([x - nx * e / 2, y - ny * e / 2]); out.push([x + nx * e / 2, y + ny * e / 2]); }
+  return {inn, out};
+}
+const interp = (pts, x) => { if (x <= pts[0][0]) return pts[0][1]; for (let k = 1; k < pts.length; k++) { const [a, b] = [pts[k - 1], pts[k]]; if ((x - a[0]) * (x - b[0]) <= 0 && a[0] !== b[0]) return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]); } return null; };
+function check(e) {
+  const {inn, out} = shape(e), xIn = inn[inn.length - 1][0], xOut = out[out.length - 1][0], n = 160, dx = xOut / n;
+  const yi = [], yo = [], w = [];
+  for (let k = 0; k <= n; k++) { const x = k * dx, a = x <= xIn ? interp(inn, x) : 0, b = interp(out, x); yi.push(a ?? 0); yo.push(b ?? 0); w.push(Math.max(0, (b ?? 0) - (a ?? 0))); }
+  const V = [0]; for (let k = 1; k <= n; k++) V.push(V[k - 1] + (w[k] + w[k - 1]) / 2 * dx);
+  const I = [0]; for (let k = 1; k <= n; k++) I.push(I[k - 1] + (V[k] + V[k - 1]) / 2 * dx); // ∫V
+  let best = null;
+  for (let a = 0; a <= 24; a++) { const y0 = yi[0] + (yo[0] - yi[0]) * a / 24;
+    for (let b = 0; b <= 90; b++) { const Hh = .01 * Math.pow(400, b / 90); let m = Infinity, hit = null;
+      for (let k = 0; k <= n; k++) { const y = y0 - I[k] / Hh, x = k * dx;
+        if (y <= 0) { hit = x + dx * (y / ((I[k] - I[k - 1]) / Hh || 1)); break; }
+        if (x <= xIn) m = Math.min(m, y - yi[k], yo[k] - y); else m = Math.min(m, yo[k] - y); }
+      if (hit === null) continue; m = Math.min(m, (hit - xIn) * .5, (xOut - hit) * .5);
+      if (!best || m > best.m) best = {m, y0, Hh}; } }
+  const pts = []; if (best) for (let k = 0; k <= n; k++) { const y = best.y0 - I[k] / best.Hh; pts.push([k * dx, y]); if (y <= 0) break; }
+  return {ok: best && best.m > 0, pts, best, V: V[n]};
+}
+function build() {
+  const e = +$('e').value, {inn, out} = shape(e), nb = 9; blocks = [];
+  for (let side of [-1, 1]) for (let k = 0; k < nb; k++) { const a = Math.round(k * 120 / nb), b = Math.round((k + 1) * 120 / nb), poly = [];
+    for (let j = a; j <= b; j++) poly.push([side * inn[j][0], inn[j][1]]); for (let j = b; j >= a; j--) poly.push([side * out[j][0], out[j][1]]);
+    blocks.push({poly, dx: 0, dy: 0, r: 0, vy: 0, vr: (Math.random() - .5) * 2, side, k}); }
+  line = check(e); state = 'cintre';
+  $('ev').textContent = fr(e * 100, 0) + ' % de la portée';
+  $('msg').textContent = 'Le cintre de bois soutient les pierres. Retirez-le pour voir si l\'arc tient seul.';
+}
+seg('[data-f]', b => { form = +b.dataset.f; build(); });
+$('e').oninput = build; $('rst').onclick = build;
+$('go').onclick = () => { if (state !== 'cintre') return; state = line.ok ? 'tient' : 'tombe'; t0 = 0;
+  $('msg').innerHTML = line.ok ? `Le cintre est retiré : <em>l'arc tient seul</em>. Il pousse sur chaque appui de côté avec ${fr(line.best.Hh / line.V * 100, 0)} % de son poids : ${line.best.Hh / line.V > .6 ? 'un arc aplati pousse fort, il lui faut des culées solides' : 'les culées doivent retenir cette poussée'}.` : 'La ligne des poussées <em>sort des pierres</em> : des charnières s\'ouvrent et l\'arc s\'effondre.'; };
+build();
+loop(dt => {
+  if (!W) return;
+  const S = Math.min(W * .4, H * .55), X = x => W / 2 + x * S, Y = y => H * .88 - y * S;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#4a3a2c'; ctx.fillRect(0, Y(0), W, H);
+  if (state === 'cintre') { ctx.fillStyle = '#7a5530'; ctx.beginPath(); ctx.moveTo(X(-1), Y(0)); for (let k = 0; k <= 40; k++) { const s = 1 - k / 40, [x, y] = mid(s); ctx.lineTo(X(-x * .97), Y(y * .97 - .02)); } for (let k = 0; k <= 40; k++) { const [x, y] = mid(k / 40); ctx.lineTo(X(x * .97), Y(y * .97 - .02)); } ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#5a3a20'; ctx.lineWidth = 2; for (let k = -3; k <= 3; k++) { ctx.beginPath(); ctx.moveTo(X(k * .28), Y(0)); ctx.lineTo(X(k * .28), Y(mid(Math.abs(k) * .28 / 1)[1] * .8)); ctx.stroke(); } }
+  if (state === 'tombe') { t0 += dt; blocks.forEach(b => { const k = Math.abs(b.k - 4.5); if (t0 > .15 * (5 - k) * .3) { b.vy += dt * 2.5; b.dy -= b.vy * dt; b.r += b.vr * dt * 1.2; b.dx += b.side * dt * .15 * (b.k > 3 ? -1 : 1); } const mn = Math.min(...b.poly.map(p => p[1])); if (mn + b.dy < 0) { b.dy = -mn; b.vy = 0; b.vr = 0; } }); }
+  blocks.forEach(b => { const cx = b.poly.reduce((s, p) => s + p[0], 0) / b.poly.length, cy = b.poly.reduce((s, p) => s + p[1], 0) / b.poly.length, c = Math.cos(b.r), s = Math.sin(b.r);
+    ctx.fillStyle = '#b5a48c'; ctx.strokeStyle = '#5c4f40'; ctx.lineWidth = 1.5; ctx.beginPath();
+    b.poly.forEach((p, i) => { const x = cx + (p[0] - cx) * c - (p[1] - cy) * s + b.dx, y = cy + (p[0] - cx) * s + (p[1] - cy) * c + b.dy; i ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y)); }); ctx.closePath(); ctx.fill(); ctx.stroke(); });
+  if (state !== 'tombe' && line.pts.length) { ctx.strokeStyle = line.ok ? '#ff6b57' : 'rgba(255,107,87,.8)'; ctx.lineWidth = 2.5; ctx.setLineDash(line.ok ? [] : [6, 4]);
+    for (const sd of [-1, 1]) { ctx.beginPath(); line.pts.forEach(([x, y], i) => i ? ctx.lineTo(X(sd * x), Y(y)) : ctx.moveTo(X(sd * x), Y(y))); ctx.stroke(); } ctx.setLineDash([]); }
+  ctx.fillStyle = line.ok ? '#8fd18a' : '#ff6b57'; ctx.font = '600 13px Inter,sans-serif'; ctx.textAlign = 'left';
+  ctx.fillText(line.ok ? 'Ligne des poussées dans les pierres' : 'Ligne des poussées hors des pierres', 10, 20);
+});
+}
+</script>
+</body>
+</html>

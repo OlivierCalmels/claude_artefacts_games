@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le pont suspendu</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le pont suspendu</h1>
+  <p class="sub">Un câble tendu entre deux pylônes porte tout le tablier. Plus on le tend à plat, plus il souffre. Réglez la flèche du câble et la charge.</p>
+  <div class="board"><div class="fig" style="--ar:1.6"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Flèche du câble <input type="range" id="f" min="1" max="25" step="0.5" value="10"><b id="fv"></b></label></div>
+  <div class="ctl"><label class="row">Circulation <input type="range" id="q" min="0" max="100" step="1" value="40"><b id="qv"></b></label></div>
+  <div class="stats"><div class="st"><b id="sT">–</b><span>tension au sommet des pylônes</span></div><div class="st"><b id="sH">–</b><span>tension horizontale</span></div><div class="st"><b id="sR">–</b><span>du maximum du câble</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Pourquoi le câble pend</h2>
+  <p>Un câble ne travaille qu'en traction. Chargé uniformément, il prend la forme d'une parabole, et la tension horizontale vaut H = q × L² / (8 × f) : la charge par mètre, le carré de la portée, divisés par huit fois la <strong>flèche</strong> (la hauteur dont il descend). Diviser la flèche par deux double la tension. Un câble parfaitement horizontal devrait être tendu avec une force infinie : impossible.</p>
+  <p>Les grands ponts suspendus ont une flèche d'environ un dixième de la portée. Au Golden Gate (1 280 m entre pylônes), chacun des deux câbles principaux réunit plus de 27 000 fils d'acier. La tension est reprise par d'énormes massifs d'ancrage à chaque extrémité.</p>
+  <p class="hint">Portée de 1 000 m, deux câbles, tablier de 20 t par mètre plus la circulation. Rupture fixée à 400 000 t par câble (ordre de grandeur des très grands ponts).</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, t = 0, broken = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const L = 1000, CAP = 400000;
+function calc() { const f = +$('f').value / 100 * L, q = 20 + +$('q').value / 10, w = q / 2, Hh = w * L * L / (8 * f), T = Math.hypot(Hh, w * L / 2); return {f, q, Hh, T}; }
+function upd() { const c = calc(); $('fv').textContent = fr(+$('f').value, 1) + ' % de la portée'; $('qv').textContent = fr(c.q - 20, 1) + ' t/m';
+  $('sT').textContent = fr(c.T / 1000, 0) + ' 000 t'; $('sH').textContent = fr(c.Hh / 1000, 0) + ' 000 t'; $('sR').textContent = fr(c.T / CAP * 100, 0) + ' %';
+  if (c.T > CAP) { if (!broken) broken = .001; $('msg').innerHTML = `Avec une flèche de ${fr(+$('f').value, 1)} %, chaque câble devrait tenir <em>${fr(c.T / 1000, 0)} 000 t</em> : il rompt.`; }
+  else { broken = 0; $('msg').innerHTML = c.T > CAP * .7 ? 'Le câble tient, mais <em>la marge est faible</em>.' : 'Le câble tient largement. Essayez de le tendre presque à plat.'; } }
+$('f').oninput = $('q').oninput = upd; upd();
+loop(dt => {
+  if (!W) return; t += dt; const c = calc();
+  const x0 = W * .12, x1 = W * .88, deck = H * .72, top = H * .14, fpx = (deck - top - 14) * Math.min(1, +$('f').value / 25), cy = x => top + 4 * fpx * ((x - x0) / (x1 - x0)) * (1 - (x - x0) / (x1 - x0));
+  if (broken) broken += dt;
+  const drop = broken ? Math.min(H, broken * broken * 400) : 0;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#23405a'; ctx.fillRect(0, H * .82, W, H);
+  ctx.fillStyle = '#8a8378'; [x0, x1].forEach(x => ctx.fillRect(x - 5, top - 6, 10, H * .82 - top + 6));
+  ctx.fillStyle = '#5c4f40'; ctx.fillRect(0, deck + 6, x0 - 12, 10); ctx.fillRect(x1 + 12, deck + 6, W, 10);
+  const rr = c.T / CAP; ctx.strokeStyle = rr > 1 ? '#ff6b57' : rr > .7 ? '#e0b354' : '#6cc3e0'; ctx.lineWidth = 3;
+  if (!broken) { ctx.beginPath(); for (let x = x0; x <= x1; x += 4) x === x0 ? ctx.moveTo(x, cy(x)) : ctx.lineTo(x, cy(x)); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x0, top); ctx.lineTo(4, deck + 4); ctx.moveTo(x1, top); ctx.lineTo(W - 4, deck + 4); ctx.stroke();
+    ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(191,174,152,.6)'; for (let x = x0 + 14; x < x1; x += 14) { ctx.beginPath(); ctx.moveTo(x, cy(x)); ctx.lineTo(x, deck); ctx.stroke(); } }
+  else { ctx.beginPath(); ctx.moveTo(x0, top); ctx.lineTo(x0 + 30, top + 60 + drop * .3); ctx.moveTo(x1, top); ctx.lineTo(x1 - 30, top + 60 + drop * .3); ctx.stroke(); }
+  ctx.fillStyle = '#9b9488'; ctx.fillRect(x0, deck + drop, x1 - x0, 6);
+  const n = Math.round(+$('q').value / 12); for (let k = 0; k < n; k++) { const x = x0 + ((k * 97 + t * 60 * (k % 2 ? 1 : -1)) % (x1 - x0) + (x1 - x0)) % (x1 - x0); ctx.fillStyle = k % 3 ? '#e0b354' : '#ff6b57'; ctx.fillRect(x, deck - 6 + drop, 12, 6); }
+});
+}
+</script>
+</body>
+</html>

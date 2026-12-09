@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>L'étagère qui se couche</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>L'étagère qui se couche</h1>
+  <p class="sub">Une étagère faite de montants et de tablettes articulés : poussez-la de côté. Sans triangle, elle se couche comme un parallélogramme. Ajoutez une diagonale ou un fond.</p>
+  <div class="board"><div class="fig" style="--ar:1.1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="on" data-b="0">Rien</button><button data-b="1">Diagonale en bas</button><button data-b="2">Diagonale en haut</button><button data-b="3">Deux diagonales</button><button data-b="4">Panneau de fond</button></div>
+  <div class="ctl"><label class="row">Poussée sur le côté <input type="range" id="f" min="0" max="40" step="1" value="10"><b id="fv"></b></label></div>
+  <div class="ctl"><button class="ghost" id="rst">Redresser</button></div>
+  <div class="stats"><div class="st"><b id="sD">–</b><span>effort dans les diagonales</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Le triangle indéformable</h2>
+  <p>Un rectangle dont les angles peuvent pivoter n'a aucune raison de rester rectangle : il se couche en parallélogramme à la moindre poussée. Un triangle, lui, garde sa forme tant que ses côtés gardent leur longueur. Une seule diagonale transforme un rectangle en deux triangles.</p>
+  <p>Mais chaque étage doit être triangulé : une diagonale en bas ne sauve pas l'étage du haut. C'est le rôle du panneau de fond des meubles en kit (souvent une simple feuille d'isorel clouée), des croix de Saint-André des charpentes et des façades, et des contreventements des pylônes. Les équerres serrées dans les angles jouent le même rôle, sur une petite longueur.</p>
+  <p class="hint">Montants et tablettes articulés aux angles, pieds fixés au sol. Calcul des efforts par la méthode des déplacements.</p>
+</div>
+<script>
+{
+// Treillis : méthode des déplacements (EA = 1). Renvoie null si la structure est un mécanisme.
+function solve(N, M, fix, F) {
+  const n = N.length * 2, K = Array.from({length: n}, () => new Float64Array(n + 1));
+  const geo = M.map(([i, j]) => { const dx = N[j][0] - N[i][0], dy = N[j][1] - N[i][1], L = Math.hypot(dx, dy); return [dx / L, dy / L, L]; });
+  M.forEach(([i, j], m) => { const [c, s, L] = geo[m], v = [-c, -s, c, s], d = [2 * i, 2 * i + 1, 2 * j, 2 * j + 1];
+    for (let a = 0; a < 4; a++) for (let b = 0; b < 4; b++) K[d[a]][d[b]] += v[a] * v[b] / L; });
+  for (let r = 0; r < n; r++) K[r][n] = F[r] || 0;
+  fix.forEach(r => { for (let c = 0; c <= n; c++) K[r][c] = 0; for (let c = 0; c < n; c++) K[c][r] = 0; K[r][r] = 1; });
+  for (let c = 0; c < n; c++) {
+    let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(K[r][c]) > Math.abs(K[p][c])) p = r;
+    if (Math.abs(K[p][c]) < 1e-7) return null; [K[c], K[p]] = [K[p], K[c]];
+    for (let r = 0; r < n; r++) if (r !== c) { const f = K[r][c] / K[c][c]; if (f) for (let k = c; k <= n; k++) K[r][k] -= f * K[c][k]; }
+  }
+  const u = K.map((row, r) => row[n] / row[r]);
+  return {u, f: M.map(([i, j], m) => { const [c, s, L] = geo[m]; return ((u[2 * j] - u[2 * i]) * c + (u[2 * j + 1] - u[2 * i + 1]) * s) / L; })};
+}
+const segDist = (px, py, ax, ay, bx, by) => { const dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy))); return Math.hypot(px - ax - t * dx, py - ay - t * dy); };
+
+const cv = $('cv'); let W, H, br = 0, shear = [0, 0], vel = [0, 0];
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const N0 = [[0, 0], [1, 0], [0, 1], [1, 1], [0, 2], [1, 2]];
+const FRAME = [[0, 2], [2, 4], [1, 3], [3, 5], [2, 3], [4, 5]];
+const DIAG = {1: [[0, 3]], 2: [[2, 5]], 3: [[0, 3], [2, 5]], 4: [[0, 3], [1, 2], [2, 5], [3, 4]]};
+seg('[data-b]', b => { br = +b.dataset.b; shear = [0, 0]; vel = [0, 0]; });
+$('rst').onclick = () => { shear = [0, 0]; vel = [0, 0]; };
+$('f').oninput = () => $('fv').textContent = $('f').value + ' kg'; $('f').oninput();
+loop(dt => {
+  if (!W) return; const F = +$('f').value, M = FRAME.concat(DIAG[br] || []), Fv = new Array(12).fill(0); Fv[8] = F; [5, 7, 9, 11].forEach(i => Fv[i] = -5);
+  const r = solve(N0, M, [0, 1, 2, 3], Fv), lowFree = !(br === 1 || br === 3 || br === 4), upFree = !(br >= 2);
+  if (F > 0) { if (lowFree) { vel[0] += dt * (1 + F / 10); shear[0] = Math.min(.9, shear[0] + vel[0] * dt); } if (upFree) { vel[1] += dt * (1 + F / 10); shear[1] = Math.min(.9, shear[1] + vel[1] * dt); } }
+  const d = r ? Math.max(0, ...(DIAG[br] || []).map((_, i) => Math.abs(r.f[FRAME.length + i]))) : 0;
+  $('sD').textContent = r ? fr(d, 1) + ' kg' : '–';
+  $('msg').innerHTML = !F ? 'Aucune poussée : même sans diagonale, l\'étagère tient… en équilibre instable.' : r ? `<em>L'étagère tient.</em> Les diagonales reprennent la poussée (${fr(d, 1)} kg).` : lowFree && upFree ? 'Sans triangle, <em>l\'étagère se couche entière</em>.' : lowFree ? 'La diagonale du haut ne sert à rien si <em>l\'étage du bas</em> se couche.' : '<em>L\'étage du haut</em> n\'a pas de diagonale : il se couche.';
+  const S = Math.min(W * .42, H * .36), X = x => W * .3 + (x - .5) * S, Y = y => H * .9 - y * S;
+  const P = N0.map(([x, y]) => { let dx = 0; const a0 = Math.atan(shear[0]) , s0 = Math.sin(a0), c0 = Math.cos(a0); let xx = x, yy = y;
+    if (y >= 1) { xx = x + s0; yy = c0; if (y === 2) { const a1 = Math.atan(shear[1]); xx += Math.sin(a1); yy += Math.cos(a1); } } else if (y > 0) { xx = x + s0 * y; yy = c0 * y; }
+    if (y === 0) { xx = x; yy = 0; } return [xx, yy]; });
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#3a3027'; ctx.fillRect(0, Y(0), W, H);
+  M.forEach(([a, b], i) => { const isD = i >= FRAME.length, f = r ? r.f[i] : 0; ctx.strokeStyle = isD ? (br === 4 ? 'rgba(160,114,62,.5)' : f > 0 ? '#6cc3e0' : '#ff6b57') : '#a0723e'; ctx.lineWidth = isD ? (br === 4 ? 2 : 4) : (a === 2 && b === 3) || (a === 4 && b === 5) ? 7 : 6;
+    ctx.beginPath(); ctx.moveTo(X(P[a][0]), Y(P[a][1])); ctx.lineTo(X(P[b][0]), Y(P[b][1])); ctx.stroke(); });
+  if (br === 4) { ctx.fillStyle = 'rgba(160,114,62,.25)'; ctx.beginPath(); [0, 1, 5, 4].forEach((k, i) => i ? ctx.lineTo(X(P[k][0]), Y(P[k][1])) : ctx.moveTo(X(P[k][0]), Y(P[k][1]))); ctx.fill(); }
+  ctx.fillStyle = '#f3eadb'; P.forEach(([x, y]) => { ctx.beginPath(); ctx.arc(X(x), Y(y), 4, 0, 7); ctx.fill(); });
+  if (F) { const [x, y] = P[4]; ctx.strokeStyle = '#e0b354'; ctx.fillStyle = '#e0b354'; ctx.lineWidth = 3; const a = 20 + F * 1.5; ctx.beginPath(); ctx.moveTo(X(x) - a - 6, Y(y)); ctx.lineTo(X(x) - 8, Y(y)); ctx.stroke(); ctx.beginPath(); ctx.moveTo(X(x) - 4, Y(y)); ctx.lineTo(X(x) - 12, Y(y) - 5); ctx.lineTo(X(x) - 12, Y(y) + 5); ctx.fill(); }
+});
+}
+</script>
+</body>
+</html>

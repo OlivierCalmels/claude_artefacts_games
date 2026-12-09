@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pourquoi les poutres sont en I</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Pourquoi les poutres sont en I</h1>
+  <p class="sub">Même quantité d'acier, même poids, mais quatre formes différentes. Chargez la poutre : laquelle plie le moins ?</p>
+  <div class="board"><div class="fig" style="--ar:1.45"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="on" data-s="0">Plat posé à plat</button><button data-s="1">Plat sur la tranche</button><button data-s="2">Carré plein</button><button data-s="3">Profilé en I</button><button data-s="4">Tube carré</button></div>
+  <div class="ctl"><label class="row">Charge au milieu <input type="range" id="p" min="0" max="6" step="0.02" value="0.08"><b id="pv"></b></label></div>
+  <div class="stats"><div class="st"><b id="sD">–</b><span>flèche au milieu</span></div><div class="st"><b id="sI">–</b><span>rigidité (moment d'inertie)</span></div><div class="st"><b id="sS">–</b><span>contrainte maximale</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>La matière loin du centre</h2>
+  <p>Quand une poutre plie, sa face du dessus est comprimée et sa face du dessous étirée ; au milieu, une ligne ne travaille presque pas (la fibre neutre). La matière est donc utile <strong>loin du centre</strong>. La rigidité dépend du moment d'inertie I, qui augmente avec le carré de la distance au centre : une même section, éloignée en deux semelles reliées par une âme fine, devient bien plus rigide.</p>
+  <p>D'où les poutrelles en I des charpentes métalliques, et les tubes des vélos et des échafaudages. Une simple planche le montre : posée à plat, elle plie ; posée sur la tranche, elle est des dizaines de fois plus raide, avec le même bois.</p>
+  <p class="hint">Acier (E = 210 GPa, limite élastique 235 MPa), portée de 4 m, poutre posée sur deux appuis. Toutes les sections ont la même aire : 24 cm². Flèche = P L³ / (48 E I).</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, s = 0, broken = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+// sections en mm : liste de rectangles [x, y, w, h] centrés sur l'axe ; aire 2400 mm²
+const SEC = [
+  {n: 'plat à plat', r: [[-120, -5, 240, 10]]},
+  {n: 'plat sur la tranche', r: [[-5, -120, 10, 240]]},
+  {n: 'carré plein', r: [[-24.5, -24.5, 49, 49]]},
+  {n: 'profilé en I', r: [[-50, -100, 100, 8], [-50, 92, 100, 8], [-2.5, -92, 5, 184]]},
+  {n: 'tube carré', r: [[-60, -60, 120, 5], [-60, 55, 120, 5], [-60, -55, 5, 110], [55, -55, 5, 110]]}
+];
+const inertia = sec => sec.r.reduce((I, [x, y, w, h]) => I + w * h ** 3 / 12 + w * h * (y + h / 2) ** 2, 0);
+const ymax = sec => Math.max(...sec.r.map(([x, y, w, h]) => Math.max(Math.abs(y), Math.abs(y + h))));
+seg('[data-s]', b => { s = +b.dataset.s; broken = 0; upd(); });
+function upd() { const P = +$('p').value * 1000 * 9.81, L = 4000, E = 210000, sec = SEC[s], I = inertia(sec), d = P * L ** 3 / (48 * E * I), M = P * L / 4, sig = M * ymax(sec) / I;
+  $('pv').textContent = +$('p').value < 1 ? fr(+$('p').value * 1000, 0) + ' kg' : fr(+$('p').value, 2) + ' t'; $('sD').textContent = d > 1000 ? '> 1 m' : fr(d, d < 10 ? 1 : 0) + ' mm'; $('sI').textContent = fr(I / 1e4, 0) + ' cm⁴'; $('sS').textContent = fr(sig, 0) + ' MPa';
+  broken = sig > 235; $('msg').innerHTML = broken ? `La contrainte dépasse 235 MPa : <em>la poutre ${sec.n} plie définitivement</em>.` : `Poutre ${sec.n} : flèche de <em>${d > 1000 ? 'plus d\'un mètre' : fr(d, 1) + ' mm'}</em> sous ${$('pv').textContent}.`;
+  return d; }
+$('p').oninput = upd; upd();
+loop(() => {
+  if (!W) return; const d = upd(), x0 = W * .08, x1 = W * .92, y0 = H * .32, sag = Math.min(H * .35, d * .25 * (H / 400)) + (broken ? H * .1 : 0);
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#e0b354'; [x0, x1].forEach(x => { ctx.beginPath(); ctx.moveTo(x, y0 + 6); ctx.lineTo(x - 10, y0 + 22); ctx.lineTo(x + 10, y0 + 22); ctx.fill(); });
+  const th = Math.max(3, Math.min(16, ymax(SEC[s]) / 8));
+  ctx.strokeStyle = broken ? '#ff6b57' : '#9bb0c0'; ctx.lineWidth = th; ctx.lineCap = 'round'; ctx.beginPath();
+  for (let k = 0; k <= 50; k++) { const u = k / 50, x = x0 + (x1 - x0) * u, y = y0 + sag * (u < .5 ? (3 * u - 4 * u ** 3) * 2 / 2 * 1 : (3 * (1 - u) - 4 * (1 - u) ** 3)); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke();
+  const P = +$('p').value; if (P > 0) { const k = Math.cbrt(P); ctx.fillStyle = '#6a5a48'; ctx.fillRect(W / 2 - 10 * k, y0 + sag - th / 2 - 18 * k, 20 * k, 18 * k); ctx.fillStyle = '#f3eadb'; ctx.font = '600 11px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText($('pv').textContent, W / 2, y0 + sag - th / 2 - 18 * k - 4); }
+  const cx = W / 2, cy = H * .8, sc = Math.min(W, H) / 700; ctx.fillStyle = '#9bb0c0'; SEC[s].r.forEach(([x, y, w, h]) => ctx.fillRect(cx + x * sc, cy + y * sc, Math.max(1, w * sc), Math.max(1, h * sc)));
+  ctx.strokeStyle = 'rgba(255,107,87,.6)'; ctx.setLineDash([4, 4]); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(cx - 140 * sc, cy); ctx.lineTo(cx + 140 * sc, cy); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = '#bfae98'; ctx.font = '11px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText('section (même aire)', 8, cy - 4); ctx.fillText('fibre neutre', cx + 145 * sc, cy + 4);
+});
+}
+</script>
+</body>
+</html>

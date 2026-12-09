@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le pont en treillis</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le pont en treillis</h1>
+  <p class="sub">Un pont fait de barres et de triangles. Faites passer un camion, retirez une barre en la touchant, et voyez ce qui tient… ou pas.</p>
+  <div class="board"><div class="fig" style="--ar:1.5"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="on" data-t="pratt">Pratt</button><button data-t="howe">Howe</button><button data-t="warren">Warren</button></div>
+  <div class="ctl"><label class="row">Poids du camion <input type="range" id="p" min="0" max="70" step="1" value="30"><b id="pv"></b></label></div>
+  <div class="ctl"><button id="go">Faire passer le camion</button><button class="ghost" id="rst">Reconstruire</button></div>
+  <div class="stats"><div class="st"><b id="sT">–</b><span>plus forte traction (max 100 t)</span></div><div class="st"><b id="sC">–</b><span>plus forte compression (max 70 t)</span></div><div class="st"><b id="sN">–</b><span>barres</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Des triangles, et rien d'autre</h2>
+  <p>Un carré de barres articulées se déforme en losange ; un triangle, lui, ne peut pas changer de forme sans qu'une barre s'allonge ou raccourcisse. Un treillis n'est qu'une suite de triangles : chaque barre travaille soit en <strong>traction</strong> (en bleu, elle est tirée), soit en <strong>compression</strong> (en rouge, elle est écrasée). En compression, une barre peut flamber : c'est pourquoi elle supporte ici moins que la traction.</p>
+  <p>Les modèles Howe (1840), Pratt (1844) et Warren (1848) répartissent différemment les efforts : chez Pratt, les diagonales sont tirées et les montants comprimés ; chez Howe, c'est l'inverse, ce qui convenait aux ponts en bois avec tirants en fer. Ces ponts n'ont ici aucune barre en trop : retirez-en une seule, et la structure devient un mécanisme qui s'effondre. Ajoutez une diagonale en pointillé, et le pont devient plus solide.</p>
+  <p class="hint">Calcul réel d'un treillis à nœuds articulés (méthode des déplacements). Tablier de 3 t par nœud. Touchez une barre pour la retirer, un pointillé pour l'ajouter.</p>
+</div>
+<script>
+{
+// Treillis : méthode des déplacements (EA = 1). Renvoie null si la structure est un mécanisme.
+function solve(N, M, fix, F) {
+  const n = N.length * 2, K = Array.from({length: n}, () => new Float64Array(n + 1));
+  const geo = M.map(([i, j]) => { const dx = N[j][0] - N[i][0], dy = N[j][1] - N[i][1], L = Math.hypot(dx, dy); return [dx / L, dy / L, L]; });
+  M.forEach(([i, j], m) => { const [c, s, L] = geo[m], v = [-c, -s, c, s], d = [2 * i, 2 * i + 1, 2 * j, 2 * j + 1];
+    for (let a = 0; a < 4; a++) for (let b = 0; b < 4; b++) K[d[a]][d[b]] += v[a] * v[b] / L; });
+  for (let r = 0; r < n; r++) K[r][n] = F[r] || 0;
+  fix.forEach(r => { for (let c = 0; c <= n; c++) K[r][c] = 0; for (let c = 0; c < n; c++) K[c][r] = 0; K[r][r] = 1; });
+  for (let c = 0; c < n; c++) {
+    let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(K[r][c]) > Math.abs(K[p][c])) p = r;
+    if (Math.abs(K[p][c]) < 1e-7) return null; [K[c], K[p]] = [K[p], K[c]];
+    for (let r = 0; r < n; r++) if (r !== c) { const f = K[r][c] / K[c][c]; if (f) for (let k = c; k <= n; k++) K[r][k] -= f * K[c][k]; }
+  }
+  const u = K.map((row, r) => row[n] / row[r]);
+  return {u, f: M.map(([i, j], m) => { const [c, s, L] = geo[m]; return ((u[2 * j] - u[2 * i]) * c + (u[2 * j + 1] - u[2 * i + 1]) * s) / L; })};
+}
+const segDist = (px, py, ax, ay, bx, by) => { const dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy))); return Math.hypot(px - ax - t * dx, py - ay - t * dy); };
+
+const cv = $('cv'); let W, H;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const HT = 1.2, N0 = [...Array(7)].map((_, i) => [i, 0]).concat([1, 2, 3, 4, 5].map(i => [i, HT]));
+const T = i => 6 + i; // nœud du haut au-dessus de x = i
+const CAND = [];
+for (let i = 0; i < 6; i++) CAND.push([i, i + 1]);
+for (let i = 1; i < 5; i++) CAND.push([T(i), T(i + 1)]);
+CAND.push([0, T(1)], [6, T(5)]);
+for (let i = 1; i < 6; i++) CAND.push([i, T(i)]);
+for (let i = 1; i < 5; i++) CAND.push([i, T(i + 1)], [T(i), i + 1]);
+const key = ([a, b]) => Math.min(a, b) + '-' + Math.max(a, b);
+const BASE = CAND.slice(0, 17).map(key);
+const PRESET = {
+  pratt: [...BASE, key([T(1), 2]), key([T(2), 3]), key([3, T(4)]), key([4, T(5)])],
+  howe: [...BASE, key([1, T(2)]), key([2, T(3)]), key([T(3), 4]), key([T(4), 5])],
+  warren: [...BASE, key([T(1), 2]), key([2, T(3)]), key([T(3), 4]), key([4, T(5)])]
+};
+let type = 'pratt', on = new Set(PRESET.pratt), pos = 3, run = false, fall = null, res = null, broke = null;
+const reset = () => { on = new Set(PRESET[type]); fall = null; broke = null; run = false; pos = 3; $('msg').textContent = 'Le pont est prêt. Faites passer le camion, ou touchez une barre pour la retirer.'; };
+seg('[data-t]', b => { type = b.dataset.t; reset(); });
+$('rst').onclick = reset;
+$('go').onclick = () => { if (fall) reset(); pos = 0; run = true; };
+$('p').oninput = () => $('pv').textContent = $('p').value + ' t'; $('p').oninput();
+const X = x => W * .07 + x * W * .86 / 6, Y = y => H * .62 - y * H * .36;
+function compute() {
+  const M = CAND.filter(m => on.has(key(m))), P = +$('p').value, F = new Array(24).fill(0);
+  for (let i = 0; i <= 6; i++) F[2 * i + 1] -= 3;
+  const a = Math.floor(Math.min(pos, 5.999)), f = pos - a; F[2 * a + 1] -= P * (1 - f); F[2 * (a + 1) + 1] -= P * f;
+  const r = solve(N0, M, [0, 1, 13], F);
+  return {M, r};
+}
+cv.addEventListener('pointerdown', e => {
+  if (fall) return; const [x, y] = ptr(cv, e); let best = null, bd = 16;
+  CAND.forEach(m => { const d = segDist(x, y, X(N0[m[0]][0]), Y(N0[m[0]][1]), X(N0[m[1]][0]), Y(N0[m[1]][1])); if (d < bd) { bd = d; best = m; } });
+  if (!best) return; const k = key(best); on.has(k) ? on.delete(k) : on.add(k);
+  $('msg').textContent = on.has(k) ? 'Barre ajoutée.' : 'Barre retirée.';
+});
+reset();
+loop(dt => {
+  if (!W) return;
+  if (run && !fall) { pos += dt * 1.2; if (pos >= 6) { pos = 6; run = false; $('msg').innerHTML = 'Le camion est passé : <em>le pont a tenu</em>.'; } }
+  let nodes = N0.map(n => [...n]);
+  if (!fall) {
+    res = compute();
+    if (!res.r) { fall = {t: 0, v: N0.map(() => 0)}; $('msg').innerHTML = '<em>Le pont n\'est plus fait de triangles</em> : c\'est un mécanisme, il s\'effondre.'; }
+    else { const i = res.r.f.findIndex(f => f > 100 || f < -70); if (i >= 0) { broke = key(res.M[i]); const f = res.r.f[i]; on.delete(broke); fall = {t: 0, v: N0.map(() => 0)}; $('msg').innerHTML = `Une barre a ${f > 0 ? 'rompu en traction' : 'flambé en compression'} sous <em>${fr(Math.abs(f), 0)} t</em> : le pont s'effondre.`; } }
+  }
+  if (fall) { fall.t += dt; fall.y = fall.y || N0.map(() => 0); N0.forEach((n, i) => { if (i === 0 || i === 6) return; fall.v[i] += dt * 3 * (1 + (i % 3) * .3); fall.y[i] = Math.max(-1.6 - n[1], fall.y[i] - fall.v[i] * dt); }); nodes = N0.map((n, i) => [n[0], n[1] + fall.y[i]]); }
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#23405a'; ctx.fillRect(0, Y(-1.3), W, H);
+  ctx.fillStyle = '#4a3a2c'; ctx.fillRect(0, Y(0) + 8, X(0) + 6, H); ctx.fillRect(X(6) - 6, Y(0) + 8, W, H);
+  CAND.forEach((m, k) => { if (on.has(key(m))) return; const [a, b] = m; ctx.strokeStyle = 'rgba(243,234,219,.18)'; ctx.setLineDash([4, 5]); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(X(nodes[a][0]), Y(nodes[a][1])); ctx.lineTo(X(nodes[b][0]), Y(nodes[b][1])); ctx.stroke(); ctx.setLineDash([]); });
+  const fm = new Map(); if (!fall && res && res.r) res.M.forEach((m, i) => fm.set(key(m), res.r.f[i]));
+  CAND.forEach(m => { const k = key(m); if (!on.has(k) && k !== broke) return; const [a, b] = m, f = fm.get(k) || 0;
+    ctx.strokeStyle = k === broke ? '#ff6b57' : fall ? '#8a7a68' : f > .5 ? '#6cc3e0' : f < -.5 ? '#ff6b57' : '#bfae98';
+    ctx.lineWidth = k === broke ? 2 : 2 + Math.min(7, Math.abs(f) / 12);
+    if (k === broke) ctx.setLineDash([3, 6]); ctx.beginPath(); ctx.moveTo(X(nodes[a][0]), Y(nodes[a][1])); ctx.lineTo(X(nodes[b][0]), Y(nodes[b][1])); ctx.stroke(); ctx.setLineDash([]); });
+  nodes.forEach(n => { ctx.fillStyle = '#f3eadb'; ctx.beginPath(); ctx.arc(X(n[0]), Y(n[1]), 3, 0, 7); ctx.fill(); });
+  ctx.fillStyle = '#e0b354'; [[0, 0], [6, 0]].forEach(([x]) => { ctx.beginPath(); ctx.moveTo(X(x), Y(0) + 3); ctx.lineTo(X(x) - 9, Y(0) + 14); ctx.lineTo(X(x) + 9, Y(0) + 14); ctx.fill(); });
+  if (!fall) { const tx = X(pos), ty = Y(0); ctx.fillStyle = '#e0b354'; ctx.fillRect(tx - 22, ty - 20, 30, 14); ctx.fillStyle = '#d08a3a'; ctx.fillRect(tx + 8, ty - 20, 12, 14); ctx.fillStyle = '#111'; [-16, 0, 14].forEach(d => { ctx.beginPath(); ctx.arc(tx + d, ty - 4, 4, 0, 7); ctx.fill(); }); }
+  if (!fall && res && res.r) { const t = Math.max(0, ...res.r.f), c = Math.max(0, ...res.r.f.map(f => -f)); $('sT').textContent = fr(t, 0) + ' t'; $('sC').textContent = fr(c, 0) + ' t'; }
+  $('sN').textContent = on.size;
+});
+}
+</script>
+</body>
+</html>
