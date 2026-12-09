@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La lumière prisonnière d'une fibre</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La lumière prisonnière d'une fibre</h1>
+  <p class="sub">Une fibre de verre plus fine qu'un cheveu transporte la lumière sur des dizaines de kilomètres, même en suivant des courbes. Elle rebondit sur les parois sans jamais sortir… presque.</p>
+  <div class="board"><div class="fig" style="--ar:1.7"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Angle d'entrée du rayon <input type="range" id="a" min="0" max="60" step="1" value="15"><b id="av"></b></label></div>
+  <div class="ctl"><button class="on" data-f="0">Verre dans l'air</button><button data-f="1">Cœur et gaine (fibre réelle)</button></div>
+  <div class="stats"><div class="st"><b id="sI">–</b><span>angle sur la paroi</span></div><div class="st"><b id="sC">–</b><span>angle critique</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>La réflexion totale</h2>
+  <p>Quand la lumière passe d'un milieu plus réfringent (le verre) vers un milieu moins réfringent (l'air), elle est déviée en s'écartant de la perpendiculaire. Au-delà d'un certain angle, dit critique, elle ne peut plus sortir du tout : elle est entièrement réfléchie, sans aucune perte. C'est la réflexion totale interne, que l'on voit aussi à la surface de l'eau vue d'en dessous, comme un miroir.</p>
+  <p>Une fibre optique réelle est faite d'un cœur de verre très pur entouré d'une gaine d'indice légèrement plus faible : l'angle critique est alors très rasant, et seuls les rayons presque parallèles à l'axe sont guidés. Ce sont ces fibres, posées au fond des océans, qui transportent presque tout le trafic d'Internet entre les continents.</p>
+  <p class="hint">Verre n = 1,50 dans l'air (angle critique 41,8°). Fibre : cœur 1,48, gaine 1,46 (angle critique 80,6°). Angles mesurés par rapport à la perpendiculaire à la paroi.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, f = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+seg('[data-f]', b => f = +b.dataset.f);
+loop(() => {
+  if (!W) return; const a = +$('a').value, n1 = f ? 1.48 : 1.5, n2 = f ? 1.46 : 1, crit = Math.asin(n2 / n1) * 180 / Math.PI, inside = Math.asin(Math.sin(a * Math.PI / 180) / n1) * 180 / Math.PI, inc = 90 - inside, ok = inc > crit;
+  $('av').textContent = a + '°'; $('sI').textContent = fr(inc, 1) + '°'; $('sC').textContent = fr(crit, 1) + '°';
+  $('msg').innerHTML = ok ? '<em>Réflexion totale</em> : le rayon reste prisonnier et suit la fibre.' : 'Angle trop ouvert : à chaque rebond, <em>une partie de la lumière s\'échappe</em>.';
+  const y0 = H * .42, y1 = H * .58, x0 = W * .12; ctx.fillStyle = '#0c0e14'; ctx.fillRect(0, 0, W, H);
+  if (f) { ctx.fillStyle = 'rgba(108,195,224,.12)'; ctx.fillRect(x0, y0 - H * .08, W, y1 - y0 + H * .16); } ctx.fillStyle = 'rgba(108,195,224,.25)'; ctx.fillRect(x0, y0, W, y1 - y0); ctx.strokeStyle = 'rgba(108,195,224,.6)'; ctx.lineWidth = 1; ctx.strokeRect(x0, y0, W, y1 - y0);
+  const ar = a * Math.PI / 180; ctx.strokeStyle = '#ff5040'; ctx.lineWidth = 2.5; ctx.beginPath(); const ey = (y0 + y1) / 2; ctx.moveTo(x0 - Math.cos(ar) * W * .1, ey + Math.sin(ar) * W * .1); ctx.lineTo(x0, ey); ctx.stroke();
+  let x = x0, y = ey, th = inside * Math.PI / 180, dir = -1, I = 1; for (let k = 0; k < 40 && x < W && I > .03; k++) { const wall = dir < 0 ? y0 : y1, dx = Math.abs(wall - y) / Math.tan(th || 1e-3); const nx = x + dx; ctx.strokeStyle = `rgba(255,80,64,${I})`; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(Math.min(nx, W), nx > W ? y + dir * (W - x) * Math.tan(th) : wall); ctx.stroke(); if (nx > W) break; x = nx; y = wall;
+    if (!ok) { const s = n1 / n2 * Math.sin((90 - inside) * Math.PI / 180); if (s < 1) { const out = Math.asin(s); ctx.strokeStyle = `rgba(255,80,64,${I * .6})`; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.sin(out) * 40, y + dir * Math.cos(out) * 40); ctx.stroke(); I *= .45; } } dir = -dir; }
+  ctx.fillStyle = '#bfae98'; ctx.font = '10px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText(f ? 'gaine' : 'air', x0 + 4, y0 - 4);
+});
+}
+</script>
+</body>
+</html>

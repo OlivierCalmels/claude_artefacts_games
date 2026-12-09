@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Deux lampes fixes, un mouvement imaginaire</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Deux lampes fixes, un mouvement imaginaire</h1>
+  <p class="sub">Deux points lumineux immobiles s'allument tour à tour. Selon l'intervalle entre eux, vous voyez deux lampes, un point qui saute de l'une à l'autre, ou deux lampes allumées ensemble. C'est la base du cinéma.</p>
+  <div class="board"><div class="fig" style="--ar:1.6"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Intervalle entre les deux flashs <input type="range" id="i" min="10" max="800" step="10" value="120"><b id="iv"></b></label></div>
+  <div class="ctl"><label class="row">Distance entre les points <input type="range" id="d" min="0.1" max="0.8" step="0.05" value="0.4"><b id="dv"></b></label></div>
+  <div class="note" id="msg"></div>
+  <h2>Le cerveau comble les trous</h2>
+  <p>Le psychologue Max Wertheimer a décrit en 1912 ce « phénomène phi » : quand deux lumières fixes s'allument successivement à un intervalle de quelques dizaines à quelques centaines de millisecondes, on voit nettement une seule lumière qui se déplace. Le cerveau, qui s'attend à ce que les objets bougent continûment, interprète la succession comme un mouvement. Trop rapide, les deux flashs semblent simultanés ; trop lent, ils apparaissent comme deux événements séparés.</p>
+  <p>Le cinéma, la télévision et les enseignes lumineuses à guirlandes reposent sur cet effet : 24 images fixes par seconde suffisent à créer l'illusion d'un mouvement fluide. Plus les points sont éloignés, plus l'intervalle optimal est long, comme si le cerveau laissait au point le temps de parcourir la distance.</p>
+  <p class="hint">Seuils indicatifs : en dessous de 30 ms, simultanéité ; de 50 à 200 ms environ, mouvement ; au-delà de 300 ms, succession. Ils varient selon les personnes et la distance.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, t = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+loop(dt => {
+  if (!W) return; t += dt * 1000; const I = +$('i').value, d = +$('d').value, on = 80, per = 2 * (I + 0) + 600; $('iv').textContent = I + ' ms'; $('dv').textContent = fr(d * 10, 0) + ' cm';
+  const k = t % per, a = k < on, b = k >= I && k < I + on, opt = 60 + d * 200;
+  $('msg').innerHTML = I < 35 ? 'Les deux points semblent <em>s\'allumer en même temps</em>.' : I > opt * 2.2 ? 'Deux lampes <em>séparées</em>, qui s\'allument l\'une après l\'autre.' : '<em>Un seul point semble sauter</em> de gauche à droite.';
+  ctx.fillStyle = '#05060a'; ctx.fillRect(0, 0, W, H); const y = H / 2, x1 = W / 2 - d * W * .5, x2 = W / 2 + d * W * .5;
+  [[x1, a], [x2, b]].forEach(([x, o]) => { ctx.fillStyle = o ? '#fff4c0' : '#1a1a20'; ctx.beginPath(); ctx.arc(x, y, 14, 0, 7); ctx.fill(); if (o) { const g = ctx.createRadialGradient(x, y, 0, x, y, 40); g.addColorStop(0, 'rgba(255,240,180,.5)'); g.addColorStop(1, 'rgba(255,240,180,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 40, 0, 7); ctx.fill(); } });
+  ctx.fillStyle = '#5a5a60'; ctx.beginPath(); ctx.arc(W / 2, y, 3, 0, 7); ctx.fill(); ctx.fillStyle = '#bfae98'; ctx.font = '10px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText('fixez le petit point central', W / 2, H * .9);
+});
+}
+</script>
+</body>
+</html>

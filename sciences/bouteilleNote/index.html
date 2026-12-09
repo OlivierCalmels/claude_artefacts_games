@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Souffler dans une bouteille</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Souffler dans une bouteille</h1>
+  <p class="sub">Soufflez sur le goulot d'une bouteille : elle siffle. Remplissez-la d'eau, la note monte. C'est l'air de la bouteille qui vibre, et moins il y en a, plus il vibre vite.</p>
+  <div class="board"><div class="fig" style="--ar:1.4"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Eau dans la bouteille <input type="range" id="w" min="0" max="90" step="1" value="30"><b id="wv"></b></label></div>
+  <div class="ctl"><button id="play">Écouter</button><button class="ghost" id="tap">Taper sur le verre</button></div>
+  <div class="stats"><div class="st"><b id="sF">–</b><span>fréquence en soufflant</span></div><div class="st"><b id="sN">–</b><span>note</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Un résonateur à air</h2>
+  <p>En soufflant sur le goulot, on fait osciller l'air : celui du col va et vient comme un petit piston, tandis que l'air du corps de la bouteille se comprime et se détend comme un ressort. C'est un résonateur de Helmholtz. Plus le volume d'air est petit, plus le « ressort » est raide et plus la fréquence est élevée : en ajoutant de l'eau, la note monte.</p>
+  <p>Si l'on tape sur la bouteille avec une cuillère, c'est l'inverse : c'est le verre qui vibre, et l'eau, qui alourdit la paroi, fait <em>descendre</em> la note. Les flûtes, les tuyaux d'orgue et les clarinettes jouent sur la longueur de la colonne d'air ; les ocarinas sont des résonateurs de Helmholtz.</p>
+  <p class="hint">Bouteille de 75 cl, col de 2 cm de diamètre et 8 cm de long : f = (c / 2π) √(S / (V L)), avec une correction de longueur au goulot.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, ac = null, osc = null, t = 0, mode = 0, end = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const N = ['do', 'do♯', 'ré', 'ré♯', 'mi', 'fa', 'fa♯', 'sol', 'sol♯', 'la', 'la♯', 'si'];
+const fH = w => { const V = .00075 * (1 - w / 100) + 1e-5, S = Math.PI * .01 ** 2, Lc = .08 + 1.7 * .01; return 343 / (2 * Math.PI) * Math.sqrt(S / (V * Lc)); }, fT = w => 900 / Math.sqrt(1 + w / 40);
+const play = (fq, ty) => { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); const o = ac.createOscillator(), g = ac.createGain(); o.type = ty; o.frequency.value = fq; g.gain.setValueAtTime(0, ac.currentTime); g.gain.linearRampToValueAtTime(.2, ac.currentTime + .05); g.gain.exponentialRampToValueAtTime(.001, ac.currentTime + (ty === 'sine' ? 1.2 : .6)); o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + 1.3); } catch (e) {} };
+$('play').onclick = () => { mode = 1; end = t + 1.2; play(fH(+$('w').value), 'sine'); }; $('tap').onclick = () => { mode = 2; end = t + .6; play(fT(+$('w').value), 'triangle'); };
+loop(dt => {
+  if (!W) return; t += dt; const w = +$('w').value, f = fH(w), n = Math.round(12 * Math.log2(f / 440)) + 9; $('wv').textContent = w + ' %'; $('sF').textContent = fr(f, 0) + ' Hz'; $('sN').textContent = N[((n % 12) + 12) % 12] + (Math.floor(n / 12) + 4);
+  $('msg').innerHTML = mode === 2 && t < end ? `En tapant, c'est le verre qui vibre : environ ${fr(fT(w), 0)} Hz, et <em>l'eau fait baisser la note</em>.` : `Moins d'air dans la bouteille, <em>note plus aiguë</em> : ${fr(f, 0)} Hz.`;
+  const cx = W * .4, top = H * .06, bot = H * .94, bw = W * .26, neckB = H * .38; ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H);
+  const wl = bot - (bot - neckB) * w / 100; ctx.fillStyle = 'rgba(108,170,224,.55)'; ctx.fillRect(cx - bw / 2 + 2, wl, bw - 4, bot - wl - 2);
+  const on = mode === 1 && t < end; if (on) { const k = Math.sin(t * 40) * 6; ctx.fillStyle = 'rgba(224,179,84,.2)'; ctx.fillRect(cx - bw / 2 + 2, neckB, bw - 4, wl - neckB); ctx.fillStyle = 'rgba(224,179,84,.6)'; ctx.fillRect(cx - 10, top + 10 + k, 20, H * .15); }
+  ctx.strokeStyle = '#7ab08a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(cx - 12, top); ctx.lineTo(cx - 12, H * .26); ctx.quadraticCurveTo(cx - bw / 2, H * .3, cx - bw / 2, neckB); ctx.lineTo(cx - bw / 2, bot); ctx.lineTo(cx + bw / 2, bot); ctx.lineTo(cx + bw / 2, neckB); ctx.quadraticCurveTo(cx + bw / 2, H * .3, cx + 12, H * .26); ctx.lineTo(cx + 12, top); ctx.stroke();
+  if (mode === 2 && t < end) { ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 1; for (let k = 1; k < 4; k++) { ctx.beginPath(); ctx.arc(cx + bw / 2 + 6, H * .7, k * 10 + (t * 60) % 10, -1, 1); ctx.stroke(); } }
+  const gx = W * .68, gw = W * .28, gy = H * .9, gh = H * .75; ctx.strokeStyle = '#e0b354'; ctx.lineWidth = 2; ctx.beginPath(); for (let k = 0; k <= 90; k++) { const x = gx + k / 90 * gw, y = gy - (fH(k) - 80) / 600 * gh; k ? ctx.lineTo(x, Math.max(gy - gh, y)) : ctx.moveTo(x, y); } ctx.stroke(); ctx.fillStyle = '#ff6b57'; ctx.beginPath(); ctx.arc(gx + w / 90 * gw, Math.max(gy - gh, gy - (f - 80) / 600 * gh), 4, 0, 7); ctx.fill(); ctx.fillStyle = '#bfae98'; ctx.font = '10px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText('fréquence selon l\'eau', gx + gw / 2, gy + 12);
+});
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pourquoi on entend le voisin</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Pourquoi on entend le voisin</h1>
+  <p class="sub">Pour arrêter le bruit, une cloison doit être lourde, double si possible, et surtout sans trou. Une fente de quelques millimètres ruine l'isolation la plus coûteuse. Construisez votre mur.</p>
+  <div class="board"><div class="fig" style="--ar:1.5"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Masse de la cloison <input type="range" id="m" min="10" max="400" step="10" value="100"><b id="mv"></b></label></div>
+  <div class="ctl"><label class="row">Fréquence du bruit <input type="range" id="f" min="63" max="4000" step="1" value="500"><b id="fv"></b></label></div>
+  <div class="ctl"><button id="dbl">Cloison double avec laine</button><button id="gap">Fente sous la porte</button></div>
+  <div class="stats"><div class="st"><b id="sT">–</b><span>affaiblissement</span></div><div class="st"><b id="sO">–</b><span>chez le voisin (pour 80 dB)</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>La loi de masse</h2>
+  <p>Le son fait vibrer la cloison, qui rayonne à son tour de l'autre côté. Plus la paroi est lourde, plus elle est difficile à mettre en mouvement : chaque doublement de la masse ajoute environ 6 dB d'affaiblissement. Les sons graves, qui secouent plus facilement la paroi, passent mieux que les aigus : à travers un mur, on entend surtout les basses de la musique du voisin.</p>
+  <p>Deux parois séparées par une lame d'air remplie de laine minérale font beaucoup mieux qu'une paroi de même masse totale : c'est le principe masse-ressort-masse des cloisons acoustiques. Mais le son passe par le moindre trou : une fente qui représente 1 % de la surface plafonne l'isolation autour de 20 dB, quelle que soit la qualité du mur.</p>
+  <p class="hint">Loi de masse simplifiée : R ≈ 20 log(m f) − 47 dB (m en kg/m², f en Hz). Double paroi : +15 dB environ au-dessus de la fréquence de résonance. Fente de 1 % de la surface.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, dbl = false, gap = false, t = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+$('dbl').onclick = () => { dbl = !dbl; $('dbl').classList.toggle('on', dbl); }; $('gap').onclick = () => { gap = !gap; $('gap').classList.toggle('on', gap); };
+loop(dt => {
+  if (!W) return; t += dt; const m = +$('m').value, f = +$('f').value; $('mv').textContent = m + ' kg/m²'; $('fv').textContent = f + ' Hz';
+  let Rw = Math.max(0, 20 * Math.log10(m * f) - 47); if (dbl) Rw += f > 120 ? 15 : 3; if (gap) { const tau = .99 * Math.pow(10, -Rw / 10) + .01; Rw = -10 * Math.log10(tau); } const out = 80 - Rw;
+  $('sT').textContent = fr(Rw, 0) + ' dB'; $('sO').textContent = fr(Math.max(0, out), 0) + ' dB';
+  $('msg').innerHTML = gap ? '<em>La fente laisse passer le son</em> : l\'isolation plafonne vers 20 dB.' : out < 30 ? '<em>Le voisin n\'entend presque rien.</em>' : out < 50 ? 'On entend encore, atténué, surtout les graves.' : 'Le bruit passe nettement.';
+  const wx = W * .5; ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H);
+  const lam = Math.max(10, 340 / f * 60), amp1 = H * .25, amp2 = amp1 * Math.pow(10, -Rw / 20) * 1;
+  ctx.strokeStyle = '#ff6b57'; ctx.lineWidth = 2; ctx.beginPath(); for (let x = 0; x < wx - 12; x += 2) { const y = H * .45 + amp1 * Math.sin((x - t * 120) / lam * 6.283); x ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke();
+  ctx.strokeStyle = '#ff6b57'; ctx.beginPath(); for (let x = wx + (dbl ? 34 : 14); x < W; x += 2) { const y = H * .45 + Math.max(amp2, .5) * Math.sin((x - t * 120) / lam * 6.283); x ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke();
+  const th = 4 + Math.sqrt(m) * .8; ctx.fillStyle = '#b8a890'; ctx.fillRect(wx - th / 2, H * .08, th, H * .8); if (dbl) { ctx.fillStyle = '#e8d860'; ctx.fillRect(wx + th / 2, H * .08, 18, H * .8); ctx.fillStyle = '#b8a890'; ctx.fillRect(wx + th / 2 + 18, H * .08, th * .6, H * .8); }
+  if (gap) { ctx.fillStyle = '#16120e'; ctx.fillRect(wx - th, H * .84, th * 2 + (dbl ? 30 : 0), 6); ctx.strokeStyle = 'rgba(255,107,87,.6)'; ctx.lineWidth = 1.5; for (let k = 1; k < 4; k++) { ctx.beginPath(); ctx.arc(wx + 20, H * .87, k * 14 + (t * 40 % 14), -Math.PI / 2, Math.PI / 2); ctx.stroke(); } }
+  ctx.fillStyle = '#bfae98'; ctx.font = '11px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText('chez vous : 80 dB', wx / 2, H * .96); ctx.fillText('chez le voisin : ' + fr(Math.max(0, out), 0) + ' dB', wx + (W - wx) / 2, H * .96);
+});
+}
+</script>
+</body>
+</html>

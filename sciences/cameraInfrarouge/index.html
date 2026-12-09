@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Voir la chaleur</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Voir la chaleur</h1>
+  <p class="sub">Tout objet émet un rayonnement infrarouge, d'autant plus intense qu'il est chaud. Une caméra thermique le rend visible : et le monde change d'aspect. Les lunettes deviennent opaques, un sac plastique devient transparent.</p>
+  <div class="board"><div class="fig" style="--ar:1.3"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="on" data-v="0">Lumière visible</button><button data-v="1">Caméra thermique</button></div>
+  <div class="ctl"><button id="bag">Main dans un sac plastique noir</button><button id="win">Derrière une vitre</button></div>
+  <div class="note" id="msg"></div>
+  <h2>Un rayonnement invisible</h2>
+  <p>À température ordinaire, les objets émettent surtout un rayonnement infrarouge, de longueur d'onde voisine de 10 micromètres, invisible pour nos yeux. Plus ils sont chauds, plus ils en émettent : une caméra thermique mesure ce rayonnement et le traduit en fausses couleurs. Le visage et une tasse de café brillent, le nez et les cheveux sont plus froids, une fenêtre en hiver apparaît sombre.</p>
+  <p>Les matériaux ne se comportent pas comme en lumière visible. Le verre, transparent pour nos yeux, est opaque à l'infrarouge thermique : les lunettes apparaissent noires, et une caméra ne voit pas à travers une vitre (elle y voit plutôt des reflets). À l'inverse, un sac en polyéthylène, même noir, laisse passer l'infrarouge : on voit la main à travers. Les diagnostics thermiques des maisons repèrent ainsi les fuites de chaleur.</p>
+  <p class="hint">Fausses couleurs : du violet (froid, environ 15 °C) au blanc (chaud, environ 60 °C).</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, v = 0, bag = false, win = false;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+seg('[data-v]', b => v = +b.dataset.v); $('bag').onclick = () => { bag = !bag; $('bag').classList.toggle('on', bag); }; $('win').onclick = () => { win = !win; $('win').classList.toggle('on', win); };
+const pal = T => { const x = Math.max(0, Math.min(1, (T - 15) / 45)); const s = [[20, 0, 60], [120, 0, 140], [220, 40, 60], [250, 150, 0], [255, 240, 120], [255, 255, 255]]; const i = Math.min(4, Math.floor(x * 5)), f = x * 5 - i; const c = s[i].map((a, k) => a + (s[i + 1][k] - a) * f); return `rgb(${c.map(Math.round)})`; };
+loop(() => {
+  if (!W) return; const th = v === 1, C = (vis, T) => th ? pal(T) : vis;
+  $('msg').innerHTML = !th ? 'En lumière visible : une personne, une tasse de café, une main dans un sac.' : win ? '<em>La vitre est opaque à l\'infrarouge</em> : la caméra ne voit plus la personne.' : bag ? '<em>Le sac noir est transparent à l\'infrarouge</em> : on voit la main chaude.' : 'Le visage et le café brillent ; <em>les lunettes sont noires</em> : le verre arrête l\'infrarouge.';
+  ctx.fillStyle = C('#c8c0b0', 19); ctx.fillRect(0, 0, W, H); const cx = W * .38, cy = H * .42, r = Math.min(W, H) * .17;
+  ctx.fillStyle = C('#3a4a7a', 26); ctx.beginPath(); ctx.moveTo(cx - r * 1.6, H); ctx.quadraticCurveTo(cx - r * 1.5, cy + r * 1.3, cx, cy + r * 1.2); ctx.quadraticCurveTo(cx + r * 1.5, cy + r * 1.3, cx + r * 1.6, H); ctx.fill();
+  ctx.fillStyle = C('#e0b090', 35); ctx.beginPath(); ctx.ellipse(cx, cy, r * .8, r, 0, 0, 7); ctx.fill(); ctx.fillStyle = C('#4a3020', 24); ctx.beginPath(); ctx.ellipse(cx, cy - r * .7, r * .85, r * .45, 0, Math.PI, 0); ctx.fill(); ctx.fillStyle = C('#d8a080', 30); ctx.beginPath(); ctx.ellipse(cx, cy + r * .12, r * .1, r * .18, 0, 0, 7); ctx.fill();
+  [[-1], [1]].forEach(([s]) => { ctx.fillStyle = th ? pal(22) : 'rgba(200,230,255,.35)'; ctx.beginPath(); ctx.arc(cx + s * r * .35, cy - r * .1, r * .22, 0, 7); ctx.fill(); ctx.strokeStyle = th ? pal(24) : '#222'; ctx.lineWidth = 2; ctx.stroke(); });
+  const mx = W * .75, my = H * .62; ctx.fillStyle = C('#f4f4f4', 52); ctx.fillRect(mx - r * .4, my, r * .8, r * .9); ctx.fillStyle = C('#5a3a20', 60); ctx.fillRect(mx - r * .35, my + 3, r * .7, r * .15); if (th) { ctx.fillStyle = pal(45); for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.arc(mx - r * .2 + k * r * .2, my - 10 - k * 6, 6, 0, 7); ctx.fill(); } }
+  const hx = W * .82, hy = H * .25; ctx.fillStyle = C('#e0b090', 34); ctx.beginPath(); ctx.ellipse(hx, hy, r * .35, r * .45, 0, 0, 7); ctx.fill(); if (bag) { ctx.fillStyle = th ? 'rgba(40,40,60,.15)' : '#141414'; ctx.beginPath(); ctx.ellipse(hx, hy, r * .5, r * .65, 0, 0, 7); ctx.fill(); }
+  if (win) { ctx.fillStyle = th ? pal(18) : 'rgba(200,230,255,.25)'; ctx.fillRect(W * .05, H * .05, W * .62, H * .9); ctx.strokeStyle = th ? pal(20) : '#8a8a8a'; ctx.lineWidth = 4; ctx.strokeRect(W * .05, H * .05, W * .62, H * .9); }
+  if (th) { for (let k = 0; k < 40; k++) { ctx.fillStyle = pal(15 + k / 40 * 45); ctx.fillRect(W - 14, H * .9 - k * H * .02, 10, H * .02 + 1); } }
+});
+}
+</script>
+</body>
+</html>

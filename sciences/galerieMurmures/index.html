@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La galerie des murmures</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La galerie des murmures</h1>
+  <p class="sub">Dans le dôme de la cathédrale Saint-Paul de Londres, un murmure contre le mur s'entend clairement de l'autre côté, à 30 m. Le son glisse le long de la paroi courbe. Émettez un son.</p>
+  <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="on" data-f="0">Salle circulaire</button><button data-f="1">Salle elliptique</button></div>
+  <div class="ctl"><label class="row">Distance au mur <input type="range" id="d" min="0.02" max="0.5" step="0.01" value="0.04"><b id="dv"></b></label></div>
+  <div class="ctl"><button id="go">Murmurer</button></div>
+  <div class="stats"><div class="st"><b id="sR">–</b><span>énergie reçue par l'auditeur</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Des rayons qui rasent la paroi</h2>
+  <p>Un son émis tout près d'un mur circulaire, presque tangentiellement, se réfléchit sous un angle très rasant, puis encore et encore : il reste coincé dans une mince bande le long de la paroi, sans s'étaler dans toute la salle. Il perd donc très peu d'intensité en faisant le tour, et parvient à l'autre bout de la galerie. Lord Rayleigh a expliqué le phénomène en 1878 ; on parle depuis d'ondes de galerie à écho.</p>
+  <p>Dans une salle elliptique, c'est différent : tout son émis à l'un des foyers converge vers l'autre foyer après une réflexion. La salle des Caryatides du Louvre, ou la « salle des secrets » de certains palais, permettent ainsi à deux personnes éloignées de chuchoter. Le même principe confine la lumière dans de minuscules résonateurs en optique.</p>
+  <p class="hint">Tracé de 300 rayons, émis le long du mur dans la salle circulaire (on chuchote face à la paroi) et dans toutes les directions dans l'ellipse, réflexions spéculaires. L'auditeur est en face.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, f = 0, rays = [], t = 0, got = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+seg('[data-f]', b => { f = +b.dataset.f; rays = []; got = 0; });
+const A = () => f ? .46 : .42, B = () => f ? .3 : .42, c = () => Math.sqrt(Math.max(0, A() ** 2 - B() ** 2));
+const srcP = () => f ? [-c(), 0] : [-(A() - +$('d').value * A()), 0], lisP = () => f ? [c(), 0] : [A() - +$('d').value * A(), 0];
+$('go').onclick = () => { rays = []; got = 0; const s = srcP(); for (let k = 0; k < 300; k++) { const a = f ? k / 300 * 6.283 : (k % 2 ? 1 : -1) * Math.PI / 2 + (k / 300 - .5) * 1.2; rays.push({p: s.slice(), d: [Math.cos(a), Math.sin(a)], tr: [s.slice()], e: 1, hit: false}); } t = 0; };
+loop(dt => {
+  if (!W) return; $('dv').textContent = f ? 'au foyer' : fr(+$('d').value * 100, 0) + ' % du rayon'; const S = Math.min(W, H), cx = W / 2, cy = H / 2, X = p => cx + p[0] * S, Y = p => cy + p[1] * S, a = A(), b = B(), lis = lisP();
+  rays.forEach(r => { if (r.e < .02) return; for (let k = 0; k < 6; k++) { let np = [r.p[0] + r.d[0] * .004, r.p[1] + r.d[1] * .004]; if ((np[0] / a) ** 2 + (np[1] / b) ** 2 >= 1) { const n = [np[0] / (a * a), np[1] / (b * b)], ln = Math.hypot(...n); n[0] /= ln; n[1] /= ln; const dd = r.d[0] * n[0] + r.d[1] * n[1]; r.d = [r.d[0] - 2 * dd * n[0], r.d[1] - 2 * dd * n[1]]; r.tr.push(r.p.slice()); r.e *= .97; np = [r.p[0] + r.d[0] * .004, r.p[1] + r.d[1] * .004]; } r.p = np; if (!r.hit && Math.hypot(r.p[0] - lis[0], r.p[1] - lis[1]) < .035) { r.hit = true; got += r.e; } } });
+  $('sR').textContent = rays.length ? fr(got / 3, 1) + ' %' : '–'; $('msg').innerHTML = !rays.length ? 'Une source (jaune) et un auditeur (bleu) de part et d\'autre de la salle.' : got / 3 > 8 ? '<em>Le murmure arrive clairement</em> de l\'autre côté.' : 'Le son s\'éparpille dans la salle : l\'auditeur en reçoit peu.';
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); ctx.strokeStyle = '#b8a890'; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(cx, cy, a * S, b * S, 0, 0, 7); ctx.stroke();
+  ctx.lineWidth = 1; rays.forEach(r => { ctx.strokeStyle = r.hit ? 'rgba(108,195,224,.25)' : 'rgba(224,179,84,.1)'; ctx.beginPath(); r.tr.forEach((p, i) => i ? ctx.lineTo(X(p), Y(p)) : ctx.moveTo(X(p), Y(p))); ctx.lineTo(X(r.p), Y(r.p)); ctx.stroke(); });
+  const s = srcP(); ctx.fillStyle = '#e0b354'; ctx.beginPath(); ctx.arc(X(s), Y(s), 6, 0, 7); ctx.fill(); ctx.fillStyle = '#6cc3e0'; ctx.beginPath(); ctx.arc(X(lis), Y(lis), 6, 0, 7); ctx.fill();
+});
+}
+</script>
+</body>
+</html>

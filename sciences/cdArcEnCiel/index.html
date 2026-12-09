@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Les couleurs d'un CD</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Les couleurs d'un CD</h1>
+  <p class="sub">Un CD n'a aucun pigment, pourtant il se couvre d'arcs-en-ciel. Ses sillons, espacés de 1,6 millième de millimètre, trient les couleurs par diffraction. Inclinez le disque.</p>
+  <div class="board"><div class="fig" style="--ar:1.5"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Angle d'observation <input type="range" id="a" min="0" max="80" step="0.5" value="22"><b id="av"></b></label></div>
+  <div class="ctl"><button class="on" data-d="1.6">CD (1,6 µm)</button><button data-d="0.74">DVD (0,74 µm)</button><button data-d="0.32">Blu-ray (0,32 µm)</button></div>
+  <div class="stats"><div class="st"><b id="sC">–</b><span>couleur vue</span></div><div class="st"><b id="sL">–</b><span>longueur d'onde</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Un réseau de diffraction</h2>
+  <p>Chaque sillon renvoie un peu de lumière. Dans une direction donnée, les ondes renvoyées par des sillons voisins parcourent des chemins de longueurs différentes. Elles s'additionnent quand cette différence vaut exactement une longueur d'onde (ou deux, trois…) : d sin θ = m λ. Pour chaque angle, une seule couleur remplit cette condition : on la voit intensément, et la couleur change quand on incline le disque.</p>
+  <p>Plus les sillons sont serrés, plus les couleurs s'étalent vers les grands angles : un DVD les disperse davantage, et sur un Blu-ray, dont les pistes sont plus serrées que la longueur d'onde du violet, le premier ordre n'existe plus pour un éclairage perpendiculaire. Les ailes de certains papillons et les plumes de paon produisent leurs couleurs irisées de la même façon.</p>
+  <p class="hint">Éclairage perpendiculaire au disque, observation à l'angle θ. Ordres 1 et 2.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, d = 1.6;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+seg('[data-d]', b => d = +b.dataset.d);
+const wl = l => { let r = 0, g = 0, b = 0; if (l < 440) { r = (440 - l) / 60; b = 1; } else if (l < 490) { g = (l - 440) / 50; b = 1; } else if (l < 510) { g = 1; b = (510 - l) / 20; } else if (l < 580) { r = (l - 510) / 70; g = 1; } else if (l < 645) { r = 1; g = (645 - l) / 65; } else r = 1; return [r * 255 | 0, g * 255 | 0, b * 255 | 0]; };
+const name = l => l < 450 ? 'violet' : l < 490 ? 'bleu' : l < 520 ? 'cyan' : l < 565 ? 'vert' : l < 590 ? 'jaune' : l < 625 ? 'orange' : 'rouge';
+loop(() => {
+  if (!W) return; const a = +$('a').value; $('av').textContent = fr(a, 1) + '°'; const s = Math.sin(a * Math.PI / 180) * d * 1000; let seen = null; for (const m of [1, 2, 3]) { const l = s / m; if (l >= 380 && l <= 720) { seen = [l, m]; break; } }
+  $('sC').textContent = seen ? name(seen[0]) + (seen[1] > 1 ? ' (ordre ' + seen[1] + ')' : '') : 'gris argenté'; $('sL').textContent = seen ? fr(seen[0], 0) + ' nm' : '–';
+  $('msg').innerHTML = seen ? `Sous cet angle, seules les ondes de couleur <em>${name(seen[0])}</em> s'additionnent.` : d < .38 ? 'Les pistes sont trop serrées : <em>pas de premier ordre</em> visible, le disque reste argenté.' : 'Aucune couleur ne remplit la condition : reflet argenté.';
+  ctx.fillStyle = '#0c0e14'; ctx.fillRect(0, 0, W, H); const cx = W * .32, cy = H * .55, R = Math.min(W * .28, H * .42);
+  for (let r = R * .25; r < R; r += 1.5) { const ang = 5 + (r / R) * 45; const sl = Math.sin(ang * Math.PI / 180) * d * 1000 * (a / 22 * .5 + .5); const l = sl > 720 ? sl / 2 : sl; const c = l >= 380 && l <= 720 ? wl(l) : [180, 180, 190]; ctx.strokeStyle = `rgba(${c[0]},${c[1]},${c[2]},.5)`; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(cx, cy, r, -Math.PI * .1 + a * .01, Math.PI * .35 + a * .01); ctx.stroke(); ctx.strokeStyle = 'rgba(190,190,200,.35)'; ctx.beginPath(); ctx.arc(cx, cy, r, Math.PI * .35 + a * .01, Math.PI * 1.9 + a * .01); ctx.stroke(); }
+  ctx.fillStyle = '#0c0e14'; ctx.beginPath(); ctx.arc(cx, cy, R * .12, 0, 7); ctx.fill();
+  const gx = W * .66, gw = W * .3, gy = H * .85; ctx.strokeStyle = 'rgba(243,234,219,.3)'; ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(gx + gw, gy); ctx.stroke();
+  for (let th = 0; th <= 80; th += .5) { for (const m of [1, 2]) { const l = Math.sin(th * Math.PI / 180) * d * 1000 / m; if (l >= 380 && l <= 720) { const c = wl(l); ctx.fillStyle = `rgb(${c})`; ctx.fillRect(gx + th / 80 * gw, gy - (m === 1 ? H * .55 : H * .3), gw / 160 + 1, m === 1 ? H * .2 : H * .15); } } }
+  ctx.fillStyle = '#ff6b57'; ctx.fillRect(gx + a / 80 * gw - 1, gy - H * .62, 2, H * .62); ctx.fillStyle = '#bfae98'; ctx.font = '10px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText('ordre 1', gx + gw / 2, gy - H * .57); ctx.fillText('ordre 2', gx + gw / 2, gy - H * .32); ctx.fillText('0°', gx, gy + 12); ctx.fillText('80°', gx + gw, gy + 12);
+});
+}
+</script>
+</body>
+</html>

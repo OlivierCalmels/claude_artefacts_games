@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le catadioptre renvoie la lumière d'où elle vient</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le catadioptre renvoie la lumière d'où elle vient</h1>
+  <p class="sub">Un miroir plat renvoie la lumière ailleurs, sauf si on le vise pile en face. Deux miroirs à angle droit la renvoient toujours vers sa source, quel que soit l'angle. Tournez l'objet.</p>
+  <div class="board"><div class="fig" style="--ar:1.3"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="on" data-m="0">Miroir plat</button><button data-m="1">Coin de deux miroirs à 90°</button></div>
+  <div class="ctl"><label class="row">Orientation de l'objet <input type="range" id="o" min="-40" max="40" step="1" value="20"><b id="ov"></b></label></div>
+  <div class="stats"><div class="st"><b id="sE">–</b><span>écart entre rayon retour et phare</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Deux réflexions qui s'annulent</h2>
+  <p>Un rayon qui se réfléchit sur deux miroirs perpendiculaires voit sa direction tournée deux fois de 90° : il repart exactement en sens inverse, parallèle au rayon d'arrivée, quelle que soit l'orientation du coin. En trois dimensions, il faut trois miroirs perpendiculaires, comme le coin d'une boîte : c'est le coin de cube.</p>
+  <p>Les catadioptres des vélos, les panneaux routiers et les bandes des gilets de sécurité sont couverts de milliers de minuscules coins de cube ou de billes de verre : la lumière des phares revient vers le conducteur, qui voit l'objet briller intensément. Les astronautes d'Apollo ont déposé sur la Lune des réflecteurs de ce type : on y vise encore des lasers pour mesurer la distance Terre-Lune au centimètre près.</p>
+  <p class="hint">Rayons tracés en deux dimensions, réflexion spéculaire. En pointillés bleus : la lumière renvoyée.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, m = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+seg('[data-m]', b => m = +b.dataset.m);
+const refl = (d, n) => { const k = 2 * (d[0] * n[0] + d[1] * n[1]); return [d[0] - k * n[0], d[1] - k * n[1]]; };
+const hit = (p, d, a, b) => { const ex = b[0] - a[0], ey = b[1] - a[1], den = d[0] * ey - d[1] * ex; if (Math.abs(den) < 1e-9) return null; const tt = ((a[0] - p[0]) * ey - (a[1] - p[1]) * ex) / den, u = ((a[0] - p[0]) * d[1] - (a[1] - p[1]) * d[0]) / den; return tt > 1e-6 && u >= 0 && u <= 1 ? tt : null; };
+loop(() => {
+  if (!W) return; const o = +$('o').value * Math.PI / 180; $('ov').textContent = $('o').value + '°';
+  const cx = W * .68, cy = H * .5, L = Math.min(W, H) * .3, src = [W * .06, H * .5];
+  const mir = m ? [[[cx, cy], [cx + Math.cos(o + Math.PI * .75) * L, cy + Math.sin(o + Math.PI * .75) * L]], [[cx, cy], [cx + Math.cos(o - Math.PI * .75) * L, cy + Math.sin(o - Math.PI * .75) * L]]] : [[[cx + Math.cos(o + Math.PI / 2) * L * .7, cy + Math.sin(o + Math.PI / 2) * L * .7], [cx - Math.cos(o + Math.PI / 2) * L * .7, cy - Math.sin(o + Math.PI / 2) * L * .7]]];
+  ctx.fillStyle = '#0c0e14'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#ffd060'; ctx.beginPath(); ctx.arc(src[0], src[1], 10, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#c9ccd2'; ctx.lineWidth = 4; mir.forEach(([a, b]) => { ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.stroke(); });
+  let errs = [];
+  for (let k = -2; k <= 2; k++) { let p = [src[0] + 12, src[1] + (k + .5) * H * .05], d = [1, 0], pts = [p], li = -1; for (let b = 0; b < 4; b++) { let best = null, bi = -1; mir.forEach(([a, c], i) => { if (i === li) return; const tt = hit(p, d, a, c); if (tt !== null && (best === null || tt < best)) { best = tt; bi = i; } }); li = bi; if (best === null) break; p = [p[0] + d[0] * best, p[1] + d[1] * best]; pts.push(p); const [a, c] = mir[bi], ex = c[0] - a[0], ey = c[1] - a[1], ln = Math.hypot(ex, ey); d = refl(d, [-ey / ln, ex / ln]); }
+    const far = [p[0] + d[0] * W * 2, p[1] + d[1] * W * 2]; pts.push(far); if (pts.length > 2 && d[0] < 0) errs.push(Math.abs(p[1] + d[1] * (src[0] - p[0]) / d[0] - src[1])); else errs.push(1e4);
+    ctx.strokeStyle = 'rgba(255,208,96,.8)'; ctx.lineWidth = 1.5; ctx.beginPath(); pts.slice(0, -1).forEach((q, i) => i ? ctx.lineTo(...q) : ctx.moveTo(...q)); ctx.stroke(); ctx.strokeStyle = '#6cc3e0'; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(...pts[pts.length - 2]); ctx.lineTo(...pts[pts.length - 1]); ctx.stroke(); ctx.setLineDash([]); }
+  const e = Math.max(...errs), back = e < H * .2; $('sE').textContent = back ? fr(e / H * 100, 0) + ' % de la hauteur' : 'perdu';
+  $('msg').innerHTML = m ? '<em>La lumière revient vers le phare</em>, quelle que soit l\'orientation du coin.' : Math.abs(o) < .03 ? 'Pile en face, le miroir renvoie la lumière vers le phare.' : '<em>Le miroir plat renvoie la lumière ailleurs</em> dès qu\'il est un peu tourné.';
+});
+}
+</script>
+</body>
+</html>
