@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La pression derrière un barrage</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La pression derrière un barrage</h1>
+  <p class="sub">Un lac de 20 km retenu par un barrage, et le même barrage qui retient une lame d'eau d'un mètre d'épaisseur. Lequel subit le plus de pression ? Allongez le lac, montez l'eau, et touchez l'eau pour mesurer.</p>
+  <div class="board"><div class="fig" style="--ar:1.05"><canvas id="cv"></canvas></div></div>
+  <div class="ctl">
+    <label class="row">Hauteur d'eau <input type="range" id="h" min="5" max="120" step="1" value="60"><b id="hv"></b></label>
+    <label class="row">Longueur du lac <input type="range" id="l" min="0" max="1" step="0.001" value="0.85"><b id="lv"></b></label>
+  </div>
+  <div class="stats">
+    <div class="st"><b id="sP">–</b><span>pression au pied du barrage, dans les deux cas</span></div>
+    <div class="st"><b id="sF">–</b><span>poussée sur chaque mètre de barrage</span></div>
+    <div class="st"><b id="sV">–</b><span>eau retenue par le lac du haut</span></div>
+  </div>
+  <div class="note" id="msg"></div>
+  <h2>Seule la hauteur compte</h2>
+  <p>On imagine qu'un barrage souffre parce qu'il retient « tout un lac ». En réalité, la pression de l'eau en un point vaut ρ × g × h : la masse volumique de l'eau, la gravité et la <strong>profondeur</strong> sous la surface. La longueur du lac, son volume ou sa forme n'y changent rien. Le même barrage, face à une simple lame d'eau d'un mètre d'épaisseur mais aussi haute, subit exactement la même pression et la même poussée : chaque couche d'eau ne pousse que sur ce qui est juste à côté d'elle, et c'est le poids de l'eau située <em>au-dessus</em> qui fixe la pression.</p>
+  <p>La pression augmente d'environ 1 bar tous les 10 mètres. Elle est nulle en haut et maximale au pied : voilà pourquoi les barrages-poids sont des triangles, fins en haut et très épais en bas. La poussée totale sur un mètre de barrage vaut ρ × g × h² / 2 : doubler la hauteur d'eau multiplie la poussée par quatre. Pour un barrage de 285 m comme la Grande-Dixence, en Suisse, cela fait près de 28 bars au pied et environ 40 000 tonnes sur chaque mètre de largeur.</p>
+  <h2>La hauteur manométrique</h2>
+  <p>C'est pour cette raison que les hydrauliciens parlent en <strong>mètres de colonne d'eau</strong> plutôt qu'en bars : une hauteur suffit à dire la pression. Un château d'eau 40 m au-dessus du robinet donne environ 4 bars, quel que soit son volume. Une turbine au pied d'une chute de 100 m reçoit l'eau à 10 bars, que le lac soit petit ou immense. Une pompe se choisit d'après sa hauteur manométrique : la hauteur à laquelle elle sait faire monter l'eau.</p>
+  <p>Le volume du lac compte ailleurs : c'est la <strong>réserve d'énergie</strong> (combien de temps la centrale peut tourner) et ce qui se déverserait si le barrage cédait. Mais il ne rend pas la poussée plus forte.</p>
+  <p class="hint">Eau au repos, sans vagues, sans séisme ni pression de l'eau infiltrée sous le barrage. Lac du haut supposé large de 500 m, en forme de vallée (volume moitié d'un pavé). 1 bar = 100 000 Pa ; force en tonnes-force.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, probe = null;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const RHO = 1000, G = 9.81, HMAX = 120, LMIN = 1, LMAX = 50000;
+const lake = () => LMIN * Math.pow(LMAX / LMIN, +$('l').value); // longueur en m, échelle logarithmique
+const len = m => m >= 1000 ? fr(m / 1000, m < 10000 ? 1 : 0) + ' km' : fr(m, 0) + ' m';
+const bar = h => RHO * G * h / 1e5;
+
+// Géométrie d'une scène : y0 haut, y1 sol
+function geo(y0, y1) {
+  const base = y1, sc = (y1 - y0 - 18) / (HMAX * 1.08), damX = W * .66;
+  return { base, sc, damX, top: base - HMAX * 1.08 * sc };
+}
+
+function scene(y0, y1, title, thin) {
+  const h = +$('h').value, g = geo(y0, y1), wy = g.base - h * g.sc;
+  const faceX = g.damX, crestW = W * .035, footW = W * .15;
+  // ciel et sol
+  ctx.fillStyle = '#1e1813'; ctx.fillRect(0, y0, W, y1 - y0);
+  ctx.fillStyle = '#4a3a2c'; ctx.fillRect(0, g.base, W, 6);
+  // eau
+  let left;
+  if (thin) {
+    const t = Math.max(12, W * .03); left = faceX - t;
+    ctx.fillStyle = '#6b5a48'; ctx.beginPath(); ctx.moveTo(0, g.base); ctx.lineTo(left, g.base); ctx.lineTo(left, g.top + 10); ctx.lineTo(0, g.top + 30); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#8a7660'; ctx.lineWidth = 1; for (let k = 0; k < 6; k++) { ctx.beginPath(); ctx.moveTo(8 + k * left / 6, g.base - 6 - k * 9); ctx.lineTo(28 + k * left / 6, g.base - 14 - k * 9); ctx.stroke(); }
+  } else {
+    const f = +$('l').value; left = faceX - Math.max(8, (faceX - 6) * (.06 + .94 * f));
+  }
+  ctx.fillStyle = '#2f6e9e'; ctx.fillRect(left, wy, faceX - left, g.base - wy);
+  ctx.fillStyle = 'rgba(160,210,255,.25)'; ctx.fillRect(left, wy, faceX - left, 2);
+  if (thin) { ctx.textAlign = 'right'; ctx.fillStyle = '#bfe0ff'; ctx.font = '600 12px Inter,sans-serif'; ctx.fillText('1 m d\'eau →', left - 4, wy + 14); }
+  // barrage-poids
+  ctx.fillStyle = '#9b9488'; ctx.beginPath(); ctx.moveTo(faceX, g.top); ctx.lineTo(faceX + crestW, g.top); ctx.lineTo(faceX + footW, g.base); ctx.lineTo(faceX, g.base); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#c9c1b2'; ctx.lineWidth = 1.5; ctx.stroke();
+  // flèches de pression sur la face amont : longueur ∝ profondeur
+  const amax = W * .2, n = 7;
+  ctx.strokeStyle = '#ff6b57'; ctx.fillStyle = '#ff6b57'; ctx.lineWidth = 2;
+  for (let k = 1; k <= n; k++) {
+    const d = h * k / n, y = wy + d * g.sc - (k === n ? 3 : 0), a = amax * d / HMAX;
+    if (a < 4) continue;
+    ctx.beginPath(); ctx.moveTo(faceX - a - 2, y); ctx.lineTo(faceX - 4, y); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(faceX - 2, y); ctx.lineTo(faceX - 9, y - 4); ctx.lineTo(faceX - 9, y + 4); ctx.closePath(); ctx.fill();
+  }
+  ctx.globalAlpha = .5; ctx.setLineDash([4, 4]); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(faceX, wy); ctx.lineTo(faceX - amax * h / HMAX, g.base - 3); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+  // textes
+  ctx.textAlign = 'left'; ctx.fillStyle = '#f3eadb'; ctx.font = '600 13px Inter,sans-serif';
+  ctx.fillText(title, 10, y0 + 16);
+  ctx.textAlign = 'left'; ctx.fillStyle = '#e0b354'; ctx.font = '600 13px Inter,sans-serif';
+  ctx.fillText(fr(bar(h), 1) + ' bar', faceX + footW + 6, g.base - 6);
+  if (!thin && faceX - left > 70) { ctx.textAlign = 'center'; ctx.fillStyle = '#bfe0ff'; ctx.font = '12px Inter,sans-serif'; ctx.fillText('← ' + len(lake()) + ' →', (left + faceX) / 2, Math.min(g.base - 8, wy + 18)); }
+  // sonde
+  if (probe && probe.thin === thin) {
+    const y = Math.max(wy, Math.min(g.base, probe.y)), d = (y - wy) / g.sc, x = Math.max(left + 2, Math.min(faceX - 2, probe.x));
+    if (y >= wy) {
+      ctx.fillStyle = '#e0b354'; ctx.beginPath(); ctx.arc(x, y, 5, 0, 7); ctx.fill();
+      ctx.textAlign = x > W * .45 ? 'right' : 'left'; ctx.fillStyle = '#f3eadb'; ctx.font = '600 12px Inter,sans-serif';
+      ctx.fillText(fr(d, 0) + ' m : ' + fr(bar(d), 2) + ' bar', x + (x > W * .45 ? -9 : 9), y - 8);
+    }
+  }
+  return { y0, y1, g, wy };
+}
+
+let scenes = [];
+loop(() => {
+  if (!W) return;
+  const mid = H * .5;
+  scenes = [scene(0, mid - 8, 'Un lac de ' + len(lake()), false), scene(mid + 4, H - 6, 'Une lame d\'eau de 1 m', true)];
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, mid - 2, W, 6);
+});
+
+function upd() {
+  const h = +$('h').value, L = lake();
+  $('hv').textContent = h + ' m'; $('lv').textContent = len(L);
+  const F = RHO * h * h / 2 / 1000; // tonnes-force par mètre
+  const V = L * 500 * h / 2;
+  $('sP').textContent = fr(bar(h), 1) + ' bar';
+  $('sF').textContent = fr(F, 0) + ' t';
+  $('sV').textContent = V >= 1e6 ? fr(V / 1e6, V < 1e7 ? 1 : 0) + ' millions de m³' : fr(V, 0) + ' m³';
+  $('msg').innerHTML = `Le lac du haut retient environ <em>${fr(V / (500 * h / 2), 0)} fois plus d'eau</em> que la lame d'un mètre, et pourtant les deux barrages subissent la même pression : <em>${fr(bar(h), 1)} bar</em> au pied, soit ${h} m de hauteur d'eau.`;
+}
+$('h').oninput = $('l').oninput = upd; upd();
+
+cv.addEventListener('pointerdown', e => {
+  const [x, y] = ptr(cv, e);
+  const s = scenes.find(s => y >= s.y0 && y <= s.y1); if (!s) return;
+  if (y < s.wy) { probe = null; return; }
+  probe = { x, y, thin: s === scenes[1] };
+  const d = (Math.min(y, s.g.base) - s.wy) / s.g.sc;
+  $('msg').innerHTML = `Sonde à <em>${fr(d, 0)} m</em> de profondeur : <em>${fr(bar(d), 2)} bar</em>. Touchez la même profondeur dans l'autre scène, ou loin du barrage : la valeur ne change pas.`;
+});
+}
+</script>
+</body>
+</html>
