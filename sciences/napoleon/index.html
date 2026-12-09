@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le théorème de Napoléon</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le théorème de Napoléon</h1>
+  <p class="sub">Dessinez un triangle équilatéral sur chaque côté d'un triangle quelconque, puis reliez leurs centres. Déplacez les sommets autant que vous voulez : le triangle rouge reste parfaitement équilatéral.</p>
+<div class="board"><div class="fig" style="--ar:1.1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row"><input type="checkbox" id="inn"> Triangles tournés vers l'intérieur</label><button class="ghost" id="dance">Faire bouger tout seul</button></div>
+  <div class="stats"><div class="st"><b id="s1">–</b><span>côté 1</span></div><div class="st"><b id="s2">–</b><span>côté 2</span></div><div class="st"><b id="s3">–</b><span>côté 3</span></div></div>
+  <h2>Un théorème attribué à l'Empereur</h2>
+  <p>Le résultat est publié en 1825, et on l'attribue à Napoléon Bonaparte, passionné de géométrie, sans preuve qu'il l'ait trouvé lui-même. Quel que soit le triangle de départ, même très aplati, les trois centres forment toujours un triangle équilatéral, dont le centre coïncide avec celui du triangle de départ.</p>
+  <p>Ça marche aussi avec les triangles tournés vers l'intérieur : on obtient un autre triangle équilatéral, et la différence des aires des deux vaut exactement l'aire du triangle de départ. Les nombres complexes donnent une preuve de quelques lignes. Déplacez les sommets en les faisant glisser.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+let P = [[.22, .7], [.8, .74], [.45, .25]], drag = -1, dance = false, tt = 0;
+cv.addEventListener('pointerdown', e => { const [x, y] = ptr(cv, e); P.forEach((p, i) => { if (Math.hypot(p[0] * W - x, p[1] * H - y) < 26) drag = i; }); });
+cv.addEventListener('pointermove', e => { if (drag < 0) return; const [x, y] = ptr(cv, e); P[drag] = [Math.min(.95, Math.max(.05, x / W)), Math.min(.95, Math.max(.05, y / H))]; });
+addEventListener('pointerup', () => drag = -1); $('dance').onclick = () => { dance = !dance; $('dance').textContent = dance ? 'Arrêter' : 'Faire bouger tout seul'; };
+loop(dt => { if (!W) return; if (dance) { tt += dt; P = [[.3 + .15 * Math.sin(tt * .7), .7 + .1 * Math.cos(tt * .9)], [.75 + .1 * Math.cos(tt * .5), .7 + .12 * Math.sin(tt * 1.1)], [.5 + .2 * Math.sin(tt * .4), .3 + .1 * Math.cos(tt * .6)]]; }
+  ctx.fillStyle = '#0d0b09'; ctx.fillRect(0, 0, W, H); const pt = P.map(([x, y]) => [x * W, y * H]), inn = $('inn').checked;
+  const orient = Math.sign((pt[1][0] - pt[0][0]) * (pt[2][1] - pt[0][1]) - (pt[1][1] - pt[0][1]) * (pt[2][0] - pt[0][0])) * (inn ? -1 : 1), C = [];
+  for (let i = 0; i < 3; i++) { const a = pt[i], b = pt[(i + 1) % 3], dx = b[0] - a[0], dy = b[1] - a[1], s = -orient * Math.sqrt(3) / 2, apex = [(a[0] + b[0]) / 2 - dy * s, (a[1] + b[1]) / 2 + dx * s];
+    ctx.fillStyle = ['rgba(108,195,224,.2)', 'rgba(143,209,138,.2)', 'rgba(200,121,255,.2)'][i]; ctx.strokeStyle = ['#6cc3e0', '#8fd18a', '#c879ff'][i]; ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.lineTo(...apex); ctx.closePath(); ctx.fill(); ctx.stroke();
+    C.push([(a[0] + b[0] + apex[0]) / 3, (a[1] + b[1] + apex[1]) / 3]); }
+  ctx.strokeStyle = '#e0b354'; ctx.lineWidth = 2.5; ctx.beginPath(); pt.forEach((p, i) => i ? ctx.lineTo(...p) : ctx.moveTo(...p)); ctx.closePath(); ctx.stroke();
+  ctx.strokeStyle = '#ff6b57'; ctx.fillStyle = 'rgba(255,107,87,.18)'; ctx.beginPath(); C.forEach((p, i) => i ? ctx.lineTo(...p) : ctx.moveTo(...p)); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.lineWidth = 1;
+  C.forEach(p => { ctx.fillStyle = '#ff6b57'; ctx.beginPath(); ctx.arc(...p, 4, 0, 7); ctx.fill(); }); pt.forEach(p => { ctx.fillStyle = '#efe6d2'; ctx.beginPath(); ctx.arc(...p, 9, 0, 7); ctx.fill(); });
+  const L = [0, 1, 2].map(i => Math.hypot(C[i][0] - C[(i + 1) % 3][0], C[i][1] - C[(i + 1) % 3][1]) / Math.min(W, H) * 100); ['s1', 's2', 's3'].forEach((k, i) => $(k).textContent = fr(L[i], 2)); });
+}
+</script>
+</body>
+</html>

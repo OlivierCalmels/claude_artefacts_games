@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le chiffre qui détecte les fautes</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+<style>
+#dg{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0}#dg div{width:36px;text-align:center;border:1px solid var(--edge);border-radius:8px;padding:4px 0;font:600 15px "JetBrains Mono",monospace}#dg small{display:block;font-size:11px;color:var(--mute)}#dg .x2{border-color:var(--brass)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le chiffre qui détecte les fautes</h1>
+  <p class="sub">Le dernier chiffre d'un numéro de carte bancaire, d'un SIREN ou d'un IMEI de téléphone n'est pas au hasard : c'est une clé de contrôle. Tapez un numéro ou générez-en un, puis faites une faute de frappe.</p>
+  <div class="ctl"><label class="row" style="flex:1">Numéro <input id="n" inputmode="numeric" style="flex:1;font:600 18px 'JetBrains Mono',monospace"></label></div>
+  <div class="ctl"><button id="gen">Générer un numéro valide</button><button class="ghost" id="typo">Changer un chiffre</button><button class="ghost" id="swap">Inverser deux voisins</button></div>
+  <div id="dg"></div>
+  <div class="note" id="msg" style="font-size:16px"></div>
+  <h2>Doubler un chiffre sur deux</h2>
+  <p>En partant de la droite, on double un chiffre sur deux (en encadré). Si le double dépasse 9, on additionne ses deux chiffres (16 donne 7). On fait la somme de tout : le numéro est valide si elle se termine par 0. Hans Peter Luhn, ingénieur chez IBM, a breveté cette méthode en 1960.</p>
+  <p>Elle détecte toutes les erreurs sur un seul chiffre et presque toutes les inversions de deux chiffres voisins, les fautes de frappe les plus courantes. Ce n'est pas une sécurité : n'importe qui peut fabriquer un numéro valide. C'est juste une vérification immédiate, sans connexion, avant d'envoyer le formulaire. Les numéros générés ici sont fictifs.</p>
+</div>
+<script>
+{
+const sumL = s => { let t = 0; [...s].reverse().forEach((c, i) => { let d = +c; if (i % 2) { d *= 2; if (d > 9) d -= 9; } t += d; }); return t; };
+function show() { const s = $('n').value.replace(/\D/g, ''); if (!s) { $('dg').innerHTML = ''; $('msg').textContent = ''; return; }
+  $('dg').innerHTML = [...s].map((c, i) => { const r = s.length - 1 - i, x2 = r % 2 === 1; let d = +c; if (x2) { d *= 2; if (d > 9) d -= 9; } return `<div class="${x2 ? 'x2' : ''}">${c}<small>${x2 ? '→ ' + d : d}</small></div>`; }).join('');
+  const t = sumL(s); $('msg').innerHTML = `Somme : <b>${t}</b>. ` + (t % 10 === 0 ? '<em>Numéro valide ✓</em>' : `<span style="color:#ff6b57">Numéro invalide ✗</span> (il manque ${(10 - t % 10) % 10} pour finir par 0)`); }
+$('n').oninput = show;
+$('gen').onclick = () => { let s = '4' + Array.from({length: 14}, () => R.int(10)).join(''); const t = sumL(s + '0'); s += (10 - t % 10) % 10; $('n').value = s.replace(/(.{4})/g, '$1 ').trim(); show(); };
+$('typo').onclick = () => { const s = $('n').value.replace(/\D/g, ''); if (!s) return; const i = R.int(s.length), d = (+s[i] + 1 + R.int(9)) % 10; $('n').value = s.slice(0, i) + d + s.slice(i + 1); show(); $('msg').innerHTML += ` <br>Le chiffre n° ${i + 1} a été changé.`; };
+$('swap').onclick = () => { const s = $('n').value.replace(/\D/g, ''); if (s.length < 2) return; let i = R.int(s.length - 1), k = 0; while (s[i] === s[i + 1] && k++ < 20) i = R.int(s.length - 1); $('n').value = s.slice(0, i) + s[i + 1] + s[i] + s.slice(i + 2); show(); $('msg').innerHTML += ` <br>Les chiffres n° ${i + 1} et ${i + 2} ont été inversés.`; };
+$('gen').onclick();
+}
+</script>
+</body>
+</html>

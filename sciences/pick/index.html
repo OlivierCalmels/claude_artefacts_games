@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Compter des clous pour trouver une aire</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Compter des clous pour trouver une aire</h1>
+  <p class="sub">Un géoplan : une planche à clous et un élastique. Touchez des clous pour tendre l'élastique autour. L'aire se calcule en comptant seulement les clous, à l'intérieur et sur le bord.</p>
+<div class="board"><div class="fig" style="--ar:1.2"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="ghost" id="undo">Retirer le dernier</button><button class="ghost" id="clr">Effacer</button><button class="ghost" id="ex">Exemple</button></div>
+  <div class="stats"><div class="st"><b id="sI">–</b><span>clous intérieurs (I)</span></div><div class="st"><b id="sB">–</b><span>clous sur le bord (B)</span></div><div class="st"><b id="sP">–</b><span>I + B/2 − 1</span></div><div class="st"><b id="sA">–</b><span>aire mesurée</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Aire = I + B/2 − 1</h2>
+  <p>Georg Pick a démontré en 1899 que tout polygone dont les sommets sont sur une grille (sans trou ni croisement) a une aire égale au nombre de points intérieurs, plus la moitié des points du bord, moins 1. Aucune mesure, aucune formule de géométrie : on compte, c'est tout.</p>
+  <p>On peut le vérifier sur un rectangle, puis montrer que la formule « s'additionne » quand on colle deux polygones et qu'elle marche pour tout triangle. Attention : il faut que l'élastique ne se croise pas. Le théorème n'a pas d'équivalent simple en 3D : un tétraèdre peut avoir des sommets sur une grille, aucun point dedans, et un volume aussi grand qu'on veut.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const N = 11; let P = [];
+const gp = () => { const s = Math.min(W / (N + 1), H / (N + 1)); return [s, (W - s * (N - 1)) / 2, (H - s * (N - 1)) / 2]; };
+cv.addEventListener('pointerdown', e => { const [x, y] = ptr(cv, e), [s, ox, oy] = gp(), i = Math.round((x - ox) / s), j = Math.round((y - oy) / s); if (i < 0 || j < 0 || i >= N || j >= N) return; const l = P[P.length - 1]; if (l && l[0] === i && l[1] === j) return; P.push([i, j]); });
+$('undo').onclick = () => P.pop(); $('clr').onclick = () => { P = []; }; $('ex').onclick = () => { P = [[1, 2], [6, 1], [9, 5], [7, 9], [3, 8], [4, 5]]; };
+const gcd = (a, b) => b ? gcd(b, a % b) : Math.abs(a);
+function inside(x, y) { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; }
+function onEdge(x, y) { for (let i = 0; i < P.length; i++) { const [a, b] = P[i], [c, d] = P[(i + 1) % P.length]; if ((c - a) * (y - b) - (d - b) * (x - a) === 0 && Math.min(a, c) <= x && x <= Math.max(a, c) && Math.min(b, d) <= y && y <= Math.max(b, d)) return true; } return false; }
+loop(() => { if (!W) return; const [s, ox, oy] = gp(); ctx.fillStyle = '#6b4a2a'; ctx.fillRect(0, 0, W, H);
+  let I = 0, B = 0, A = 0; const ok = P.length >= 3; if (ok) { for (let i = 0; i < P.length; i++) { const [a, b] = P[i], [c, d] = P[(i + 1) % P.length]; A += a * d - b * c; B += gcd(c - a, d - b); } A = Math.abs(A) / 2; }
+  if (ok) { ctx.fillStyle = 'rgba(224,179,84,.25)'; ctx.beginPath(); P.forEach(([i, j], k) => k ? ctx.lineTo(ox + i * s, oy + j * s) : ctx.moveTo(ox + i * s, oy + j * s)); ctx.closePath(); ctx.fill(); }
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { let c = '#c9b38c'; if (ok) { if (onEdge(i, j)) c = '#6cc3e0'; else if (inside(i, j)) { c = '#8fd18a'; I++; } } ctx.fillStyle = c; ctx.beginPath(); ctx.arc(ox + i * s, oy + j * s, c === '#c9b38c' ? 3 : 5, 0, 7); ctx.fill(); }
+  if (P.length) { ctx.strokeStyle = '#e5484d'; ctx.lineWidth = 3; ctx.beginPath(); P.forEach(([i, j], k) => k ? ctx.lineTo(ox + i * s, oy + j * s) : ctx.moveTo(ox + i * s, oy + j * s)); if (ok) ctx.closePath(); ctx.stroke(); ctx.lineWidth = 1; }
+  $('sI').textContent = ok ? I : '–'; $('sB').textContent = ok ? B : '–'; $('sP').textContent = ok ? fr(I + B / 2 - 1, 1) : '–'; $('sA').textContent = ok ? fr(A, 1) : '–';
+  $('msg').innerHTML = !ok ? 'Touchez au moins 3 clous.' : Math.abs(I + B / 2 - 1 - A) < 1e-9 ? `<em>Ça marche :</em> ${I} + ${B}/2 − 1 = ${fr(A, 1)}, exactement l'aire.` : 'L’élastique se croise : le théorème ne s’applique pas aux polygones croisés.'; });
+}
+</script>
+</body>
+</html>

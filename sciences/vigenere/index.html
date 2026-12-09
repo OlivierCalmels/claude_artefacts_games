@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le chiffre indéchiffrable</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+<style>
+.mono{font:600 16px "JetBrains Mono",monospace;letter-spacing:.12em;overflow-wrap:anywhere}#tab{overflow-x:auto}#tab table{border-collapse:collapse;font:14px "JetBrains Mono",monospace}#tab td{padding:2px 5px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le chiffre indéchiffrable</h1>
+  <p class="sub">Le code de César décale toutes les lettres du même nombre. Vigenère utilise une clé : chaque lettre de la clé donne un décalage différent. Tapez un message et une clé, et comparez les fréquences des lettres.</p>
+  <div class="ctl"><label class="row" style="flex:1">Message <input id="m" value="Rendez-vous demain a midi sous le grand chene pres de la riviere" style="flex:1"></label></div>
+  <div class="ctl"><label class="row">Clé <input id="k" value="SOLEIL" style="max-width:10em"></label><label class="row"><input type="checkbox" id="cs"> Mode César (clé d'une lettre)</label></div>
+  <div id="tab"></div>
+  <div class="note mono" id="out"></div>
+  <div class="board"><div class="fig" style="--ar:2.6"><canvas id="cv"></canvas></div></div>
+  <h2>Trois siècles de réputation</h2>
+  <p>Avec César, la lettre la plus fréquente du message chiffré correspond presque toujours au E : on casse le code en quelques secondes. Avec Vigenère (décrit en 1553 par Bellaso, popularisé par Blaise de Vigenère), un même E devient des lettres différentes selon sa position : l'histogramme s'aplatit et l'analyse des fréquences échoue. On l'a surnommé « le chiffre indéchiffrable ».</p>
+  <p>Il a pourtant été cassé vers 1854 par Charles Babbage, puis publié par Friedrich Kasiski en 1863 : on cherche des répétitions pour deviner la longueur de la clé, puis on attaque chaque colonne comme un simple César. Plus la clé est longue, plus c'est dur ; une clé aléatoire aussi longue que le message, utilisée une seule fois, devient réellement incassable : c'est le masque jetable.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', clean = s => s.toUpperCase().normalize('NFD').replace(/[^A-Z]/g, '');
+let hp = [], hc = [];
+function upd() { const m = clean($('m').value); let k = clean($('k').value) || 'A'; if ($('cs').checked) k = k[0]; let c = '';
+  for (let i = 0; i < m.length; i++) c += A[(A.indexOf(m[i]) + A.indexOf(k[i % k.length])) % 26];
+  const n = Math.min(m.length, 16); $('tab').innerHTML = '<table><tr><td>message</td>' + [...m.slice(0, n)].map(x => `<td>${x}</td>`).join('') + '</tr><tr style="color:var(--curve)"><td>+ clé</td>' + [...m.slice(0, n)].map((_, i) => `<td>${k[i % k.length]}</td>`).join('') + '</tr><tr style="color:var(--brass)"><td>= chiffré</td>' + [...c.slice(0, n)].map(x => `<td><b>${x}</b></td>`).join('') + '</tr></table>';
+  $('out').textContent = c.match(/.{1,5}/g)?.join(' ') || ''; hp = A.split('').map(x => m.split(x).length - 1); hc = A.split('').map(x => c.split(x).length - 1); }
+['m', 'k'].forEach(i => $(i).oninput = upd); $('cs').onchange = upd; upd();
+loop(() => { if (!W) return; ctx.fillStyle = '#0d0b09'; ctx.fillRect(0, 0, W, H); const bw = (W - 20) / 26, mx = Math.max(1, ...hp, ...hc);
+  for (let i = 0; i < 26; i++) { const x = 10 + i * bw, h1 = hp[i] / mx * (H - 34), h2 = hc[i] / mx * (H - 34); ctx.fillStyle = 'rgba(108,195,224,.5)'; ctx.fillRect(x + 1, H - 16 - h1, bw / 2 - 1, h1); ctx.fillStyle = '#e0b354'; ctx.fillRect(x + bw / 2, H - 16 - h2, bw / 2 - 1, h2); ctx.fillStyle = '#bfae98'; ctx.font = '10px Inter,sans-serif'; ctx.fillText(A[i], x + bw / 4, H - 4); }
+  ctx.fillStyle = '#6cc3e0'; ctx.font = '11px Inter,sans-serif'; ctx.fillText('lettres du message', 10, 12); ctx.fillStyle = '#e0b354'; ctx.fillText('lettres chiffrées', 130, 12); });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le cadenas à deux clés (RSA)</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+<style>
+.calc{font:15px/1.8 "JetBrains Mono",monospace;background:var(--panel);border:1px solid var(--edge);border-radius:10px;padding:10px 12px;overflow-wrap:anywhere}.calc b{color:var(--brass)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le cadenas à deux clés (RSA)</h1>
+  <p class="sub">Bob distribue des cadenas ouverts à tout le monde (sa clé publique) et garde la seule clé (sa clé secrète). Choisissez deux nombres premiers, envoyez un nombre secret, et suivez le calcul avec de petits nombres.</p>
+  <div class="ctl"><label class="row">p <select id="p"></select></label><label class="row">q <select id="q"></select></label><label class="row">e <select id="e"></select></label></div>
+  <div class="calc" id="keys"></div>
+  <div class="ctl"><label class="row">Message (nombre) <input type="number" id="m" value="42" min="0" style="max-width:7em"></label><button id="go">Alice chiffre et envoie</button></div>
+  <div class="calc" id="run"></div>
+  <div class="ctl"><button class="ghost" id="crack">Eve tente de casser la clé</button></div>
+  <div class="note" id="msg"></div>
+  <h2>Facile dans un sens, très dur dans l'autre</h2>
+  <p>Multiplier deux nombres premiers est immédiat ; retrouver p et q à partir de leur produit n est extrêmement long quand ils ont des centaines de chiffres. RSA, inventé en 1977 par Rivest, Shamir et Adleman, en fait un cadenas : on chiffre avec (n, e), que tout le monde connaît, mais seul celui qui connaît p et q peut calculer d, la clé qui déchiffre.</p>
+  <p>Ici n a 3 ou 4 chiffres : Eve le factorise instantanément. En vrai, n a plus de 600 chiffres (2 048 bits), et aucun ordinateur ne sait le factoriser en un temps raisonnable. Un futur ordinateur quantique assez grand le pourrait (algorithme de Shor) : c'est pourquoi on prépare déjà des chiffrements « post-quantiques ». Cette démonstration est volontairement simplifiée, sans le remplissage aléatoire indispensable en pratique.</p>
+</div>
+<script>
+{
+const PR = [11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97];
+const gcd = (a, b) => b ? gcd(b, a % b) : a, mp = (b, e, m) => { let r = 1n, x = BigInt(b) % BigInt(m), k = BigInt(e); const M = BigInt(m); while (k > 0n) { if (k & 1n) r = r * x % M; x = x * x % M; k >>= 1n; } return Number(r); };
+function inv(e, f) { let [a, b, x, y] = [e, f, 1, 0]; while (b) { const q = Math.floor(a / b); [a, b] = [b, a - q * b]; [x, y] = [y, x - q * y]; } return ((x % f) + f) % f; }
+$('p').innerHTML = PR.map(x => `<option ${x === 61 ? 'selected' : ''}>${x}</option>`).join(''); $('q').innerHTML = PR.map(x => `<option ${x === 53 ? 'selected' : ''}>${x}</option>`).join('');
+let K = {};
+function keys() { let p = +$('p').value, q = +$('q').value; if (p === q) { $('q').selectedIndex = ($('q').selectedIndex + 1) % PR.length; q = +$('q').value; } const n = p * q, f = (p - 1) * (q - 1);
+  const es = [3, 5, 7, 11, 13, 17, 19, 23, 65537].filter(e => e < f && gcd(e, f) === 1), cur = +$('e').value; $('e').innerHTML = es.map(e => `<option ${e === cur ? 'selected' : ''}>${e}</option>`).join('');
+  const e = +$('e').value, d = inv(e, f); K = {p, q, n, f, e, d};
+  $('keys').innerHTML = `n = p × q = ${p} × ${q} = <b>${n}</b><br>φ = (p−1)(q−1) = ${f}<br>Clé publique de Bob : <b>(n = ${n}, e = ${e})</b> 🔓<br>Clé secrète : <b>d = ${d}</b> 🔑 (car e × d = ${e * d} = ${Math.floor(e * d / f)} × φ + 1)`; $('m').max = n - 1; $('run').innerHTML = ''; $('msg').textContent = ''; }
+['p', 'q', 'e'].forEach(i => $(i).onchange = keys); keys();
+$('go').onclick = () => { const m = Math.max(0, Math.min(K.n - 1, Math.floor(+$('m').value))); $('m').value = m; const c = mp(m, K.e, K.n), back = mp(c, K.d, K.n);
+  $('run').innerHTML = `Alice chiffre : ${m}<sup>${K.e}</sup> mod ${K.n} = <b>${c}</b> → envoyé en clair sur le réseau<br>Bob déchiffre : ${c}<sup>${K.d}</sup> mod ${K.n} = <b>${back}</b> ✓`; };
+$('crack').onclick = () => { const t = performance.now(); let a = 2; while (K.n % a) a++; const ms = performance.now() - t, d2 = inv(K.e, (a - 1) * (K.n / a - 1));
+  $('msg').innerHTML = `Eve essaie les diviseurs de ${K.n} : trouvé ${a} × ${K.n / a} en ${fr(ms, 2)} ms. Elle recalcule d = <em>${d2}</em> et lit tout. Avec un n de 617 chiffres, il faudrait des milliards d'années.`; };
+}
+</script>
+</body>
+</html>

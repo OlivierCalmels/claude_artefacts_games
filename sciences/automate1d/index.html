@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Une ligne, une règle, du chaos</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+<style>
+#rule{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin:10px 0}#rule button{padding:4px 0;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:auto}#rule i{display:inline-block;width:10px;height:10px;border:1px solid #888}#rule .b{background:#efe6d2}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Une ligne, une règle, du chaos</h1>
+  <p class="sub">Une ligne de cases noires ou blanches. Chaque case regarde ses deux voisines et devient noire ou blanche selon une règle de 8 cas. Chaque nouvelle ligne s'ajoute en dessous. Touchez les 8 cas pour inventer votre règle.</p>
+  <div id="rule"></div>
+  <div class="ctl"><label class="row">Règle n° <input type="number" id="num" min="0" max="255" value="30" style="max-width:5em"></label><button class="ghost" data-r="30">30</button><button class="ghost" data-r="90">90</button><button class="ghost" data-r="110">110</button><button class="ghost" data-r="184">184</button></div>
+  <div class="ctl"><label class="row">Départ <select id="st"><option value="0">une seule case</option><option value="1">au hasard</option></select></label></div>
+  <div class="board"><div class="fig" style="--ar:1.4"><canvas id="cv"></canvas></div></div>
+  <h2>256 règles, quatre comportements</h2>
+  <p>Stephen Wolfram a étudié les 256 règles possibles dans les années 1980. Certaines meurent, d'autres se répètent, d'autres dessinent des fractales (la règle 90 donne le triangle de Sierpiński). La <strong>règle 30</strong> produit un chaos si imprévisible que sa colonne centrale a servi de générateur de nombres aléatoires. Des coquillages, comme le cône textile, portent des motifs très proches.</p>
+  <p>La <strong>règle 110</strong> est encore plus étonnante : des structures s'y déplacent et interagissent, et Matthew Cook a démontré qu'elle est « Turing-complète », c'est-à-dire qu'avec un bon départ elle peut calculer tout ce qu'un ordinateur sait calculer. La règle 184, elle, modélise des embouteillages.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+let rule = 30, rows = [], N = 0;
+function ui() { $('num').value = rule; $('rule').innerHTML = Array.from({length: 8}, (_, k) => { const i = 7 - k, b = [(i >> 2) & 1, (i >> 1) & 1, i & 1], out = (rule >> i) & 1; return `<button class="ghost" data-i="${i}"><span>${b.map(v => `<i class="${v ? 'b' : ''}"></i>`).join('')}</span><i class="${out ? 'b' : ''}" style="width:12px;height:12px"></i></button>`; }).join('');
+  $('rule').querySelectorAll('[data-i]').forEach(b => b.onclick = () => { rule ^= 1 << +b.dataset.i; ui(); reset(); }); }
+function reset() { N = Math.max(60, Math.floor((W || 600) / 4)); const r = $('st').value === '1' ? Array.from({length: N}, () => R.bit()) : Array.from({length: N}, (_, i) => +(i === N >> 1)); rows = [r]; }
+$('num').oninput = () => { rule = Math.max(0, Math.min(255, +$('num').value | 0)); ui(); reset(); }; $('st').onchange = reset;
+document.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { rule = +b.dataset.r; ui(); reset(); });
+let acc = 0;
+loop(dt => { if (!W) return; if (!rows.length) reset(); const s = W / N, maxR = Math.floor(H / s); acc += dt;
+  while (acc > .03) { acc -= .03; const p = rows[rows.length - 1], q = p.map((_, i) => (rule >> ((p[(i - 1 + N) % N] << 2) | (p[i] << 1) | p[(i + 1) % N])) & 1); rows.push(q); if (rows.length > maxR) rows.shift(); }
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#efe6d2'; rows.forEach((r, y) => r.forEach((v, x) => { if (v) ctx.fillRect(x * s, y * s, s, s); })); });
+ui();
+}
+</script>
+</body>
+</html>

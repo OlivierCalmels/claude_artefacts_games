@@ -17,7 +17,7 @@ button.ghost,select{background:transparent;color:var(--ink);border-color:var(--e
 button.on{background:var(--ink);color:#2a1a08;border-color:var(--ink)}
 button:disabled{opacity:.4}
 select{background:var(--panel);white-space:normal;max-width:100%}
-input[type=number],input[type=text]{font:16px Inter,sans-serif;min-height:46px;padding:0 12px;border-radius:12px;border:1px solid var(--edge);background:var(--panel);color:var(--ink);flex:1 1 120px}
+input[type=number],input[type=text],input:not([type]),textarea{font:16px Inter,sans-serif;min-height:46px;padding:0 12px;border-radius:12px;border:1px solid var(--edge);background:var(--panel);color:var(--ink);flex:1 1 120px}
 input[type=range]{flex:1 1 160px;accent-color:var(--brass);min-height:40px}
 label.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;width:100%;color:var(--mute);font-size:15px}
 .hint{color:var(--mute);font-size:14px;margin:0 0 16px}

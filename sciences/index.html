@@ -347,6 +347,16 @@ const ICON = {
   allais: `${Array.from({length: 20}, (_, i) => `<circle cx='${8+(i%5)*14}' cy='${10+Math.floor(i/5)*12}' r='5' fill='${i<2?G:i<19?C:I}'/>`).join('')}`,
   ellsberg: `<rect x='6' y='14' width='26' height='34' rx='5' fill='none' stroke='${G}' stroke-width='3'/><rect x='40' y='14' width='26' height='34' rx='5' fill='none' stroke='${C}' stroke-width='3'/><text x='48' y='38' font-size='16' fill='${C}'>?</text>`,
   carreCube: `<rect x='6' y='34' width='12' height='12' fill='${C}'/><rect x='26' y='22' width='24' height='24' fill='${G}'/><path d='M50 46h14' stroke='${I}' stroke-width='2'/>`,
+  vigenere: `<text x='4' y='26' font-size='14' font-family='monospace' fill='${G}'>CLE</text><text x='4' y='48' font-size='14' font-family='monospace' fill='${C}'>XQK</text>`,
+  luhn: `<text x='4' y='34' font-size='14' font-family='monospace' fill='${C}'>4 9 7</text><rect x='50' y='20' width='16' height='18' rx='3' fill='${G}'/><text x='54' y='34' font-size='13' fill='#111'>✓</text>`,
+  rsa: `<rect x='22' y='26' width='28' height='22' rx='3' fill='${G}'/><path d='M28 26v-8a8 8 0 0 1 16 0v8' stroke='${C}' stroke-width='4' fill='none'/>`,
+  dijkstra: `<circle cx='10' cy='46' r='5' fill='${G}'/><circle cx='62' cy='12' r='5' fill='${C}'/><path d='M10 46L30 40L36 22L62 12' stroke='${B}' stroke-width='3' fill='none'/><path d='M10 46L22 14L62 12' stroke='${I}' stroke-width='1' fill='none'/>`,
+  truchet: `${[0,1,2,3].map(i => `<path d='${i%3?`M${8+(i%2)*28} ${8+Math.floor(i/2)*28}a14 14 0 0 0 14 14M${36+(i%2)*28} ${36+Math.floor(i/2)*28}a14 14 0 0 0 -14 -14`:`M${22+(i%2)*28} ${8+Math.floor(i/2)*28}a14 14 0 0 1 -14 14M${22+(i%2)*28} ${36+Math.floor(i/2)*28}a14 14 0 0 1 14 -14`}' stroke='${i%2?C:G}' stroke-width='3' fill='none'/>`).join('')}`,
+  automate1d: `${Array.from({length: 25}, (_, i) => { const y = Math.floor(i/5), x = i%5; return Math.abs(x-2) <= y && (x+y)%2 ? `<rect x='${12+x*10}' y='${6+y*10}' width='9' height='9' fill='${G}'/>` : ''; }).join('')}`,
+  pick: `${Array.from({length: 16}, (_, i) => `<circle cx='${12+(i%4)*16}' cy='${8+Math.floor(i/4)*14}' r='2' fill='${I}'/>`).join('')}<path d='M12 8L60 22L44 50L12 36z' fill='none' stroke='${G}' stroke-width='2.5'/>`,
+  napoleon: `<path d='M14 46L58 42L30 12z' fill='none' stroke='${I}' stroke-width='2'/><path d='M26 34L46 30L38 20z' fill='${G}'/>`,
+  impairs: `${[0,1,2,3].map(k => Array.from({length: 2*k+1}, (_, j) => { const x = j <= k ? j : k, y = j <= k ? k : 2*k-j; return `<rect x='${12+x*12}' y='${8+y*12}' width='10' height='10' fill='${['#e0b354','#6cc3e0','#8fd18a','#c879ff'][k]}'/>`; }).join('')).join('')}`,
+  doubleFente: `<rect x='26' y='4' width='4' height='18' fill='${I}'/><rect x='26' y='28' width='4' height='4' fill='${I}'/><rect x='26' y='38' width='4' height='18' fill='${I}'/>${[10,18,26,34,42,50].map((y,i) => `<rect x='58' y='${y}' width='${[3,8,4,10,6,2][i]}' height='4' fill='${G}'/>`).join('')}`,
 };
 const GROUPS = [
   ['Chaleur et froid', [
@@ -478,7 +488,9 @@ const GROUPS = [
     ['feuForet', 'Feu de forêt', 'À 59 % d\'arbres, le feu traverse tout d\'un coup.'],
     ['cristal', 'Cristal qui pousse', 'Des particules errantes font pousser du givre.'],
     ['tasDeSable', 'Tas de sable', 'Des avalanches de toutes tailles et une fractale.'],
-    ['fourmi', 'Fourmi de Langton', '10 000 pas de chaos, puis une autoroute.']]],
+    ['fourmi', 'Fourmi de Langton', '10 000 pas de chaos, puis une autoroute.'],
+    ['truchet', 'Les tuiles de Truchet', 'Une seule tuile, tournée au hasard : des labyrinthes infinis.'],
+    ['automate1d', 'Une ligne, une règle, du chaos', 'Les automates cellulaires de Wolfram : la règle 30 et la règle 110.']]],
   ['Fractales', [
     ['mandelbrot', 'Ensemble de Mandelbrot', 'Zoomez à l\'infini dans z² + c.'],
     ['julia', 'Ensembles de Julia', 'Promenez le doigt : la fractale se déforme.'],
@@ -501,7 +513,10 @@ const GROUPS = [
     ['seriesPi', 'Calculer π avec des additions', 'Leibniz, Wallis, Euler, Machin.'],
     ['nombreE', 'Le banquier et le nombre e', 'Les intérêts composés à l\'infini.'],
     ['sinusCercle', 'D\'où vient le sinus', 'Un cercle qui se déroule.'],
-    ['mobius', 'Le ruban de Möbius', 'Une surface à une seule face.']]],
+    ['mobius', 'Le ruban de Möbius', 'Une surface à une seule face.'],
+    ['pick', 'Compter des clous pour trouver une aire', 'Le théorème de Pick sur un géoplan.'],
+    ['napoleon', 'Le théorème de Napoléon', 'Un triangle quelconque cache toujours un triangle équilatéral.'],
+    ['impairs', '1 + 3 + 5 + … = un carré', 'Une preuve sans mots : les nombres impairs s\'emboîtent en carré.']]],
   ['Courbes et mouvements', [
     ['harmonographe', 'Harmonographe', 'Deux pendules croisés tracent des rosaces.'],
     ['spirographe', 'Spirographe', 'Des roues dentées et des rosaces.'],
@@ -588,7 +603,8 @@ const GROUPS = [
     ['galaxies', 'Collision de galaxies', 'Des queues de marée de milliers d\'étoiles.'],
     ['lune', 'Phases de la Lune', 'Vue de dessus et vue depuis la Terre.'],
     ['rayons', 'Rayons lumineux', 'Lentilles, loupe, prisme et arc-en-ciel.'],
-    ['arcEnCiel', 'Arc-en-ciel', 'Pourquoi 42°, et le rouge dehors.']]],
+    ['arcEnCiel', 'Arc-en-ciel', 'Pourquoi 42°, et le rouge dehors.'],
+    ['doubleFente', 'Les fentes de Young, photon par photon', 'Une particule à la fois, et pourtant des franges d\'interférence.']]],
   ['Ondes et son', [
     ['rubens', 'Tube de Rubens', 'Des flammes dessinent l\'onde sonore dans un tube.'],
     ['chladni', 'Figures de Chladni', 'Le sable dessine les lignes immobiles d\'une plaque.'],
@@ -628,7 +644,8 @@ const GROUPS = [
     ['tris', 'Algorithmes de tri', 'Bulles contre tri rapide : 100 fois plus vite.'],
     ['labyrinthe', 'Labyrinthe', 'Creuser un labyrinthe, puis l\'inonder pour sortir.'],
     ['voyageur', 'Voyageur de commerce', 'La plus courte tournée, démêlée sous vos yeux.'],
-    ['hanoi', 'Les tours de Hanoï', 'La récursivité et la fin du monde.']]],
+    ['hanoi', 'Les tours de Hanoï', 'La récursivité et la fin du monde.'],
+    ['dijkstra', 'Le plus court chemin du GPS', 'L\'algorithme de Dijkstra explore la carte par ordre de distance.']]],
   ['Développement', [
     ['dichotomie', 'Trouver en 10 coups parmi 1 000', 'La recherche dichotomique, en ouvrant des boîtes.'],
     ['grandO', 'La complexité en grand O', 'Six programmes, et n qui grandit.'],
@@ -664,7 +681,10 @@ const GROUPS = [
     ['hamming', 'Un message qui se répare', 'Le code de Hamming.'],
     ['binaire', 'Compter avec 0 et 1', 'Le binaire et les octets.'],
     ['huffman', 'Comment on comprime un fichier', 'L\'arbre de Huffman.'],
-    ['secretPartage', 'Partager un secret en public', 'L\'échange de Diffie-Hellman.']]],
+    ['secretPartage', 'Partager un secret en public', 'L\'échange de Diffie-Hellman.'],
+    ['vigenere', 'Le chiffre indéchiffrable', 'Vigenère : un César qui change à chaque lettre.'],
+    ['luhn', 'Le chiffre qui détecte les fautes', 'La clé de Luhn des cartes bancaires et des numéros SIREN.'],
+    ['rsa', 'Le cadenas à deux clés (RSA)', 'Chiffrer avec une clé publique, déchiffrer avec une clé secrète.']]],
 ];
 const KW = {
   'Chaleur et froid': 'clim climatisation frigo refrigeration froid chaud chaleur temperature thermodynamique pompe a chaleur compresseur detendeur vapeur fluide frigorigene',

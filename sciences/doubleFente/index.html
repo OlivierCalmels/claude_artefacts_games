@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Les fentes de Young, photon par photon</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Les fentes de Young, photon par photon</h1>
+  <p class="sub">On envoie la lumière vers deux fentes, un seul photon à la fois. Chaque photon fait un point sur l'écran, apparemment au hasard. Patientez : des bandes apparaissent. Puis placez un détecteur pour savoir par quelle fente il passe.</p>
+<div class="board"><div class="fig" style="--ar:1.5"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Photons par seconde <input type="range" id="rate" min="0" max="3" step="0.05" value="1.5"><b id="rv"></b></label></div>
+  <div class="ctl"><label class="row">Écart entre les fentes <input type="range" id="d" min="0.5" max="3" step="0.05" value="1.4"></label><label class="row"><input type="checkbox" id="obs"> Détecteur « par quelle fente ? »</label><button class="ghost" id="clr">Effacer l'écran</button></div>
+  <div class="stats"><div class="st"><b id="sN">0</b><span>photons arrivés</span></div></div>
+  <h2>Le seul mystère de la mécanique quantique</h2>
+  <p>Thomas Young montre en 1801 que la lumière passant par deux fentes fait des bandes claires et sombres : c'est une onde, dont les deux moitiés s'additionnent ou s'annulent. Mais la lumière est aussi faite de grains, les photons. En 1909, Geoffrey Taylor envoie une lumière si faible qu'un seul photon traverse à la fois : les franges apparaissent quand même, point par point. Chaque photon « interfère avec lui-même ».</p>
+  <p>Si l'on mesure par quelle fente passe chaque photon, les franges disparaissent : on obtient deux simples taches. Richard Feynman disait que cette expérience contient « le seul mystère » de la physique quantique. Elle marche aussi avec des électrons, des atomes, et même des molécules de plus de 2 000 atomes.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+let hits = [], acc = 0, n = 0, flying = [];
+$('rate').oninput = () => { const r = Math.round(Math.pow(10, +$('rate').value)); $('rv').textContent = r; }; $('rate').oninput();
+$('clr').onclick = () => { hits = []; n = 0; }; $('obs').onchange = $('d').oninput = () => { hits = []; n = 0; };
+function sample() { const d = +$('d').value, obs = $('obs').checked; for (;;) { const y = (R.rand() * 2 - 1), env = Math.exp(-y * y * 3), p = obs ? (Math.exp(-((y - d * .12) ** 2) * 40) + Math.exp(-((y + d * .12) ** 2) * 40)) / 1.02 : env * Math.cos(y * d * 9) ** 2; if (R.rand() < p) return y; } }
+loop(dt => { if (!W) return; const rate = Math.round(Math.pow(10, +$('rate').value)); acc += dt * rate;
+  while (acc >= 1) { acc--; flying.push({x: 0, y: sample()}); } const sx = W * .35, ex = W - 18, sp = W * 1.2;
+  flying.forEach(f => { f.x += dt * sp; }); flying = flying.filter(f => { if (f.x >= ex) { hits.push(f.y); n++; return false; } return true; }); if (hits.length > 20000) hits.splice(0, 5000);
+  ctx.fillStyle = '#05040a'; ctx.fillRect(0, 0, W, H); const cy = H / 2, d = +$('d').value * .12 * H / 2;
+  ctx.fillStyle = '#5d6270'; ctx.fillRect(sx - 3, 0, 6, H); ctx.fillStyle = '#05040a'; for (const s of [-1, 1]) ctx.fillRect(sx - 3, cy + s * d - 5, 6, 10);
+  if ($('obs').checked) { ctx.fillStyle = '#ff6b57'; for (const s of [-1, 1]) { ctx.beginPath(); ctx.arc(sx + 12, cy + s * d, 5, 0, 7); ctx.fill(); } }
+  ctx.fillStyle = '#e0b354'; ctx.beginPath(); ctx.arc(14, cy, 7, 0, 7); ctx.fill();
+  flying.forEach(f => { const y = f.x < sx ? cy : cy + f.y * H / 2 * Math.min(1, (f.x - sx) / (ex - sx)); ctx.fillStyle = '#ffe08a'; ctx.beginPath(); ctx.arc(f.x, y, 2.5, 0, 7); ctx.fill(); });
+  ctx.fillStyle = '#111'; ctx.fillRect(ex, 0, 18, H); ctx.fillStyle = 'rgba(140,255,140,.7)'; hits.forEach((y, i) => { const h = (i * 9301 + 49297) % 233280 / 233280; ctx.fillRect(ex + h * 16, cy + y * H / 2, 1.6, 1.6); });
+  const B = 60, hist = Array(B).fill(0); hits.forEach(y => { const k = Math.floor((y + 1) / 2 * B); if (k >= 0 && k < B) hist[k]++; }); const mx = Math.max(1, ...hist); ctx.strokeStyle = 'rgba(140,255,140,.8)'; ctx.beginPath(); hist.forEach((v, k) => { const x = ex - 4 - v / mx * W * .25, y = (k + .5) / B * H; k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke();
+  $('sN').textContent = fr(n); });
+}
+</script>
+</body>
+</html>

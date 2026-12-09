@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le plus court chemin du GPS</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le plus court chemin du GPS</h1>
+  <p class="sub">Une carte avec des routes (rapides), des champs (lents) et des lacs (infranchissables). Dessinez du terrain avec le doigt, puis lancez la recherche : la zone explorée grandit comme une tache d'huile, par ordre de temps de trajet.</p>
+<div class="board"><div class="fig" style="--ar:1.4"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="on" data-t="1">Route</button><button class="ghost" data-t="4">Champ</button><button class="ghost" data-t="12">Forêt</button><button class="ghost" data-t="0">Lac</button></div>
+  <div class="ctl"><button id="go">Chercher le chemin</button><label class="row"><input type="checkbox" id="astar"> A* (vise la destination)</label><button class="ghost" id="rnd">Nouvelle carte</button></div>
+  <div class="stats"><div class="st"><b id="sE">–</b><span>cases explorées</span></div><div class="st"><b id="sC">–</b><span>temps du trajet</span></div></div>
+  <h2>Toujours étendre le plus proche</h2>
+  <p>Edsger Dijkstra a inventé cet algorithme en 1956, en vingt minutes, à la terrasse d'un café d'Amsterdam. On garde une liste des endroits atteints, avec leur temps de trajet. À chaque étape, on prend le plus proche pas encore traité et on met à jour ses voisins. Quand la destination sort de la liste, son temps est forcément le meilleur possible.</p>
+  <p>Dijkstra explore dans toutes les directions, même à l'opposé. L'algorithme A* (1968) ajoute une estimation de la distance restante à vol d'oiseau : il fonce vers la destination et explore beaucoup moins. Les GPS utilisent des variantes encore plus rapides, qui précalculent les grands axes pour répondre sur un continent en quelques millisecondes.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const C = 36, Rr = 26; let g = [], tool = 1, S = [2, 13], T = [33, 12], run = null;
+function rnd() { g = Array.from({length: Rr}, (_, y) => Array.from({length: C}, (_, x) => { const n = Math.sin(x * .3) * Math.cos(y * .35) + Math.sin((x + y) * .17) + R.rand() * .6; return n > 1.1 ? 0 : n > .5 ? 12 : 4; }));
+  for (let x = 0; x < C; x++) g[13][x] = g[13][x] || 1; for (let y = 0; y < Rr; y++) { g[y][9] = 1; g[y][26] = 1; } g[S[1]][S[0]] = g[T[1]][T[0]] = 1; run = null; }
+document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { tool = +b.dataset.t; document.querySelectorAll('[data-t]').forEach(x => x.className = x === b ? 'on' : 'ghost'); });
+let down = false; const paint = e => { const [x, y] = ptr(cv, e), cx = Math.floor(x / W * C), cy = Math.floor(y / H * Rr); if (g[cy] && g[cy][cx] !== undefined) { g[cy][cx] = tool; run = null; } };
+cv.addEventListener('pointerdown', e => { down = true; paint(e); }); cv.addEventListener('pointermove', e => { if (down) paint(e); }); addEventListener('pointerup', () => down = false);
+$('go').onclick = () => { const A = $('astar').checked, dist = g.map(r => r.map(() => Infinity)), prev = {}, done = g.map(r => r.map(() => false)); dist[S[1]][S[0]] = 0; run = {dist, prev, done, open: [[0, S[0], S[1]]], A, n: 0, path: null}; };
+$('rnd').onclick = rnd;
+function step() { const r = run; if (!r || r.path || !r.open.length) return; r.open.sort((a, b) => a[0] - b[0]); const [, x, y] = r.open.shift(); if (r.done[y][x]) return; r.done[y][x] = true; r.n++;
+  if (x === T[0] && y === T[1]) { const p = []; let k = x + ',' + y; while (k) { p.push(k.split(',').map(Number)); k = r.prev[k]; } r.path = p; $('sC').textContent = fr(r.dist[y][x]) + ' min'; return; }
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (!g[ny] || g[ny][nx] === undefined || !g[ny][nx]) continue; const nd = r.dist[y][x] + g[ny][nx]; if (nd < r.dist[ny][nx]) { r.dist[ny][nx] = nd; r.prev[nx + ',' + ny] = x + ',' + y; r.open.push([nd + (r.A ? Math.abs(nx - T[0]) + Math.abs(ny - T[1]) : 0), nx, ny]); } } }
+const COL = {0: '#2d6be4', 1: '#d9d2c4', 4: '#9bbf6a', 12: '#3f6b3a'};
+loop(() => { if (!W) return; if (run) for (let k = 0; k < 6; k++) step(); $('sE').textContent = run ? run.n : '–'; if (!run) $('sC').textContent = '–';
+  const cw = W / C, ch = H / Rr; for (let y = 0; y < Rr; y++) for (let x = 0; x < C; x++) { ctx.fillStyle = COL[g[y][x]]; ctx.fillRect(x * cw, y * ch, cw + .5, ch + .5); if (run && run.done[y][x]) { ctx.fillStyle = 'rgba(224,120,60,.45)'; ctx.fillRect(x * cw, y * ch, cw + .5, ch + .5); } }
+  if (run && run.path) { ctx.strokeStyle = '#c0392b'; ctx.lineWidth = 4; ctx.beginPath(); run.path.forEach(([x, y], i) => i ? ctx.lineTo((x + .5) * cw, (y + .5) * ch) : ctx.moveTo((x + .5) * cw, (y + .5) * ch)); ctx.stroke(); ctx.lineWidth = 1; }
+  for (const [p, c] of [[S, '#111'], [T, '#c0392b']]) { ctx.fillStyle = c; ctx.beginPath(); ctx.arc((p[0] + .5) * cw, (p[1] + .5) * ch, cw * .6, 0, 7); ctx.fill(); }
+  ctx.fillStyle = '#111'; ctx.font = '600 11px Inter,sans-serif'; ctx.fillText('route 1 min · champ 4 · forêt 12 · lac : impossible', 6, H - 6); });
+rnd();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>1 + 3 + 5 + … = un carré</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>1 + 3 + 5 + … = un carré</h1>
+  <p class="sub">Ajoutez les nombres impairs un par un, chacun en forme d'équerre : 1, puis 3, puis 5… Ils s'emboîtent toujours en un carré parfait.</p>
+<div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button id="add">+ l'impair suivant</button><button class="ghost" id="sub">−</button><button class="ghost" id="auto">Animation</button></div>
+  <div class="note" id="msg" style="font-size:17px"></div>
+  <div class="ctl"><label class="row">Autre preuve <select id="mode"><option value="0">les impairs font des carrés</option><option value="1">1 + 2 + … + n = n(n+1)/2</option></select></label></div>
+  <h2>Voir plutôt que calculer</h2>
+  <p>Pour passer d'un carré de côté n à un carré de côté n + 1, il faut ajouter une ligne, une colonne et un coin : n + n + 1 = 2n + 1 cases, le n-ième nombre impair. Donc la somme des n premiers impairs vaut n². Les pythagoriciens le savaient déjà, avec des cailloux, il y a 2 500 ans.</p>
+  <p>La deuxième preuve montre la somme 1 + 2 + … + n : un escalier, recopié et retourné, forme un rectangle n × (n + 1). Selon une anecdote célèbre, le jeune Carl Friedrich Gauss aurait ainsi calculé 1 + 2 + … + 100 = 5 050 en quelques secondes, à la stupeur de son instituteur.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+let n = 4, shown = 4, auto = false, acc = 0; const PAL = k => `hsl(${(k * 47) % 360},65%,60%)`;
+$('add').onclick = () => { n = Math.min(14, n + 1); }; $('sub').onclick = () => { n = Math.max(1, n - 1); shown = Math.min(shown, n); }; $('auto').onclick = () => { auto = !auto; if (auto) { n = 1; shown = 0; } $('auto').textContent = auto ? 'Arrêter' : 'Animation'; };
+loop(dt => { if (!W) return; if (auto) { acc += dt; if (acc > .9) { acc = 0; n = n >= 12 ? 1 : n + 1; if (n === 1) shown = 0; } } shown += (n - shown) * Math.min(1, dt * 5);
+  const md = +$('mode').value; ctx.fillStyle = '#0d0b09'; ctx.fillRect(0, 0, W, H); const s = Math.min(W, H) * .86 / (md ? n + 1 : n), ox = (W - s * (md ? n + 1 : n)) / 2, oy = (H - s * n) / 2;
+  if (!md) { for (let k = 0; k < n; k++) { const a = Math.min(1, Math.max(0, shown - k)); ctx.globalAlpha = a; ctx.fillStyle = PAL(k); for (let j = 0; j <= 2 * k; j++) { const x = j <= k ? j : k, y = j <= k ? k : 2 * k - j; ctx.fillRect(ox + x * s + 1, oy + y * s + 1, s - 2, s - 2); } } ctx.globalAlpha = 1;
+    $('msg').innerHTML = Array.from({length: n}, (_, k) => `<span style="color:${PAL(k)}">${2 * k + 1}</span>`).join(' + ') + ` = <em>${n * n}</em> = ${n}²`; }
+  else { for (let r = 0; r < n; r++) for (let c = 0; c <= n; c++) { const mine = c <= r; ctx.fillStyle = mine ? '#e0b354' : '#6cc3e0'; ctx.fillRect(ox + c * s + 1, oy + r * s + 1, s - 2, s - 2); }
+    $('msg').innerHTML = `1 + 2 + … + ${n} = ${n} × ${n + 1} ÷ 2 = <em>${n * (n + 1) / 2}</em> (escalier jaune = escalier bleu retourné)`; } });
+}
+</script>
+</body>
+</html>

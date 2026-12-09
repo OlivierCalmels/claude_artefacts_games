@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Les tuiles de Truchet</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Les tuiles de Truchet</h1>
+  <p class="sub">Chaque carré porte deux quarts de cercle et n'a que deux orientations. Touchez une tuile pour la tourner, ou laissez-les basculer au hasard : des chemins sans fin apparaissent.</p>
+<div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button id="rnd">Tout au hasard</button><button class="ghost" id="anim">Basculer doucement</button><button class="ghost" id="col">Colorier les chemins</button></div>
+  <div class="ctl"><label class="row">Taille <input type="range" id="n" min="4" max="30" value="12"></label><label class="row">Style <select id="st"><option value="0">quarts de cercle</option><option value="1">diagonales</option></select></label></div>
+  <h2>Un moine, un carreau et le hasard</h2>
+  <p>En 1704, le père Sébastien Truchet, savant et ingénieur, étudie les motifs qu'on obtient en posant un même carreau bicolore dans différentes orientations. En 1987, Cyril Smith propose la version aux quarts de cercle : les arcs se raccordent toujours, quelle que soit l'orientation, et forment des courbes qui serpentent, se ferment en boucles ou traversent tout le pavage.</p>
+  <p>Ces motifs sont proches de la fameuse ligne de code « 10 PRINT » du Commodore 64, qui dessinait un labyrinthe infini avec des diagonales au hasard. Ils servent en architecture, en textile et en art génératif. Les couleurs montrent que les courbes ne se croisent jamais : chaque chemin est un trait continu.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+let n = 12, t = [], anim = false, col = false, acc = 0;
+function rnd() { n = +$('n').value; t = Array.from({length: n * n}, () => R.bit()); }
+cv.addEventListener('pointerdown', e => { const [x, y] = ptr(cv, e), s = W / n, i = Math.floor(y / s) * n + Math.floor(x / s); if (t[i] !== undefined) t[i] ^= 1; });
+$('rnd').onclick = rnd; $('n').oninput = rnd; $('anim').onclick = () => { anim = !anim; $('anim').textContent = anim ? 'Arrêter' : 'Basculer doucement'; }; $('col').onclick = () => { col = !col; };
+function comps() { // identifie les chemins : chaque arc relie deux milieux d'arêtes
+  const id = new Map(), par = {}; const f = k => par[k] === k ? k : (par[k] = f(par[k])), u = (a, b) => { par[a] = par[a] ?? a; par[b] = par[b] ?? b; par[f(a)] = f(b); };
+  const e = (x, y, s) => s === 'h' ? `h${x},${y}` : `v${x},${y}`; // h : arête horizontale du haut de (x,y) ; v : arête verticale gauche
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const T = e(x, y, 'h'), B = e(x, y + 1, 'h'), L = e(x, y, 'v'), Rt = e(x + 1, y, 'v'); if (t[y * n + x]) { u(T, L); u(B, Rt); } else { u(T, Rt); u(B, L); } }
+  return k => f(k); }
+loop(dt => { if (!W) return; if (anim) { acc += dt; if (acc > .12) { acc = 0; const i = R.int(n * n); t[i] ^= 1; } }
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); const s = W / n, st = +$('st').value, F = col ? comps() : null; ctx.lineWidth = Math.max(2, s * .16); ctx.lineCap = 'round';
+  const hue = k => { let h = 0; for (const c of F(k)) h = (h * 31 + c.charCodeAt(0)) % 360; return `hsl(${h},70%,60%)`; };
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const X = x * s, Y = y * s, o = t[y * n + x];
+    const arcs = o ? [[X, Y, 0, Math.PI / 2, `h${x},${y}`], [X + s, Y + s, Math.PI, Math.PI * 1.5, `h${x},${y + 1}`]] : [[X + s, Y, Math.PI / 2, Math.PI, `h${x},${y}`], [X, Y + s, Math.PI * 1.5, Math.PI * 2, `h${x},${y + 1}`]];
+    if (st === 1) { ctx.strokeStyle = '#e0b354'; ctx.beginPath(); o ? (ctx.moveTo(X, Y), ctx.lineTo(X + s, Y + s)) : (ctx.moveTo(X + s, Y), ctx.lineTo(X, Y + s)); ctx.stroke(); continue; }
+    for (const [cx, cy, a0, a1, k] of arcs) { ctx.strokeStyle = F ? hue(k) : '#e0b354'; ctx.beginPath(); ctx.arc(cx, cy, s / 2, a0, a1); ctx.stroke(); } } ctx.lineCap = 'butt'; ctx.lineWidth = 1; });
+rnd();
+}
+</script>
+</body>
+</html>
