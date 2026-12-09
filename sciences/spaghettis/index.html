@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le pont en spaghettis</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le pont en spaghettis</h1>
+  <p class="sub">Le grand classique des écoles d'ingénieurs : un pont en spaghettis collés doit porter le plus lourd possible. Choisissez la forme et l'épaisseur des barres, puis remplissez le seau.</p>
+  <div class="board"><div class="fig" style="--ar:1.5"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="on" data-t="0">Poutre simple</button><button data-t="1">Treillis Warren</button><button data-t="2">Treillis Pratt</button></div>
+  <div class="ctl"><label class="row">Spaghettis par membrure <input type="range" id="c" min="1" max="12" step="1" value="4"><b id="cv2"></b></label></div>
+  <div class="ctl"><label class="row">Spaghettis par diagonale <input type="range" id="d" min="1" max="8" step="1" value="2"><b id="dv"></b></label></div>
+  <div class="ctl"><button id="go">Remplir le seau</button><button class="ghost" id="rst">Nouveau pont</button></div>
+  <div class="stats"><div class="st"><b id="sL">–</b><span>charge dans le seau</span></div><div class="st"><b id="sM">–</b><span>poids du pont</span></div><div class="st"><b id="sR">–</b><span>rapport charge / poids</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Tirer, c'est facile ; pousser, c'est flamber</h2>
+  <p>Un spaghetti cru résiste bien à la traction (plusieurs kilos), mais en compression il flambe au moindre effort : quelques centaines de grammes sur 10 cm. Les bons ponts mettent donc beaucoup de spaghettis collés dans les barres comprimées : collés en fagot, ils flambent beaucoup plus tard, car la résistance au flambage croît comme le carré du nombre de brins. Une simple poutre, elle, casse vite par flexion.</p>
+  <p>Le concours se juge au <strong>rapport charge / poids</strong> : un pont massif tient beaucoup, mais un pont bien pensé tient davantage par gramme de pâtes.</p>
+  <p class="hint">Spaghetti de 1,8 mm : rupture en traction ≈ 4 kg par brin, flambage d'Euler (E ≈ 3,5 GPa) sur la longueur de chaque barre, fagot collé : inertie ≈ n² fois celle d'un brin. Portée 50 cm, 1 g par brin de 25 cm. Calcul de treillis réel.</p>
+</div>
+<script>
+{
+// Treillis : méthode des déplacements (EA = 1). Renvoie null si la structure est un mécanisme.
+function solve(N, M, fix, F) {
+  const n = N.length * 2, K = Array.from({length: n}, () => new Float64Array(n + 1));
+  const geo = M.map(([i, j]) => { const dx = N[j][0] - N[i][0], dy = N[j][1] - N[i][1], L = Math.hypot(dx, dy); return [dx / L, dy / L, L]; });
+  M.forEach(([i, j], m) => { const [c, s, L] = geo[m], v = [-c, -s, c, s], d = [2 * i, 2 * i + 1, 2 * j, 2 * j + 1];
+    for (let a = 0; a < 4; a++) for (let b = 0; b < 4; b++) K[d[a]][d[b]] += v[a] * v[b] / L; });
+  for (let r = 0; r < n; r++) K[r][n] = F[r] || 0;
+  fix.forEach(r => { for (let c = 0; c <= n; c++) K[r][c] = 0; for (let c = 0; c < n; c++) K[c][r] = 0; K[r][r] = 1; });
+  for (let c = 0; c < n; c++) {
+    let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(K[r][c]) > Math.abs(K[p][c])) p = r;
+    if (Math.abs(K[p][c]) < 1e-7) return null; [K[c], K[p]] = [K[p], K[c]];
+    for (let r = 0; r < n; r++) if (r !== c) { const f = K[r][c] / K[c][c]; if (f) for (let k = c; k <= n; k++) K[r][k] -= f * K[c][k]; }
+  }
+  const u = K.map((row, r) => row[n] / row[r]);
+  return {u, f: M.map(([i, j], m) => { const [c, s, L] = geo[m]; return ((u[2 * j] - u[2 * i]) * c + (u[2 * j + 1] - u[2 * i + 1]) * s) / L; })};
+}
+const segDist = (px, py, ax, ay, bx, by) => { const dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy))); return Math.hypot(px - ax - t * dx, py - ay - t * dy); };
+
+const cv = $('cv'); let W, H, type = 0, load = 0, filling = false, broken = null;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const SPAN = .5, PAN = 4, HT = .09;
+seg('[data-t]', b => { type = +b.dataset.t; reset(); });
+function reset() { load = 0; filling = false; broken = null; upd(); }
+$('rst').onclick = reset; $('go').onclick = () => { if (broken) reset(); filling = true; };
+function model() { const N = [], M = [], role = [];
+  for (let i = 0; i <= PAN; i++) N.push([i * SPAN / PAN, 0]);
+  if (type === 0) { for (let i = 0; i < PAN; i++) { M.push([i, i + 1]); role.push('c'); } return {N, M, role}; }
+  for (let i = 1; i < PAN; i++) N.push([i * SPAN / PAN, HT]); const T = i => PAN + i;
+  for (let i = 0; i < PAN; i++) { M.push([i, i + 1]); role.push('c'); }
+  for (let i = 1; i < PAN - 1; i++) { M.push([T(i), T(i + 1)]); role.push('c'); }
+  M.push([0, T(1)], [PAN, T(PAN - 1)]); role.push('c', 'c');
+  for (let i = 1; i < PAN; i++) { M.push([i, T(i)]); role.push('d'); }
+  if (type === 1) { M.push([T(1), 2], [2, T(3)]); role.push('d', 'd'); } else { M.push([T(1), 2], [T(3), 2]); role.push('d', 'd'); }
+  return {N, M, role}; }
+function strength(role, L) { const n = +$(role === 'c' ? 'c' : 'd').value, Ten = 4 * n, I1 = Math.PI * 1.8 ** 4 / 64, Pc = Math.PI ** 2 * 3500 * I1 * n * n / (L * 1000) ** 2 / 9.81; return {Ten, Comp: Pc}; }
+function weight(md) { return md.M.reduce((s, [a, b], i) => s + Math.hypot(md.N[a][0] - md.N[b][0], md.N[a][1] - md.N[b][1]) / .25 * +$(md.role[i] === 'c' ? 'c' : 'd').value, 0); }
+function evalAt(L) { const md = model();
+  if (type === 0) { const n = +$('c').value, M = L * 9.81 * SPAN / 4, Z = n * Math.PI * .0018 ** 3 / 32 * Math.sqrt(n), sig = M / Z / 1e6; return {md, fail: sig > 25 ? 0 : -1, f: [], why: 'flexion'}; }
+  const F = new Array(md.N.length * 2).fill(0); F[2 * (PAN / 2) + 1] = -L; const r = solve(md.N, md.M, [0, 1, 2 * PAN + 1], F);
+  if (!r) return {md, fail: 0, f: [], why: 'mécanisme'};
+  let fail = -1, why = ''; r.f.forEach((f, i) => { const [a, b] = md.M[i], Ln = Math.hypot(md.N[a][0] - md.N[b][0], md.N[a][1] - md.N[b][1]), s = strength(md.role[i], Ln); if (fail < 0 && (f > s.Ten || -f > s.Comp)) { fail = i; why = f > 0 ? 'rupture en traction' : 'flambage'; } });
+  return {md, fail, f: r.f, why}; }
+function upd() { $('cv2').textContent = $('c').value; $('dv').textContent = $('d').value; const md = model(), w = weight(md); $('sM').textContent = fr(w, 0) + ' g'; $('sL').textContent = fr(load, 2) + ' kg'; $('sR').textContent = load ? fr(load * 1000 / w, 0) : '–'; }
+['c', 'd'].forEach(id => $(id).oninput = reset); reset();
+loop(dt => {
+  if (!W) return;
+  if (filling && !broken) { load += dt * (.3 + load * .4); const e = evalAt(load); if (e.fail >= 0) { broken = e; filling = false; const w = weight(e.md);
+    $('msg').innerHTML = `Rupture à <em>${fr(load, 2)} kg</em> par ${e.why}. Rapport charge/poids : <em>${fr(load * 1000 / w, 0)}</em>.`; } else $('msg').textContent = 'Le seau se remplit…'; upd(); }
+  if (!filling && !broken && !load) $('msg').textContent = 'Choisissez votre pont, puis remplissez le seau.';
+  const e = broken || evalAt(Math.max(load, .001)), md = e.md, X = x => W * .1 + x / SPAN * W * .8, Y = y => H * .45 - y * W * .8 / SPAN;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#5c4f40'; ctx.fillRect(0, Y(0) + 2, X(0) + 4, H); ctx.fillRect(X(SPAN) - 4, Y(0) + 2, W, H);
+  md.M.forEach(([a, b], i) => { if (broken && i === broken.fail) return; const n = +$(md.role[i] === 'c' ? 'c' : 'd').value, f = e.f[i] || 0; ctx.strokeStyle = broken ? '#a08a60' : f > .01 ? '#6cc3e0' : f < -.01 ? '#ff6b57' : '#e8cf8a'; ctx.lineWidth = 1 + n * .8;
+    const sag = broken ? (Math.abs(md.N[a][0] - SPAN / 2) < SPAN * .3 ? 25 : 8) : 0, ya = Y(md.N[a][1]) + (broken && a !== 0 && a !== PAN ? sag : 0), yb = Y(md.N[b][1]) + (broken && b !== 0 && b !== PAN ? sag : 0); ctx.beginPath(); ctx.moveTo(X(md.N[a][0]), ya); ctx.lineTo(X(md.N[b][0]), yb); ctx.stroke(); });
+  const bx = X(SPAN / 2), by = Y(0) + (broken ? 40 : 0); ctx.strokeStyle = '#bfae98'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(bx, Y(0)); ctx.lineTo(bx, by + 30); ctx.stroke();
+  ctx.fillStyle = '#7a8a9a'; ctx.fillRect(bx - 16, by + 30, 32, 34); const lv = Math.min(1, load / 15); ctx.fillStyle = '#c9a24a'; ctx.fillRect(bx - 14, by + 62 - 30 * lv, 28, 30 * lv);
+  ctx.fillStyle = '#bfae98'; ctx.font = '11px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText('bleu : traction · rouge : compression', 8, 16);
+});
+}
+</script>
+</body>
+</html>

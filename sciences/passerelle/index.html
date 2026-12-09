@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La passerelle qui tanguait</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La passerelle qui tanguait</h1>
+  <p class="sub">Le 10 juin 2000, la passerelle du Millénaire, à Londres, se met à osciller de côté sous la foule. Ajoutez des piétons : à partir d'un certain nombre, ils se mettent à marcher au pas, sans le vouloir.</p>
+  <div class="board"><div class="fig" style="--ar:1.3"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Piétons <input type="range" id="n" min="10" max="300" step="5" value="100"><b id="nv"></b></label></div>
+  <div class="ctl"><button class="on" data-d="0">Sans amortisseurs (2000)</button><button data-d="1">Avec amortisseurs (2002)</button></div>
+  <div class="stats"><div class="st"><b id="sA">–</b><span>balancement latéral</span></div><div class="st"><b id="sS">–</b><span>piétons synchronisés</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Une synchronisation spontanée</h2>
+  <p>En marchant, on se balance légèrement d'un pied sur l'autre, environ une fois par seconde, et on pousse le sol de côté. Une foule qui marche au hasard s'annule. Mais si le pont bouge un peu de côté, chacun écarte les pieds et cale instinctivement son pas sur le mouvement pour garder l'équilibre. Ces pas synchronisés poussent le pont au bon moment, il bouge davantage, et encore plus de piétons se synchronisent.</p>
+  <p>L'effet n'apparaît qu'au-delà d'un <strong>nombre critique</strong> de piétons : en dessous, rien ; au-dessus, l'oscillation démarre brusquement. La passerelle a fermé deux jours après son inauguration, puis rouvert en 2002, équipée de 91 amortisseurs. Le phénomène, étudié notamment par Steven Strogatz en 2005, ressemble à celui des lucioles qui clignotent ensemble.</p>
+  <p class="hint">Modèle d'oscillateurs couplés (type Kuramoto) : chaque piéton a son propre rythme de pas, et le balancement du pont l'attire vers le sien. Ordres de grandeur ajustés pour retrouver un seuil autour de 160 piétons.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, damp = 0, x = 0, v = 0, ph = [], om = [], t = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+seg('[data-d]', b => damp = +b.dataset.d);
+const w0 = 2 * Math.PI * 1.0;
+function sizeTo(n) { while (ph.length < n) { ph.push(R.rand() * 2 * Math.PI); om.push(w0 * (1 + R.gauss() * .06)); } ph.length = n; om.length = n; }
+$('n').oninput = () => { $('nv').textContent = $('n').value; sizeTo(+$('n').value); }; $('n').oninput();
+let amp = 0;
+loop(dt => {
+  if (!W) return; const n = ph.length, z = damp ? .2 : .007;
+  for (let s = 0; s < 16; s++) { const h = dt * 2 / 16; t += h; const psi = Math.atan2(-v / w0, x), A = Math.hypot(x, v / w0);
+    let F = 0; for (let i = 0; i < n; i++) { ph[i] += h * (om[i] + 18 * A * Math.sin(psi - ph[i] + Math.PI / 2)); F += Math.sin(ph[i]); }
+    const a = .0011 * F - 2 * z * w0 * v - w0 * w0 * x; v += a * h; x += v * h; }
+  amp += (Math.hypot(x, v / w0) - amp) * Math.min(1, dt * 2);
+  let sx = 0, sy = 0; ph.forEach(p => { sx += Math.cos(p); sy += Math.sin(p); }); const r = n ? Math.hypot(sx, sy) / n : 0;
+  $('sA').textContent = fr(amp * 1000, 0) + ' mm'; $('sS').textContent = fr(r * 100, 0) + ' %';
+  $('msg').innerHTML = amp > .03 ? `<em>La passerelle tangue</em> : ${fr(r * 100, 0)} % des piétons marchent au même rythme qu'elle.` : n > 150 && !damp ? 'La foule est dense : guettez le démarrage…' : damp ? 'Les amortisseurs absorbent l\'énergie : la foule reste désynchronisée.' : 'Les pas se compensent : la passerelle reste calme.';
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#23405a'; ctx.fillRect(0, 0, W, H);
+  const off = x * W * 3, y0 = H * .2, y1 = H * .8;
+  ctx.fillStyle = '#9b9488'; ctx.beginPath(); ctx.moveTo(W * .04, y0); ctx.quadraticCurveTo(W / 2 + off, y0 - 6, W * .96, y0); ctx.lineTo(W * .96, y1); ctx.quadraticCurveTo(W / 2 + off, y1 + 6, W * .04, y1); ctx.fill();
+  ctx.strokeStyle = '#c9c1b2'; ctx.lineWidth = 2; ctx.stroke();
+  ph.forEach((p, i) => { const u = ((i * .618 + t * .05 * (1 + (i % 7) * .05)) % 1), bend = Math.sin(Math.PI * u), px = W * .06 + u * W * .88 + off * bend * 0, py = y0 + 14 + ((i * 37) % (y1 - y0 - 28)) + off * bend * .0 + Math.sin(p) * 2;
+    const yy = py + 0; ctx.fillStyle = `hsl(${(p % (2 * Math.PI)) / (2 * Math.PI) * 360},60%,62%)`; ctx.beginPath(); ctx.arc(px + Math.sin(p) * 2, yy + off * bend * .25, 3, 0, 7); ctx.fill(); });
+  ctx.fillStyle = '#f3eadb'; ctx.font = '600 12px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText('Vue de dessus · couleur = phase du pas', 8, 16);
+});
+}
+</script>
+</body>
+</html>

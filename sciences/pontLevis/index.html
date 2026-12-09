@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le pont-levis et son contrepoids</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le pont-levis et son contrepoids</h1>
+  <p class="sub">Soulever un tablier de 80 tonnes à la main ? Avec le bon contrepoids, presque. Réglez le contrepoids et levez le pont.</p>
+  <div class="board"><div class="fig" style="--ar:1.4"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Contrepoids <input type="range" id="c" min="0" max="200" step="1" value="0"><b id="cvv"></b></label></div>
+  <div class="ctl"><button id="up">Lever</button><button class="ghost" id="down">Baisser</button></div>
+  <div class="stats"><div class="st"><b id="sF">–</b><span>force nécessaire au treuil</span></div><div class="st"><b id="sA">–</b><span>angle du tablier</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Équilibrer, pas soulever</h2>
+  <p>Le tablier pivote autour d'un axe. Son poids, appliqué en son milieu à 10 m de l'axe, crée un couple qui le fait retomber. Un contrepoids placé de l'autre côté, à 4 m de l'axe, crée un couple opposé. Quand les deux couples sont égaux (80 t × 10 m = 200 t × 4 m), le pont est en équilibre à toutes les positions : il suffit de vaincre les frottements pour le lever.</p>
+  <p>Tower Bridge, à Londres (1894), lève ainsi deux tabliers de plus de 1 000 tonnes chacun, équilibrés par des contrepoids logés dans les piles. Les ponts basculants modernes, les barrières de parking et les portes de garage basculantes utilisent le même principe, avec des ressorts à la place du contrepoids.</p>
+  <p class="hint">Tablier de 20 m et 80 t, contrepoids à 4 m de l'axe, treuil tirant au bout du tablier. Force exprimée en tonnes-force.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, ang = 0, dir = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const M = 80, L = 20, dc = 4;
+const torque = a => (M * L / 2 - +$('c').value * dc) * Math.cos(a); // t·m, positif : le tablier veut descendre
+$('up').onclick = () => dir = 1; $('down').onclick = () => dir = -1;
+function upd() { const c = +$('c').value; $('cvv').textContent = c + ' t'; const F = torque(ang) / L; $('sF').textContent = fr(Math.abs(F), 1) + ' t'; $('sA').textContent = fr(ang * 180 / Math.PI, 0) + '°';
+  const F0 = torque(0) / L; $('msg').innerHTML = Math.abs(F0) < .5 ? '<em>Équilibre parfait</em> : un seul homme pourrait lever le pont.' : F0 > 0 ? `Il faut tirer <em>${fr(F0, 1)} t</em> pour décoller le tablier. Ajoutez du contrepoids.` : `Trop de contrepoids : le pont se lève tout seul et il faut le retenir avec <em>${fr(-F0, 1)} t</em>.`; }
+$('c').oninput = upd;
+loop(dt => {
+  if (!W) return; const F = torque(ang) / L; if (dir) { const sp = .35 / (1 + Math.abs(F) / 10); ang = Math.max(0, Math.min(1.35, ang + dir * dt * sp)); if (ang <= 0 || ang >= 1.35) dir = 0; }
+  upd(); const S = Math.min(W / 34, H / 26), ax = W * .32, ay = H * .55, X = x => ax + x * S, Y = y => ay - y * S;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#23405a'; ctx.fillRect(0, Y(-3), W, H);
+  ctx.fillStyle = '#5c4f40'; ctx.fillRect(0, Y(0) + 4, X(0.5), H); ctx.fillRect(X(L + .8), Y(0) + 4, W, H);
+  ctx.fillStyle = '#7d7262'; ctx.fillRect(X(-2), Y(0) + 4, 2.4 * S, Y(-3) - Y(0));
+  ctx.save(); ctx.translate(X(0), Y(0)); ctx.rotate(-ang);
+  ctx.fillStyle = '#a0723e'; ctx.fillRect(0, -6, L * S, 8); ctx.fillStyle = '#6a5a48'; const c = +$('c').value, k = Math.sqrt(c / 200);
+  ctx.fillRect(-dc * S - 12 * k - 6, -2, 24 * k + 12, 22 * k + 10); ctx.strokeStyle = '#a0723e'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-dc * S, 4); ctx.stroke();
+  ctx.restore(); ctx.fillStyle = '#e0b354'; ctx.beginPath(); ctx.arc(X(0), Y(0), 5, 0, 7); ctx.fill();
+  const tx = X(L * Math.cos(ang)), ty = Y(L * Math.sin(ang)); ctx.strokeStyle = 'rgba(243,234,219,.6)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(X(-1), Y(12)); ctx.lineTo(tx, ty); ctx.stroke(); ctx.fillStyle = '#8a8378'; ctx.fillRect(X(-1.6), Y(12) - 8, 12, H * .4);
+  const Fw = Math.abs(F); ctx.fillStyle = Fw < 1 ? '#8fd18a' : Fw < 10 ? '#e0b354' : '#ff6b57'; ctx.font = '600 13px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText('Treuil : ' + fr(Fw, 1) + ' t', 10, 20);
+});
+}
+</script>
+</body>
+</html>

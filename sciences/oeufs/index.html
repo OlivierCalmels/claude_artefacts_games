@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Marcher sur des œufs</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Marcher sur des œufs</h1>
+  <p class="sub">Une coquille d'œuf fait 0,3 mm d'épaisseur. Posés debout dans leurs boîtes, des œufs peuvent pourtant porter un adulte. Choisissez comment vous montez dessus.</p>
+  <div class="board"><div class="fig" style="--ar:1.6"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="on" data-m="0">Pieds nus, à plat</button><button data-m="1">Sur une planche</button><button data-m="2">Sur la pointe d'un pied</button><button data-m="3">Œufs couchés</button></div>
+  <div class="ctl"><label class="row">Votre poids <input type="range" id="p" min="20" max="120" step="1" value="70"><b id="pv"></b></label></div>
+  <div class="ctl"><label class="row">Œufs sous vos pieds <input type="range" id="n" min="6" max="60" step="6" value="24"><b id="nv"></b></label></div>
+  <div class="stats"><div class="st"><b id="sE">–</b><span>charge sur l'œuf le plus chargé</span></div><div class="st"><b id="sR">–</b><span>résistance d'un œuf dans cette position</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>La force de la voûte</h2>
+  <p>Une coquille d'œuf est une double voûte : appuyer sur ses bouts la comprime partout, et la compression est ce que le calcaire supporte le mieux. Debout, un œuf peut porter plusieurs kilos. Couché, ou frappé par une pointe, il se brise bien plus facilement : la charge n'est plus répartie et la coquille fléchit au lieu d'être comprimée. C'est aussi pourquoi le poussin peut casser la coquille de l'intérieur : de ce côté-là, elle n'a aucune voûte pour l'aider.</p>
+  <p>Tout se joue sur la répartition. Pied posé à plat, le poids se répartit sur les œufs sous la plante, mais inégalement. Une planche égalise la charge sur tous les œufs. Une pointe de pied concentre tout sur deux œufs.</p>
+  <p class="hint">Ordres de grandeur : environ 4,5 kg par œuf debout, 2,5 kg couché. Pied à plat : charge 1,25 fois plus forte sur les œufs du talon ; pointe de pied : tout le poids sur deux œufs.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, mode = 0, crushed = [];
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+seg('[data-m]', b => { mode = +b.dataset.m; });
+function calc() { const P = +$('p').value, n = +$('n').value, cap = mode === 3 ? 2.5 : 4.5;
+  const per = mode === 1 ? P / n : mode === 2 ? P / 2 : P / n * 1.25; return {P, n, cap, per, nb: per > cap ? (mode === 2 ? 2 : Math.max(1, Math.round(n * (mode === 1 ? 1 : .35)))) : 0}; }
+function upd() { const c = calc(); $('pv').textContent = c.P + ' kg'; $('nv').textContent = c.n; $('sE').textContent = fr(c.per, 1) + ' kg'; $('sR').textContent = fr(c.cap, 1) + ' kg';
+  $('msg').innerHTML = c.nb ? `<em>Crac !</em> ${c.nb} œuf${c.nb > 1 ? 's' : ''} cède${c.nb > 1 ? 'nt' : ''} : ${fr(c.per, 1)} kg sur un œuf qui en supporte ${fr(c.cap, 1)}.` : `Les œufs tiennent : ${fr(c.per, 1)} kg au maximum par œuf, pour ${fr(c.cap, 1)} kg de résistance.`; return c; }
+['p', 'n'].forEach(id => $(id).oninput = upd); document.querySelectorAll('[data-m]').forEach(b => b.addEventListener('click', upd)); upd();
+loop(() => {
+  if (!W) return; const c = upd(), n = c.n, cols = Math.min(n, 12), rows = Math.ceil(n / cols), cw = W * .9 / 12, x0 = W / 2 - cols * cw / 2, gy = H * .9;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#3a3027'; ctx.fillRect(0, gy, W, H);
+  ctx.fillStyle = '#8a7a60'; ctx.fillRect(x0 - 4, gy - cw * .8, cols * cw + 8, cw * .8);
+  const ey = gy - cw * .8, broken = new Set(); if (c.nb) { if (mode === 2) [Math.floor(cols / 2), Math.floor(cols / 2) - 1].forEach(i => broken.add(i)); else for (let i = 0; i < c.nb; i++) broken.add(mode === 1 ? i : (i * 5) % cols); }
+  for (let i = 0; i < cols; i++) { const ex = x0 + cw * (i + .5); if (broken.has(i)) { ctx.fillStyle = '#f6e7b0'; ctx.beginPath(); ctx.ellipse(ex, ey - 3, cw * .45, 4, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#e8b830'; ctx.beginPath(); ctx.arc(ex, ey - 4, 4, 0, 7); ctx.fill(); continue; }
+    ctx.fillStyle = '#efe4cf'; ctx.beginPath(); if (mode === 3) ctx.ellipse(ex, ey - cw * .3, cw * .42, cw * .3, 0, 0, 7); else ctx.ellipse(ex, ey - cw * .42, cw * .3, cw * .42, 0, 0, 7); ctx.fill(); }
+  const top = ey - (mode === 3 ? cw * .6 : cw * .84) + (c.nb ? cw * .5 : 0);
+  if (mode === 1) { ctx.fillStyle = '#a0723e'; ctx.fillRect(x0 - 6, top - 8, cols * cw + 12, 8); }
+  const fy = top - (mode === 1 ? 8 : 0), fx = W / 2, k = c.P / 70;
+  ctx.fillStyle = '#c9a07a'; if (mode === 2) { ctx.beginPath(); ctx.ellipse(fx, fy - 30, 10, 30, .3, 0, 7); ctx.fill(); }
+  else { ctx.beginPath(); ctx.ellipse(fx, fy - 8, Math.min(cols * cw * .45, 70), 9, 0, 0, 7); ctx.fill(); }
+  ctx.fillStyle = '#3a4a6a'; ctx.fillRect(fx - 12 * k, fy - 14 - 60 * k, 24 * k, 60 * k); ctx.fillStyle = '#c9a07a'; ctx.beginPath(); ctx.arc(fx, fy - 24 - 60 * k, 10 * k, 0, 7); ctx.fill();
+  ctx.fillStyle = '#bfae98'; ctx.font = '11px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText('rangée vue de côté', 8, 16);
+});
+}
+</script>
+</body>
+</html>

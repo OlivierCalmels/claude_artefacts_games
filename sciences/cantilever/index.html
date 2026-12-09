@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le pont humain du Forth</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le pont humain du Forth</h1>
+  <p class="sub">En 1887, pour expliquer le futur pont du Forth, des ingénieurs ont posé : deux hommes assis, bras tendus, portent un troisième au milieu. Chargez le centre, retirez les contrepoids.</p>
+  <div class="board"><div class="fig" style="--ar:1.6"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Poids au milieu <input type="range" id="p" min="0" max="140" step="1" value="70"><b id="pv"></b></label></div>
+  <div class="ctl"><label class="row">Contrepoids aux extrémités <input type="range" id="c" min="0" max="150" step="1" value="90"><b id="cvv"></b></label></div>
+  <div class="stats"><div class="st"><b id="sT">–</b><span>traction dans chaque bras</span></div><div class="st"><b id="sC">–</b><span>compression dans chaque bâton</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Deux consoles et une travée suspendue</h2>
+  <p>Chaque homme est une <strong>console</strong> (cantilever) : ses bras tirent (traction), les bâtons qui partent de ses hanches poussent (compression), et sa chaise est la pile. La poutre centrale, simplement posée sur le bout des deux consoles, porte le troisième homme. Chaque console tend à basculer vers le centre : un contrepoids à l'autre bout l'en empêche.</p>
+  <p>Le pont du Forth, en Écosse, ouvert en 1890, applique exactement ce schéma avec des travées de 521 m, un record à l'époque. Sur la photo de démonstration, l'homme assis au centre est Kaichi Watanabe, l'un des premiers ingénieurs japonais formés en Grande-Bretagne.</p>
+  <p class="hint">Bras de console : 2 m depuis la chaise ; contrepoids à 1,5 m de l'autre côté. Angle des bâtons : 35°. Poids des hommes assis non compté dans le basculement.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, tip = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+function upd() { const P = +$('p').value, C = +$('c').value; $('pv').textContent = P + ' kg'; $('cvv').textContent = C + ' kg';
+  const half = P / 2 + 10, a = 2, b = 1.5, ang = 35 * Math.PI / 180, Tc = half / Math.tan(ang), Cc = half / Math.sin(ang);
+  $('sT').textContent = fr(Tc, 0) + ' kg'; $('sC').textContent = fr(Cc, 0) + ' kg';
+  const ok = C * b >= half * a; $('msg').innerHTML = ok ? `<em>Le pont tient</em> : chaque contrepoids (${C} kg à 1,5 m) équilibre la demi-charge (${fr(half, 0)} kg à 2 m).` : `Contrepoids insuffisant : il faudrait <em>${fr(half * a / b, 0)} kg</em> de chaque côté. Les consoles basculent.`; return ok; }
+$('p').oninput = $('c').oninput = upd; upd();
+loop(dt => {
+  if (!W) return; const ok = upd(); tip = ok ? Math.max(0, tip - dt) : Math.min(.35, tip + dt * .5);
+  const S = Math.min(W / 11, H / 4.5), cx = W / 2, gy = H * .88, X = x => cx + x * S, Y = y => gy - y * S, P = +$('p').value, C = +$('c').value;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#3a3027'; ctx.fillRect(0, gy, W, H);
+  for (const sd of [-1, 1]) { ctx.save(); const px = X(sd * 3), py = Y(1.2); ctx.translate(px, py); ctx.rotate(sd * tip); ctx.translate(-px, -py);
+    const ch = sd * 3; ctx.fillStyle = '#5c4f40'; ctx.fillRect(X(ch) - 14, Y(1.2), 28, 1.2 * S);
+    ctx.fillStyle = '#c9a07a'; ctx.beginPath(); ctx.arc(X(ch), Y(2.25), 9, 0, 7); ctx.fill(); ctx.fillStyle = '#3a4a6a'; ctx.fillRect(X(ch) - 9, Y(2.1), 18, .9 * S);
+    ctx.strokeStyle = '#6cc3e0'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(X(ch), Y(1.95)); ctx.lineTo(X(ch - sd * 2), Y(1.55)); ctx.moveTo(X(ch), Y(1.95)); ctx.lineTo(X(ch + sd * 1.5), Y(1.55)); ctx.stroke();
+    ctx.strokeStyle = '#ff6b57'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(X(ch), Y(1.25)); ctx.lineTo(X(ch - sd * 2), Y(1.55)); ctx.moveTo(X(ch), Y(1.25)); ctx.lineTo(X(ch + sd * 1.5), Y(1.55)); ctx.stroke();
+    const k = Math.sqrt(C / 150); ctx.fillStyle = '#8a6a4a'; ctx.fillRect(X(ch + sd * 1.5) - 10 * k - 4, Y(1.55), 20 * k + 8, Math.max(4, (1.55 - .1) * S * k)); ctx.strokeStyle = '#f3eadb'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(X(ch + sd * 1.5), Y(1.55)); ctx.lineTo(X(ch + sd * 1.5), Y(1.55) + 4); ctx.stroke();
+    ctx.restore(); }
+  const drop = tip * S * 3; ctx.fillStyle = '#a0723e'; ctx.fillRect(X(-1), Y(1.55) - 4 + drop, 2 * S, 6);
+  const k = Math.sqrt(P / 140); if (P) { ctx.fillStyle = '#c9a07a'; ctx.beginPath(); ctx.arc(X(0), Y(1.55) - 22 * k - 12 + drop, 6 + 3 * k, 0, 7); ctx.fill(); ctx.fillStyle = '#7a3a2c'; ctx.fillRect(X(0) - 8 * k - 4, Y(1.55) - 16 * k - 6 + drop, 16 * k + 8, 16 * k + 2); }
+  ctx.fillStyle = '#bfae98'; ctx.font = '11px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText('bleu : traction (bras) · rouge : compression (bâtons)', 8, 16);
+});
+}
+</script>
+</body>
+</html>

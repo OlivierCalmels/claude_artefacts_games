@@ -57,6 +57,16 @@ h2 small{font:400 15px Inter,sans-serif;color:var(--mute);margin-left:6px}
 {
 const G = '#e0b354', C = '#ff6b57', B = '#6cc3e0', V = '#8fd18a', I = '#f3eadb';
 const ICON = {
+  fatigue: `<rect width='72' height='56' fill='#1e1813'/><path d='M14 44L36 30L58 12L62 18L44 30' stroke='#c9ccd2' stroke-width='3' fill='none' stroke-linecap='round'/><circle cx='36' cy='30' r='5' fill='${C}'/>`,
+  planche: `<rect width='72' height='56' fill='#1e1813'/><path d='M8 24Q36 32 64 24' stroke='#d9b27a' stroke-width='5' fill='none'/><path d='M4 44L10 26L16 44M56 44L62 26L68 44' stroke='#7a5530' stroke-width='2' fill='none'/><rect x='32' y='6' width='6' height='18' fill='#3a4a6a'/><path d='M8 46L36 54L64 46' stroke='${G}' fill='none'/>`,
+  spaghettis: `<rect width='72' height='56' fill='#1e1813'/><path d='M6 34H66M18 20H54M6 34L18 20L30 34L42 20L54 34L66 34M54 20L66 34' stroke='#e8cf8a' stroke-width='2'/><path d='M36 34V42' stroke='#bfae98'/><rect x='30' y='42' width='12' height='10' fill='#7a8a9a'/>`,
+  oeufs: `<rect width='72' height='56' fill='#1e1813'/>${[14,26,38,50,62].map(x=>`<ellipse cx='${x-4}' cy='38' rx='5' ry='7' fill='#efe4cf'/>`).join('')}<rect x='4' y='26' width='64' height='4' fill='#a0723e'/><rect x='6' y='44' width='62' height='6' fill='#8a7a60'/>`,
+  tensegrite: `<rect width='72' height='56' fill='#1e1813'/><path d='M16 44L50 12M36 46L22 12M56 42L44 10' stroke='${C}' stroke-width='4' stroke-linecap='round'/><path d='M16 44L36 46L56 42L16 44M22 12L44 10L50 12L22 12M16 44L22 12M36 46L50 12M56 42L44 10' stroke='${B}' stroke-width='1' fill='none'/>`,
+  passerelle: `<rect width='72' height='56' fill='#23405a'/><path d='M4 16Q36 10 68 16V40Q36 46 4 40Z' fill='#9b9488'/>${[12,22,32,42,52,60].map((x,i)=>`<circle cx='${x}' cy='${22+(i%3)*6}' r='2.5' fill='${G}'/>`).join('')}`,
+  cantilever: `<rect width='72' height='56' fill='#1e1813'/><circle cx='18' cy='18' r='4' fill='#c9a07a'/><circle cx='54' cy='18' r='4' fill='#c9a07a'/><path d='M18 22L30 30M54 22L42 30' stroke='${B}' stroke-width='2'/><path d='M18 34L30 30M54 34L42 30' stroke='${C}' stroke-width='3'/><path d='M28 30H44' stroke='#a0723e' stroke-width='3'/><circle cx='36' cy='24' r='3' fill='#c9a07a'/>`,
+  pontLevis: `<rect width='72' height='56' fill='#1e1813'/><path d='M22 38L60 14' stroke='#a0723e' stroke-width='5'/><rect x='8' y='38' width='14' height='12' fill='#6a5a48'/><circle cx='22' cy='38' r='3' fill='${G}'/><path d='M14 6L60 14' stroke='#f3eadb' stroke-width='1'/>`,
+  arcBoutant: `<rect width='72' height='56' fill='#1e1813'/><rect x='18' y='10' width='6' height='42' fill='#b5a48c'/><rect x='54' y='22' width='8' height='30' fill='#9b8c78'/><path d='M24 18Q40 14 54 28' stroke='#9b8c78' stroke-width='4' fill='none'/><path d='M4 14Q11 2 18 12' stroke='#b5a48c' stroke-width='3' fill='none'/>`,
+  domeGeodesique: `<rect width='72' height='56' fill='#1e1813'/><path d='M10 48A26 26 0 0 1 62 48Z' fill='none' stroke='${G}' stroke-width='1.5'/><path d='M10 48L22 30L36 22L50 30L62 48M22 30L36 40L50 30M36 22V40M22 30L10 48M36 40L22 48M36 40L50 48' stroke='${G}' stroke-width='1.2' fill='none'/>`,
   tachyStrobo: `<rect width='72' height='56' fill='#0b0907'/><circle cx='36' cy='28' r='20' fill='#2a2622'/><rect x='46' y='25' width='9' height='6' fill='#f3eadb'/><path d='M8 6L14 16L10 16L16 26' stroke='${G}' stroke-width='2' fill='none'/>`,
   flambage: `<rect width='72' height='56' fill='#1e1813'/><path d='M36 50Q50 30 36 8' stroke='${C}' stroke-width='4' fill='none'/><rect x='26' y='2' width='20' height='6' fill='#6a5a48'/><rect x='26' y='50' width='20' height='4' fill='${G}'/>`,
   contreventement: `<rect width='72' height='56' fill='#1e1813'/><path d='M22 50L30 8M48 50L56 8M24 36L50 36M28 20L54 20M30 8L56 8' stroke='#a0723e' stroke-width='3'/><path d='M22 50L50 36' stroke='${B}' stroke-width='2'/>`,
@@ -728,7 +738,17 @@ const GROUPS = [
     ['poutreI', 'Pourquoi les poutres sont en I', 'Même poids d\'acier, quatre formes : la rigidité change du tout au tout.'],
     ['accordeon', 'La feuille de papier qui porte un livre', 'Pliée en accordéon, une feuille porte un livre.'],
     ['contreventement', 'L\'étagère qui se couche', 'Sans diagonale, un rectangle se couche en parallélogramme.'],
-    ['flambage', 'La colonne qui flambe', 'Longue et fine, une colonne se dérobe bien avant de s\'écraser.']]],
+    ['flambage', 'La colonne qui flambe', 'Longue et fine, une colonne se dérobe bien avant de s\'écraser.'],
+    ['domeGeodesique', 'Le dôme géodésique', 'Des triangles sur une sphère : le plus de volume pour le moins de matière.'],
+    ['arcBoutant', 'L\'arc-boutant des cathédrales', 'Pourquoi les murs gothiques ont pu s\'ouvrir en vitraux.'],
+    ['pontLevis', 'Le pont-levis et son contrepoids', 'Équilibrer 80 tonnes au lieu de les soulever.'],
+    ['cantilever', 'Le pont humain du Forth', 'Deux hommes assis portent un troisième : le principe du pont du Forth.'],
+    ['passerelle', 'La passerelle qui tanguait', 'Une foule qui se met à marcher au pas sans le vouloir.'],
+    ['tensegrite', 'La tenségrité : des barres qui flottent', 'Des barres qui ne se touchent pas, tenues par des câbles.'],
+    ['oeufs', 'Marcher sur des œufs', 'Une coquille de 0,3 mm qui porte un adulte, à condition de bien répartir.'],
+    ['spaghettis', 'Le pont en spaghettis', 'Le concours des ingénieurs : porter le plus lourd avec le moins de pâtes.'],
+    ['planche', 'La planche qui casse, ou pas', 'Debout ou allongé, au milieu ou au bord : le moment de flexion.'],
+    ['fatigue', 'Le trombone qui finit par casser', 'Plier, déplier : la fatigue du métal.']]],
   ['Machines et moteurs', [
     ['tachyStrobo', 'Le stroboscope qui mesure une vitesse', 'Trouver les tours par minute d\'un moteur, sans tomber dans le piège.']]]],
 ];

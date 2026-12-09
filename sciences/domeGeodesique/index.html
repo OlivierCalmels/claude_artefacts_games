@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le dôme géodésique</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le dôme géodésique</h1>
+  <p class="sub">Des triangles posés sur une sphère : avec peu de barres, on couvre un grand volume. Augmentez la fréquence pour coller de plus en plus à la sphère. Faites glisser pour tourner.</p>
+  <div class="board"><div class="fig" style="--ar:1.1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Fréquence (subdivisions) <input type="range" id="f" min="1" max="6" step="1" value="2"><b id="fv"></b></label></div>
+  <div class="ctl"><button class="on" data-d="1">Demi-sphère</button><button data-d="0">Sphère complète</button></div>
+  <div class="stats"><div class="st"><b id="sB">–</b><span>barres</span></div><div class="st"><b id="sL">–</b><span>longueurs de barres différentes</span></div><div class="st"><b id="sE">–</b><span>écart maximal à la sphère</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Le moins de matière pour le plus de volume</h2>
+  <p>De toutes les formes, la sphère enferme le plus grand volume pour la plus petite surface. Un dôme géodésique l'approche avec des triangles : on part d'un icosaèdre (20 triangles), on découpe chaque face en triangles plus petits, puis on repousse les nœuds sur la sphère. Chaque triangle est indéformable, et les efforts se répartissent sur toute la coque : pas de poutre maîtresse, pas de pilier central.</p>
+  <p>Richard Buckminster Fuller l'a popularisé dans les années 1950 ; son dôme du pavillon américain de l'Expo 67 à Montréal mesure 76 m de diamètre. Plus la fréquence est élevée, plus le dôme est rond, mais il faut des barres de longueurs légèrement différentes, ce qui complique la fabrication.</p>
+  <p class="hint">Icosaèdre subdivisé, nœuds projetés sur la sphère de rayon 1. Longueurs considérées différentes au-delà de 0,1 %.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, rx = -.35, ry = 0, drag = null, half = 1, mesh = null;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+function build(f) {
+  const p = (1 + Math.sqrt(5)) / 2, V = [[-1, p, 0], [1, p, 0], [-1, -p, 0], [1, -p, 0], [0, -1, p], [0, 1, p], [0, -1, -p], [0, 1, -p], [p, 0, -1], [p, 0, 1], [-p, 0, -1], [-p, 0, 1]];
+  const F = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
+  const pts = [], idx = new Map(), edges = new Set(), norm = v => { const l = Math.hypot(...v); return v.map(x => x / l); };
+  const P = (v) => { const k = v.map(x => x.toFixed(5)).join(','); if (!idx.has(k)) { idx.set(k, pts.length); pts.push(v); } return idx.get(k); };
+  let dev = 0;
+  F.forEach(([a, b, c]) => { const A = V[a], B = V[b], C = V[c], g = [];
+    for (let i = 0; i <= f; i++) { g.push([]); for (let j = 0; j <= f - i; j++) { const k = f - i - j, q = [0, 1, 2].map(d => (A[d] * k + B[d] * i + C[d] * j) / f); const ln = Math.hypot(...q) / Math.hypot(...A); g[i].push(P(norm(q))); } }
+    const E = (u, v) => edges.add(Math.min(u, v) + '-' + Math.max(u, v));
+    for (let i = 0; i < f; i++) for (let j = 0; j < f - i; j++) { E(g[i][j], g[i + 1][j]); E(g[i][j], g[i][j + 1]); E(g[i + 1][j], g[i][j + 1]); } });
+  // rotation pour mettre un sommet en haut
+  const al = Math.atan2(1, (1 + Math.sqrt(5)) / 2); const rot = v => [v[0] * Math.cos(al) - v[1] * Math.sin(al), v[0] * Math.sin(al) + v[1] * Math.cos(al), v[2]];
+  const Pp = pts.map(rot), Ed = [...edges].map(e => e.split('-').map(Number));
+  // écart : distance maximale entre le milieu d'une face plane et la sphère
+  Ed.forEach(([a, b]) => { const m = [0, 1, 2].map(d => (Pp[a][d] + Pp[b][d]) / 2); dev = Math.max(dev, 1 - Math.hypot(...m)); });
+  return {P: Pp, E: Ed, dev};
+}
+function upd() { const f = +$('f').value; mesh = build(f); $('fv').textContent = 'V' + f;
+  const E = mesh.E.filter(([a, b]) => !half || (mesh.P[a][1] > -.08 && mesh.P[b][1] > -.08)); const L = new Set(E.map(([a, b]) => (Math.hypot(...[0, 1, 2].map(d => mesh.P[a][d] - mesh.P[b][d])) * 1000 | 0)));
+  const lens = [...L].sort((a, b) => a - b), groups = lens.filter((l, i) => i === 0 || l - lens[i - 1] > 1);
+  $('sB').textContent = E.length; $('sL').textContent = groups.length; $('sE').textContent = fr(mesh.dev * 100, 1) + ' %';
+  $('msg').innerHTML = `Fréquence V${f} : <em>${E.length} barres</em> de ${groups.length} longueur${groups.length > 1 ? 's' : ''}, à ${fr(mesh.dev * 100, 1)} % de la sphère parfaite.`; }
+seg('[data-d]', b => { half = +b.dataset.d; upd(); });
+$('f').oninput = upd; upd();
+cv.addEventListener('pointerdown', e => { drag = ptr(cv, e); cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointermove', e => { if (!drag) return; const p = ptr(cv, e); ry += (p[0] - drag[0]) * .01; rx += (p[1] - drag[1]) * .01; drag = p; });
+cv.addEventListener('pointerup', () => drag = null);
+loop(dt => {
+  if (!W) return; if (!drag) ry += dt * .3;
+  const S = Math.min(W, H) * .38, cx = W / 2, cy = H * (half ? .62 : .5);
+  const pr = v => { let [x, y, z] = v; const c = Math.cos(ry), s = Math.sin(ry); [x, z] = [x * c + z * s, -x * s + z * c]; const c2 = Math.cos(rx), s2 = Math.sin(rx); [y, z] = [y * c2 - z * s2, y * s2 + z * c2]; return [cx + x * S, cy - y * S, z]; };
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H);
+  if (half) { ctx.fillStyle = '#2a2420'; ctx.beginPath(); ctx.ellipse(cx, cy + 4, S * 1.15, S * .3, 0, 0, 7); ctx.fill(); }
+  const Q = mesh.P.map(pr);
+  mesh.E.forEach(([a, b]) => { if (half && (mesh.P[a][1] < -.08 || mesh.P[b][1] < -.08)) return; const z = (Q[a][2] + Q[b][2]) / 2; ctx.strokeStyle = z > 0 ? 'rgba(224,179,84,.95)' : 'rgba(224,179,84,.25)'; ctx.lineWidth = z > 0 ? 1.8 : 1; ctx.beginPath(); ctx.moveTo(Q[a][0], Q[a][1]); ctx.lineTo(Q[b][0], Q[b][1]); ctx.stroke(); });
+});
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La planche qui casse, ou pas</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La planche qui casse, ou pas</h1>
+  <p class="sub">Une planche posée sur deux tréteaux, et 90 kg à porter. Debout au milieu, allongé dessus, ou près d'un tréteau : déplacez la charge et regardez l'effort dans le bois.</p>
+  <div class="board"><div class="fig" style="--ar:1.4"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="on" data-m="0">Debout (charge ponctuelle)</button><button data-m="1">Allongé (charge répartie)</button></div>
+  <div class="ctl"><label class="row">Position <input type="range" id="x" min="0.05" max="0.95" step="0.01" value="0.5"><b id="xv"></b></label></div>
+  <div class="ctl"><label class="row">Poids <input type="range" id="p" min="20" max="200" step="1" value="90"><b id="pv"></b></label></div>
+  <div class="stats"><div class="st"><b id="sM">–</b><span>moment de flexion maximal</span></div><div class="st"><b id="sR">–</b><span>de la résistance de la planche</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Le moment de flexion</h2>
+  <p>Ce qui casse une planche n'est pas le poids lui-même mais le <strong>moment de flexion</strong> : la force multipliée par le bras de levier jusqu'aux appuis. Pour une charge P au milieu d'une portée L, il vaut P × L / 4 ; pour la même charge étalée sur toute la longueur, P × L / 8, deux fois moins. Plus la charge est près d'un appui, plus le moment diminue : un tréteau la porte presque seul.</p>
+  <p>C'est pourquoi on s'allonge sur la glace fragile, on pose une planche sur un faux plafond avant de marcher dessus, et on range les choses lourdes près des montants d'une étagère plutôt qu'au milieu. La courbe orange montre le moment le long de la planche : la cassure part de son sommet.</p>
+  <p class="hint">Planche de sapin de 2 m, 20 × 3 cm, posée à plat : moment de rupture ≈ 1 200 N·m (résistance en flexion d'environ 40 MPa).</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, mode = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+seg('[data-m]', b => mode = +b.dataset.m);
+const L = 2, MR = 1200;
+function moment(s) { const P = +$('p').value * 9.81, a = +$('x').value * L;
+  if (mode === 0) return s <= a ? P * (L - a) / L * s : P * a / L * (L - s);
+  const w = Math.min(1.8, L * .9), a0 = Math.max(0, Math.min(L - w, a - w / 2)), q = P / w, Ra = q * w * (L - (a0 + w / 2)) / L;
+  return Ra * s - (s > a0 ? q * Math.min(s - a0, w) * (s - a0 - Math.min(s - a0, w) / 2) : 0); }
+loop(() => {
+  if (!W) return; $('xv').textContent = fr(+$('x').value * L, 2) + ' m'; $('pv').textContent = $('p').value + ' kg';
+  let Mmax = 0, sm = 0; for (let k = 0; k <= 200; k++) { const s = k / 200 * L, m = moment(s); if (m > Mmax) { Mmax = m; sm = s; } }
+  const r = Mmax / MR, br = r > 1; $('sM').textContent = fr(Mmax, 0) + ' N·m'; $('sR').textContent = fr(r * 100, 0) + ' %';
+  $('msg').innerHTML = br ? `<em>Crac !</em> La planche casse à ${fr(sm, 2)} m de l'extrémité.` : r > .8 ? 'La planche plie dangereusement.' : `La planche tient (${fr(r * 100, 0)} % de sa résistance).`;
+  const x0 = W * .1, x1 = W * .9, y0 = H * .42, X = s => x0 + s / L * (x1 - x0), sag = s => Math.min(1.5, r) * 20 * Math.sin(Math.PI * s / L);
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#3a3027'; ctx.fillRect(0, H * .66, W, H);
+  ctx.strokeStyle = '#7a5530'; ctx.lineWidth = 4; [x0, x1].forEach(x => { ctx.beginPath(); ctx.moveTo(x - 14, H * .66); ctx.lineTo(x, y0 + 6); ctx.lineTo(x + 14, H * .66); ctx.stroke(); });
+  ctx.strokeStyle = br ? '#c98a5a' : '#d9b27a'; ctx.lineWidth = 8; ctx.lineCap = 'butt';
+  if (!br) { ctx.beginPath(); for (let k = 0; k <= 60; k++) { const s = k / 60 * L; k ? ctx.lineTo(X(s), y0 + sag(s)) : ctx.moveTo(X(s), y0 + sag(s)); } ctx.stroke(); }
+  else { ctx.beginPath(); ctx.moveTo(X(0), y0); ctx.lineTo(X(sm), y0 + 40); ctx.moveTo(X(sm) + 3, y0 + 40); ctx.lineTo(X(L), y0); ctx.stroke(); }
+  const a = +$('x').value * L, k = Math.cbrt(+$('p').value / 90);
+  if (mode === 0) { ctx.fillStyle = '#3a4a6a'; ctx.fillRect(X(a) - 9 * k, y0 + sag(a) - 70 * k - 4, 18 * k, 70 * k); ctx.fillStyle = '#c9a07a'; ctx.beginPath(); ctx.arc(X(a), y0 + sag(a) - 80 * k - 4, 9 * k, 0, 7); ctx.fill(); }
+  else { const w = 1.8, a0 = Math.max(0, Math.min(L - w, a - w / 2)); ctx.fillStyle = '#3a4a6a'; ctx.fillRect(X(a0), y0 + sag(a) - 16 * k - 4, X(a0 + w) - X(a0) - 18, 16 * k); ctx.fillStyle = '#c9a07a'; ctx.beginPath(); ctx.arc(X(a0 + w) - 10, y0 + sag(a) - 10 * k - 4, 9 * k, 0, 7); ctx.fill(); }
+  ctx.strokeStyle = '#e0b354'; ctx.lineWidth = 2; ctx.fillStyle = 'rgba(224,179,84,.18)'; ctx.beginPath(); const yb = H * .7;
+  ctx.moveTo(X(0), yb); for (let kk = 0; kk <= 100; kk++) { const s = kk / 100 * L; ctx.lineTo(X(s), yb + moment(s) / MR * H * .22); } ctx.lineTo(X(L), yb); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,107,87,.7)'; ctx.setLineDash([4, 4]); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(X(0), yb + H * .22); ctx.lineTo(X(L), yb + H * .22); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = '#bfae98'; ctx.font = '11px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText('moment de flexion', 8, yb + 14); ctx.fillStyle = '#ff6b57'; ctx.fillText('rupture', 8, yb + H * .22 - 4);
+});
+}
+</script>
+</body>
+</html>

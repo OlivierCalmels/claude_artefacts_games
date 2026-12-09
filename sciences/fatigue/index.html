@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le trombone qui finit par casser</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le trombone qui finit par casser</h1>
+  <p class="sub">Un trombone ne casse pas quand on le plie une fois. Mais pliez-le dix fois, vingt fois… Réglez l'amplitude du pliage et comptez.</p>
+  <div class="board"><div class="fig" style="--ar:1.4"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Amplitude du pliage <input type="range" id="a" min="5" max="90" step="1" value="60"><b id="av"></b></label></div>
+  <div class="ctl"><button id="one">Plier une fois</button><button class="ghost" id="auto">Plier sans arrêt</button><button class="ghost" id="rst">Nouveau trombone</button></div>
+  <div class="stats"><div class="st"><b id="sN">0</b><span>pliages</span></div><div class="st"><b id="sF">–</b><span>pliages avant rupture (estimation)</span></div><div class="st"><b id="sD">0 %</b><span>fissure</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Des fissures invisibles qui avancent</h2>
+  <p>À chaque pliage, le métal se déforme au-delà de son domaine élastique : des défauts microscopiques s'accumulent, une fissure naît en surface puis avance un peu à chaque cycle, jusqu'à ce que la section restante cède d'un coup. C'est la <strong>fatigue</strong>. Le nombre de cycles avant rupture chute très vite avec l'amplitude : grossièrement, il varie comme l'inverse du carré de la déformation (loi de Coffin-Manson).</p>
+  <p>La fatigue est la première cause de rupture des pièces mécaniques. Les avions de ligne Comet ont subi en 1954 des ruptures de fuselage parties de fissures de fatigue près d'ouvertures aux angles vifs : on a depuis arrondi les hublots. Les ponts, essieux, ailes et pédaliers sont dimensionnés pour des millions de cycles de petite amplitude.</p>
+  <p class="hint">Estimation pour un fil d'acier doux de 1 mm plié autour d'un rayon de 2 mm : N ≈ 0,5 × (2 ε_f / Δε)² avec ε_f ≈ 0,3, déformation proportionnelle à l'angle (environ 12 % à 90°). Dispersion aléatoire de ± 25 %, comme dans la réalité.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, n = 0, dmg = 0, auto = false, ph = 0, target = 0, broken = false;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const Nf = a => { const de = .12 * (a / 90); return Math.max(1, .5 * (2 * .3 / de) ** 2); };
+function reset() { n = 0; dmg = 0; auto = false; broken = false; ph = 0; target = 0; upd(); }
+function bend() { if (broken) return; n++; const a = +$('a').value; dmg += 1 / (Nf(a) * (1 + R.gauss() * .25 / 3)); if (dmg >= 1) { broken = true; auto = false; } upd(); }
+function upd() { const a = +$('a').value; $('av').textContent = a + '°'; $('sN').textContent = n; $('sF').textContent = '≈ ' + fr(Nf(a), 0); $('sD').textContent = fr(Math.min(100, dmg * 100), 0) + ' %';
+  $('msg').innerHTML = broken ? `<em>Cassé</em> au ${n}ᵉ pliage, à ${a}°.` : n ? `Après ${n} pliage${n > 1 ? 's' : ''}, aucune trace visible… mais la fissure progresse.` : 'Pliez le trombone d\'un côté puis de l\'autre.'; }
+$('one').onclick = () => { target += 1; }; $('auto').onclick = () => { auto = !auto; $('auto').textContent = auto ? 'Arrêter' : 'Plier sans arrêt'; }; $('rst').onclick = reset; $('a').oninput = upd; reset();
+loop(dt => {
+  if (!W) return; if (!broken && (auto || ph < target)) { const prev = Math.floor(ph); ph += dt * (auto ? 3 : 2.5); if (!auto) ph = Math.min(ph, target); if (Math.floor(ph) > prev) bend(); if (broken) target = ph; }
+  if (!auto && ph >= target) ph = target;
+  const a = +$('a').value * Math.PI / 180, ang = broken ? a : Math.sin(ph * Math.PI) * a, cx = W / 2, cy = H * .55, L = Math.min(W, H) * .32;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#4a4038'; ctx.fillRect(cx - 50, cy - 8, 50, 70); ctx.fillStyle = '#5c544a'; ctx.fillRect(cx - 60, cy + 54, 70, 12);
+  ctx.strokeStyle = '#c9ccd2'; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(cx - 40, cy + 20); ctx.lineTo(cx, cy); ctx.stroke();
+  ctx.save(); ctx.translate(cx, cy + (broken ? 30 : 0)); ctx.rotate(-Math.PI / 2 + ang + (broken ? .8 : 0)); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(L, 0); ctx.lineTo(L, -14); ctx.lineTo(L * .3, -14); ctx.stroke(); ctx.restore();
+  const g = Math.min(1, dmg); ctx.fillStyle = `rgba(255,107,87,${g})`; ctx.beginPath(); ctx.arc(cx, cy, 3 + 5 * g, 0, 7); ctx.fill();
+  if (!broken && g > .05) { ctx.strokeStyle = '#ff6b57'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(cx - 6 * g, cy - 2); ctx.lineTo(cx + 6 * g, cy + 2); ctx.stroke(); }
+  ctx.fillStyle = '#bfae98'; ctx.font = '11px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText('rouge : dommage accumulé au pli', 8, 16);
+});
+}
+</script>
+</body>
+</html>
