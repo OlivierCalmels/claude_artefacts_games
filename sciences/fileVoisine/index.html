@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>L'autre file avance toujours plus vite</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>L'autre file avance toujours plus vite</h1>
+  <p class="sub">Trois caisses, des clients qui mettent un temps au hasard. Choisissez votre file, puis comptez combien de fois une autre file aurait été plus rapide.</p>
+<div class="board"><div class="fig" style="--ar:1.5"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button data-f="0" class="ghost">Caisse 1</button><button data-f="1">Caisse 2</button><button data-f="2" class="ghost">Caisse 3</button></div>
+  <div class="ctl"><button id="go">Faire ses courses</button><button class="ghost" id="many">Simuler 1 000 passages</button><label class="row">Caisses <select id="k"><option>2</option><option selected>3</option><option>5</option></select></label></div>
+  <div class="stats"><div class="st"><b id="sW">–</b><span>votre file était la plus rapide</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Ce n'est pas la malchance</h2>
+  <p>Avec trois files identiques, la vôtre n'a qu'une chance sur trois d'être la plus rapide : deux fois sur trois, l'une des deux autres vous battra. Avec cinq files, ce sera quatre fois sur cinq. Ce n'est pas que vous choisissez mal, c'est que « une autre file » regroupe plusieurs adversaires. Et l'on se souvient bien mieux des fois où l'on a perdu.</p>
+  <p>C'est pourquoi beaucoup de bureaux de poste, de banques ou d'aéroports utilisent une <strong>file unique</strong> qui alimente tous les guichets : l'attente moyenne est la même, mais elle est plus régulière, plus juste, et un client lent ne bloque plus toute une file. On attribue souvent ces lois amusantes à Murphy, mais celle-ci n'est que de l'arithmétique.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+let me = 1, Q = [], t = 0, run = false, wins = 0, tot = 0;
+document.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { me = +b.dataset.f; document.querySelectorAll('[data-f]').forEach(x => x.className = x === b ? '' : 'ghost'); });
+const svc = () => 10 + R.rand() * 50 + (R.rand() < .12 ? 120 : 0); // un client sur 8 pose problème
+function setup() { const k = +$('k').value; Q = Array.from({length: k}, () => Array.from({length: 4}, svc)); if (me >= k) me = 0; }
+function race() { return Q.map(q => q.reduce((a, b) => a + b, 0)); }
+$('go').onclick = () => { setup(); t = 0; run = true; $('msg').textContent = 'Les clients passent…'; };
+$('many').onclick = () => { const k = +$('k').value; let w = 0; for (let i = 0; i < 1000; i++) { setup(); const r = race(); if (r[me] <= Math.min(...r)) w++; } wins += w; tot += 1000; $('sW').textContent = fr(wins / tot * 100, 0) + ' %'; $('msg').innerHTML = `Sur 1 000 passages, votre file a été la plus rapide <em>${fr(w / 10, 0)} %</em> du temps, contre 1 sur ${k} attendu.`; run = false; };
+$('k').onchange = setup; setup();
+loop(dt => { if (!W) return; const k = Q.length, cw = W / k; if (run) { t += dt * 60; const r = race(); if (t > Math.max(...r)) { run = false; tot++; const best = r.indexOf(Math.min(...r)); if (best === me) wins++; $('sW').textContent = fr(wins / tot * 100, 0) + ' %'; $('msg').innerHTML = best === me ? '<em>Votre file a gagné !</em> Profitez-en, ça n\'arrive qu\'une fois sur ' + k + '.' : `Perdu : la caisse ${best + 1} est passée avant vous.`; } }
+  ctx.fillStyle = '#e8dcc4'; ctx.fillRect(0, 0, W, H);
+  Q.forEach((q, i) => { const x = cw * i + cw / 2; ctx.fillStyle = i === me ? '#e0b354' : '#8a7a62'; ctx.fillRect(x - cw * .3, 14, cw * .6, 22); ctx.fillStyle = '#111'; ctx.font = '600 12px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText('Caisse ' + (i + 1), x, 30);
+    let el = run || t > 0 ? t : 0, pos = 0; q.forEach((s, j) => { if (el >= s) { el -= s; pos++; return; } const y = 54 + (j - pos) * 34 + (j === pos ? 0 : 0), big = s > 100; ctx.fillStyle = big ? '#c0392b' : i === me && j === q.length - 1 ? '#2d6be4' : '#5a4426'; ctx.beginPath(); ctx.arc(x, y, 11, 0, 7); ctx.fill(); if (j === pos) { ctx.fillStyle = '#111'; ctx.fillRect(x - 14, y + 14, 28 * (1 - el / s), 3); } });
+    if (pos === q.length) { ctx.fillStyle = '#3f8f4a'; ctx.fillText('terminé', x, 60); } });
+  ctx.textAlign = 'left'; ctx.fillStyle = '#5a4426'; ctx.font = '11px Inter,sans-serif'; ctx.fillText('bleu : vous · rouge : client qui pose problème', 6, H - 6); });
+}
+</script>
+</body>
+</html>

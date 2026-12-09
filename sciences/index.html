@@ -357,6 +357,16 @@ const ICON = {
   napoleon: `<path d='M14 46L58 42L30 12z' fill='none' stroke='${I}' stroke-width='2'/><path d='M26 34L46 30L38 20z' fill='${G}'/>`,
   impairs: `${[0,1,2,3].map(k => Array.from({length: 2*k+1}, (_, j) => { const x = j <= k ? j : k, y = j <= k ? k : 2*k-j; return `<rect x='${12+x*12}' y='${8+y*12}' width='10' height='10' fill='${['#e0b354','#6cc3e0','#8fd18a','#c879ff'][k]}'/>`; }).join('')).join('')}`,
   doubleFente: `<rect x='26' y='4' width='4' height='18' fill='${I}'/><rect x='26' y='28' width='4' height='4' fill='${I}'/><rect x='26' y='38' width='4' height='18' fill='${I}'/>${[10,18,26,34,42,50].map((y,i) => `<rect x='58' y='${y}' width='${[3,8,4,10,6,2][i]}' height='4' fill='${G}'/>`).join('')}`,
+  kwh: `<path d='M38 4L18 34h14l-4 22 22-32H36z' fill='${G}'/>`,
+  fileVoisine: `${[0,1,2].map(i => `<rect x='${8+i*22}' y='8' width='14' height='8' fill='${i==1?G:C}'/>` + Array.from({length: 3+i%2}, (_, k) => `<circle cx='${15+i*22}' cy='${24+k*9}' r='3.5' fill='${I}'/>`).join('')).join('')}`,
+  boitesBertrand: `${[0,1,2].map(i => `<rect x='${6+i*22}' y='16' width='18' height='26' rx='3' fill='none' stroke='${I}' stroke-width='2'/><circle cx='${15+i*22}' cy='24' r='4' fill='${['#e0b354','#c0c0c0','#e0b354'][i]}'/><circle cx='${15+i*22}' cy='34' r='4' fill='${['#e0b354','#c0c0c0','#c0c0c0'][i]}'/>`).join('')}`,
+  galileeCarres: `${[1,2,3,4].map((n,i) => `<text x='${6+i*16}' y='22' font-size='12' fill='${C}'>${n}</text><text x='${4+i*16}' y='50' font-size='12' fill='${G}'>${n*n}</text><path d='M${10+i*16} 26v12' stroke='${I}'/>`).join('')}`,
+  mendel: `<circle cx='18' cy='20' r='8' fill='${G}'/><circle cx='54' cy='20' r='8' fill='${V}'/><circle cx='26' cy='46' r='6' fill='${G}'/><circle cx='40' cy='46' r='6' fill='${G}'/><circle cx='54' cy='46' r='6' fill='${V}'/>`,
+  mastermind: `${[0,1,2,3].map(i => `<circle cx='${12+i*16}' cy='22' r='6' fill='${['#e5484d','#3b82f6','#e0b354','#22c55e'][i]}'/>`).join('')}<circle cx='20' cy='44' r='3' fill='#111'/><circle cx='30' cy='44' r='3' fill='#fff'/>`,
+  reuleaux: `<path d='M36 8A40 40 0 0 1 58 46A40 40 0 0 1 14 46A40 40 0 0 1 36 8z' fill='none' stroke='${G}' stroke-width='3'/><path d='M4 4h64M4 54h64' stroke='${C}' stroke-width='2'/>`,
+  lavoisier: `<circle cx='16' cy='28' r='7' fill='${I}'/><circle cx='30' cy='20' r='5' fill='${C}'/><circle cx='30' cy='36' r='5' fill='${C}'/><path d='M40 28h10' stroke='${G}' stroke-width='3'/><circle cx='60' cy='28' r='7' fill='${I}'/>`,
+  glacons: `<path d='M10 14v36h52V14' stroke='${C}' stroke-width='2' fill='none'/><rect x='12' y='30' width='48' height='18' fill='${B}'/><rect x='26' y='22' width='14' height='14' fill='#e8f4ff'/>`,
+  myopie: `<circle cx='22' cy='28' r='12' fill='none' stroke='${C}' stroke-width='3'/><circle cx='50' cy='28' r='12' fill='none' stroke='${C}' stroke-width='3'/><path d='M34 28h4' stroke='${C}' stroke-width='3'/>`,
 };
 const GROUPS = [
   ['Chaleur et froid', [
@@ -473,7 +483,10 @@ const GROUPS = [
     ['cordeTerre', 'Une corde autour de la Terre', 'Allongez-la d\'un mètre : de combien se soulève-t-elle ?'],
     ['pieceTourne', 'La pièce qui tourne deux fois', 'Faites rouler une pièce autour d\'une autre : combien de tours fait-elle ?'],
     ['allais', 'Le paradoxe d\'Allais', 'Deux choix raisonnables… mais incohérents entre eux.'],
-    ['ellsberg', 'Le paradoxe d\'Ellsberg', 'On fuit l\'inconnu, même quand c\'est illogique.']]],
+    ['ellsberg', 'Le paradoxe d\'Ellsberg', 'On fuit l\'inconnu, même quand c\'est illogique.'],
+    ['fileVoisine', 'L\'autre file avance toujours plus vite', 'Au supermarché, pourquoi on a presque toujours choisi la mauvaise caisse.'],
+    ['boitesBertrand', 'Les trois boîtes de Bertrand', 'Vous tirez une pièce d\'or : quelle chance que l\'autre soit en or ?'],
+    ['galileeCarres', 'Autant de carrés que de nombres', 'Le paradoxe de Galilée : une partie aussi grande que le tout.']]],
   ['L\'infini et ses vertiges', [
     ['cantor', 'La diagonale de Cantor', 'Il y a plusieurs infinis.'],
     ['surplomb', 'La pile de livres', 'Dépasser de la table aussi loin qu\'on veut.'],
@@ -526,7 +539,8 @@ const GROUPS = [
     ['penduleDouble', 'Pendule double', 'Un millième de degré d\'écart, et tout diverge.'],
     ['murPendules', 'Mur de pendules', 'Vagues, serpents, désordre, puis réalignement.'],
     ['lorenz', 'Papillon de Lorenz', 'L\'effet papillon en 3D.'],
-    ['troisCorps', 'Trois corps', 'Trois étoiles : le chaos, ou un huit parfait.']]],
+    ['troisCorps', 'Trois corps', 'Trois étoiles : le chaos, ou un huit parfait.'],
+    ['reuleaux', 'Rond sans être rond', 'Le triangle de Reuleaux : une forme de largeur constante qui roule.']]],
   ['Mécanique', [
     ['orbites', 'Lancer une planète', 'Ellipses, évasion et lois de Kepler.'],
     ['foucault', 'Pendule de Foucault', 'La Terre tourne sous le pendule.'],
@@ -570,7 +584,8 @@ const GROUPS = [
     ['daisyworld', 'La planète des marguerites', 'Une régulation sans pilote.'],
     ['seisme', 'Où est le séisme ?', 'Ondes P, ondes S et épicentre.'],
     ['convection', 'Les cellules de convection', 'Le chaud monte, le froid descend.'],
-    ['tsunami', 'Pourquoi un tsunami grandit', 'La vague qui touche le fond.']]],
+    ['tsunami', 'Pourquoi un tsunami grandit', 'La vague qui touche le fond.'],
+    ['glacons', 'La glace qui fond et le niveau de la mer', 'Un glaçon qui fond dans un verre ne le fait pas déborder. Un glacier, si.']]],
   ['Le vivant', [
     ['epidemie', 'Épidémie et immunité collective', 'Le seuil 1 − 1/R₀.'],
     ['predateurs', 'Lapins et renards', 'Deux populations qui oscillent.'],
@@ -582,7 +597,8 @@ const GROUPS = [
     ['neurone', 'Le neurone qui s\'allume', 'Seuil et potentiel d\'action.'],
     ['adn', 'Lire l\'ADN comme une machine', 'Le code génétique et les mutations.'],
     ['tempsReaction', 'La vitesse de votre cerveau', 'Testez votre temps de réaction.'],
-    ['carreCube', 'Pourquoi pas de fourmis géantes', 'La loi carré-cube : grandir change tout.']]],
+    ['carreCube', 'Pourquoi pas de fourmis géantes', 'La loi carré-cube : grandir change tout.'],
+    ['mendel', 'Les pois de Mendel', 'Croisez des plantes : le caractère caché qui réapparaît chez les petits-enfants.']]],
   ['Jeux et société', [
     ['dilemme', 'Coopérer ou trahir ?', 'Le tournoi d\'Axelrod.'],
     ['schelling', 'Quartiers qui se séparent', 'La ségrégation sans le vouloir.'],
@@ -623,7 +639,8 @@ const GROUPS = [
     ['couleurs', 'Rouge + vert = jaune ?', 'Synthèse additive et soustractive.'],
     ['bulles', 'Les couleurs d\'une bulle', 'Interférences en couche mince.'],
     ['mirage', 'La flaque d\'eau sur la route', 'La lumière courbée par l\'air chaud.'],
-    ['stenope', 'La chambre noire', 'Une image sans lentille.']]],
+    ['stenope', 'La chambre noire', 'Une image sans lentille.'],
+    ['myopie', 'Myope, presbyte : les lunettes', 'Où se forme l\'image dans l\'œil, et comment un verre la remet sur la rétine.']]],
   ['Électricité et atomes', [
     ['circuit', 'Circuit électrique', 'Loi d\'Ohm, série et parallèle.'],
     ['lenz', 'Aimant dans un tube de cuivre', 'La chute au ralenti des courants de Foucault.'],
@@ -633,13 +650,15 @@ const GROUPS = [
     ['condensateur', 'Un réservoir d\'électricité', 'Charge et décharge du condensateur.'],
     ['alternateur', 'Comment on fabrique l\'électricité', 'L\'induction de Faraday.'],
     ['foudre', 'Le chemin de la foudre', 'Le traceur et l\'arc en retour.'],
-    ['triphase', 'Pourquoi trois phases ?', 'Trois courants dont la somme est nulle.']]],
+    ['triphase', 'Pourquoi trois phases ?', 'Trois courants dont la somme est nulle.'],
+    ['kwh', 'Watts et kilowattheures', 'Ce que consomment vraiment vos appareils, et ce que ça coûte.']]],
   ['Chimie', [
     ['equilibreChimique', 'Une réaction qui ne s\'arrête jamais', 'L\'équilibre dynamique.'],
     ['brusselator', 'La réaction qui oscille', 'Spirales chimiques.'],
     ['ph', 'Le jus de chou rouge', 'Le pH, une échelle de 10 en 10.'],
     ['activation', 'Pourquoi le froid ralentit tout', 'L\'énergie d\'activation.'],
-    ['electrolyse', 'Casser l\'eau avec une pile', 'Deux fois plus d\'hydrogène.']]],
+    ['electrolyse', 'Casser l\'eau avec une pile', 'Deux fois plus d\'hydrogène.'],
+    ['lavoisier', 'Rien ne se perd, rien ne se crée', 'Brûler du gaz : les atomes se réarrangent, la masse ne change pas.']]],
   ['Algorithmes', [
     ['tris', 'Algorithmes de tri', 'Bulles contre tri rapide : 100 fois plus vite.'],
     ['labyrinthe', 'Labyrinthe', 'Creuser un labyrinthe, puis l\'inonder pour sortir.'],
@@ -667,7 +686,8 @@ const GROUPS = [
     ['dragon', 'La courbe du dragon', 'Pliez une bande de papier en deux, encore et encore, puis dépliez.'],
     ['logistique', 'Du calme au chaos', 'La suite logistique : une formule d\'une ligne devient imprévisible.'],
     ['gateau', 'Partager un gâteau équitablement', '« Je coupe, tu choisis », et le couteau qui glisse.'],
-    ['mariagesStables', 'Les mariages stables', 'L\'algorithme de Gale et Shapley, prix Nobel d\'économie.']]],
+    ['mariagesStables', 'Les mariages stables', 'L\'algorithme de Gale et Shapley, prix Nobel d\'économie.'],
+    ['mastermind', 'Mastermind : deviner un code', 'Chaque réponse élimine des possibilités : on gagne en 5 coups maximum.']]],
   ['Cerveau et décisions', [
     ['fitts', 'Viser vite : la loi de Fitts', 'Petit et loin, c\'est lent. Pourquoi les boutons importants sont gros.'],
     ['hick', 'Trop de choix ralentit : loi de Hick', 'Plus il y a d\'options, plus on met de temps à choisir.'],

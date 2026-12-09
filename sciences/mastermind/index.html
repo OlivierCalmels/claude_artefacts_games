@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mastermind : deviner un code</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+<style>
+#pal,#cur{display:flex;gap:8px;margin:8px 0;flex-wrap:wrap}#pal button,#cur button{width:44px;height:44px;border-radius:50%;padding:0;flex:none;min-height:0}#hist{display:grid;gap:6px;margin:10px 0}#hist div{display:flex;gap:6px;align-items:center}#hist i{width:26px;height:26px;border-radius:50%;display:inline-block}#hist b{font:14px "JetBrains Mono",monospace;margin-left:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Mastermind : deviner un code</h1>
+  <p class="sub">L'ordinateur a caché un code de 4 couleurs (6 couleurs possibles, répétitions permises). Proposez un code : ● noir = bonne couleur bien placée, ○ blanc = bonne couleur mal placée. Le compteur montre combien de codes restent possibles.</p>
+  <div id="pal"></div>
+  <div id="cur"></div>
+  <div class="ctl"><button id="try">Proposer</button><button class="ghost" id="hint">Laisser l'ordinateur jouer un coup</button><button class="ghost" id="new">Nouveau code</button></div>
+  <div id="hist"></div>
+  <div class="stats"><div class="st"><b id="sP">1296</b><span>codes encore possibles</span></div></div>
+  <div class="note" id="msg">Touchez une couleur pour remplir les cases, touchez une case pour la vider.</div>
+  <h2>Chaque réponse est de l'information</h2>
+  <p>Au départ, 6⁴ = 1 296 codes sont possibles. Chaque réponse (noirs et blancs) élimine tous les codes qui auraient donné une réponse différente. Un bon coup n'est pas forcément un code qui peut gagner, mais celui qui coupe le mieux l'ensemble restant, comme un jeu de « Qui est-ce ? ».</p>
+  <p>Le jeu a été inventé en 1970 par Mordecai Meirowitz. En 1977, l'informaticien Donald Knuth a montré qu'on peut toujours trouver le code en 5 coups au plus, en choisissant à chaque fois le coup dont la pire réponse laisse le moins de possibilités. Le bouton d'aide joue selon cette méthode.</p>
+</div>
+<script>
+{
+const COL = ['#e5484d', '#3b82f6', '#e0b354', '#22c55e', '#a855f7', '#efe6d2'], ALL = []; for (let i = 0; i < 1296; i++) ALL.push([0, 1, 2, 3].map(k => Math.floor(i / 6 ** k) % 6));
+const score = (g, s) => { let b = 0, w = 0; const cg = Array(6).fill(0), cs = Array(6).fill(0); for (let i = 0; i < 4; i++) { if (g[i] === s[i]) b++; else { cg[g[i]]++; cs[s[i]]++; } } for (let c = 0; c < 6; c++) w += Math.min(cg[c], cs[c]); return b * 10 + w; };
+let secret, cur, poss, n;
+function reset() { secret = ALL[R.int(1296)]; cur = []; poss = ALL.slice(); n = 0; $('hist').innerHTML = ''; $('sP').textContent = 1296; $('msg').textContent = 'Touchez une couleur pour remplir les cases.'; draw(); }
+function draw() { $('cur').innerHTML = [0, 1, 2, 3].map(i => `<button class="ghost" data-i="${i}" style="background:${cur[i] !== undefined ? COL[cur[i]] : 'transparent'}"></button>`).join(''); $('cur').querySelectorAll('[data-i]').forEach(b => b.onclick = () => { cur.splice(+b.dataset.i, 1); draw(); }); }
+$('pal').innerHTML = COL.map((c, i) => `<button data-c="${i}" style="background:${c};border-color:${c}"></button>`).join('');
+$('pal').querySelectorAll('[data-c]').forEach(b => b.onclick = () => { if (cur.length < 4) cur.push(+b.dataset.c); draw(); });
+function play(g) { const s = score(g, secret), bl = Math.floor(s / 10), wh = s % 10; n++; poss = poss.filter(p => score(g, p) === s); $('sP').textContent = poss.length;
+  $('hist').insertAdjacentHTML('beforeend', `<div><span>${n}.</span>${g.map(c => `<i style="background:${COL[c]}"></i>`).join('')}<b>${'●'.repeat(bl)}${'○'.repeat(wh)}${bl + wh ? '' : '—'}</b></div>`);
+  $('msg').innerHTML = bl === 4 ? `<em>Trouvé en ${n} coup${n > 1 ? 's' : ''} !</em>` : `${poss.length} code${poss.length > 1 ? 's' : ''} encore compatible${poss.length > 1 ? 's' : ''} avec toutes les réponses.`; cur = []; draw(); }
+$('try').onclick = () => { if (cur.length === 4) play(cur.slice()); else $('msg').textContent = 'Il faut 4 couleurs.'; };
+$('hint').onclick = () => { if (!poss.length) return; if (n === 0) return play([0, 0, 1, 1]); if (poss.length === 1) return play(poss[0]); let best = null, bs = 1e9;
+  const cand = poss.length > 300 ? ALL.filter((_, i) => i % 3 === 0) : ALL; for (const g of cand) { const m = {}; let worst = 0; for (const p of poss) { const k = score(g, p); m[k] = (m[k] || 0) + 1; if (m[k] > worst) worst = m[k]; } const bonus = poss.some(p => p.every((c, i) => c === g[i])) ? -.5 : 0; if (worst + bonus < bs) { bs = worst + bonus; best = g; } } play(best); };
+$('new').onclick = reset; reset();
+}
+</script>
+</body>
+</html>

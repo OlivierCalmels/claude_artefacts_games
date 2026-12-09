@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Watts et kilowattheures</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+<style>
+#app{display:grid;gap:6px}#app label{display:grid;grid-template-columns:1.4fr 1fr 3.2em;align-items:center;gap:8px;font-size:14px}#app small{color:var(--mute)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Watts et kilowattheures</h1>
+  <p class="sub">Allumez des appareils et réglez leur durée d'usage par jour. Le compteur tourne. Lesquels pèsent vraiment sur la facture ? Les réponses surprennent souvent.</p>
+<div class="board"><div class="fig" style="--ar:2.6"><canvas id="cv"></canvas></div></div>
+  <div id="app"></div>
+  <div class="ctl"><label class="row">Prix du kWh <input type="number" id="pr" value="0.25" step="0.01" min="0" style="max-width:6em"> €</label></div>
+  <div class="stats"><div class="st"><b id="sP">–</b><span>puissance si tout est allumé</span></div><div class="st"><b id="sD">–</b><span>par jour</span></div><div class="st"><b id="sY">–</b><span>par an</span></div></div>
+  <div class="bars" id="bars"></div>
+  <h2>La puissance et la durée</h2>
+  <p>Le <strong>watt</strong> mesure une puissance : à quelle vitesse un appareil consomme. Le <strong>kilowattheure</strong> mesure une énergie : 1 000 watts pendant une heure. Une bouilloire de 2 000 W est très puissante, mais elle ne chauffe que 3 minutes : 0,1 kWh. Une box internet de 10 W allumée jour et nuit consomme 88 kWh par an, presque autant qu'un an de bouilloire.</p>
+  <p>Ce qui coûte, c'est la chaleur et le froid sur la durée : chauffage électrique, ballon d'eau chaude, sèche-linge, congélateur. Les valeurs ici sont des ordres de grandeur typiques ; votre facture dépend de vos appareils, de votre logement et de votre tarif. Pour comparer, un humain au repos « consomme » environ 100 W, soit 2,4 kWh de nourriture par jour.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const A = [['Ampoule LED', 8, 5], ['Box internet', 10, 24], ['Téléphone (charge)', 10, 2], ['Ordinateur portable', 50, 6], ['Télévision', 100, 3], ['Réfrigérateur (moyenne)', 40, 24], ['Bouilloire', 2000, .1], ['Four', 2500, .5], ['Lave-linge', 1000, .7], ['Sèche-linge', 2500, .8], ['Ballon d’eau chaude', 2200, 3], ['Radiateur électrique', 1500, 8], ['Voiture électrique (charge)', 7000, 1]];
+let on = A.map((_, i) => i < 6), hrs = A.map(a => a[2]);
+$('app').innerHTML = A.map(([n, w], i) => `<label><span><input type="checkbox" data-o="${i}" ${on[i] ? 'checked' : ''}> ${n} <small>${fr(w)} W</small></span><input type="range" data-h="${i}" min="0" max="24" step="0.1" value="${hrs[i]}"><b id="h${i}"></b></label>`).join('');
+$('app').querySelectorAll('[data-o]').forEach(c => c.onchange = () => { on[+c.dataset.o] = c.checked; });
+$('app').querySelectorAll('[data-h]').forEach(r => r.oninput = () => { hrs[+r.dataset.h] = +r.value; });
+let wheel = 0;
+loop(dt => { if (!W) return; const pr = +$('pr').value || 0; let P = 0, E = 0; const per = A.map(([, w], i) => { if (!on[i]) return 0; P += w; const e = w * hrs[i] / 1000; E += e; return e; });
+  A.forEach((_, i) => $('h' + i).textContent = fr(hrs[i], 1) + ' h'); $('sP').textContent = fr(P) + ' W'; $('sD').textContent = fr(E, 2) + ' kWh'; $('sY').textContent = fr(E * 365, 0) + ' kWh · ' + fr(E * 365 * pr, 0) + ' €';
+  const mx = Math.max(.01, ...per); $('bars').innerHTML = per.map((e, i) => [e, i]).filter(([e]) => e > 0).sort((a, b) => b[0] - a[0]).map(([e, i]) => `<div class="bar"><span>${A[i][0]}</span><i style="width:${e / mx * 100}%"></i><b>${fr(e * 365 * pr, 0)} €/an</b></div>`).join('');
+  wheel += dt * E / 24 * 6; ctx.fillStyle = '#e8dcc4'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#222'; ctx.fillRect(W * .1, H * .15, W * .8, H * .7); ctx.fillStyle = '#efe6d2'; ctx.font = '600 22px "JetBrains Mono",monospace'; ctx.textAlign = 'center'; ctx.fillText(fr(E * 365, 0).padStart(5, ' ') + ' kWh / an', W / 2, H * .48);
+  ctx.fillStyle = '#bfae98'; ctx.font = '12px Inter,sans-serif'; ctx.fillText('compteur', W / 2, H * .72); ctx.textAlign = 'left'; ctx.fillStyle = '#c0392b'; ctx.fillRect(W * .15, H * .58, W * .7, 4); ctx.fillStyle = '#111'; ctx.fillRect(W * .15 + ((wheel % 1) * W * .7), H * .56, 6, 8); });
+}
+</script>
+</body>
+</html>

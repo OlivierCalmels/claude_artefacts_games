@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Myope, presbyte : les lunettes</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Myope, presbyte : les lunettes</h1>
+  <p class="sub">Des rayons partent d'un objet et traversent le cristallin. Pour voir net, ils doivent se croiser sur la rétine, au fond de l'œil. Choisissez un œil, déplacez l'objet, puis ajoutez un verre correcteur.</p>
+<div class="board"><div class="fig" style="--ar:1.8"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button data-e="0">Œil normal</button><button class="ghost" data-e="1">Myope</button><button class="ghost" data-e="2">Hypermétrope</button><button class="ghost" data-e="3">Presbyte (60 ans)</button></div>
+  <div class="ctl"><label class="row">Objet <select id="d"><option value="20">à l'infini (paysage)</option><option value="0.33">à 33 cm (lecture)</option></select></label></div>
+  <div class="ctl"><label class="row">Verre correcteur <input type="range" id="c" min="-4" max="4" step="0.25" value="0"><b id="cv0"></b></label></div>
+  <div class="note" id="msg"></div>
+  <h2>Accommoder</h2>
+  <p>Le cristallin est une lentille souple : des muscles le bombent pour voir de près, c'est l'<strong>accommodation</strong>. Chez le myope, l'œil est un peu trop long : l'image d'un objet lointain se forme avant la rétine, et le flou ne se corrige qu'avec un verre divergent (en dioptries négatives). L'hypermétrope a un œil trop court : un verre convergent (positif) aide, surtout de près.</p>
+  <p>Avec l'âge, le cristallin durcit et n'accommode plus : c'est la <strong>presbytie</strong>, qui arrive à presque tout le monde vers 45 ans. On voit bien de loin mais il faut éloigner le journal, puis porter des verres positifs pour lire. La puissance en dioptries est l'inverse de la distance focale en mètres : +2 δ, c'est une loupe de 50 cm de focale. Ce schéma est simplifié.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+let eye = 0; const EYE = [[0, 10], [1.5, 10], [-1.5, 10], [0, 1]]; // [erreur de puissance (δ), accommodation max (δ)]
+document.querySelectorAll('[data-e]').forEach(b => b.onclick = () => { eye = +b.dataset.e; document.querySelectorAll('[data-e]').forEach(x => x.className = x === b ? '' : 'ghost'); });
+$('c').oninput = () => $('cv0').textContent = (+$('c').value > 0 ? '+' : '') + fr(+$('c').value, 2) + ' δ'; $('c').oninput();
+loop(() => { if (!W) return; const d = +$('d').value, need = 1 / d, [err, acc] = EYE[eye], c = +$('c').value;
+  // puissance nécessaire au-delà du relâché : need - c ; l'œil fournit min(need - c - err?, ...)
+  const demand = need - c - err; // dioptries d'accommodation demandées (négatif impossible)
+  const used = Math.max(0, Math.min(acc, demand)), defoc = demand - used; // >0 : image derrière la rétine ; <0 : devant
+  ctx.fillStyle = '#0d0b09'; ctx.fillRect(0, 0, W, H); const cx = W * .62, cy = H / 2, R0 = H * .38, ret = cx + R0 * 1.3, lx = cx - R0 * .55;
+  ctx.fillStyle = '#efe6d2'; ctx.beginPath(); ctx.ellipse(cx, cy, R0 * 1.3, R0, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#f6d6d0'; ctx.beginPath(); ctx.ellipse(cx, cy, R0 * 1.27, R0 * .97, 0, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#c0392b'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(cx, cy, R0 * 1.3, R0, 0, -.7, .7); ctx.stroke(); ctx.lineWidth = 1;
+  ctx.fillStyle = 'rgba(108,195,224,.6)'; ctx.beginPath(); ctx.ellipse(lx, cy, 8 + used * 1.5, R0 * .45, 0, 0, 7); ctx.fill();
+  if (c) { const gx = W * .2; ctx.strokeStyle = '#e0b354'; ctx.lineWidth = 3; ctx.beginPath(); if (c > 0) { ctx.ellipse(gx, cy, 6, R0 * .6, 0, 0, 7); } else { ctx.moveTo(gx - 8, cy - R0 * .6); ctx.quadraticCurveTo(gx + 2, cy, gx - 8, cy + R0 * .6); ctx.moveTo(gx + 8, cy - R0 * .6); ctx.quadraticCurveTo(gx - 2, cy, gx + 8, cy + R0 * .6); } ctx.stroke(); ctx.lineWidth = 1; }
+  const fx = ret + defoc * R0 * .25; // point de convergence
+  ctx.strokeStyle = '#ffd23f'; for (const h of [-.32, -.16, .16, .32]) { const y0 = cy + h * R0; ctx.beginPath(); if (d > 1) ctx.moveTo(0, y0); else ctx.moveTo(0, cy + h * R0 * .15); ctx.lineTo(lx, y0); const tx = Math.min(fx, ret + 30), slope = (cy - y0) / (fx - lx), ty = y0 + slope * (tx - lx); ctx.lineTo(tx, ty); ctx.stroke(); }
+  const blur = Math.abs(defoc); ctx.fillStyle = blur < .26 ? '#8fd18a' : '#ff6b57'; ctx.font = '600 14px Inter,sans-serif'; ctx.fillText(blur < .26 ? 'net' : 'flou', ret + 8, cy - R0 * .8);
+  $('msg').innerHTML = blur < .26 ? `<em>Image nette sur la rétine</em>${used > .1 ? ` (le cristallin accommode de ${fr(used, 1)} δ)` : ''}.` : defoc < 0 ? 'Les rayons se croisent <em>avant</em> la rétine : image floue. Un verre divergent (négatif) recule le point.' : 'Les rayons se croiseraient <em>derrière</em> la rétine : image floue. Un verre convergent (positif) avance le point.'; });
+}
+</script>
+</body>
+</html>

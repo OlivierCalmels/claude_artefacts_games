@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Autant de carrés que de nombres</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Autant de carrés que de nombres</h1>
+  <p class="sub">Les carrés (1, 4, 9, 16…) sont de plus en plus rares parmi les nombres. Et pourtant, on peut associer à chaque nombre son carré, sans en oublier aucun. Alors, y en a-t-il moins, ou autant ?</p>
+<div class="board"><div class="fig" style="--ar:1.5"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button id="more">Associer les suivants</button><label class="row">Montrer <select id="m"><option value="0">n ↔ n²</option><option value="1">n ↔ 2n (les pairs)</option><option value="2">n ↔ n-ième nombre premier</option></select></label></div>
+  <div class="stats"><div class="st"><b id="sR">–</b><span>part des carrés jusqu'à N</span></div></div>
+  <h2>Galilée recule, Cantor avance</h2>
+  <p>En 1638, dans ses <em>Discours sur deux sciences nouvelles</em>, Galilée remarque ce conflit : les carrés deviennent rares (seulement 10 parmi les 100 premiers nombres, 100 parmi 10 000), mais chaque nombre a son carré et chaque carré sa racine. Il conclut qu'on ne peut pas comparer des quantités infinies avec « plus », « moins » ou « autant ».</p>
+  <p>Deux siècles et demi plus tard, Georg Cantor fait le choix inverse : deux ensembles ont la même taille s'il existe une correspondance un à un, même si l'un est une partie de l'autre. C'est même la définition d'un ensemble infini. Les pairs, les carrés et les premiers sont tous aussi nombreux que les entiers. Mais les nombres réels, eux, sont « plus » nombreux : Cantor l'a démontré aussi, ouvrant un infini d'infinis.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+let N = 8, show = 8; const pr = []; for (let k = 2; pr.length < 200; k++) if (pr.every(p => k % p)) pr.push(k);
+const f = (n, m) => m === 0 ? n * n : m === 1 ? 2 * n : pr[n - 1];
+$('more').onclick = () => { N = Math.min(60, N + 4); }; $('m').onchange = () => { N = 8; show = 0; };
+loop(dt => { if (!W) return; show += (N - show) * Math.min(1, dt * 3); const m = +$('m').value, M = Math.max(f(Math.ceil(show), m), 20);
+  const sq = Math.floor(Math.sqrt(M)); $('sR').textContent = m === 0 ? `${sq} sur ${M} (${fr(sq / M * 100, 1)} %)` : m === 1 ? '50 %' : `${pr.filter(p => p <= M).length} sur ${M}`;
+  ctx.fillStyle = '#0d0b09'; ctx.fillRect(0, 0, W, H); const y1 = H * .2, y2 = H * .8, X = v => 14 + (v - 1) / (M) * (W - 28);
+  ctx.strokeStyle = '#5a4426'; for (const y of [y1, y2]) { ctx.beginPath(); ctx.moveTo(10, y); ctx.lineTo(W - 10, y); ctx.stroke(); }
+  ctx.font = '10px Inter,sans-serif'; ctx.fillStyle = '#bfae98'; ctx.fillText('nombres 1, 2, 3…', 10, y1 - 22); ctx.fillText(['carrés', 'pairs', 'premiers'][m], 10, y2 + 26);
+  for (let n = 1; n <= Math.min(M, 400); n++) { const t = f(1, m) <= n && (m === 0 ? Number.isInteger(Math.sqrt(n)) : m === 1 ? n % 2 === 0 : pr.includes(n)); ctx.fillStyle = t ? '#e0b354' : '#3d2e23'; ctx.fillRect(X(n) - 1, y2 - 4, 2, 8); }
+  for (let n = 1; n <= Math.ceil(show); n++) { const a = Math.min(1, show - n + 1), x1 = 14 + (n - 1) / Math.max(1, Math.ceil(show) - 1 || 1) * (W - 28) * Math.min(1, Math.ceil(show) / Math.max(N, 1)), x2 = X(f(n, m));
+    ctx.globalAlpha = a; ctx.strokeStyle = `hsl(${n * 37 % 360},65%,60%)`; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.fillStyle = '#6cc3e0'; ctx.beginPath(); ctx.arc(x1, y1, 3, 0, 7); ctx.fill();
+    if (n <= 12 || n % 5 === 0) { ctx.fillStyle = '#efe6d2'; ctx.fillText(n, x1 - 3, y1 - 8); if (n <= 6) ctx.fillText(f(n, m), x2 - 4, y2 + 14); } ctx.globalAlpha = 1; } });
+}
+</script>
+</body>
+</html>

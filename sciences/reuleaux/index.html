@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rond sans être rond</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Rond sans être rond</h1>
+  <p class="sub">Une planche posée sur des rouleaux avance à plat. Avec des rouleaux ronds, évidemment. Mais avec ces formes bizarres ? Faites-les tourner entre deux plaques : l'écart ne change jamais.</p>
+<div class="board"><div class="fig" style="--ar:1.3"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Forme <select id="k"><option value="3">triangle de Reuleaux</option><option value="5">pentagone de Reuleaux</option><option value="7">heptagone (comme la pièce de 50 pence)</option><option value="0">carré (pour comparer)</option></select></label></div>
+  <div class="ctl"><button id="play">Pause</button><label class="row"><input type="checkbox" id="drill"> Perceuse à trou carré</label></div>
+  <div class="stats"><div class="st"><b id="sW">–</b><span>hauteur entre les plaques</span></div></div>
+  <h2>La largeur constante</h2>
+  <p>On trace un triangle équilatéral, puis, depuis chaque sommet, l'arc de cercle qui relie les deux autres. Franz Reuleaux, ingénieur allemand, étudie ces formes au XIX<sup>e</sup> siècle : leur largeur est la même dans toutes les directions, comme un cercle. Une planche posée sur de tels rouleaux reste parfaitement horizontale (mais pas sur des roues, car leur centre monte et descend).</p>
+  <p>Les pièces britanniques de 20 et 50 pence sont des heptagones de Reuleaux : elles passent dans les fentes des distributeurs comme des pièces rondes. Et un triangle de Reuleaux qui tourne en roulant dans un carré balaie presque tout le carré : avec un mécanisme adapté, on perce des trous carrés (aux coins à peine arrondis). Le moteur rotatif Wankel utilise aussi cette forme.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+let a = 0, play = true; $('play').onclick = () => { play = !play; $('play').textContent = play ? 'Pause' : 'Reprendre'; };
+function shape(k, r) { const P = []; if (k === 0) { for (let i = 0; i < 4; i++) { const t = i * Math.PI / 2 + Math.PI / 4; P.push([r * Math.cos(t), r * Math.sin(t)]); } return P; }
+  const V = Array.from({length: k}, (_, i) => [r * Math.cos(-Math.PI / 2 + i * 2 * Math.PI / k), r * Math.sin(-Math.PI / 2 + i * 2 * Math.PI / k)]), D = Math.hypot(V[0][0] - V[(k - 1) / 2][0], V[0][1] - V[(k - 1) / 2][1]);
+  for (let i = 0; i < k; i++) { const c = V[(i + (k + 1) / 2) % k], p = V[i], q = V[(i + 1) % k], a0 = Math.atan2(p[1] - c[1], p[0] - c[0]); let a1 = Math.atan2(q[1] - c[1], q[0] - c[0]); if (a1 < a0) a1 += 2 * Math.PI; for (let s = 0; s < 20; s++) { const t = a0 + (a1 - a0) * s / 20; P.push([c[0] + D * Math.cos(t), c[1] + D * Math.sin(t)]); } } return P; }
+loop(dt => { if (!W) return; if (play) a += dt * .8; const k = +$('k').value, r = Math.min(W, H) * .2, drill = $('drill').checked; ctx.fillStyle = '#0d0b09'; ctx.fillRect(0, 0, W, H);
+  if (!drill) { const S = shape(k, r), rot = S.map(([x, y]) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)]), ys = rot.map(p => p[1]), mn = Math.min(...ys), mx = Math.max(...ys), cx = W / 2, base = H * .78;
+    ctx.fillStyle = '#5d6270'; ctx.fillRect(20, base, W - 40, 8); const top = base - (mx - mn); ctx.fillRect(20, top - 8, W - 40, 8);
+    ctx.fillStyle = 'rgba(224,179,84,.3)'; ctx.strokeStyle = '#e0b354'; ctx.lineWidth = 3; ctx.beginPath(); rot.forEach(([x, y], i) => i ? ctx.lineTo(cx + x, base - (y - mn)) : ctx.moveTo(cx + x, base - (y - mn))); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.lineWidth = 1;
+    ctx.fillStyle = '#ff6b57'; ctx.beginPath(); ctx.arc(cx - 0, base - (0 - mn), 4, 0, 7); ctx.fill(); $('sW').textContent = fr((mx - mn) / r * 100 / 1.732, 1) + (k ? ' (constante)' : ' (varie !)');
+    ctx.fillStyle = '#bfae98'; ctx.font = '11px Inter,sans-serif'; ctx.fillText('point rouge : le centre, qui monte et descend', 22, H - 8); }
+  else { const s = r * 1.732, cx = W / 2, cy = H / 2; ctx.strokeStyle = '#6cc3e0'; ctx.lineWidth = 2; ctx.strokeRect(cx - s / 2, cy - s / 2, s, s); ctx.lineWidth = 1; const S = shape(3, r);
+    // centre qui décrit une courbe proche d'un cercle, rotation inverse ×3 : on place la forme pour qu'elle touche les 4 côtés
+    const rot = S.map(([x, y]) => [x * Math.cos(-a) - y * Math.sin(-a), x * Math.sin(-a) + y * Math.cos(-a)]), xs = rot.map(p => p[0]), ys = rot.map(p => p[1]), ox = cx - s / 2 - Math.min(...xs), oy = cy - s / 2 - Math.min(...ys);
+    ctx.fillStyle = 'rgba(224,179,84,.35)'; ctx.strokeStyle = '#e0b354'; ctx.lineWidth = 3; ctx.beginPath(); rot.forEach(([x, y], i) => i ? ctx.lineTo(ox + x, oy + y) : ctx.moveTo(ox + x, oy + y)); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.lineWidth = 1;
+    $('sW').textContent = 'touche les 4 côtés en tournant'; } });
+}
+</script>
+</body>
+</html>

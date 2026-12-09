@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Les trois boîtes de Bertrand</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Les trois boîtes de Bertrand</h1>
+  <p class="sub">Trois boîtes : deux pièces d'or, deux pièces d'argent, une de chaque. Vous prenez une boîte au hasard et tirez une pièce : elle est en or. Quelle est la probabilité que l'autre pièce de la boîte soit en or aussi ?</p>
+<div class="board"><div class="fig" style="--ar:2"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="ghost" data-g="2">1 chance sur 2</button><button class="ghost" data-g="3">2 chances sur 3</button></div>
+  <div class="ctl"><button id="one">Tirer une fois</button><button class="ghost" id="many">Tirer 1 000 fois</button></div>
+  <div class="stats"><div class="st"><b id="sG">0</b><span>tirages avec une pièce d'or</span></div><div class="st"><b id="sB">–</b><span>dont l'autre est aussi en or</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Compter les pièces, pas les boîtes</h2>
+  <p>Le raisonnement tentant : « la boîte argent-argent est éliminée, il reste deux boîtes, donc une chance sur deux ». Mais il faut compter les pièces d'or qu'on a pu tirer : il y en a trois, et deux d'entre elles sont dans la boîte or-or. La réponse est donc <strong>2/3</strong>. La boîte or-or a deux fois plus de chances de vous donner une pièce d'or que la boîte mixte.</p>
+  <p>Joseph Bertrand a publié ce piège en 1889, un siècle avant que le problème de Monty Hall, qui repose sur la même erreur, ne déclenche des milliers de lettres indignées. La simulation tranche : en ne gardant que les tirages où la pièce est en or, l'autre est en or environ deux fois sur trois.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const B = [['o', 'o'], ['a', 'a'], ['o', 'a']]; let g = 0, both = 0, last = null;
+document.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { document.querySelectorAll('[data-g]').forEach(x => x.className = x === b ? '' : 'ghost'); $('msg').innerHTML = b.dataset.g === '3' ? '<em>Exact</em>, mais vérifiez-le par la simulation.' : 'C’est la réponse de presque tout le monde. Tirez pour vérifier…'; });
+function draw() { const b = R.int(3), s = R.int(2), c = B[b][s], o = B[b][1 - s]; if (c === 'o') { g++; if (o === 'o') both++; } return {b, s, c, o}; }
+function upd() { $('sG').textContent = fr(g); $('sB').textContent = g ? fr(both / g * 100, 1) + ' %' : '–'; }
+$('one').onclick = () => { last = draw(); upd(); $('msg').innerHTML = last.c === 'o' ? `Pièce d'or ! L'autre est ${last.o === 'o' ? '<em>en or</em>' : 'en argent'}.` : 'Pièce d’argent : ce tirage ne compte pas, on recommence.'; };
+$('many').onclick = () => { for (let i = 0; i < 1000; i++) draw(); last = null; upd(); $('msg').innerHTML = `Parmi les tirages d'or, l'autre pièce était en or <em>${fr(both / g * 100, 1)} %</em> du temps. 2/3 = 66,7 %.`; };
+loop(() => { if (!W) return; ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); const bw = W / 3;
+  B.forEach((bx, i) => { const x = bw * i + bw / 2, hl = last && last.b === i; ctx.strokeStyle = hl ? '#e0b354' : '#5a4426'; ctx.lineWidth = hl ? 4 : 2; ctx.strokeRect(x - bw * .3, H * .15, bw * .6, H * .7); ctx.lineWidth = 1;
+    bx.forEach((c, k) => { const y = H * (.35 + k * .3), picked = hl && last.s === k; ctx.fillStyle = c === 'o' ? '#e0b354' : '#c0c0c0'; ctx.beginPath(); ctx.arc(x, y, Math.min(bw, H) * .12, 0, 7); ctx.fill(); if (picked) { ctx.strokeStyle = '#ff6b57'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, Math.min(bw, H) * .15, 0, 7); ctx.stroke(); ctx.lineWidth = 1; } }); });
+  ctx.fillStyle = '#bfae98'; ctx.font = '11px Inter,sans-serif'; ctx.fillText('cercle rouge : la pièce tirée', 6, H - 6); });
+}
+</script>
+</body>
+</html>

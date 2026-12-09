@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rien ne se perd, rien ne se crée</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Rien ne se perd, rien ne se crée</h1>
+  <p class="sub">Du méthane (le gaz de cuisine) brûle avec l'oxygène de l'air. Faites la réaction molécule par molécule : les atomes se séparent et se réassemblent autrement. Comptez-les avant et après, et regardez la balance.</p>
+<div class="board"><div class="fig" style="--ar:1.5"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button id="go">Faire réagir</button><button class="ghost" id="back">Recommencer</button><label class="row"><input type="checkbox" id="open"> Bocal ouvert</label></div>
+  <div class="stats"><div class="st"><b id="sC">–</b><span>atomes de carbone</span></div><div class="st"><b id="sH">–</b><span>atomes d'hydrogène</span></div><div class="st"><b id="sO">–</b><span>atomes d'oxygène</span></div><div class="st"><b id="sM">–</b><span>masse sur la balance</span></div></div>
+  <div class="note" id="msg">CH₄ + 2 O₂ → CO₂ + 2 H₂O</div>
+  <h2>Lavoisier et la balance</h2>
+  <p>Au XVIII<sup>e</sup> siècle, on croyait qu'un corps qui brûle perd une substance, le « phlogistique ». Pourtant le métal qui rouille devient plus lourd. Antoine Lavoisier pèse tout, en récipients fermés : la masse totale ne change jamais. Ce qui brûle se combine à l'oxygène de l'air. « Rien ne se perd, rien ne se crée, tout se transforme » résume sa loi (la formule exacte est un raccourci de ses écrits).</p>
+  <p>Une bougie semble disparaître : sa cire part en dioxyde de carbone et en vapeur d'eau, invisibles. En bocal ouvert, les gaz s'échappent et la balance baisse ; en bocal fermé, elle ne bouge pas. Une équation chimique « équilibrée » dit simplement qu'on retrouve les mêmes atomes des deux côtés.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const M = {C: 12, H: 1, O: 16}, COL = {C: '#333', H: '#efe6d2', O: '#e5484d'};
+let atoms = [], t = 0, run = false;
+function reset() { atoms = []; t = 0; run = false; for (let m = 0; m < 4; m++) { const cx = .2 + (m % 2) * .14, cy = .35 + Math.floor(m / 2) * .25; const g = m;
+  atoms.push({e: 'C', g: 'm' + g, x: cx, y: cy, tx: 0, ty: 0}); for (let k = 0; k < 4; k++) atoms.push({e: 'H', g: 'm' + g, x: cx + .04 * Math.cos(k * 1.57), y: cy + .06 * Math.sin(k * 1.57)}); }
+  for (let o = 0; o < 8; o++) { const cx = .52 + (o % 2) * .11, cy = .25 + Math.floor(o / 2) * .16; atoms.push({e: 'O', g: 'o' + o, x: cx - .02, y: cy}, {e: 'O', g: 'o' + o, x: cx + .02, y: cy}); }
+  atoms.forEach(a => { a.tx = a.x; a.ty = a.y; a.gone = false; }); }
+$('back').onclick = reset;
+$('go').onclick = () => { run = true; const C = atoms.filter(a => a.e === 'C'), Hs = atoms.filter(a => a.e === 'H'), O = atoms.filter(a => a.e === 'O');
+  C.forEach((c, i) => { const x = .2 + i * .17, y = .3; c.tx = x; c.ty = y; O[2 * i].tx = x - .045; O[2 * i].ty = y; O[2 * i + 1].tx = x + .045; O[2 * i + 1].ty = y; });
+  for (let w = 0; w < 8; w++) { const x = .14 + (w % 4) * .2, y = .6 + Math.floor(w / 4) * .17, o = O[8 + w]; o.tx = x; o.ty = y; Hs[2 * w].tx = x - .04; Hs[2 * w].ty = y + .05; Hs[2 * w + 1].tx = x + .04; Hs[2 * w + 1].ty = y + .05; } };
+loop(dt => { if (!W) return; if (run) t += dt; const open = $('open').checked;
+  atoms.forEach(a => { a.x += (a.tx - a.x) * Math.min(1, dt * 2); a.y += (a.ty - a.y) * Math.min(1, dt * 2); if (open && t > 2) { a.ty -= dt * .05; } a.gone = a.y < -.05; });
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); const jw = W * .9, jh = H * .78, jx = W * .05, jy = H * .04;
+  ctx.strokeStyle = '#6cc3e0'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(jx, jy); ctx.lineTo(jx, jy + jh); ctx.lineTo(jx + jw, jy + jh); ctx.lineTo(jx + jw, jy); if (!open) ctx.lineTo(jx, jy); ctx.stroke(); ctx.lineWidth = 1;
+  if (run && t < 1.5) { ctx.fillStyle = `rgba(255,160,60,${.4 * (1 - t / 1.5)})`; ctx.fillRect(jx, jy, jw, jh); }
+  const cnt = {C: 0, H: 0, O: 0}; let mass = 0; atoms.forEach(a => { if (a.gone) return; cnt[a.e]++; mass += M[a.e]; const r = a.e === 'H' ? 5 : 8; ctx.fillStyle = COL[a.e]; ctx.beginPath(); ctx.arc(jx + a.x * jw, jy + a.y * jh, r, 0, 7); ctx.fill(); ctx.strokeStyle = '#888'; ctx.stroke(); });
+  ctx.fillStyle = '#5d6270'; ctx.fillRect(W * .25, H * .86, W * .5, H * .1); ctx.fillStyle = '#8fd18a'; ctx.font = '600 14px "JetBrains Mono",monospace'; ctx.textAlign = 'center'; ctx.fillText(mass + ' u', W / 2, H * .93); ctx.textAlign = 'left';
+  $('sC').textContent = cnt.C; $('sH').textContent = cnt.H; $('sO').textContent = cnt.O; $('sM').textContent = mass + ' u';
+  ctx.fillStyle = '#bfae98'; ctx.font = '11px Inter,sans-serif'; ctx.fillText('noir C · blanc H · rouge O', jx + 6, jy + jh - 6); });
+reset();
+}
+</script>
+</body>
+</html>

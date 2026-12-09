@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Les pois de Mendel</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Les pois de Mendel</h1>
+  <p class="sub">Chaque pois porte deux exemplaires du gène de la couleur : J (jaune, dominant) ou v (vert, récessif). Croisez deux plantes : chacune donne au hasard un de ses deux exemplaires. Comptez les couleurs des descendants.</p>
+<div class="board"><div class="fig" style="--ar:1.6"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Parent 1 <select id="a"><option>JJ</option><option selected>Jv</option><option>vv</option></select></label><label class="row">Parent 2 <select id="b"><option>JJ</option><option selected>Jv</option><option>vv</option></select></label></div>
+  <div class="ctl"><button id="go">Faire 100 descendants</button><button class="ghost" id="f1">L'expérience de Mendel : JJ × vv, puis leurs enfants entre eux</button></div>
+  <div class="stats"><div class="st"><b id="sJ">–</b><span>pois jaunes</span></div><div class="st"><b id="sV">–</b><span>pois verts</span></div><div class="st"><b id="sR">–</b><span>rapport</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Le moine et ses 28 000 plants</h2>
+  <p>Gregor Mendel, moine à Brno, croise des pois pendant huit ans. En 1865, il constate qu'en croisant des pois jaunes « purs » avec des verts, tous les enfants sont jaunes. Mais en croisant ces enfants entre eux, le vert réapparaît, chez environ un quart des petits-enfants : 6 022 jaunes pour 2 001 verts, presque exactement 3 pour 1.</p>
+  <p>Il en déduit que chaque caractère est porté par deux « facteurs », un de chaque parent, dont l'un peut masquer l'autre. On les appellera plus tard des gènes. Son travail, ignoré de son vivant, est redécouvert en 1900. Le tableau en haut (l'échiquier de Punnett) donne les quatre combinaisons également probables.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+let kids = [];
+function cross(a, b, n) { return Array.from({length: n}, () => a[R.int(2)] + b[R.int(2)]); }
+const yellow = g => g.includes('J'), sortG = g => g.includes('J') ? (g[0] === 'J' ? g : 'J' + g[0]) : g;
+function stats(msg) { const j = kids.filter(yellow).length, v = kids.length - j; $('sJ').textContent = j; $('sV').textContent = v; $('sR').textContent = v ? fr(j / v, 2) + ' pour 1' : '–'; if (msg) $('msg').innerHTML = msg; }
+$('go').onclick = () => { kids = cross($('a').value, $('b').value, 100); stats(`${$('a').value} × ${$('b').value} : ${kids.filter(yellow).length} jaunes, ${kids.length - kids.filter(yellow).length} verts.`); };
+$('f1').onclick = () => { $('a').value = 'JJ'; $('b').value = 'vv'; kids = cross('JJ', 'vv', 100); stats('1re génération : <em>tous jaunes</em> (tous Jv). Le vert a disparu… Croisons-les entre eux.');
+  setTimeout(() => { $('a').value = 'Jv'; $('b').value = 'Jv'; kids = cross('Jv', 'Jv', 100); stats(`2e génération : le vert revient ! <em>${kids.length - kids.filter(yellow).length} verts</em> sur 100, environ un quart.`); }, 2600); };
+loop(() => { if (!W) return; ctx.fillStyle = '#e8dcc4'; ctx.fillRect(0, 0, W, H); const a = $('a').value, b = $('b').value, s = Math.min(H * .18, W * .08), ox = 30, oy = 30;
+  ctx.font = '600 14px Inter,sans-serif'; ctx.fillStyle = '#111'; ctx.textAlign = 'center';
+  for (let i = 0; i < 2; i++) { ctx.fillText(a[i], ox + s * (i + 1.5), oy - 8); ctx.fillText(b[i], ox + s * .5, oy + s * (i + .6) + 4); }
+  for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { const g = sortG(a[i] + b[j]); ctx.strokeStyle = '#5a4426'; ctx.strokeRect(ox + s * (i + 1), oy + s * j, s, s); ctx.fillStyle = yellow(g) ? '#f0c040' : '#6aa84f'; ctx.beginPath(); ctx.arc(ox + s * (i + 1.5), oy + s * (j + .4), s * .22, 0, 7); ctx.fill(); ctx.fillStyle = '#111'; ctx.font = '11px Inter,sans-serif'; ctx.fillText(g, ox + s * (i + 1.5), oy + s * (j + .88)); }
+  ctx.textAlign = 'left'; const gx = ox + s * 3.6, cols = 20, r = Math.min((W - gx - 10) / cols, (H - 20) / 5) * .45;
+  kids.forEach((g, k) => { ctx.fillStyle = yellow(g) ? '#f0c040' : '#6aa84f'; ctx.beginPath(); ctx.arc(gx + (k % cols) * r * 2.2 + r, 20 + Math.floor(k / cols) * r * 2.2 + r, r, 0, 7); ctx.fill(); }); });
+}
+</script>
+</body>
+</html>
