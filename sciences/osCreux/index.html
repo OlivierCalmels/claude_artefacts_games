@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pourquoi les os longs sont creux</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Pourquoi les os longs sont creux</h1>
+  <p class="sub">Avec la même quantité d'os, un cylindre creux résiste bien mieux à la flexion qu'une tige pleine. Videz l'os et cassez-le.</p>
+  <div class="board"><div class="fig" style="--ar:1.4"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Os creusé (même masse) <input type="range" id="k" min="0" max="0.9" step="0.01" value="0.55"><b id="kv"></b></label></div>
+  <div class="ctl"><label class="row">Force de flexion <input type="range" id="f" min="0" max="400" step="5" value="150"><b id="fv"></b></label></div>
+  <div class="stats"><div class="st"><b id="sR">–</b><span>résistance à la flexion</span></div><div class="st"><b id="sD">–</b><span>diamètre extérieur</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>La matière là où elle travaille</h2>
+  <p>Quand un os long plie, son côté convexe est étiré et son côté concave comprimé, tandis que son centre ne travaille presque pas. Pour la même masse, il vaut mieux placer la matière à la périphérie, dans un tube plus large : la résistance à la flexion augmente fortement. C'est le même principe que les poutres en I et les tubes de vélo.</p>
+  <p>Le fémur humain est un tube d'os compact rempli de moelle, qui fabrique les cellules du sang. Les oiseaux poussent plus loin : leurs os sont très creux, parfois remplis d'air relié aux poumons, et renforcés de petites entretoises internes. Mais un tube trop fin finit par se froisser localement : la nature trouve un compromis, avec un vide d'environ la moitié du diamètre chez les mammifères.</p>
+  <p class="hint">Section de surface constante (3 cm² d'os). Module de flexion Z = π (D⁴ − d⁴) / (32 D). Rupture vers 150 MPa ; tube très fin : flambage local si l'épaisseur passe sous 8 % du diamètre.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+loop(() => {
+  if (!W) return; const k = +$('k').value, A = 300, D = Math.sqrt(4 * A / (Math.PI * (1 - k * k))), d = k * D, Z = Math.PI * (D ** 4 - d ** 4) / (32 * D), Z0 = Math.PI * (Math.sqrt(4 * A / Math.PI)) ** 3 / 32, F = +$('f').value * 9.81, M = F * 100, sig = M / Z, thin = (D - d) / 2 < .08 * D;
+  $('kv').textContent = k ? fr(k * 100, 0) + ' % du diamètre' : 'plein'; $('fv').textContent = $('f').value + ' kg'; $('sR').textContent = '× ' + fr(Z / Z0, 2); $('sD').textContent = fr(D / 10, 1) + ' cm';
+  const br = sig > 150 || (thin && sig > 40);
+  $('msg').innerHTML = br ? (thin && sig > 40 ? '<em>La paroi trop fine se froisse</em> localement.' : '<em>L\'os casse.</em>') : `L'os tient : ${fr(sig, 0)} MPa pour une rupture vers 150 MPa. ${k > .4 && !thin ? 'La forme creuse le rend ' + fr(Z / Z0, 1) + ' fois plus résistant qu\'une tige pleine.' : ''}`;
+  const cx = W * .3, cy = H * .5, S = Math.min(W, H) * .015; ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#e8dcc0'; ctx.beginPath(); ctx.arc(cx, cy, D / 2 * S, 0, 7); ctx.fill(); if (d > 0) { ctx.fillStyle = '#c06040'; ctx.beginPath(); ctx.arc(cx, cy, d / 2 * S, 0, 7); ctx.fill(); }
+  ctx.fillStyle = '#bfae98'; ctx.font = '11px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText('coupe de l\'os', cx, cy + D / 2 * S + 16); if (d > 0) ctx.fillText('moelle', cx, cy + 4);
+  const x0 = W * .58, x1 = W * .88, by = H * .5, bend = br ? 40 : Math.min(30, sig / 150 * 12), th = Math.min(H * .2, D * S * .5);
+  ctx.strokeStyle = '#e8dcc0'; ctx.lineWidth = th; ctx.lineCap = 'round'; ctx.beginPath(); if (br) { ctx.moveTo(x0, by); ctx.lineTo((x0 + x1) / 2 - 2, by + bend); ctx.moveTo((x0 + x1) / 2 + 2, by + bend); ctx.lineTo(x1, by); } else { ctx.moveTo(x0, by); ctx.quadraticCurveTo((x0 + x1) / 2, by + bend * 2, x1, by); } ctx.stroke();
+  ctx.fillStyle = '#ff6b57'; ctx.beginPath(); ctx.moveTo((x0 + x1) / 2, by - th / 2 - 6 + bend); ctx.lineTo((x0 + x1) / 2 - 8, by - th / 2 - 22 + bend); ctx.lineTo((x0 + x1) / 2 + 8, by - th / 2 - 22 + bend); ctx.fill();
+});
+}
+</script>
+</body>
+</html>

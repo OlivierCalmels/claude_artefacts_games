@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Comment on respire</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Comment on respire</h1>
+  <p class="sub">On n'aspire pas l'air avec les poumons : on agrandit la cage thoracique, et l'air entre tout seul. Tirez le diaphragme, puis percez la paroi.</p>
+  <div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Position du diaphragme <input type="range" id="d" min="0" max="1" step="0.01" value="0"><b id="dv"></b></label></div>
+  <div class="ctl"><button id="auto">Respirer automatiquement</button><button class="ghost" id="pneu">Percer la plèvre (pneumothorax)</button><button class="ghost" id="rst">Réparer</button></div>
+  <div class="stats"><div class="st"><b id="sP">–</b><span>pression dans la plèvre</span></div><div class="st"><b id="sV">–</b><span>volume d'air inspiré</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Une affaire de pression</h2>
+  <p>Les poumons sont collés à la paroi de la cage thoracique par une fine couche de liquide, la <strong>plèvre</strong>, où règne une pression légèrement inférieure à celle de l'air. Quand le diaphragme, un muscle en forme de dôme, se contracte, il s'abaisse et agrandit la cage thoracique. La pression y baisse, les poumons suivent la paroi et se gonflent, et l'air entre par la trachée. Quand il se relâche, l'élasticité des poumons chasse l'air.</p>
+  <p>Si de l'air entre dans la plèvre, par une blessure ou la rupture d'une petite bulle à la surface du poumon, la dépression disparaît : le poumon, élastique, se rétracte sur lui-même et ne suit plus la paroi. C'est un <strong>pneumothorax</strong>. Le modèle classique de l'école, un ballon dans une bouteille fermée par une membrane, le reproduit très bien.</p>
+  <p class="hint">Modèle du ballon dans une bouteille. Pressions en cm d'eau par rapport à l'air extérieur. Volume courant au repos ≈ 0,5 L.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, auto = false, pneu = false, t = 0, col = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+$('auto').onclick = () => { auto = !auto; $('auto').textContent = auto ? 'Arrêter' : 'Respirer automatiquement'; }; $('pneu').onclick = () => pneu = true; $('rst').onclick = () => { pneu = false; col = 0; };
+loop(dt => {
+  if (!W) return; t += dt; if (auto) $('d').value = (1 - Math.cos(t * 2 * Math.PI / 4)) / 2; const d = +$('d').value; col = pneu ? Math.min(1, col + dt) : Math.max(0, col - dt);
+  const Ppl = pneu ? 0 : -5 - d * 4, V = pneu ? 0 : d * .5; $('dv').textContent = d < .1 ? 'relâché' : d > .9 ? 'contracté' : fr(d * 100, 0) + ' %';
+  $('sP').textContent = (Ppl > 0 ? '+' : '') + fr(Ppl, 1) + ' cmH₂O'; $('sV').textContent = fr(V, 2) + ' L';
+  $('msg').innerHTML = pneu ? '<em>Pneumothorax</em> : l\'air est entré dans la plèvre, le poumon se rétracte et ne suit plus le diaphragme.' : d > .5 ? 'Diaphragme abaissé : la cage s\'agrandit, la pression baisse, <em>l\'air entre</em>.' : 'Diaphragme relâché : l\'élasticité des poumons chasse l\'air.';
+  const cx = W / 2, top = H * .12, bot = H * .78, bw = W * .55;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = '#c9ccd2'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(cx - 10, top - 20); ctx.lineTo(cx - 10, top + 20); ctx.quadraticCurveTo(cx - bw / 2, top + 30, cx - bw / 2, top + 90); ctx.lineTo(cx - bw / 2, bot); ctx.moveTo(cx + 10, top - 20); ctx.lineTo(cx + 10, top + 20); ctx.quadraticCurveTo(cx + bw / 2, top + 30, cx + bw / 2, top + 90); ctx.lineTo(cx + bw / 2, bot); ctx.stroke();
+  const dy = bot + d * H * .14; ctx.strokeStyle = '#c04040'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(cx - bw / 2, bot); ctx.quadraticCurveTo(cx, dy - (1 - d) * 40, cx + bw / 2, bot); ctx.stroke();
+  const inf = (1 - col) * (.55 + d * .45) + col * .3; ctx.fillStyle = '#d9808a'; [-1, 1].forEach(s => { ctx.beginPath(); ctx.ellipse(cx + s * bw * .2, top + 70 + (bot - top) * .2 * inf, bw * .17 * inf + 8, (bot - top) * .33 * inf + 10, 0, 0, 7); ctx.fill(); });
+  ctx.strokeStyle = '#c9ccd2'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(cx, top - 20); ctx.lineTo(cx, top + 40); ctx.moveTo(cx, top + 40); ctx.lineTo(cx - bw * .18, top + 70); ctx.moveTo(cx, top + 40); ctx.lineTo(cx + bw * .18, top + 70); ctx.stroke();
+  if (pneu) { ctx.fillStyle = '#16120e'; ctx.fillRect(cx + bw / 2 - 2, top + 120, 6, 10); ctx.fillStyle = 'rgba(200,230,255,.6)'; for (let k = 0; k < 5; k++) { ctx.beginPath(); ctx.arc(cx + bw / 2 - 8 - ((t * 30 + k * 12) % 40), top + 125, 2.5, 0, 7); ctx.fill(); } }
+  const flow = auto ? Math.sin(t * 2 * Math.PI / 4) : 0; if (!pneu && Math.abs(flow) > .2) { ctx.fillStyle = 'rgba(200,230,255,.7)'; for (let k = 0; k < 4; k++) { const u = ((t * 1.5 * Math.sign(flow) + k / 4) % 1 + 1) % 1; ctx.beginPath(); ctx.arc(cx, top - 20 + u * 50, 2.5, 0, 7); ctx.fill(); } }
+});
+}
+</script>
+</body>
+</html>

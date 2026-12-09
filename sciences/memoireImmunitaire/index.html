@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La mémoire immunitaire</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La mémoire immunitaire</h1>
+  <p class="sub">La première fois qu'un microbe entre, le corps met une à deux semaines à produire les bons anticorps. La deuxième fois, il s'en souvient. Provoquez deux infections.</p>
+  <div class="board"><div class="fig" style="--ar:1.5"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button id="inf">Infection</button><button class="ghost" id="vac">Vaccin (microbe inactivé)</button><button class="ghost" id="rst">Nouveau patient</button></div>
+  <div class="stats"><div class="st"><b id="sM">–</b><span>microbes (pic)</span></div><div class="st"><b id="sA">–</b><span>anticorps</span></div><div class="st"><b id="sS">–</b><span>malade ?</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Réponse primaire, réponse secondaire</h2>
+  <p>Lors d'une première rencontre, les rares lymphocytes B capables de reconnaître le microbe doivent être sélectionnés, se multiplier, puis produire des anticorps : cela prend une à deux semaines, pendant lesquelles le microbe prolifère et l'on tombe malade. Une partie de ces cellules devient ensuite des <strong>cellules mémoire</strong>, qui persistent des années.</p>
+  <p>À la rencontre suivante, ces cellules mémoire réagissent en quelques jours, produisent beaucoup plus d'anticorps, et le microbe est éliminé avant de causer des symptômes. Un vaccin provoque la réponse primaire avec un microbe inactivé, ou un morceau de microbe, sans la maladie. C'est ce qu'a observé Edward Jenner en 1796 avec la vaccine contre la variole.</p>
+  <p class="hint">Modèle schématique : croissance du microbe, réponse lymphocytaire retardée, puis mémoire. Échelles logarithmiques.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, day = 0, M = 0, B = 1, A = 0, mem = 1, hist = [], peak = 0, sick = false;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+function reset() { day = 0; M = 0; B = 1; A = 0; mem = 1; hist = []; peak = 0; sick = false; }
+$('rst').onclick = reset; $('inf').onclick = () => { M = Math.max(M, 10); peak = 0; sick = false; }; $('vac').onclick = () => { M = Math.max(M, 1e3); peak = 0; sick = false; hist.vac = true; vacc = 6; };
+let vacc = 0;
+reset();
+loop(dt => {
+  if (!W) return; for (let k = 0; k < 10; k++) { const h = dt / 10 * 4; day += h; const grow = vacc > 0 ? -.2 : 1.2; if (vacc > 0) vacc -= h;
+    M = Math.max(0, M + (grow * M - .002 * A * M) * h); if (M < 1) M = 0;
+    B += (M > 0 ? .45 * B * Math.min(1, M / 100 + (mem > 1 ? 1 : 0)) : -.05 * (B - mem)) * h; B = Math.max(1, Math.min(1e5, B));
+    A += (B * .5 - A * .08) * h; if (M === 0 && B > 50) mem = Math.max(mem, 300); }
+  peak = Math.max(peak, M); if (M > 1e6) sick = true;
+  hist.push([M, A]); if (hist.length > 500) hist.shift();
+  $('sM').textContent = peak ? fr(peak, 0) : '0'; $('sA').textContent = fr(A, 0); $('sS').textContent = sick ? 'oui' : 'non';
+  $('msg').innerHTML = M > 0 && mem > 1 ? 'Les cellules mémoire reconnaissent le microbe : <em>riposte rapide et massive</em>.' : M > 0 ? 'Première rencontre : le système immunitaire apprend, pendant que le microbe se multiplie.' : mem > 1 ? '<em>Mémoire acquise.</em> Provoquez une nouvelle infection.' : 'Patient jamais exposé.';
+  const gx = W * .08, gy = H * .9, gw = W * .86, gh = H * .8, Y = v => gy - Math.log10(1 + v) / 8 * gh;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); ctx.strokeStyle = 'rgba(243,234,219,.25)'; ctx.strokeRect(gx, gy - gh, gw, gh);
+  ctx.strokeStyle = 'rgba(255,107,87,.5)'; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(gx, Y(1e6)); ctx.lineTo(gx + gw, Y(1e6)); ctx.stroke(); ctx.setLineDash([]);
+  [[0, '#ff6b57'], [1, '#6cc3e0']].forEach(([j, c]) => { ctx.strokeStyle = c; ctx.lineWidth = 2; ctx.beginPath(); hist.forEach((p, i) => { const x = gx + gw * i / 500; i ? ctx.lineTo(x, Y(p[j])) : ctx.moveTo(x, Y(p[j])); }); ctx.stroke(); });
+  ctx.font = '11px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = '#ff6b57'; ctx.fillText('microbes', gx + 4, gy - gh + 14); ctx.fillStyle = '#6cc3e0'; ctx.fillText('anticorps', gx + 4, gy - gh + 28); ctx.fillStyle = 'rgba(255,107,87,.8)'; ctx.fillText('seuil des symptômes', gx + gw - 120, Y(1e6) - 4);
+});
+}
+</script>
+</body>
+</html>

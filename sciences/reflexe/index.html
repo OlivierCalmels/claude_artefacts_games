@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le réflexe du genou</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le réflexe du genou</h1>
+  <p class="sub">Le médecin tape sous le genou et la jambe se lève toute seule, avant même que vous ne le décidiez. Le cerveau n'y est pour rien. Comparez avec une réaction volontaire.</p>
+  <div class="board"><div class="fig" style="--ar:1.2"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button id="tap">Taper sous le genou</button><button class="ghost" id="vol">Réaction volontaire à un signal</button></div>
+  <div class="stats"><div class="st"><b id="sR">–</b><span>délai du réflexe</span></div><div class="st"><b id="sV">–</b><span>délai d'une réaction volontaire</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>L'arc réflexe</h2>
+  <p>Le coup de marteau étire brusquement le tendon et le muscle de la cuisse. Des capteurs dans le muscle envoient un signal par un neurone sensitif jusqu'à la moelle épinière. Là, sans passer par le cerveau, ce neurone active directement un neurone moteur qui fait contracter le même muscle : la jambe se lève. Le trajet complet ne prend qu'environ 30 à 50 millisecondes.</p>
+  <p>Une réaction volontaire, elle, doit remonter jusqu'au cerveau, être perçue, interprétée, décidée, puis redescendre : au moins 200 millisecondes. Ce réflexe sert au quotidien à garder la posture quand le genou plie brusquement. Les médecins le testent parce qu'un réflexe absent ou exagéré renseigne sur l'état des nerfs et de la moelle.</p>
+  <p class="hint">Vitesse de conduction des grosses fibres nerveuses : environ 60 à 80 m/s. Distance genou–moelle ≈ 1 m, aller et retour. Animation ralentie 15 fois.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, t = -1, mode = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+$('tap').onclick = () => { t = 0; mode = 0; }; $('vol').onclick = () => { t = 0; mode = 1; };
+loop(dt => {
+  if (!W) return; if (t >= 0) t += dt / 15; const Tr = .04, Tv = .22, T = mode ? Tv : Tr;
+  $('sR').textContent = '≈ 40 ms'; $('sV').textContent = '≈ 220 ms';
+  $('msg').innerHTML = t < 0 ? 'Choisissez une expérience.' : t < T ? (mode ? 'Le signal monte jusqu\'au cerveau, qui décide…' : 'Le signal file vers la moelle épinière et revient aussitôt.') : mode ? '<em>Réaction volontaire</em> : environ 220 ms, cinq fois plus long que le réflexe.' : '<em>Réflexe</em> : la jambe s\'est levée en 40 ms, sans intervention du cerveau.';
+  const kx = W * .3, ky = H * .55, sx = W * .78, sy = H * .55, bx = W * .78, by = H * .1, p = t < 0 ? -1 : Math.min(1, t / T), up = t >= T ? Math.min(1, (t - T) * 15 / .4) : 0;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = '#c9a07a'; ctx.lineWidth = 16; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(kx - W * .25, ky - 20); ctx.lineTo(kx, ky); ctx.stroke(); const la = .1 + up * .9; ctx.beginPath(); ctx.moveTo(kx, ky); ctx.lineTo(kx + Math.sin(la) * H * .35, ky + Math.cos(la) * H * .35); ctx.stroke();
+  ctx.fillStyle = '#5a5a5a'; ctx.fillRect(sx - 14, sy - 30, 28, 60); ctx.fillStyle = '#e0d0b0'; ctx.beginPath(); ctx.arc(sx, sy, 8, 0, 7); ctx.fill(); ctx.fillStyle = '#d9a0a0'; ctx.beginPath(); ctx.ellipse(bx, by + 10, 30, 22, 0, 0, 7); ctx.fill();
+  ctx.font = '11px Inter,sans-serif'; ctx.fillStyle = '#bfae98'; ctx.textAlign = 'center'; ctx.fillText('moelle épinière', sx, sy + 46); ctx.fillText('cerveau', bx, by + 46);
+  const path1 = [[kx - 20, ky - 14], [sx - 10, sy - 6]], path2 = [[sx - 10, sy + 6], [kx - 30, ky - 4]];
+  ctx.lineWidth = 2; ctx.strokeStyle = '#6cc3e0'; ctx.beginPath(); ctx.moveTo(...path1[0]); ctx.lineTo(...path1[1]); ctx.stroke(); ctx.strokeStyle = '#ff6b57'; ctx.beginPath(); ctx.moveTo(...path2[0]); ctx.lineTo(...path2[1]); ctx.stroke();
+  if (mode) { ctx.strokeStyle = '#e0b354'; ctx.beginPath(); ctx.moveTo(sx + 6, sy - 30); ctx.lineTo(bx + 4, by + 30); ctx.moveTo(bx - 4, by + 30); ctx.lineTo(sx - 6, sy - 30); ctx.stroke(); }
+  if (p >= 0 && p < 1) { const seq = mode ? [[path1[0], path1[1], .2], [[sx + 6, sy - 30], [bx + 4, by + 30], .2], [[bx, by + 10], [bx, by + 10], .3], [[bx - 4, by + 30], [sx - 6, sy - 30], .15], [path2[0], path2[1], .15]] : [[path1[0], path1[1], .5], [path2[0], path2[1], .5]];
+    let acc = 0; for (const [a, b, d] of seq) { if (p <= acc + d) { const u = (p - acc) / d; ctx.fillStyle = '#ffe680'; ctx.beginPath(); ctx.arc(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, 6, 0, 7); ctx.fill(); break; } acc += d; } }
+  if (t >= 0 && t < .005 && !mode) { ctx.fillStyle = '#9aa0a8'; ctx.fillRect(kx + 4, ky + 10, 30, 8); }
+  ctx.textAlign = 'left'; ctx.fillStyle = '#6cc3e0'; ctx.fillText('neurone sensitif', 8, 16); ctx.fillStyle = '#ff6b57'; ctx.fillText('neurone moteur', 8, 30);
+});
+}
+</script>
+</body>
+</html>

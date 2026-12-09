@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Qui peut donner son sang à qui ?</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Qui peut donner son sang à qui ?</h1>
+  <p class="sub">Choisissez le groupe du donneur et celui du receveur. Si le receveur possède des anticorps contre les marqueurs des globules reçus, ceux-ci s'agglutinent.</p>
+  <div class="board"><div class="fig" style="--ar:1.4"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><span class="label">Donneur</span><button data-d="O-">O−</button><button data-d="O+">O+</button><button class="on" data-d="A+">A+</button><button data-d="A-">A−</button><button data-d="B+">B+</button><button data-d="B-">B−</button><button data-d="AB+">AB+</button><button data-d="AB-">AB−</button></div>
+  <div class="ctl"><span class="label">Receveur</span><button data-r="O-">O−</button><button class="on" data-r="O+">O+</button><button data-r="A+">A+</button><button data-r="A-">A−</button><button data-r="B+">B+</button><button data-r="B-">B−</button><button data-r="AB+">AB+</button><button data-r="AB-">AB−</button></div>
+  <div class="note" id="msg"></div>
+  <h2>Des marqueurs et des anticorps</h2>
+  <p>La surface de nos globules rouges porte ou non deux marqueurs, A et B : on est du groupe A, B, AB (les deux) ou O (aucun). Le plasma, lui, contient naturellement des anticorps contre les marqueurs que l'on n'a pas : un sujet du groupe A a des anticorps anti-B. S'il reçoit des globules B, ses anticorps s'y fixent et les agglutinent en amas qui bouchent les vaisseaux et se détruisent : c'est un accident transfusionnel grave.</p>
+  <p>Un troisième marqueur, le facteur Rhésus (D), ajoute le + ou le −. Les globules O− ne portent aucun de ces marqueurs : ils peuvent être donnés à presque tout le monde, d'où le nom de « donneur universel ». À l'inverse, les AB+ peuvent recevoir de tous les groupes. Karl Landsteiner a découvert les groupes A, B et O en 1901.</p>
+  <p class="hint">Compatibilité des globules rouges uniquement (transfusion de concentrés). En pratique, on transfuse en priorité du sang du même groupe, après des tests de compatibilité.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, don = 'A+', rec = 'O+', t = 0, cells = [];
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const ag = g => ({A: g.includes('A'), B: g.includes('B'), D: g.includes('+')});
+const ok = (d, r) => { const a = ag(d), b = ag(r); return !(a.A && !b.A) && !(a.B && !b.B) && !(a.D && !b.D); };
+function init() { cells = []; for (let i = 0; i < 40; i++) cells.push({x: R.rand(), y: R.rand(), vx: (R.rand() - .5) * .1, vy: (R.rand() - .5) * .1, cl: -1}); t = 0;
+  const a = ag(don), b = ag(rec), why = []; if (a.A && !b.A) why.push('anti-A'); if (a.B && !b.B) why.push('anti-B'); if (a.D && !b.D) why.push('anti-D (Rhésus)');
+  $('msg').innerHTML = ok(don, rec) ? `<em>Compatible</em> : le receveur ${rec} n'a aucun anticorps contre les globules ${don}.` : `<em>Incompatible</em> : le receveur ${rec} possède des anticorps ${why.join(' et ')} ; les globules ${don} s'agglutinent.`; }
+document.querySelectorAll('[data-d]').forEach(b => b.addEventListener('click', () => { document.querySelectorAll('[data-d]').forEach(x => x.classList.toggle('on', x === b)); don = b.dataset.d; init(); }));
+document.querySelectorAll('[data-r]').forEach(b => b.addEventListener('click', () => { document.querySelectorAll('[data-r]').forEach(x => x.classList.toggle('on', x === b)); rec = b.dataset.r; init(); }));
+init();
+loop(dt => {
+  if (!W) return; t += dt; const bad = !ok(don, rec), a = ag(don);
+  ctx.fillStyle = '#e8d8c0'; ctx.fillRect(0, 0, W, H);
+  if (bad && t > 1) { const cent = [[.3, .35], [.7, .4], [.45, .7], [.75, .75]]; cells.forEach((c, i) => { const k = cent[i % 4]; c.x += (k[0] - c.x) * dt * .6 + (R.rand() - .5) * .003; c.y += (k[1] - c.y) * dt * .6 + (R.rand() - .5) * .003; }); }
+  else cells.forEach(c => { c.x += c.vx * dt; c.y += c.vy * dt; if (c.x < .03 || c.x > .97) c.vx *= -1; if (c.y < .05 || c.y > .95) c.vy *= -1; });
+  cells.forEach(c => { const x = c.x * W, y = c.y * H, r = Math.min(W, H) * .035; ctx.fillStyle = '#c03030'; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.fillStyle = '#a02020'; ctx.beginPath(); ctx.arc(x, y, r * .45, 0, 7); ctx.fill();
+    ctx.font = '600 9px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#ffe680'; const m = (a.A ? 'A' : '') + (a.B ? 'B' : '') + (a.D ? 'D' : ''); if (m) ctx.fillText(m, x, y - r - 2); });
+  if (bad && t > .5) { ctx.strokeStyle = '#3a6aa0'; ctx.lineWidth = 1.5; for (let i = 0; i < 30; i++) { const c = cells[i], d = cells[(i + 4) % 40]; if (Math.hypot(c.x - d.x, c.y - d.y) < .15) { ctx.beginPath(); ctx.moveTo(c.x * W, c.y * H); ctx.lineTo(d.x * W, d.y * H); ctx.stroke(); } } }
+  ctx.fillStyle = '#3a2a1c'; ctx.font = '600 12px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText('globules ' + don + ' dans le plasma ' + rec, 8, 18); if (bad) { ctx.fillStyle = '#3a6aa0'; ctx.fillText('traits bleus : anticorps', 8, 34); }
+});
+}
+</script>
+</body>
+</html>

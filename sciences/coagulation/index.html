@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Comment une plaie s'arrête de saigner</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Comment une plaie s'arrête de saigner</h1>
+  <p class="sub">Un vaisseau se rompt : les plaquettes s'y collent, puis un filet de fibrine consolide le bouchon. Comparez avec un anticoagulant ou une hémophilie.</p>
+  <div class="board"><div class="fig" style="--ar:1.5"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="on" data-m="0">Normal</button><button data-m="1">Sous anticoagulant</button><button data-m="2">Hémophilie</button></div>
+  <div class="ctl"><button id="cut">Blesser le vaisseau</button></div>
+  <div class="stats"><div class="st"><b id="sT">–</b><span>temps de saignement</span></div><div class="st"><b id="sP">–</b><span>plaquettes au bouchon</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Clou plaquettaire et filet de fibrine</h2>
+  <p>Dès qu'un vaisseau se rompt, il se contracte. Les <strong>plaquettes</strong>, de petits fragments de cellules qui circulent dans le sang, se collent aux fibres exposées de la paroi et s'agglutinent entre elles : en quelques minutes, elles forment un premier bouchon, fragile. Puis une cascade de réactions entre une dizaine de protéines, les facteurs de coagulation, transforme le fibrinogène en <strong>fibrine</strong>, un filet qui emprisonne plaquettes et globules et solidifie le caillot.</p>
+  <p>Un anticoagulant ralentit cette cascade, pour éviter les caillots dans les vaisseaux (phlébite, AVC) : on saigne plus longtemps. Dans l'hémophilie, un facteur de la cascade manque (le facteur VIII ou IX) : le bouchon plaquettaire se forme, mais n'est pas consolidé, et le saignement reprend.</p>
+  <p class="hint">Animation schématique d'une petite plaie. Temps de saignement normal : quelques minutes.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, m = 0, cut = false, t = 0, parts = [], stuck = 0, fib = 0, stopped = -1;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+seg('[data-m]', b => { m = +b.dataset.m; cut = false; });
+$('cut').onclick = () => { cut = true; t = 0; stuck = 0; fib = 0; stopped = -1; parts.forEach(p => p.st = false); };
+for (let i = 0; i < 160; i++) parts.push({x: R.rand(), y: .3 + R.rand() * .4, pl: i % 4 === 0, st: false, vx: 0, vy: 0});
+loop(dt => {
+  if (!W) return; if (cut) t += dt; const holeX = .5, hw = .06, rate = m === 1 ? .35 : 1;
+  if (cut && stopped < 0) { fib = Math.min(1, fib + dt * (m === 2 ? .02 : m === 1 ? .05 : .12) * (stuck > 12 ? 1 : 0)); }
+  const plug = Math.min(1, stuck / 18), seal = plug * (m === 2 ? .5 + fib * .5 : .3 + fib * .7);
+  if (cut && stopped < 0 && seal > .95) stopped = t;
+  if (m === 2 && cut && stopped < 0 && t > 14) { stuck = Math.max(0, stuck - dt * 3); }
+  parts.forEach(p => { if (p.st) return; p.x += dt * .12; if (p.x > 1) { p.x = 0; p.y = .3 + R.rand() * .4; p.vy = 0; }
+    if (cut && Math.abs(p.x - holeX) < hw && p.y > .6) { if (p.pl && R.rand() < dt * 3 * rate && stuck < 40) { p.st = true; stuck++; p.y = .7 + R.rand() * .04; p.x = holeX + (R.rand() - .5) * hw * 1.6; } else if (seal < .95) p.vy += dt * .8 * (1 - seal); }
+    p.y += p.vy * dt; if (p.y > 1.05) { p.y = .35 + R.rand() * .3; p.vy = 0; p.x = 0; } });
+  $('sT').textContent = stopped >= 0 ? fr(stopped * 20 / 60, 1) + ' min' : cut ? fr(t * 20 / 60, 1) + ' min…' : '–'; $('sP').textContent = Math.round(stuck);
+  $('msg').innerHTML = !cut ? 'Blessez le vaisseau.' : stopped >= 0 ? `<em>Le saignement s\'est arrêté</em> en environ ${fr(stopped * 20 / 60, 0)} minutes.` : m === 2 && t > 14 ? '<em>Le bouchon se défait</em> : sans fibrine pour le consolider, le saignement reprend.' : 'Les plaquettes s\'agglutinent sur la brèche…';
+  const top = H * .3, bot = H * .7; ctx.fillStyle = '#e8c8b0'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#b03030'; ctx.fillRect(0, top, W, bot - top);
+  ctx.fillStyle = '#e0a0a0'; ctx.fillRect(0, top - 8, W, 8); ctx.fillRect(0, bot, W * (holeX - hw), 8); ctx.fillRect(W * (holeX + hw), bot, W, 8); if (!cut) ctx.fillRect(W * (holeX - hw), bot, W * 2 * hw, 8);
+  parts.forEach(p => { const x = p.x * W, y = p.y * H; if (p.pl) { ctx.fillStyle = p.st ? '#ffe680' : '#f0d070'; ctx.beginPath(); ctx.arc(x, y, p.st ? 4 : 2.5, 0, 7); ctx.fill(); } else { ctx.fillStyle = '#801818'; ctx.beginPath(); ctx.ellipse(x, y, 5, 3, 0, 0, 7); ctx.fill(); } });
+  if (fib > 0) { ctx.strokeStyle = `rgba(240,240,220,${fib * .9})`; ctx.lineWidth = 1; for (let k = 0; k < 14; k++) { ctx.beginPath(); ctx.moveTo(W * (holeX - hw * 1.2) + k * 3, bot - 10); ctx.lineTo(W * (holeX + hw * 1.2) - k * 2, bot + 10 + (k % 3) * 2); ctx.stroke(); } }
+  ctx.fillStyle = '#3a2a1c'; ctx.font = '11px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText('jaune : plaquettes · filaments blancs : fibrine', 8, 16);
+});
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pourquoi prendre un médicament à heures régulières</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Pourquoi prendre un médicament à heures régulières</h1>
+  <p class="sub">Un comprimé fait monter la concentration du médicament dans le sang, puis le foie et les reins l'éliminent peu à peu. Réglez l'intervalle entre les prises.</p>
+  <div class="board"><div class="fig" style="--ar:1.5"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Intervalle entre les prises <input type="range" id="i" min="2" max="12" step="1" value="6"><b id="iv"></b></label></div>
+  <div class="ctl"><label class="row">Demi-vie du médicament <input type="range" id="h" min="1" max="24" step="0.5" value="4"><b id="hv"></b></label></div>
+  <div class="ctl"><button id="go">Commencer le traitement</button></div>
+  <div class="stats"><div class="st"><b id="sT">–</b><span>temps dans la zone efficace</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Demi-vie et accumulation</h2>
+  <p>L'organisme élimine la plupart des médicaments à un rythme proportionnel à leur concentration : au bout d'une <strong>demi-vie</strong>, il en reste la moitié ; au bout de deux, le quart. Pour rester dans la zone où le médicament agit sans être toxique, on répète les prises à un intervalle adapté à cette demi-vie.</p>
+  <p>Si l'intervalle est trop long, la concentration retombe sous la zone efficace entre deux prises. S'il est trop court par rapport à la demi-vie, le médicament s'accumule, prise après prise, et peut dépasser la zone de sécurité. C'est pourquoi chaque médicament a sa posologie, son intervalle minimal entre deux prises et sa dose maximale par jour : il faut toujours suivre la notice ou l'avis du médecin ou du pharmacien.</p>
+  <p class="hint">Modèle pharmacocinétique à un compartiment, absorption rapide. Médicament fictif, unités relatives : illustration du principe, pas une posologie.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, run = false, t = 0, C = 0, hist = [], last = -99, inZ = 0, tot = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+$('go').onclick = () => { run = true; t = 0; C = 0; hist = []; last = -99; inZ = 0; tot = 0; };
+loop(dt => {
+  if (!W) return; const iv = +$('i').value, hl = +$('h').value; $('iv').textContent = iv + ' h'; $('hv').textContent = fr(hl, 1) + ' h';
+  if (run && t < 72) { for (let k = 0; k < 20; k++) { const h = dt * 6 / 20; t += h; if (t - last >= iv) { last = t; C += 1; } C *= Math.exp(-Math.LN2 / hl * h); tot += h; if (C > .35 && C < 2.2) inZ += h; } hist.push([t, C]); }
+  $('sT').textContent = tot ? fr(inZ / tot * 100, 0) + ' %' : '–';
+  const mx = hist.length ? Math.max(...hist.map(p => p[1])) : 0, mn = hist.filter(p => p[0] > 24).length ? Math.min(...hist.filter(p => p[0] > 24).map(p => p[1])) : 1;
+  $('msg').innerHTML = !run ? 'Lancez le traitement.' : mx > 2.2 ? '<em>Accumulation</em> : la concentration dépasse la zone de sécurité. Les prises sont trop rapprochées pour cette demi-vie.' : t > 24 && mn < .35 ? '<em>Trous thérapeutiques</em> : entre deux prises, la concentration retombe sous la zone efficace.' : t > 24 ? '<em>Bon rythme</em> : la concentration reste dans la zone efficace.' : 'Les premières prises…';
+  const gx = W * .08, gy = H * .9, gw = W * .86, gh = H * .8, X = tt => gx + tt / 72 * gw, Y = c => gy - Math.min(1, c / 3) * gh;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = 'rgba(143,209,138,.13)'; ctx.fillRect(gx, Y(2.2), gw, Y(.35) - Y(2.2)); ctx.fillStyle = 'rgba(255,107,87,.12)'; ctx.fillRect(gx, gy - gh, gw, Y(2.2) - gy + gh);
+  ctx.strokeStyle = '#e0b354'; ctx.lineWidth = 2; ctx.beginPath(); hist.forEach(([tt, c], i) => i ? ctx.lineTo(X(tt), Y(c)) : ctx.moveTo(X(tt), Y(c))); ctx.stroke();
+  ctx.fillStyle = '#bfae98'; ctx.font = '10px Inter,sans-serif'; ctx.textAlign = 'center'; [0, 24, 48, 72].forEach(h => ctx.fillText(h + ' h', X(h), gy + 12)); ctx.textAlign = 'left'; ctx.fillStyle = '#8fd18a'; ctx.fillText('zone efficace', gx + 4, Y(2.2) + 12); ctx.fillStyle = '#ff6b57'; ctx.fillText('zone à éviter', gx + 4, gy - gh + 12);
+});
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pourquoi la tension monte avec l'âge</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Pourquoi la tension monte avec l'âge</h1>
+  <p class="sub">Les artères sont élastiques : elles se gonflent à chaque battement et rendent le sang ensuite. Rigidifiez-les et regardez la courbe de pression.</p>
+  <div class="board"><div class="fig" style="--ar:1.5"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Élasticité des artères <input type="range" id="c" min="0.3" max="2" step="0.05" value="1.4"><b id="cvv"></b></label></div>
+  <div class="ctl"><label class="row">Résistance des petits vaisseaux <input type="range" id="r" min="0.6" max="1.6" step="0.05" value="1"><b id="rv"></b></label></div>
+  <div class="stats"><div class="st"><b id="sT">–</b><span>tension mesurée</span></div><div class="st"><b id="sP">–</b><span>pression pulsée</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Le réservoir élastique</h2>
+  <p>Le cœur n'éjecte le sang que pendant un tiers du cycle. Les grosses artères, élastiques, se dilatent pour stocker une partie de ce sang, puis se rétractent pendant la diastole et continuent de le pousser : le débit devient presque continu dans les petits vaisseaux. Les physiologistes appellent cela l'effet <em>Windkessel</em>, du nom des réservoirs d'air des pompes à incendie.</p>
+  <p>Deux chiffres résument la courbe : la pression maximale (systolique) et minimale (diastolique), en centimètres de mercure, comme « 12/8 ». Avec l'âge, les artères se rigidifient : elles n'amortissent plus le coup de piston, la pression maximale monte et la minimale baisse. Si les petits vaisseaux résistent davantage, c'est toute la courbe qui monte : c'est l'hypertension.</p>
+  <p class="hint">Modèle de Windkessel à deux éléments (compliance et résistance), avec un débit cardiaque fixe de 5 L/min à 70 battements par minute. Valeurs en cmHg (1 cmHg = 10 mmHg).</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, t = 0, P = 90, hist = [], mx = 0, mn = 999, mxS = 120, mnS = 80, beatT = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+loop(dt => {
+  if (!W) return; const C = +$('c').value, Rr = +$('r').value; $('cvv').textContent = C > 1.2 ? 'souples (jeune)' : C > .7 ? 'moyennes' : 'rigides (âgé)'; $('rv').textContent = Rr < .9 ? 'faible' : Rr > 1.2 ? 'forte' : 'normale';
+  for (let k = 0; k < 20; k++) { const h = dt / 20; t += h; const T = 60 / 70, ph = (t % T) / T, Q = ph < .33 ? 70 / (.33 * T) * Math.PI / 2 * Math.sin(ph / .33 * Math.PI) : 0; P += (Q - P / (Rr * 1.1)) / C * h;
+    if (ph < .02 && beatT > .5) { mxS = mx; mnS = mn; mx = 0; mn = 999; beatT = 0; } beatT += h; mx = Math.max(mx, P); mn = Math.min(mn, P); }
+  hist.push(P); if (hist.length > 360) hist.shift();
+  $('sT').textContent = fr(mxS / 10, 0) + '/' + fr(mnS / 10, 0); $('sP').textContent = fr(mxS - mnS, 0) + ' mmHg';
+  $('msg').innerHTML = mxS > 140 ? `<em>Hypertension</em> : ${fr(mxS / 10, 0)}/${fr(mnS / 10, 0)}. ${C < .8 ? 'Les artères rigides n\'amortissent plus chaque battement.' : 'Les petits vaisseaux résistent trop.'}` : `Tension de ${fr(mxS / 10, 0)}/${fr(mnS / 10, 0)} : ${mxS - mnS > 60 ? 'écart important entre maxima et minima.' : 'normale.'}`;
+  const gx = W * .08, gy = H * .9, gw = W * .86, gh = H * .78, Y = p => gy - (p - 40) / 160 * gh;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); ctx.strokeStyle = 'rgba(243,234,219,.2)'; ctx.lineWidth = 1; [80, 120, 140].forEach(p => { ctx.beginPath(); ctx.moveTo(gx, Y(p)); ctx.lineTo(gx + gw, Y(p)); ctx.stroke(); ctx.fillStyle = '#bfae98'; ctx.font = '10px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText(p + ' mmHg', gx + 2, Y(p) - 2); });
+  ctx.strokeStyle = '#ff6b57'; ctx.lineWidth = 2.5; ctx.beginPath(); hist.forEach((p, i) => { const x = gx + gw * i / 360; i ? ctx.lineTo(x, Y(p)) : ctx.moveTo(x, Y(p)); }); ctx.stroke();
+  const ax = W * .82, ay = H * .2, ar = 10 + (P - 60) / 8 * (C * .6); ctx.strokeStyle = '#c04040'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(ax, ay, Math.max(6, ar), 0, 7); ctx.stroke(); ctx.fillStyle = '#bfae98'; ctx.textAlign = 'center'; ctx.font = '10px Inter,sans-serif'; ctx.fillText('artère', ax, ay + 34);
+});
+}
+</script>
+</body>
+</html>
