@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pourquoi le savon et 30 secondes</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Pourquoi le savon et 30 secondes</h1>
+  <p class="sub">L'eau seule rince la saleté mais glisse sur la graisse où se cachent les microbes. Le savon brise la graisse, et même l'enveloppe de certains virus. Lavez-vous les mains.</p>
+  <div class="board"><div class="fig" style="--ar:1.4"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="on" data-s="1">Eau et savon</button><button data-s="0">Eau seule</button></div>
+  <div class="ctl"><button id="go">Se laver les mains</button><button class="ghost" id="rst">Mains sales</button></div>
+  <div class="stats"><div class="st"><b id="sT">–</b><span>durée</span></div><div class="st"><b id="sR">–</b><span>microbes restants</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Des molécules à deux têtes</h2>
+  <p>Une molécule de savon a une tête qui aime l'eau et une longue queue qui aime la graisse. Les queues se plantent dans les gouttelettes de graisse et dans la membrane grasse qui entoure de nombreux virus (grippe, coronavirus), les déchirent, et les enferment dans de petites sphères, les <strong>micelles</strong>, que l'eau emporte. L'eau seule glisse sur la graisse et laisse une bonne partie des microbes en place.</p>
+  <p>Il faut un peu de temps et de frottement pour que le savon atteigne tous les recoins, entre les doigts, sous les ongles, sur le dos des mains : d'où la recommandation de frotter au moins 20 à 30 secondes. Le médecin Ignace Semmelweis a montré dès 1847 que le lavage des mains des médecins réduisait de façon spectaculaire les morts après l'accouchement.</p>
+  <p class="hint">Animation schématique. Réductions approximatives : eau seule, environ 50 à 80 % ; eau et savon pendant 30 s, plus de 99 %.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, soap = 1, run = false, t = 0, germs = [];
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+function reset() { germs = []; for (let i = 0; i < 120; i++) germs.push({x: .15 + R.rand() * .7, y: .25 + R.rand() * .5, hid: R.rand() < .3, a: 1, vy: 0}); t = 0; run = false; }
+seg('[data-s]', b => { soap = +b.dataset.s; reset(); }); $('rst').onclick = reset; $('go').onclick = () => { reset(); run = true; };
+reset();
+loop(dt => {
+  if (!W) return; if (run) { t += dt * 3; if (t > 30) run = false; }
+  germs.forEach(g => { if (!run && g.vy === 0) return; const k = soap ? (g.hid ? .1 : .3) : (g.hid ? .005 : .05); if (g.a === 1 && R.rand() < dt * 3 * k) g.a = .99; if (g.a < 1) { g.vy += dt * .5; g.y += g.vy * dt; g.a -= dt; } });
+  const left = germs.filter(g => g.a > 0 && g.y < .95).length; $('sT').textContent = fr(Math.min(30, t), 0) + ' s'; $('sR').textContent = fr(left / 120 * 100, 0) + ' %';
+  $('msg').innerHTML = !run && t === 0 ? 'Mains sales : les microbes se cachent dans le gras de la peau.' : run ? 'On frotte…' : soap ? `Après 30 secondes avec du savon : <em>${fr(left / 120 * 100, 0)} %</em> des microbes restent.` : `Eau seule : <em>${fr(left / 120 * 100, 0)} %</em> des microbes restent, cachés dans la graisse.`;
+  const cx = W / 2, cy = H * .5; ctx.fillStyle = '#d8e4ec'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#e0b090'; ctx.save(); ctx.translate(cx, cy); ctx.rotate(run ? Math.sin(t * 6) * .05 : 0); ctx.beginPath(); ctx.ellipse(0, 0, W * .32, H * .26, 0, 0, 7); ctx.fill(); for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.ellipse(-W * .2 + k * W * .12, -H * .28, W * .04, H * .13, 0, 0, 7); ctx.fill(); } ctx.restore();
+  if (run && soap) { ctx.fillStyle = 'rgba(255,255,255,.7)'; for (let k = 0; k < 40; k++) { ctx.beginPath(); ctx.arc(cx + Math.sin(k * 3.1 + t) * W * .28, cy + Math.cos(k * 2.3 + t * 1.3) * H * .22, 5 + (k % 3) * 3, 0, 7); ctx.fill(); } }
+  if (run) { ctx.strokeStyle = 'rgba(80,140,200,.5)'; ctx.lineWidth = 3; for (let k = 0; k < 8; k++) { const x = cx - W * .2 + k * W * .06; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + Math.sin(t * 5 + k) * 3, H * .2); ctx.stroke(); } }
+  germs.forEach(g => { if (g.a <= 0 || g.y > .98) return; ctx.globalAlpha = Math.max(0, g.a); ctx.fillStyle = g.hid ? '#7a9a30' : '#a0c040'; ctx.beginPath(); ctx.arc(g.x * W, g.y * H, 3.5, 0, 7); ctx.fill(); if (g.hid) { ctx.strokeStyle = 'rgba(220,190,80,.8)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(g.x * W, g.y * H, 6, 0, 7); ctx.stroke(); } }); ctx.globalAlpha = 1;
+  ctx.fillStyle = '#3a2a1c'; ctx.font = '11px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText('cercle jaune : microbe protégé par la graisse', 8, 16);
+});
+}
+</script>
+</body>
+</html>

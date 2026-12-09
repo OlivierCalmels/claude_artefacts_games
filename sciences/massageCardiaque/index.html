@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le bon rythme du massage cardiaque</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le bon rythme du massage cardiaque</h1>
+  <p class="sub">Le massage cardiaque doit être fait à 100 à 120 compressions par minute. C'est plus rapide qu'on ne croit. Tapotez le bouton au rythme qui vous semble juste.</p>
+  <div class="board"><div class="fig" style="--ar:1.6"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button id="tap" style="min-height:64px;font-size:18px;flex:1">Appuyer</button></div>
+  <div class="ctl"><button class="ghost" id="metro">Métronome à 110</button></div>
+  <div class="stats"><div class="st"><b id="sR">–</b><span>votre rythme</span></div><div class="st"><b id="sG">–</b><span>appuis dans la bonne plage</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Pousser fort et vite</h2>
+  <p>Lors d'un arrêt cardiaque, le cerveau ne reçoit plus d'oxygène et commence à souffrir au bout de trois minutes. Le massage remplace la pompe : en écrasant le thorax de 5 à 6 cm, on chasse le sang du cœur ; en relâchant complètement, on le laisse se remplir. Il faut aller vite, <strong>100 à 120 fois par minute</strong>, sans s'arrêter, et changer de sauveteur toutes les deux minutes si possible, car c'est épuisant.</p>
+  <p>Le refrain de <em>Stayin' Alive</em> des Bee Gees (environ 104 battements par minute) est souvent utilisé pour s'en souvenir. Appeler le 15 ou le 112, masser, défibriller : chaque minute sans massage fait perdre environ 10 % de chances de survie.</p>
+  <p class="hint">Rythme calculé sur vos derniers appuis. Pour apprendre les gestes, rien ne remplace une formation aux premiers secours.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, taps = [], press = 0, metro = false, mt = 0, good = 0, tot = 0, beat = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const hit = () => { const n = performance.now(); taps.push(n); taps = taps.filter(x => n - x < 6000); press = 1; if (taps.length > 2) { const r = rate(); tot++; if (r >= 100 && r <= 120) good++; } };
+const rate = () => { if (taps.length < 3) return 0; const d = (taps[taps.length - 1] - taps[Math.max(0, taps.length - 7)]) / (Math.min(6, taps.length - 1)); return 60000 / d; };
+$('tap').addEventListener('pointerdown', e => { e.preventDefault(); hit(); }); $('metro').onclick = () => { metro = !metro; $('metro').textContent = metro ? 'Couper le métronome' : 'Métronome à 110'; };
+loop(dt => {
+  if (!W) return; press = Math.max(0, press - dt * 6); const r = rate(), idle = taps.length && performance.now() - taps[taps.length - 1] > 1500;
+  if (metro) { mt += dt; if (mt > 60 / 110) { mt -= 60 / 110; beat = 1; } } beat = Math.max(0, beat - dt * 6);
+  $('sR').textContent = r && !idle ? fr(r, 0) + ' /min' : '–'; $('sG').textContent = tot ? fr(good / tot * 100, 0) + ' %' : '–';
+  $('msg').innerHTML = !taps.length ? 'Appuyez régulièrement sur le bouton.' : idle ? 'Ne vous arrêtez pas : chaque interruption fait chuter la circulation.' : r < 100 ? `<em>Trop lent</em> (${fr(r, 0)}/min) : accélérez.` : r > 120 ? `<em>Trop rapide</em> (${fr(r, 0)}/min) : le cœur n'a pas le temps de se remplir.` : `<em>Bon rythme</em> : ${fr(r, 0)} compressions par minute.`;
+  const cx = W / 2, cy = H * .55, d = press * 14;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#c9a07a'; ctx.beginPath(); ctx.ellipse(cx, cy + d * .5, W * .28, H * .18 - d * .4, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#d9b090'; ctx.fillRect(cx - 24, cy - H * .38 + d, 48, H * .3); ctx.fillStyle = '#c9a07a'; ctx.beginPath(); ctx.ellipse(cx, cy - H * .08 + d, 26, 12, 0, 0, 7); ctx.fill();
+  if (metro) { ctx.fillStyle = `rgba(224,179,84,${.3 + beat * .7})`; ctx.beginPath(); ctx.arc(W * .88, H * .15, 10 + beat * 6, 0, 7); ctx.fill(); }
+  const gx = W * .06, gw = W * .88, gy = H * .9; ctx.fillStyle = '#2a2420'; ctx.fillRect(gx, gy, gw, 10); const X = v => gx + Math.max(0, Math.min(1, (v - 60) / 100)) * gw; ctx.fillStyle = 'rgba(143,209,138,.5)'; ctx.fillRect(X(100), gy, X(120) - X(100), 10); if (r && !idle) { ctx.fillStyle = '#ff6b57'; ctx.fillRect(X(r) - 2, gy - 4, 4, 18); }
+  ctx.fillStyle = '#bfae98'; ctx.font = '10px Inter,sans-serif'; ctx.textAlign = 'center'; [60, 100, 120, 160].forEach(v => ctx.fillText(v, X(v), gy - 6));
+});
+}
+</script>
+</body>
+</html>

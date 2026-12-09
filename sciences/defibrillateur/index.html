@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le défibrillateur</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le défibrillateur</h1>
+  <p class="sub">Un cœur en fibrillation ne pompe plus : ses fibres se contractent n'importe comment. Un choc électrique les remet toutes à zéro en même temps. Mais chaque minute compte.</p>
+  <div class="board"><div class="fig" style="--ar:1.8"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button id="arr">Arrêt cardiaque</button><button class="ghost" id="shock">Choc</button><button class="ghost" id="cpr">Massage cardiaque</button></div>
+  <div class="stats"><div class="st"><b id="sT">–</b><span>depuis l'arrêt</span></div><div class="st"><b id="sC">–</b><span>chance de succès du choc</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Remettre le chef d'orchestre à zéro</h2>
+  <p>Normalement, chaque battement part d'un petit groupe de cellules, le nœud sinusal, et se propage dans tout le cœur de façon coordonnée. En <strong>fibrillation ventriculaire</strong>, les ventricules sont parcourus de vagues électriques désordonnées : le cœur tremble sans pomper, la circulation s'arrête. Le choc d'un défibrillateur dépolarise toutes les cellules à la fois ; le nœud sinusal peut alors reprendre la main.</p>
+  <p>Les chances de succès diminuent d'environ 10 % par minute sans rien faire. Le massage cardiaque ralentit fortement cette perte en faisant circuler un peu de sang oxygéné. D'où la règle : appeler les secours (le 15 ou le 112), masser, et utiliser au plus vite un défibrillateur automatique, qui analyse lui-même le rythme et ne délivre un choc que s'il est utile.</p>
+  <p class="hint">Probabilités illustratives tirées des ordres de grandeur publiés. Le temps est accéléré : 1 seconde ≈ 10 secondes.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, st = 0, ta = 0, cpr = false, x = 0, trace = [], loss = 0, last = '';
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+$('arr').onclick = () => { st = 1; ta = 0; loss = 0; cpr = false; last = ''; }; $('cpr').onclick = () => { if (st === 1) cpr = !cpr; };
+$('shock').onclick = () => { if (st !== 1) { last = st === 0 ? 'Le défibrillateur automatique refuse : le rythme est normal.' : ''; return; } const p = Math.max(.02, .9 - loss); if (R.rand() < p) { st = 2; last = 'Choc délivré : <em>le rythme normal repart</em>.'; } else last = 'Choc délivré, mais la fibrillation persiste. Continuez le massage et recommencez.'; };
+loop(dt => {
+  if (!W) return; if (st === 1) { ta += dt * 10; loss += dt * 10 / 60 * (cpr ? .03 : .1); } const p = st === 1 ? Math.max(.02, .9 - loss) : 0;
+  $('sT').textContent = st === 1 ? fr(ta / 60, 1) + ' min' : '–'; $('sC').textContent = st === 1 ? fr(p * 100, 0) + ' %' : '–';
+  $('msg').innerHTML = last || (st === 1 ? (cpr ? 'Massage en cours : la perte de chances est ralentie.' : '<em>Fibrillation</em> : le cœur ne pompe plus. Massez, et choquez vite !') : st === 2 ? 'Rythme normal.' : 'Rythme cardiaque normal.');
+  x += dt * 180; const y = (() => { if (st === 1) return Math.sin(x * .09) * 18 + Math.sin(x * .23 + 1) * 12 + Math.sin(x * .05) * 8 + (cpr ? Math.sin(x * .12) * 10 : 0); const ph = (x % 140) / 140; return ph < .05 ? -6 : ph < .08 ? 0 : ph < .1 ? 8 : ph < .12 ? -60 : ph < .14 ? 18 : ph < .3 ? 0 : ph < .4 ? -12 * Math.sin((ph - .3) / .1 * Math.PI) : 0; })();
+  trace.push(y); if (trace.length > Math.floor(W)) trace.shift();
+  ctx.fillStyle = '#08140c'; ctx.fillRect(0, 0, W, H); ctx.strokeStyle = 'rgba(80,200,120,.12)'; for (let k = 0; k < W; k += 20) { ctx.beginPath(); ctx.moveTo(k, 0); ctx.lineTo(k, H); ctx.stroke(); } for (let k = 0; k < H; k += 20) { ctx.beginPath(); ctx.moveTo(0, k); ctx.lineTo(W, k); ctx.stroke(); }
+  ctx.strokeStyle = '#5cf08a'; ctx.lineWidth = 2; ctx.beginPath(); trace.forEach((v, i) => { const yy = H / 2 + v * H / 200; i ? ctx.lineTo(i, yy) : ctx.moveTo(i, yy); }); ctx.stroke();
+  ctx.fillStyle = '#5cf08a'; ctx.font = '600 13px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText(st === 1 ? 'FIBRILLATION VENTRICULAIRE' : '70 bpm', 10, 20);
+});
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La croûte dorée : la réaction de Maillard</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La croûte dorée : la réaction de Maillard</h1>
+  <p class="sub">Une viande bouillie reste grise, une viande saisie devient brune et parfumée. Tout dépend de la température de surface. Réglez le feu.</p>
+  <div class="board"><div class="fig" style="--ar:1.5"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="on" data-m="0">À la poêle</button><button data-m="1">À l'eau bouillante</button></div>
+  <div class="ctl"><label class="row">Température de la poêle <input type="range" id="t" min="100" max="260" step="5" value="180"><b id="tv"></b></label></div>
+  <div class="ctl"><label class="row">Surface de la viande <input type="range" id="w" min="0" max="1" step="1" value="0"><b id="wv"></b></label></div>
+  <div class="ctl"><button id="go">Cuire 3 minutes</button></div>
+  <div class="stats"><div class="st"><b id="sT">–</b><span>température de la surface</span></div><div class="st"><b id="sB">–</b><span>brunissement</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Sucres et protéines</h2>
+  <p>Au-dessus d'environ 140 °C, les sucres et les acides aminés de la viande réagissent entre eux et forment des centaines de molécules brunes et aromatiques : c'est la <strong>réaction de Maillard</strong>, décrite par le chimiste Louis-Camille Maillard en 1912. C'est elle qui donne le goût de la croûte du pain, du café torréfié, des frites et de la viande grillée.</p>
+  <p>Tant qu'il y a de l'eau en surface, la température y reste bloquée à 100 °C : la viande bout au lieu de griller. D'où les conseils des cuisiniers : sécher la viande, ne pas surcharger la poêle (sinon l'eau rendue ne s'évapore pas), et bien chauffer. Au-delà de 200 °C environ, la surface commence à carboniser et devient amère.</p>
+  <p class="hint">Vitesse de brunissement modélisée par une loi d'Arrhenius au-dessus de 120 °C, carbonisation au-delà de 210 °C.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, mode = 0, br = 0, burn = 0, tc = 0, run = false, wet = 0, Ts = 20;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+seg('[data-m]', b => { mode = +b.dataset.m; br = burn = tc = 0; run = false; });
+$('go').onclick = () => { br = burn = tc = 0; run = true; wet = +$('w').value ? 1 : .15; Ts = 20; };
+loop(dt => {
+  if (!W) return; const Tp = mode ? 100 : +$('t').value; $('tv').textContent = Tp + ' °C'; $('wv').textContent = +$('w').value ? 'mouillée' : 'bien séchée';
+  if (run) { tc += dt * 12; const target = wet > 0 ? Math.min(100, Tp * .85) : Tp * .85; Ts += (target - Ts) * dt * 3; if (Ts >= 99 && wet > 0) wet = Math.max(0, wet - dt * (mode ? 0 : (Tp - 100) / 300)); if (Ts > 120) br += dt * Math.exp((Ts - 160) / 18) * .5; if (Ts > 205) burn += dt * Math.exp((Ts - 230) / 15) * .4; if (tc >= 180) run = false; }
+  $('sT').textContent = fr(Ts, 0) + ' °C'; $('sB').textContent = fr(Math.min(100, br * 100), 0) + ' %';
+  $('msg').innerHTML = !tc ? 'Lancez la cuisson.' : burn > .4 ? '<em>Carbonisé</em> : la surface brûle et devient amère.' : mode ? 'À l\'eau, la surface ne dépasse jamais 100 °C : <em>aucune croûte</em>, la viande reste grise.' : wet > 0 && Ts < 101 ? 'L\'eau de surface bloque la température à 100 °C : <em>la viande bout</em>, elle ne grille pas encore.' : br > .6 ? '<em>Belle croûte dorée</em> : la réaction de Maillard est à l\'œuvre.' : 'La surface brunit…';
+  const cx = W / 2, cy = H * .55, b = Math.min(1, br), k = Math.min(1, burn);
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H);
+  if (mode) { ctx.fillStyle = '#5a7a9a'; ctx.fillRect(W * .1, H * .3, W * .8, H * .55); ctx.fillStyle = 'rgba(255,255,255,.5)'; for (let i = 0; i < 12; i++) { ctx.beginPath(); ctx.arc(W * .15 + (i * 53) % (W * .7), H * .8 - ((tc * 20 + i * 37) % (H * .45)), 4, 0, 7); ctx.fill(); } }
+  else { ctx.fillStyle = '#3a3a3a'; ctx.fillRect(W * .08, cy + H * .1, W * .84, 12); ctx.fillRect(W * .9, cy + H * .1, W * .1, 6); const glow = (Tp - 100) / 160; ctx.fillStyle = `rgba(255,${120 - glow * 80},40,${glow * .5})`; ctx.fillRect(W * .1, cy + H * .1 + 12, W * .8, 8); }
+  const col = `rgb(${200 - b * 90 - k * 90},${120 - b * 60 - k * 50},${110 - b * 70 - k * 40})`, raw = 'rgb(200,110,110)'; ctx.fillStyle = tc ? (mode ? 'rgb(150,130,120)' : col) : raw; ctx.beginPath(); ctx.ellipse(cx, cy, W * .28, H * .14, 0, 0, 7); ctx.fill();
+  if (run && wet > 0 && !mode) { ctx.fillStyle = 'rgba(230,230,230,.4)'; for (let i = 0; i < 8; i++) { ctx.beginPath(); ctx.arc(cx - W * .2 + i * W * .06, cy - H * .2 - ((tc * 15 + i * 20) % 40), 6, 0, 7); ctx.fill(); } }
+});
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le sel fait-il bouillir l'eau plus vite ?</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le sel fait-il bouillir l'eau plus vite ?</h1>
+  <p class="sub">Une idée répandue : saler l'eau la fait bouillir plus vite. C'est l'inverse, et l'effet est minuscule. Ajoutez du sel et mesurez.</p>
+  <div class="board"><div class="fig" style="--ar:1.4"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Sel par litre d'eau <input type="range" id="s" min="0" max="100" step="1" value="10"><b id="sv"></b></label></div>
+  <div class="stats"><div class="st"><b id="sT">–</b><span>température d'ébullition</span></div><div class="st"><b id="sD">–</b><span>temps supplémentaire pour bouillir</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>L'élévation du point d'ébullition</h2>
+  <p>Dissoudre un sel dans l'eau élève son point d'ébullition : les ions gênent le départ des molécules d'eau vers la vapeur. L'élévation est proportionnelle au nombre de particules dissoutes. Avec 10 g de sel par litre (la dose habituelle pour les pâtes), elle n'est que d'environ 0,17 °C : l'eau bout quelques secondes plus tard, pas plus tôt.</p>
+  <p>L'impression contraire vient d'un autre phénomène : jeter du sel dans une eau presque bouillante provoque un jaillissement de bulles, car les grains offrent des aspérités où la vapeur se forme d'un coup. On sale l'eau des pâtes pour le goût, pas pour la cuisson. Pour faire bouillir plus vite, mettez un couvercle.</p>
+  <p class="hint">ΔT = i × K × m avec i = 2 (Na⁺ et Cl⁻), K = 0,51 °C·kg/mol. 2 litres d'eau de 15 °C chauffés par une plaque de 2 000 W.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, t = 0, fizz = 0, last = 10;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+loop(dt => {
+  if (!W) return; t += dt; const s = +$('s').value, m = s / 58.44, dT = 2 * .512 * m, extra = 2 * 4186 * dT / 2000; if (s !== last) { fizz = 1; last = s; } fizz = Math.max(0, fizz - dt * .8);
+  $('sv').textContent = s + ' g'; $('sT').textContent = fr(100 + dT, 2) + ' °C'; $('sD').textContent = fr(extra, 1) + ' s';
+  $('msg').innerHTML = s === 0 ? 'Eau pure : ébullition à 100 °C au niveau de la mer.' : s <= 15 ? `Avec ${s} g/L, l'eau bout à ${fr(100 + dT, 2)} °C : <em>${fr(extra, 1)} s de plus</em>, pas plus vite.` : s >= 35 ? `${s} g/L, plus salé que l'eau de mer : ébullition à ${fr(100 + dT, 1)} °C. Toujours un effet modeste.` : `Ébullition à ${fr(100 + dT, 2)} °C.`;
+  const cx = W / 2, cy = H * .6, pw = W * .5, ph = H * .45;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#c9ccd2'; ctx.fillRect(cx - pw / 2 - 6, cy - ph / 2, pw + 12, ph + 6); ctx.fillStyle = '#6a9ac8'; ctx.fillRect(cx - pw / 2, cy - ph / 2 + 14, pw, ph - 8);
+  ctx.fillStyle = 'rgba(255,255,255,.7)'; for (let k = 0; k < 25 + fizz * 60; k++) { const x = cx - pw / 2 + ((k * 47) % pw), y = cy + ph / 2 - ((t * 60 + k * 23) % (ph - 20)); ctx.beginPath(); ctx.arc(x, y, 2 + (k % 3), 0, 7); ctx.fill(); }
+  ctx.fillStyle = 'rgba(240,240,240,.25)'; for (let k = 0; k < 6; k++) { ctx.beginPath(); ctx.arc(cx - pw / 3 + k * pw / 8, cy - ph / 2 - ((t * 25 + k * 30) % 60), 10, 0, 7); ctx.fill(); }
+  ctx.fillStyle = '#3a3a3a'; ctx.fillRect(cx - pw / 2 - 20, cy + ph / 2 + 6, pw + 40, 10);
+  if (fizz > .3) { ctx.fillStyle = '#f3eadb'; ctx.font = '600 12px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText('pschhh ! (bulles de nucléation)', cx, cy - ph / 2 - 30); }
+});
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La mayonnaise qui tranche</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La mayonnaise qui tranche</h1>
+  <p class="sub">Une mayonnaise est une émulsion : des milliards de gouttelettes d'huile dispersées dans un peu d'eau, tenues par le jaune d'œuf. Versez l'huile trop vite, et elle tranche.</p>
+  <div class="board"><div class="fig" style="--ar:1.3"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Vitesse de versement de l'huile <input type="range" id="p" min="0" max="10" step="0.5" value="2"><b id="pv"></b></label></div>
+  <div class="ctl"><label class="row">Vigueur du fouet <input type="range" id="f" min="0" max="10" step="0.5" value="6"><b id="fv"></b></label></div>
+  <div class="ctl"><button class="ghost" id="rst">Recommencer avec un jaune</button></div>
+  <div class="stats"><div class="st"><b id="sO">–</b><span>huile ajoutée</span></div><div class="st"><b id="sS">–</b><span>taille moyenne des gouttes</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Couper l'huile en gouttes, et les entourer</h2>
+  <p>L'huile et l'eau ne se mélangent pas. Le fouet découpe l'huile en gouttelettes de quelques micromètres, et la lécithine et les protéines du jaune d'œuf viennent les entourer, avec une partie qui aime l'eau et une partie qui aime l'huile : elles empêchent les gouttes de se ressouder. Les gouttelettes, très serrées, se bloquent les unes les autres : la sauce devient ferme.</p>
+  <p>Si l'on verse l'huile plus vite que le fouet ne peut la découper, de grosses gouttes se forment, se rejoignent, et l'émulsion s'inverse ou se sépare : la mayonnaise <strong>tranche</strong>. On la rattrape en repartant d'un peu d'eau ou d'un nouveau jaune et en y incorporant très lentement la mayonnaise ratée. Un jaune d'œuf peut émulsionner bien plus d'un litre d'huile, à condition d'ajouter un peu d'eau.</p>
+  <p class="hint">Modèle : le fouet divise les gouttes, l'huile versée crée de grosses gouttes ; l'émulsion tranche si la taille moyenne dépasse un seuil.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, oil = 0, size = 0, broken = false, t = 0, drops = [];
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const reset = () => { oil = 0; size = 0; broken = false; drops = []; }; $('rst').onclick = reset; reset();
+loop(dt => {
+  if (!W) return; t += dt; const p = +$('p').value, f = +$('f').value; $('pv').textContent = p ? fr(p, 1) : 'arrêt'; $('fv').textContent = f ? fr(f, 1) : 'arrêt';
+  if (!broken && oil < 250) { oil += p * dt * 4; const add = p * dt * 4; size = size + (add * 40 - f * f * .25 * size * dt) / Math.max(10, oil) * 3; size = Math.max(2, size); if (size > 40 && oil > 20) broken = true; }
+  if (broken) size = Math.min(80, size + dt * 10);
+  $('sO').textContent = fr(oil, 0) + ' ml'; $('sS').textContent = broken ? 'séparée' : fr(size, 0) + ' µm';
+  $('msg').innerHTML = broken ? '<em>La mayonnaise a tranché</em> : l\'huile s\'est ressoudée en grosses gouttes. Repartez d\'un jaune et incorporez-la lentement.' : oil >= 250 ? '<em>Mayonnaise réussie</em> : ferme et brillante.' : size < 15 ? 'Gouttes fines et bien entourées : la sauce épaissit.' : 'Attention, les gouttes grossissent : ralentissez l\'huile ou fouettez plus fort.';
+  const n = Math.min(260, 30 + oil); while (drops.length < n) drops.push({x: R.rand(), y: R.rand(), s: R.rand()});
+  const cx = W / 2, cy = H * .55, R0 = Math.min(W, H) * .4;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#e8e0d0'; ctx.beginPath(); ctx.arc(cx, cy, R0, 0, Math.PI); ctx.fill();
+  ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R0 - 6, 0, Math.PI); ctx.clip(); ctx.fillStyle = broken ? '#e0c060' : `rgb(${240 - Math.min(1, oil / 250) * 10},${220 - Math.min(1, oil / 250) * 20},${150 - Math.min(1, oil / 250) * 40})`; ctx.fillRect(cx - R0, cy, 2 * R0, R0);
+  drops.forEach(d => { const r = broken ? 4 + d.s * 14 : 1 + d.s * size / 6, x = cx - R0 + d.x * 2 * R0 + Math.sin(t * f + d.y * 9) * f, y = cy + d.y * R0 * .9 + 4; ctx.fillStyle = broken ? 'rgba(230,190,60,.85)' : 'rgba(255,240,180,.7)'; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }); ctx.restore();
+  if (p > 0 && !broken && oil < 250) { ctx.strokeStyle = 'rgba(230,200,80,.9)'; ctx.lineWidth = 1 + p * .6; ctx.beginPath(); ctx.moveTo(cx + R0 * .5, 0); ctx.lineTo(cx + R0 * .4, cy + 6); ctx.stroke(); }
+  ctx.save(); ctx.translate(cx - R0 * .2 + Math.sin(t * f) * 18, cy + R0 * .3); ctx.rotate(.4); ctx.strokeStyle = '#c9ccd2'; ctx.lineWidth = 2; for (let k = -2; k <= 2; k++) { ctx.beginPath(); ctx.ellipse(k * 3, 0, 8, 22, 0, 0, 7); ctx.stroke(); } ctx.restore();
+});
+}
+</script>
+</body>
+</html>

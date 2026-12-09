@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Saignant, à point ou bien cuit</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Saignant, à point ou bien cuit</h1>
+  <p class="sub">La chaleur de la poêle progresse lentement vers le cœur du steak. Retournez-le, puis laissez-le reposer : la cuisson continue.</p>
+  <div class="board"><div class="fig" style="--ar:1.4"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Épaisseur <input type="range" id="e" min="1" max="5" step="0.5" value="3"><b id="ev"></b></label></div>
+  <div class="ctl"><button id="go">Cuire</button><button class="ghost" id="flip">Retourner</button><button class="ghost" id="rest">Sortir et laisser reposer</button><button class="ghost" id="rst">Steak cru</button></div>
+  <div class="stats"><div class="st"><b id="sC">–</b><span>température à cœur</span></div><div class="st"><b id="sT">–</b><span>temps</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>La chaleur avance lentement</h2>
+  <p>La viande conduit mal la chaleur : le temps pour que la chaleur atteigne le centre croît comme le <strong>carré</strong> de l'épaisseur. Un steak deux fois plus épais demande quatre fois plus de temps. Pendant ce temps, les couches extérieures cuisent davantage : un steak épais saisi à feu vif est brûlé dehors et cru dedans.</p>
+  <p>Au repos hors de la poêle, la chaleur accumulée dans les couches extérieures continue de migrer vers le centre, qui gagne encore plusieurs degrés. Les cuisiniers sortent donc la viande un peu avant la température voulue. Repères à cœur : 50 °C saignant, 55-57 °C à point, 63 °C cuit, 70 °C et plus bien cuit.</p>
+  <p class="hint">Conduction de la chaleur en une dimension, calculée en direct (diffusivité 1,3 × 10⁻⁷ m²/s), poêle à 200 °C, temps accéléré 20 fois.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, Tg = [], mode = 0, side = 0, t = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const N = 40;
+const reset = () => { Tg = new Array(N).fill(5); mode = 0; t = 0; side = 0; }; reset();
+$('go').onclick = () => mode = 1; $('flip').onclick = () => { Tg.reverse(); }; $('rest').onclick = () => mode = 2; $('rst').onclick = reset; $('e').oninput = reset;
+loop(dt => {
+  if (!W) return; const e = +$('e').value / 100, dx = e / N, a = 1.3e-7; $('ev').textContent = fr(e * 100, 1) + ' cm';
+  if (mode) { let sim = dt * 20; const h = .4 * dx * dx / a; while (sim > 0) { const s = Math.min(h, sim); sim -= s; t += s; const nT = Tg.slice(); for (let i = 0; i < N; i++) { const l = i === 0 ? (mode === 1 ? 200 : Tg[0] - (Tg[0] - 20) * .02) : Tg[i - 1], r = i === N - 1 ? Tg[N - 1] - (Tg[N - 1] - 20) * .02 : Tg[i + 1]; nT[i] = Tg[i] + a * s / (dx * dx) * (l - 2 * Tg[i] + r); } Tg = nT.map(v => Math.min(v, 200)); } }
+  const core = Tg[N >> 1]; $('sC').textContent = fr(core, 0) + ' °C'; $('sT').textContent = fr(t / 60, 1) + ' min';
+  $('msg').innerHTML = core >= 70 ? '<em>Bien cuit</em> à cœur.' : core >= 60 ? 'Cuit à cœur.' : core >= 54 ? '<em>À point.</em>' : core >= 48 ? '<em>Saignant.</em>' : mode === 2 ? 'Au repos : le cœur continue de chauffer.' : mode ? 'La chaleur progresse vers le cœur…' : 'Steak cru, sorti du réfrigérateur.';
+  const x0 = W * .08, x1 = W * .92, y0 = H * .25, y1 = H * .7, col = T => T >= 70 ? '#8a6a5a' : T >= 60 ? '#b07870' : T >= 54 ? '#d0807a' : T >= 48 ? '#d85a60' : T > 40 ? '#c03a48' : '#a8283a';
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H);
+  for (let i = 0; i < N; i++) { const y = y1 - (y1 - y0) * (i + 1) / N; ctx.fillStyle = Tg[i] > 130 ? '#5a3018' : col(Tg[i]); ctx.fillRect(x0, y, x1 - x0, (y1 - y0) / N + 1); }
+  if (mode === 1) { ctx.fillStyle = '#3a3a3a'; ctx.fillRect(x0 - 10, y1 + 2, x1 - x0 + 20, 10); ctx.fillStyle = 'rgba(255,120,40,.4)'; ctx.fillRect(x0 - 10, y1 + 12, x1 - x0 + 20, 6); }
+  ctx.strokeStyle = '#e0b354'; ctx.lineWidth = 2; ctx.beginPath(); Tg.forEach((T, i) => { const y = y1 - (y1 - y0) * (i + .5) / N, x = x0 + (Math.min(200, T) / 200) * (x1 - x0); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke();
+  ctx.fillStyle = '#bfae98'; ctx.font = '11px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText('courbe : température dans l\'épaisseur (0 à 200 °C)', 8, 16);
+});
+}
+</script>
+</body>
+</html>

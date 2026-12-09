@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>L'œuf parfait est une affaire de degrés</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>L'œuf parfait est une affaire de degrés</h1>
+  <p class="sub">Le blanc et le jaune ne prennent pas à la même température. Plongez l'œuf dans un bain à température précise, et ouvrez-le.</p>
+  <div class="board"><div class="fig" style="--ar:1.3"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Température de l'eau <input type="range" id="t" min="55" max="100" step="1" value="64"><b id="tv"></b></label></div>
+  <div class="ctl"><label class="row">Durée <input type="range" id="d" min="1" max="60" step="1" value="45"><b id="dv"></b></label></div>
+  <div class="stats"><div class="st"><b id="sW">–</b><span>blanc</span></div><div class="st"><b id="sY">–</b><span>jaune</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Des protéines qui se déplient</h2>
+  <p>Le blanc d'œuf contient plusieurs protéines qui coagulent à des températures différentes : vers 62 °C pour l'ovotransferrine (le blanc devient laiteux et tremblant), vers 80 °C pour l'ovalbumine, la plus abondante (le blanc devient ferme). Le jaune, lui, épaissit vers 65 °C et devient farineux au-delà de 70 °C.</p>
+  <p>Dans l'eau bouillante, l'extérieur dépasse vite toutes ces températures pendant que le centre chauffe : c'est le temps qui fixe le résultat (coque, mollet, dur). Dans un bain à 63-65 °C maintenu longtemps, on obtient l'« œuf parfait » des chefs : un blanc à peine pris et un jaune crémeux, quelle que soit la durée au-delà de 45 minutes, car l'œuf ne peut pas dépasser la température de l'eau.</p>
+  <p class="hint">Œuf de 60 g sorti du réfrigérateur. Conduction radiale simplifiée ; seuils de coagulation : 62, 65, 70 et 80 °C.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+loop(() => {
+  if (!W) return; const T = +$('t').value, d = +$('d').value; $('tv').textContent = T + ' °C'; $('dv').textContent = d + ' min';
+  const tau = 9, Tc = T - (T - 6) * Math.exp(-d / tau), Tw = T - (T - 6) * Math.exp(-d / 3), Tm = (Tc + Tw) / 2;
+  const white = Tw >= 80 ? 'ferme' : Tw >= 62 ? 'laiteux, tremblant' : 'liquide', yolk = Tc >= 75 ? 'dur, farineux' : Tc >= 70 ? 'pris' : Tc >= 65 ? 'crémeux' : 'liquide';
+  $('sW').textContent = white; $('sY').textContent = yolk;
+  $('msg').innerHTML = T >= 95 ? `Eau bouillante, ${d} min : ${d <= 3 ? 'œuf à la coque' : d <= 6 ? '<em>œuf mollet</em>' : d <= 10 ? 'presque dur' : '<em>œuf dur</em>' + (d > 13 ? ', avec un cerne verdâtre autour du jaune' : '')}.` : T >= 62 && T <= 66 && d >= 40 ? '<em>L\'œuf parfait</em> : blanc à peine pris, jaune crémeux.' : `Blanc ${white}, jaune ${yolk}.`;
+  const cx = W / 2, cy = H * .5, R0 = Math.min(W, H) * .38;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H);
+  const wc = Tw >= 80 ? '#ffffff' : Tw >= 62 ? 'rgba(245,245,240,.85)' : 'rgba(230,235,210,.35)', yc = Tc >= 75 ? '#f0d060' : Tc >= 70 ? '#f0b830' : Tc >= 65 ? '#f0a020' : '#f09010';
+  ctx.fillStyle = wc; ctx.beginPath(); ctx.ellipse(cx, cy, R0 * .78, R0, 0, 0, 7); ctx.fill(); ctx.strokeStyle = '#e8dcc0'; ctx.lineWidth = 3; ctx.stroke();
+  ctx.fillStyle = yc; ctx.beginPath(); ctx.arc(cx, cy + R0 * .08, R0 * .42, 0, 7); ctx.fill();
+  if (T >= 95 && d > 13) { ctx.strokeStyle = 'rgba(100,120,80,.8)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx, cy + R0 * .08, R0 * .42, 0, 7); ctx.stroke(); }
+  if (Tc < 65) { ctx.fillStyle = 'rgba(255,200,80,.3)'; ctx.beginPath(); ctx.arc(cx + 4, cy + R0 * .08 - 6, R0 * .12, 0, 7); ctx.fill(); }
+  ctx.fillStyle = '#bfae98'; ctx.font = '11px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText('œuf coupé en deux', 8, 16);
+});
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>L'essai en double aveugle</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>L'essai en double aveugle</h1>
+  <p class="sub">Un nouveau médicament semble marcher. Mais les patients qui savent qu'ils le prennent vont souvent mieux, et le médecin qui sait juge plus favorablement. Lancez l'essai.</p>
+  <div class="board"><div class="fig" style="--ar:1.5"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Efficacité réelle du médicament <input type="range" id="e" min="0" max="20" step="1" value="0"><b id="ev"></b></label></div>
+  <div class="ctl"><button class="on" data-b="0">Essai ouvert (tout le monde sait)</button><button data-b="1">Simple aveugle</button><button data-b="2">Double aveugle</button></div>
+  <div class="ctl"><button id="go">Lancer l'essai (200 patients)</button></div>
+  <div class="stats"><div class="st"><b id="sM">–</b><span>amélioration mesurée, médicament</span></div><div class="st"><b id="sP">–</b><span>amélioration mesurée, placebo</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Cacher le traitement à tout le monde</h2>
+  <p>Beaucoup de malades vont mieux avec le temps, quoi qu'on fasse ; d'autres vont mieux simplement parce qu'ils se savent soignés : c'est l'effet <strong>placebo</strong>. Et le médecin qui évalue les patients, s'il sait qui a reçu le médicament, peut sans le vouloir les juger plus favorablement. Comparer avant et après ne prouve donc rien.</p>
+  <p>Dans un essai en <strong>double aveugle</strong>, les patients sont tirés au sort entre médicament et placebo (une pilule identique sans principe actif), et ni eux ni les médecins qui les évaluent ne savent qui a reçu quoi. Seule la différence entre les deux groupes mesure l'effet propre du médicament. C'est la règle pour autoriser un nouveau traitement.</p>
+  <p class="hint">Simulation : amélioration spontanée de 10 points, effet placebo de 8 points s'il est connu du patient, biais de l'évaluateur de 6 points s'il sait. Bruit individuel aléatoire.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, bl = 0, res = null;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+seg('[data-b]', b => { bl = +b.dataset.b; res = null; });
+$('e').oninput = () => { $('ev').textContent = $('e').value + ' points'; res = null; }; $('e').oninput();
+$('go').onclick = () => { const e = +$('e').value, n = 100; const run = drug => { let s = 0; const pts = []; for (let i = 0; i < n; i++) { let v = 10 + R.gauss() * 12; if (drug) v += e; if (bl === 0 && drug) v += 8; if (bl === 0) v += drug ? 6 : -2; if (bl >= 1) v += 4; pts.push(v); s += v; } return {m: s / n, pts}; }; res = {d: run(true), p: run(false)}; };
+loop(() => {
+  if (!W) return; ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H);
+  if (!res) { $('sM').textContent = '–'; $('sP').textContent = '–'; $('msg').textContent = 'Choisissez le protocole, puis lancez l\'essai.'; return; }
+  const diff = res.d.m - res.p.m, e = +$('e').value; $('sM').textContent = '+' + fr(res.d.m, 1); $('sP').textContent = '+' + fr(res.p.m, 1);
+  $('msg').innerHTML = `Différence mesurée : <em>${fr(diff, 1)} points</em> pour un effet réel de ${e}. ${bl === 2 ? 'Le double aveugle mesure bien l\'effet propre du médicament.' : bl === 1 ? 'Le patient ne sait pas, mais le médecin qui l\'évalue si : il reste un biais.' : 'Essai ouvert : placebo et biais de l\'évaluateur gonflent l\'effet.'}${e === 0 && diff > 6 ? ' <em>Un médicament inutile paraît efficace !</em>' : ''}`;
+  const gy = H * .85, gh = H * .7, Y = v => gy - (v + 20) / 70 * gh;
+  ctx.strokeStyle = 'rgba(243,234,219,.3)'; ctx.beginPath(); ctx.moveTo(W * .05, Y(0)); ctx.lineTo(W * .95, Y(0)); ctx.stroke();
+  [[res.d, W * .3, '#e0b354', 'médicament'], [res.p, W * .7, '#6cc3e0', 'placebo']].forEach(([g, x, c, n]) => { g.pts.forEach((v, i) => { ctx.fillStyle = c; ctx.globalAlpha = .45; ctx.beginPath(); ctx.arc(x + ((i * 37) % 60 - 30), Y(v), 2.5, 0, 7); ctx.fill(); }); ctx.globalAlpha = 1; ctx.strokeStyle = c; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x - 44, Y(g.m)); ctx.lineTo(x + 44, Y(g.m)); ctx.stroke(); ctx.fillStyle = c; ctx.font = '600 12px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText(n, x, H - 8); });
+  ctx.fillStyle = '#bfae98'; ctx.font = '10px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText('amélioration de chaque patient', 8, 14);
+});
+}
+</script>
+</body>
+</html>

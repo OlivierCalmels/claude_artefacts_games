@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ce qu'arrête un masque</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Ce qu'arrête un masque</h1>
+  <p class="sub">Quand on parle, tousse ou éternue, on émet des gouttelettes de toutes tailles. Chaque type de masque en arrête une part différente selon leur taille.</p>
+  <div class="board"><div class="fig" style="--ar:1.5"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="on" data-m="0">Sans masque</button><button data-m="1">Masque en tissu</button><button data-m="2">Masque chirurgical</button><button data-m="3">FFP2</button></div>
+  <div class="ctl"><button class="on" data-a="0">Parler</button><button data-a="1">Tousser</button></div>
+  <div class="stats"><div class="st"><b id="sB">–</b><span>grosses gouttelettes arrêtées</span></div><div class="st"><b id="sF">–</b><span>fines particules (aérosols) arrêtées</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Gouttelettes et aérosols</h2>
+  <p>Les grosses gouttelettes, plus d'un dixième de millimètre, tombent au sol en un ou deux mètres. Les plus fines (quelques micromètres), qu'on appelle aérosols, flottent longtemps dans l'air d'une pièce. Presque tous les masques arrêtent bien les grosses gouttelettes. Pour les aérosols, tout dépend du filtre et de l'ajustement : un masque FFP2, à fibres chargées électriquement et bien ajusté au visage, en arrête au moins 94 %.</p>
+  <p>Les fines particules sont souvent arrêtées non par un effet de tamis, mais parce qu'elles zigzaguent dans l'air (mouvement brownien) et finissent par toucher une fibre. Un masque mal ajusté laisse passer beaucoup d'air, et de particules, par les côtés : l'ajustement compte autant que le filtre.</p>
+  <p class="hint">Efficacités de filtration indicatives, masque bien porté : tissu 50 % / 30 %, chirurgical 90 % / 60 %, FFP2 98 % / 94 % (grosses gouttes / aérosols).</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, m = 0, act = 0, drops = [];
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const EFF = [[0, 0], [.5, .3], [.9, .6], [.98, .94]], NAMES = ['Sans masque', 'Le masque en tissu', 'Le masque chirurgical', 'Le FFP2'];
+seg('[data-m]', b => m = +b.dataset.m); seg('[data-a]', b => act = +b.dataset.a);
+loop(dt => {
+  if (!W) return; $('sB').textContent = fr(EFF[m][0] * 100, 0) + ' %'; $('sF').textContent = fr(EFF[m][1] * 100, 0) + ' %';
+  $('msg').innerHTML = m === 0 ? 'Sans masque, gouttelettes et aérosols partent librement.' : `${NAMES[m]} arrête ${fr(EFF[m][0] * 100, 0)} % des grosses gouttelettes et <em>${fr(EFF[m][1] * 100, 0)} %</em> des aérosols.`;
+  const n = act ? 14 : 3; for (let k = 0; k < n; k++) { const big = R.rand() < .3; drops.push({x: W * .2, y: H * .45 + (R.rand() - .5) * 8, vx: (act ? 220 : 90) * (.6 + R.rand() * .6), vy: (R.rand() - .5) * 40, big, stop: false, chk: false}); }
+  drops.forEach(d => { if (d.stop) return; d.x += d.vx * dt; d.y += d.vy * dt; d.vx *= 1 - dt * (d.big ? .6 : 1.5); if (d.big) d.vy += 160 * dt; else { d.vy += (R.rand() - .5) * 200 * dt; d.vy *= .98; }
+    if (!d.chk && d.x > W * .24) { d.chk = true; if (R.rand() < EFF[m][d.big ? 0 : 1]) { d.stop = true; d.x = W * .24; } } });
+  drops = drops.filter(d => d.y < H && d.x < W && (d.stop ? drops.length < 900 : true)).slice(-900);
+  ctx.fillStyle = '#e8eef4'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#d9b090'; ctx.beginPath(); ctx.ellipse(W * .1, H * .42, W * .1, H * .22, 0, 0, 7); ctx.fill();
+  if (m) { ctx.fillStyle = m === 3 ? '#f4f4f4' : m === 2 ? '#a8d0f0' : '#a0806a'; ctx.beginPath(); ctx.ellipse(W * .2, H * .47, W * .045, H * .1, 0, 0, 7); ctx.fill(); }
+  drops.forEach(d => { ctx.fillStyle = d.big ? 'rgba(60,120,200,.8)' : 'rgba(120,120,140,.55)'; ctx.beginPath(); ctx.arc(d.x, d.y, d.big ? 3.5 : 1.5, 0, 7); ctx.fill(); });
+  ctx.fillStyle = '#3a2a1c'; ctx.font = '11px Inter,sans-serif'; ctx.textAlign = 'right'; ctx.fillText('bleu : grosses gouttelettes · gris : aérosols', W - 8, 16);
+});
+}
+</script>
+</body>
+</html>
