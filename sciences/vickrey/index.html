@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>L'enchère où l'on paie le 2e prix</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>L'enchère où l'on paie le 2e prix</h1>
+  <p class="sub">Un tableau vaut pour vous la somme indiquée. Quatre autres enchérisseurs misent sous enveloppe. Le plus offrant gagne, mais ne paie que la deuxième offre. Combien misez-vous ?</p>
+  <div class="note" id="val" style="font-size:18px"></div>
+  <div class="ctl"><label class="row">Votre mise <input type="range" id="bid" min="0" max="200" value="100"><b id="bv"></b></label></div>
+  <div class="ctl"><button id="go">Ouvrir les enveloppes</button><button class="ghost" id="auto">Simuler 1 000 enchères avec cette stratégie</button><label class="row">Règle <select id="rule"><option value="2">2e prix (Vickrey)</option><option value="1">1er prix (classique)</option></select></label></div>
+  <div class="bars" id="bars"></div>
+  <div class="note" id="msg"></div>
+  <h2>La sincérité comme meilleure stratégie</h2>
+  <p>William Vickrey a montré en 1961 que, si le gagnant paie la deuxième offre, miser exactement la valeur qu'on accorde à l'objet est toujours la meilleure stratégie. Miser moins ne baisse pas le prix payé (il est fixé par les autres), mais fait parfois perdre une enchère qu'on aurait gagnée avec profit. Miser plus fait parfois gagner… en payant plus que l'objet ne vaut. Il a reçu le prix Nobel d'économie en 1996.</p>
+  <p>Avec la règle classique du premier prix, c'est l'inverse : miser sa vraie valeur garantit un gain nul, il faut « ombrer » sa mise, en devinant les autres. Les enchères de publicité en ligne ont longtemps utilisé des variantes du second prix ; les enchères d'eBay, où le site monte votre offre juste au-dessus de la deuxième, en sont proches.</p>
+</div>
+<script>
+{
+let V = 0;
+function newVal() { V = 40 + R.int(120); $('val').innerHTML = `Le tableau vaut pour vous <em>${V} €</em>.`; $('bid').value = V; lab(); }
+const lab = () => $('bv').textContent = $('bid').value + ' €'; $('bid').oninput = lab;
+function one(v, bid) { const o = Array.from({length: 4}, () => 20 + R.rand() * 160), top = Math.max(...o), rule = +$('rule').value; if (bid > top) return {win: true, pay: rule === 2 ? top : bid, gain: v - (rule === 2 ? top : bid), o}; return {win: false, pay: 0, gain: 0, o}; }
+$('go').onclick = () => { const b = +$('bid').value, r = one(V, b); $('bars').innerHTML = [['Vous', b], ...r.o.map((x, i) => ['Enchérisseur ' + (i + 1), Math.round(x)])].map(([n, x]) => `<div class="bar"><span>${n}</span><i style="width:${x / 2}%"></i><b>${x} €</b></div>`).join('');
+  $('msg').innerHTML = r.win ? `Vous gagnez et payez ${fr(r.pay, 0)} € : <em>${r.gain >= 0 ? 'gain' : 'perte'} de ${fr(Math.abs(r.gain), 0)} €</em>.` : 'Vous perdez l’enchère : gain nul.'; setTimeout(newVal, 2500); };
+$('auto').onclick = () => { const d = +$('bid').value - V, rule = +$('rule').value; const res = [-40, -20, 0, 20, 40].map(k => { let s = 0; for (let i = 0; i < 1000; i++) { const v = 40 + R.int(120); s += one(v, Math.max(0, v + k)).gain; } return [k, s / 1000]; });
+  $('bars').innerHTML = res.map(([k, g]) => `<div class="bar"><span>${k === 0 ? 'mise = valeur' : (k > 0 ? 'valeur + ' : 'valeur − ') + Math.abs(k) + ' €'}</span><i style="width:${Math.max(0, g) * 2}%"></i><b>${fr(g, 1)} € / enchère</b></div>`).join('');
+  const best = res.reduce((a, b) => b[1] > a[1] ? b : a); $('msg').innerHTML = `Gain moyen sur 1 000 enchères pour chaque stratégie. Meilleure ici : <em>${best[0] === 0 ? 'miser sa vraie valeur' : 'valeur ' + (best[0] > 0 ? '+ ' : '− ') + Math.abs(best[0]) + ' €'}</em>` + (rule === 1 ? ' : au premier prix, il faut miser moins que sa valeur.' : '.'); };
+newVal();
+}
+</script>
+</body>
+</html>

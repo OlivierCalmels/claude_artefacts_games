@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le paradoxe d'Allais</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+<style>
+.opt{display:grid;grid-template-columns:1fr 1fr;gap:10px}.opt button{white-space:normal;overflow-wrap:anywhere;min-height:120px;text-align:left;padding:10px;line-height:1.4}.urn{display:grid;grid-template-columns:repeat(20,1fr);gap:2px;margin-top:6px}.urn i{aspect-ratio:1;border-radius:50%}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le paradoxe d'Allais</h1>
+  <p class="sub">Deux loteries à choisir, deux fois. Une urne contient 100 boules ; la couleur tirée fixe votre gain. Répondez spontanément.</p>
+  <h2 style="margin-top:6px">Choix 1</h2><div class="opt"><button class="ghost" data-q="1" data-a="A" id="A"></button><button class="ghost" data-q="1" data-a="B" id="B"></button></div>
+  <h2>Choix 2</h2><div class="opt"><button class="ghost" data-q="2" data-a="C" id="C"></button><button class="ghost" data-q="2" data-a="D" id="D"></button></div>
+  <div class="note" id="msg"></div>
+  <h2>Une contradiction très humaine</h2>
+  <p>Maurice Allais, futur prix Nobel français, pose ces questions en 1953. La plupart des gens choisissent A (la certitude d'un million) puis D (10 % de 5 millions, tant qu'à risquer). Or regardez les urnes : les 89 boules vertes donnent le même gain dans A et B, et le même dans C et D. Si on les retire, A devient C et B devient D. Préférer A à B devrait donc faire préférer C à D.</p>
+  <p>Ce paradoxe a montré que nous ne maximisons pas simplement une « utilité espérée » : nous surpondérons la <strong>certitude</strong>. Passer de 99 % à 100 % de chances pèse bien plus lourd que passer de 10 % à 11 %. Kahneman et Tversky en ont fait un pilier de leur théorie des perspectives.</p>
+</div>
+<script>
+{
+const L = {A: [[100, '#e0b354', '1 M€']], B: [[10, '#ff6b57', '5 M€'], [89, '#8fd18a', '1 M€'], [1, '#444', '0 €']], C: [[11, '#e0b354', '1 M€'], [89, '#8fd18a', '0 €']], D: [[10, '#ff6b57', '5 M€'], [90, '#8fd18a', '0 €']]};
+const urn = parts => '<div class="urn">' + parts.flatMap(([n, c]) => Array(n).fill(`<i style="background:${c}"></i>`)).join('') + '</div>';
+Object.entries(L).forEach(([k, p]) => $(k).innerHTML = `<b>Loterie ${k}</b><br>` + p.map(([n, , g]) => `${n} % : ${g}`).join(' · ') + urn(p));
+let ans = {};
+document.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { ans[b.dataset.q] = b.dataset.a; document.querySelectorAll(`[data-q="${b.dataset.q}"]`).forEach(x => x.className = x === b ? '' : 'ghost');
+  if (ans[1] && ans[2]) { const inc = (ans[1] === 'A') !== (ans[2] === 'C'); $('msg').innerHTML = inc ? `Vous avez choisi <em>${ans[1]} puis ${ans[2]}</em>, comme la majorité. C'est pourtant incohérent : les 89 boules vertes sont communes à A et B, puis à C et D ; seules les 11 autres diffèrent, et elles sont identiques dans les deux choix.` : `Vous avez choisi <em>${ans[1]} puis ${ans[2]}</em> : c'est cohérent ! Les 89 boules vertes ne changent rien, et les 11 autres sont identiques dans les deux choix. Vous faites partie de la minorité.`; } });
+}
+</script>
+</body>
+</html>

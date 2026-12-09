@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jouer au loto toute sa vie</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+<style>
+#grid{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}#grid button{padding:6px 0;min-height:34px;font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Jouer au loto toute sa vie</h1>
+  <p class="sub">Choisissez vos numéros, puis faites tirer : une grille, ou des milliers. Voyez l'argent dépensé et l'argent gagné. Combien de vies faudrait-il pour gagner le gros lot ?</p>
+  <div id="grid"></div>
+  <div class="ctl" id="ch"></div>
+  <div class="ctl"><button id="one">Un tirage</button><button class="ghost" id="year">Un an (2 grilles par semaine)</button><button class="ghost" id="life">Une vie (60 ans)</button><button class="ghost" id="rst">Remettre à zéro</button></div>
+  <div class="stats"><div class="st"><b id="sG">0</b><span>grilles jouées</span></div><div class="st"><b id="sS">0 €</b><span>dépensé</span></div><div class="st"><b id="sW">0 €</b><span>gagné</span></div><div class="st"><b id="sB">–</b><span>meilleur rang</span></div></div>
+  <div class="note" id="msg">Choisissez 5 numéros et 1 numéro chance.</div>
+  <h2>1 chance sur 19 millions</h2>
+  <p>Au Loto français, il faut trouver 5 numéros parmi 49 et un numéro chance parmi 10 : il y a 19 068 840 combinaisons. À deux grilles par semaine, il faudrait en moyenne environ 180 000 ans pour gagner le gros lot. En moyenne, un peu plus de la moitié des mises est redistribuée aux gagnants : chaque euro joué « vaut » environ 50 centimes.</p>
+  <p>Les gains ici sont approximatifs (ils varient selon les tirages et le nombre de gagnants). Astuce de probabilités : tous les numéros ont la même chance, mais évitez les suites et les dates d'anniversaire (1 à 31), très jouées : si vous gagnez, vous partagerez moins. Le jeu se joue pour le rêve, pas comme placement.</p>
+</div>
+<script>
+{
+let pick = new Set([7, 13, 22, 34, 41]), chance = 3, n = 0, spent = 0, won = 0, best = 99;
+const PRICE = 2.2, GAIN = {'5+1': 2e6, '5+0': 1e5, '4+1': 1000, '4+0': 450, '3+1': 50, '3+0': 20, '2+1': 10, '2+0': 5, '1+1': 2.2, '0+1': 2.2};
+const RANK = ['5+1', '5+0', '4+1', '4+0', '3+1', '3+0', '2+1', '2+0', '1+1', '0+1'];
+function ui() { $('grid').innerHTML = Array.from({length: 49}, (_, i) => `<button class="${pick.has(i + 1) ? '' : 'ghost'}" data-n="${i + 1}">${i + 1}</button>`).join(''); $('ch').innerHTML = 'Chance : ' + Array.from({length: 10}, (_, i) => `<button class="${chance === i + 1 ? '' : 'ghost'}" data-c="${i + 1}" style="padding:6px 10px">${i + 1}</button>`).join('');
+  $('grid').querySelectorAll('[data-n]').forEach(b => b.onclick = () => { const k = +b.dataset.n; if (pick.has(k)) pick.delete(k); else if (pick.size < 5) pick.add(k); ui(); });
+  $('ch').querySelectorAll('[data-c]').forEach(b => b.onclick = () => { chance = +b.dataset.c; ui(); }); }
+function draw() { const s = new Set(); while (s.size < 5) s.add(1 + R.int(49)); return [s, 1 + R.int(10)]; }
+function play(k, show) { if (pick.size < 5) { $('msg').textContent = 'Choisissez 5 numéros.'; return; } let last;
+  for (let i = 0; i < k; i++) { const [s, c] = draw(); let m = 0; pick.forEach(x => { if (s.has(x)) m++; }); const key = m + '+' + (c === chance ? 1 : 0); n++; spent += PRICE; if (GAIN[key]) { won += GAIN[key]; best = Math.min(best, RANK.indexOf(key)); } last = [s, c, key]; }
+  $('sG').textContent = fr(n); $('sS').textContent = fr(spent, 0) + ' €'; $('sW').textContent = fr(won, 0) + ' €'; $('sB').textContent = best < 99 ? RANK[best].replace('+1', ' + chance').replace('+0', ' numéros').replace(/^(\d) \+/, '$1 numéros +') : '–';
+  if (show) $('msg').innerHTML = `Tirage : ${[...last[0]].sort((a, b) => a - b).join(' · ')} — chance ${last[1]}. ` + (GAIN[last[2]] ? `<em>Gain : ${fr(GAIN[last[2]], 2)} €</em>` : 'Perdu.');
+  else $('msg').innerHTML = `Bilan : <em>${fr(won - spent, 0)} €</em>. Pour chaque euro misé, vous avez récupéré ${fr(won / spent, 2)} €.`; }
+$('one').onclick = () => play(1, true); $('year').onclick = () => play(104); $('life').onclick = () => play(104 * 60);
+$('rst').onclick = () => { n = spent = won = 0; best = 99; play(0); $('sG').textContent = '0'; $('sS').textContent = $('sW').textContent = '0 €'; $('sB').textContent = '–'; $('msg').textContent = ''; };
+ui();
+}
+</script>
+</body>
+</html>

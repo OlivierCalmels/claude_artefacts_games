@@ -337,6 +337,16 @@ const ICON = {
   ancrage: `<path d='M36 8v36M24 16h24M16 36q20 20 40 0' stroke='${G}' stroke-width='3' fill='none'/><circle cx='36' cy='8' r='4' fill='${C}'/>`,
   positionSerielle: `${[0,1,2,3,4,5,6].map(i => `<rect x='${6+i*9}' y='${[14,22,34,40,36,24,12][i]}' width='7' height='${50-[14,22,34,40,36,24,12][i]}' fill='${i<2||i>4?G:C}'/>`).join('')}`,
   horlogeInterne: `<circle cx='36' cy='30' r='20' fill='none' stroke='${G}' stroke-width='3'/><path d='M36 30V16M36 30l9 6' stroke='${C}' stroke-width='3'/>`,
+  vickrey: `<path d='M14 44l18-18M26 20l12 12' stroke='${G}' stroke-width='5'/><rect x='40' y='40' width='22' height='8' fill='${C}'/>`,
+  offreDemande: `<path d='M8 10Q30 40 64 48' stroke='${B}' stroke-width='3' fill='none'/><path d='M8 48Q40 40 64 10' stroke='${G}' stroke-width='3' fill='none'/><circle cx='36' cy='36' r='4' fill='${C}'/>`,
+  loto: `${[0,1,2,3,4].map(i => `<circle cx='${12+i*12}' cy='${20+(i%2)*14}' r='6' fill='${i==2?G:C}'/>`).join('')}`,
+  ultimatum: `<circle cx='24' cy='28' r='12' fill='${G}'/><circle cx='50' cy='28' r='8' fill='${C}'/><path d='M36 28h6' stroke='${I}' stroke-width='3'/>`,
+  interetsComposes: `<path d='M8 48h56' stroke='${I}'/><path d='M8 46L64 30' stroke='${C}' stroke-width='2'/><path d='M8 46Q50 44 64 8' stroke='${G}' stroke-width='3' fill='none'/>`,
+  cordeTerre: `<circle cx='36' cy='30' r='18' fill='${B}'/><circle cx='36' cy='30' r='22' fill='none' stroke='${G}' stroke-width='2'/>`,
+  pieceTourne: `<circle cx='28' cy='30' r='12' fill='${C}'/><circle cx='52' cy='30' r='12' fill='${G}'/><path d='M52 18v8' stroke='#111' stroke-width='3'/>`,
+  allais: `${Array.from({length: 20}, (_, i) => `<circle cx='${8+(i%5)*14}' cy='${10+Math.floor(i/5)*12}' r='5' fill='${i<2?G:i<19?C:I}'/>`).join('')}`,
+  ellsberg: `<rect x='6' y='14' width='26' height='34' rx='5' fill='none' stroke='${G}' stroke-width='3'/><rect x='40' y='14' width='26' height='34' rx='5' fill='none' stroke='${C}' stroke-width='3'/><text x='48' y='38' font-size='16' fill='${C}'>?</text>`,
+  carreCube: `<rect x='6' y='34' width='12' height='12' fill='${C}'/><rect x='26' y='22' width='24' height='24' fill='${G}'/><path d='M50 46h14' stroke='${I}' stroke-width='2'/>`,
 };
 const GROUPS = [
   ['Chaleur et froid', [
@@ -449,7 +459,11 @@ const GROUPS = [
     ['maledictionVainqueur', 'La malédiction du vainqueur', 'Gagner une enchère, c\'est souvent avoir trop payé.'],
     ['jevons', 'L\'effet rebond', 'Le paradoxe de Jevons : économiser l\'énergie fait consommer plus.'],
     ['fermi', 'Où sont-ils tous ?', 'Le paradoxe de Fermi et l\'équation de Drake.'],
-    ['seriesHasard', 'Le vrai hasard fait des séries', 'Tapez pile ou face « au hasard » : on vous démasque.']]],
+    ['seriesHasard', 'Le vrai hasard fait des séries', 'Tapez pile ou face « au hasard » : on vous démasque.'],
+    ['cordeTerre', 'Une corde autour de la Terre', 'Allongez-la d\'un mètre : de combien se soulève-t-elle ?'],
+    ['pieceTourne', 'La pièce qui tourne deux fois', 'Faites rouler une pièce autour d\'une autre : combien de tours fait-elle ?'],
+    ['allais', 'Le paradoxe d\'Allais', 'Deux choix raisonnables… mais incohérents entre eux.'],
+    ['ellsberg', 'Le paradoxe d\'Ellsberg', 'On fuit l\'inconnu, même quand c\'est illogique.']]],
   ['L\'infini et ses vertiges', [
     ['cantor', 'La diagonale de Cantor', 'Il y a plusieurs infinis.'],
     ['surplomb', 'La pile de livres', 'Dépasser de la table aussi loin qu\'on veut.'],
@@ -552,7 +566,8 @@ const GROUPS = [
     ['kleiber', 'Un milliard de battements', 'Souris, humain, éléphant : la loi de Kleiber.'],
     ['neurone', 'Le neurone qui s\'allume', 'Seuil et potentiel d\'action.'],
     ['adn', 'Lire l\'ADN comme une machine', 'Le code génétique et les mutations.'],
-    ['tempsReaction', 'La vitesse de votre cerveau', 'Testez votre temps de réaction.']]],
+    ['tempsReaction', 'La vitesse de votre cerveau', 'Testez votre temps de réaction.'],
+    ['carreCube', 'Pourquoi pas de fourmis géantes', 'La loi carré-cube : grandir change tout.']]],
   ['Jeux et société', [
     ['dilemme', 'Coopérer ou trahir ?', 'Le tournoi d\'Axelrod.'],
     ['schelling', 'Quartiers qui se séparent', 'La ségrégation sans le vouloir.'],
@@ -560,7 +575,12 @@ const GROUPS = [
     ['keynes', 'Deviner les 2/3 de la moyenne', 'Jusqu\'où pensent les autres ?'],
     ['inegalites', 'Comment l\'argent se concentre', 'Le hasard crée des riches.'],
     ['sagesseFoules', 'La sagesse des foules', '800 estimations, une moyenne juste.'],
-    ['rumeur', 'Comment une rumeur se répand', 'Et pourquoi 20 % n\'en sauront rien.']]],
+    ['rumeur', 'Comment une rumeur se répand', 'Et pourquoi 20 % n\'en sauront rien.'],
+    ['vickrey', 'L\'enchère où l\'on paie le 2e prix', 'Pourquoi, à l\'enchère de Vickrey, il faut miser exactement ce que vaut l\'objet.'],
+    ['offreDemande', 'L\'offre et la demande', 'Le prix qui monte quand ça manque et baisse quand il y en a trop.'],
+    ['loto', 'Jouer au loto toute sa vie', 'Simulez des années de grilles : ce que l\'on gagne vraiment.'],
+    ['ultimatum', 'Le jeu de l\'ultimatum', 'Accepter 1 € plutôt que rien ? La plupart des gens refusent.'],
+    ['interetsComposes', 'Les intérêts composés', 'Les intérêts qui rapportent des intérêts : la boule de neige.']]],
   ['Physique', [
     ['gaz', 'Gaz parfait', 'Température, pression et loi de Maxwell-Boltzmann.'],
     ['diffusion', 'Goutte d\'encre', 'La diffusion s\'étale comme la racine du temps.'],

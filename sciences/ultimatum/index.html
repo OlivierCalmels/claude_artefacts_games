@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le jeu de l'ultimatum</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le jeu de l'ultimatum</h1>
+  <p class="sub">Il y a 10 € à partager. L'un propose un partage, l'autre accepte (chacun repart avec sa part) ou refuse (personne n'a rien). Jouez les deux rôles face à l'ordinateur.</p>
+  <h2 style="margin-top:8px">1. On vous fait une offre</h2>
+  <div class="note" id="offer" style="font-size:18px"></div>
+  <div class="ctl"><button id="acc">Accepter</button><button class="ghost" id="ref">Refuser</button></div>
+  <h2>2. À vous de proposer</h2>
+  <div class="ctl"><label class="row">Vous offrez à l'autre <input type="range" id="give" min="0" max="10" value="3"><b id="gv"></b></label><button id="prop">Proposer</button></div>
+  <div class="stats"><div class="st"><b id="sMe">0 €</b><span>vos gains</span></div><div class="st"><b id="sAcc">–</b><span>offres que vous avez acceptées</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>L'humain n'est pas un calculateur froid</h2>
+  <p>Pour un « homo economicus » purement intéressé, accepter 1 € vaut mieux que rien : il faudrait tout accepter, et donc proposer le minimum. Dans les expériences menées depuis 1982 (Werner Güth), les proposants offrent en général 40 à 50 %, et les offres sous 20 % sont refusées environ une fois sur deux. On préfère perdre un peu pour punir un partage jugé injuste.</p>
+  <p>Ici, l'ordinateur répondeur suit ce comportement humain typique : il accepte presque toujours 4 € ou plus, rarement 1 ou 2 €. Les résultats varient selon les cultures et les montants, mais le sens de l'équité est retrouvé presque partout. Il a peut-être aidé la coopération entre humains à se maintenir.</p>
+</div>
+<script>
+{
+let me = 0, offer = 0, acc = 0, tot = 0;
+function newOffer() { offer = [1, 1, 2, 2, 3, 4, 5, 5][R.int(8)]; $('offer').innerHTML = `L'ordinateur garde ${10 - offer} € et vous propose <em>${offer} €</em>.`; }
+const upd = () => { $('sMe').textContent = me + ' €'; $('sAcc').textContent = tot ? acc + ' sur ' + tot : '–'; };
+$('acc').onclick = () => { me += offer; acc++; tot++; $('msg').textContent = `Vous empochez ${offer} €.`; upd(); newOffer(); };
+$('ref').onclick = () => { tot++; $('msg').textContent = offer <= 2 ? 'Vous refusez : personne n\'a rien. Comme environ la moitié des gens face à une offre aussi basse.' : 'Vous refusez : personne n\'a rien.'; upd(); newOffer(); };
+$('give').oninput = () => $('gv').textContent = $('give').value + ' €'; $('give').oninput();
+$('prop').onclick = () => { const g = +$('give').value, pAcc = [0.05, 0.3, 0.45, 0.65, 0.88, 0.97, 0.97, 0.9, 0.85, 0.8, 0.8][g]; const ok = R.rand() < pAcc;
+  if (ok) me += 10 - g; upd(); $('msg').innerHTML = ok ? `Accepté : vous gardez <em>${10 - g} €</em>.` : `<em>Refusé !</em> L'ordinateur a jugé ${g} € injuste. Vous n'avez rien.` + ` (Chance d'acceptation d'une telle offre : ${fr(pAcc * 100, 0)} %.)`; };
+newOffer(); upd();
+}
+</script>
+</body>
+</html>

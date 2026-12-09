@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pourquoi pas de fourmis géantes</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Pourquoi pas de fourmis géantes</h1>
+  <p class="sub">Agrandissez une fourmi. Sa force dépend de la section de ses pattes (une surface), son poids de son volume. Jusqu'où peut-elle grandir avant que ses pattes cèdent ?</p>
+<div class="board"><div class="fig" style="--ar:1.5"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Agrandissement × <input type="range" id="k" min="0" max="3.3" step="0.01" value="0"><b id="kv"></b></label></div>
+  <div class="ctl"><label class="row"><input type="checkbox" id="thick"> Épaissir les pattes pour compenser</label></div>
+  <div class="stats"><div class="st"><b id="sL">–</b><span>longueur</span></div><div class="st"><b id="sF">–</b><span>force (× surface)</span></div><div class="st"><b id="sW">–</b><span>poids (× volume)</span></div><div class="st"><b id="sR">–</b><span>force / poids</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Galilée et les os des géants</h2>
+  <p>Multipliez toutes les longueurs par 10 : les surfaces sont multipliées par 100, les volumes (donc le poids) par 1 000. La force des muscles et la résistance des os dépendent de leur section : elles ne suivent pas. Une fourmi soulève 20 fois son poids ; agrandie 100 fois, elle s'écraserait sous le sien. Galilée l'a écrit dès 1638 : les grands animaux ont besoin d'os proportionnellement bien plus épais.</p>
+  <p>Comparez les pattes fines d'une gazelle et les colonnes d'un éléphant. Le même calcul explique pourquoi une souris survit à une chute que rien ne tuerait un éléphant (la résistance de l'air dépend de la surface), pourquoi les petits animaux perdent vite leur chaleur, et pourquoi les insectes respirent par de simples tubes, inefficaces à grande taille.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+loop(() => { if (!W) return; const k = Math.pow(10, +$('k').value), th = $('thick').checked, legW = th ? Math.sqrt(k) : 1, F = k * k * legW * legW, Wt = k * k * k, r = 20 * F / Wt;
+  $('kv').textContent = fr(k, k < 10 ? 1 : 0); $('sL').textContent = fr(6 * k, 0) + ' mm'.replace(/^(.*) mm$/, (m, v) => 6 * k > 1000 ? fr(6 * k / 1000, 1) + ' m' : m); if (6 * k > 1000) $('sL').textContent = fr(6 * k / 1000, 1) + ' m';
+  $('sF').textContent = '× ' + fr(F, 0); $('sW').textContent = '× ' + fr(Wt, 0); $('sR').textContent = fr(r, r < 1 ? 2 : 1);
+  $('msg').innerHTML = r >= 2 ? `Elle peut soulever environ <em>${fr(r, r < 10 ? 1 : 0)} fois son poids</em>.` : r >= 1 ? 'Elle tient à peine debout : impossible de porter quoi que ce soit.' : '<em>Ses pattes cèdent</em> : elle s\'effondre sous son propre poids.' + (th ? '' : ' Essayez d\'épaissir les pattes.');
+  ctx.fillStyle = '#e8dcc4'; ctx.fillRect(0, 0, W, H); const s = Math.min(W, H) / 140, cx = W / 2, gy = H * .82, sag = r < 1 ? Math.min(1, 1 - r) : 0, by = gy - 34 * s * (1 - sag * .7);
+  ctx.fillStyle = '#7a6a50'; ctx.fillRect(0, gy, W, H - gy);
+  ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = Math.max(1.5, 2.2 * s * Math.min(legW, 3)); for (const dx of [-26, -2, 22]) for (const sd of [-1, 1]) { ctx.beginPath(); ctx.moveTo(cx + dx * s, by); ctx.lineTo(cx + (dx + sd * 14 * (1 + sag)) * s, by - 10 * s * (1 - sag)); ctx.lineTo(cx + (dx + sd * 22 * (1 + sag * 1.5)) * s, gy); ctx.stroke(); }
+  ctx.fillStyle = '#2a1a10'; ctx.beginPath(); ctx.ellipse(cx - 30 * s, by - 2 * s, 18 * s, 12 * s, 0, 0, 7); ctx.ellipse(cx, by - 4 * s, 12 * s, 8 * s, 0, 0, 7); ctx.ellipse(cx + 24 * s, by - 8 * s, 11 * s, 10 * s, 0, 0, 7); ctx.fill();
+  ctx.lineWidth = 1.5 * s; ctx.beginPath(); ctx.moveTo(cx + 30 * s, by - 16 * s); ctx.quadraticCurveTo(cx + 40 * s, by - 34 * s, cx + 50 * s, by - 28 * s); ctx.stroke(); ctx.lineWidth = 1;
+  if (r < 1) { ctx.strokeStyle = '#c0392b'; ctx.lineWidth = 3; for (const dx of [-26, 22]) { ctx.beginPath(); ctx.moveTo(cx + dx * s - 6, gy - 16 * s); ctx.lineTo(cx + dx * s + 6, gy - 10 * s); ctx.stroke(); } ctx.lineWidth = 1; } });
+$('k').oninput = $('thick').onchange = () => {};
+}
+</script>
+</body>
+</html>

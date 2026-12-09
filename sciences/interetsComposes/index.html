@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Les intérêts composés</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Les intérêts composés</h1>
+  <p class="sub">Placez une somme à un taux fixe. Comparez les intérêts simples (toujours calculés sur le départ) et composés (calculés sur le total, intérêts compris). Allongez la durée : l'écart explose.</p>
+<div class="board"><div class="fig" style="--ar:1.6"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Départ <input type="range" id="c" min="100" max="20000" step="100" value="1000"><b id="cv0"></b></label></div>
+  <div class="ctl"><label class="row">Ajout chaque mois <input type="range" id="m" min="0" max="500" step="10" value="0"><b id="mv"></b></label></div>
+  <div class="ctl"><label class="row">Taux par an <input type="range" id="r" min="0.5" max="12" step="0.5" value="5"><b id="rv"></b></label></div>
+  <div class="ctl"><label class="row">Durée <input type="range" id="y" min="1" max="60" value="30"><b id="yv"></b></label></div>
+  <div class="stats"><div class="st"><b id="sS">–</b><span>intérêts simples</span></div><div class="st"><b id="sC">–</b><span>intérêts composés</span></div><div class="st"><b id="sD">–</b><span>temps pour doubler (règle de 72)</span></div></div>
+  <h2>La règle de 72</h2>
+  <p>Avec des intérêts composés, une somme double en environ 72 ÷ taux années : 14 ans à 5 %, 10 ans à 7 %. Sur des durées longues, la courbe devient exponentielle : les intérêts des dernières années dépassent de loin tout l'argent versé. Commencer tôt compte plus que verser beaucoup.</p>
+  <p>Le même mécanisme joue contre vous avec une dette : un crédit renouvelable à 20 % double en moins de 4 ans si l'on ne rembourse pas. Et l'inflation est une composition à l'envers : à 3 % par an, les prix doublent en 24 ans. Ce simulateur ignore impôts, frais et inflation : ce n'est pas un conseil de placement.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const eu = v => fr(v, 0) + ' €';
+function series() { const c = +$('c').value, m = +$('m').value, r = +$('r').value / 100, Y = +$('y').value, S = [], C = []; let cs = c, cc = c, depot = c;
+  for (let k = 0; k <= Y * 12; k++) { if (k % 12 === 0) { S.push(cs); C.push(cc); } cc = cc * (1 + r / 12) + m; depot += m; cs = depot + c * r * (k + 1) / 12 + 0; }
+  return {S, C, depot}; }
+function upd() { $('cv0').textContent = eu(+$('c').value); $('mv').textContent = eu(+$('m').value); $('rv').textContent = fr(+$('r').value, 1) + ' %'; $('yv').textContent = $('y').value + ' ans'; $('sD').textContent = fr(72 / +$('r').value, 1) + ' ans'; }
+['c', 'm', 'r', 'y'].forEach(i => $(i).oninput = upd); upd();
+loop(() => { if (!W) return; const {S, C} = series(); $('sS').textContent = eu(S[S.length - 1]); $('sC').textContent = eu(C[C.length - 1]);
+  ctx.fillStyle = '#0d0b09'; ctx.fillRect(0, 0, W, H); const mx = Math.max(...C) * 1.05, X = i => 50 + i / (C.length - 1) * (W - 60), Y = v => H - 24 - v / mx * (H - 40);
+  ctx.strokeStyle = '#5a4426'; ctx.beginPath(); ctx.moveTo(50, 10); ctx.lineTo(50, H - 24); ctx.lineTo(W - 6, H - 24); ctx.stroke(); ctx.fillStyle = '#bfae98'; ctx.font = '11px Inter,sans-serif'; ctx.fillText(eu(mx), 2, 16); ctx.fillText(C.length - 1 + ' ans', W - 40, H - 8);
+  for (const [A, c, l] of [[S, '#6cc3e0', 'simples'], [C, '#e0b354', 'composés']]) { ctx.strokeStyle = c; ctx.lineWidth = 2.5; ctx.beginPath(); A.forEach((v, i) => i ? ctx.lineTo(X(i), Y(v)) : ctx.moveTo(X(i), Y(v))); ctx.stroke(); ctx.fillStyle = c; ctx.fillText(l, X(A.length - 1) - 50, Y(A[A.length - 1]) - 6); } ctx.lineWidth = 1; });
+}
+</script>
+</body>
+</html>

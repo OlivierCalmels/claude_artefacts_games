@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le paradoxe d'Ellsberg</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le paradoxe d'Ellsberg</h1>
+  <p class="sub">Urne 1 : 50 boules rouges et 50 noires. Urne 2 : 100 boules rouges et noires, en proportion inconnue. Vous gagnez 100 € si vous tirez la bonne couleur. Dans quelle urne tirez-vous ?</p>
+<div class="board"><div class="fig" style="--ar:2"><canvas id="cv"></canvas></div></div>
+  <h2 style="margin-top:6px">Pari sur ROUGE</h2><div class="ctl"><button class="ghost" data-q="r" data-a="1">Urne 1 (50/50)</button><button class="ghost" data-q="r" data-a="2">Urne 2 (inconnue)</button></div>
+  <h2>Pari sur NOIR</h2><div class="ctl"><button class="ghost" data-q="n" data-a="1">Urne 1 (50/50)</button><button class="ghost" data-q="n" data-a="2">Urne 2 (inconnue)</button></div>
+  <div class="note" id="msg"></div>
+  <div class="ctl"><button class="ghost" id="reveal">Ouvrir l'urne 2</button></div>
+  <h2>L'aversion pour l'ambiguïté</h2>
+  <p>Daniel Ellsberg (qui deviendra célèbre en divulguant les Pentagon Papers) publie ce paradoxe en 1961. Presque tout le monde choisit l'urne 1 pour les deux paris. Or si vous préférez l'urne 1 pour le rouge, c'est que vous pensez que l'urne 2 a moins de 50 rouges… donc plus de 50 noires, et vous devriez la préférer pour le noir.</p>
+  <p>Il n'existe aucune croyance sur l'urne 2 qui rende les deux choix cohérents : nous n'aimons pas le risque, mais nous détestons encore plus l'<strong>ambiguïté</strong>, le risque dont on ne connaît pas les probabilités. Cela explique en partie pourquoi on préfère les placements, les médicaments ou les restaurants connus, même quand l'inconnu n'est pas pire en moyenne.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+let ans = {}, hidden = 20 + R.int(61), open = false;
+document.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { ans[b.dataset.q] = b.dataset.a; document.querySelectorAll(`[data-q="${b.dataset.q}"]`).forEach(x => x.className = x === b ? '' : 'ghost');
+  if (ans.r && ans.n) $('msg').innerHTML = ans.r === ans.n && ans.r === '1' ? '<em>Urne 1 deux fois</em>, comme la plupart des gens. Mais aucune composition de l\'urne 2 ne justifie ces deux choix à la fois : si elle a peu de rouges, elle a beaucoup de noires.' : ans.r === ans.n ? 'Urne 2 deux fois : vous aimez l\'inconnu ! C\'est aussi incohérent, dans l\'autre sens.' : 'Des choix différents : c\'est cohérent avec une croyance sur l\'urne 2. Vous échappez au paradoxe.'; });
+$('reveal').onclick = () => { open = true; $('msg').innerHTML += `<br>L'urne 2 contenait ${hidden} rouges et ${100 - hidden} noires (tirées au hasard).`; };
+const balls = Array.from({length: 100}, () => [R.rand(), R.rand()]);
+loop(() => { if (!W) return; ctx.fillStyle = '#0d0b09'; ctx.fillRect(0, 0, W, H);
+  for (const u of [0, 1]) { const x0 = 20 + u * W / 2, w = W / 2 - 40, h = H - 50; ctx.strokeStyle = '#bfae98'; ctx.lineWidth = 2; ctx.strokeRect(x0, 30, w, h); ctx.fillStyle = '#bfae98'; ctx.font = '600 13px Inter,sans-serif'; ctx.fillText(u ? 'Urne 2' : 'Urne 1', x0, 20);
+    balls.forEach(([a, b], i) => { const red = u ? i < hidden : i < 50; ctx.fillStyle = u && !open ? '#555' : red ? '#e5484d' : '#222'; if (!(u && !open) && !red) { ctx.strokeStyle = '#666'; } ctx.beginPath(); ctx.arc(x0 + 8 + a * (w - 16), 38 + b * (h - 16), 5, 0, 7); ctx.fill(); if (!red && !(u && !open)) { ctx.lineWidth = 1; ctx.stroke(); } });
+    if (u && !open) { ctx.fillStyle = '#efe6d2'; ctx.font = '700 40px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText('?', x0 + w / 2, 30 + h / 2 + 14); ctx.textAlign = 'left'; } } });
+}
+</script>
+</body>
+</html>
