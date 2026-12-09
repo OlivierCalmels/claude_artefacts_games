@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Coller bout à bout ou en recouvrement</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Coller bout à bout ou en recouvrement</h1>
+  <p class="sub">Deux lattes de bois, de la colle à bois. Collées bout à bout, elles cassent au joint ; en recouvrement, c'est le bois qui casse avant la colle. Réglez le recouvrement et tirez.</p>
+  <div class="board"><div class="fig" style="--ar:1.6"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="on" data-j="0">Bout à bout</button><button data-j="1">En recouvrement</button><button data-j="2">En biseau</button></div>
+  <div class="ctl"><label class="row">Longueur collée <input type="range" id="l" min="1" max="15" step="0.5" value="4"><b id="lv"></b></label></div>
+  <div class="ctl"><label class="row">Traction <input type="range" id="f" min="0" max="800" step="5" value="100"><b id="fv"></b></label></div>
+  <div class="stats"><div class="st"><b id="sJ">–</b><span>résistance du joint</span></div><div class="st"><b id="sW">–</b><span>résistance de la latte</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>La surface collée fait tout</h2>
+  <p>Une colle résiste par mètre carré de surface collée. Bout à bout, la surface se limite à la section de la latte, et en plus on colle du bois de bout, dont les fibres ouvertes boivent la colle : le joint est faible. En recouvrement, la surface collée grandit avec la longueur du recouvrement, et la colle travaille en cisaillement, sur des fibres de fil, ce qu'elle fait très bien.</p>
+  <p>Au-delà d'une certaine longueur, le joint devient plus solide que le bois lui-même : c'est alors la latte qui casse à côté. Les menuisiers et les fabricants de lamellé-collé utilisent des joints en biseau ou à entures multiples (en « doigts ») pour obtenir cette grande surface sans surépaisseur.</p>
+  <p class="hint">Latte de sapin de 4 × 1 cm, résistance en traction ≈ 40 MPa (≈ 1 600 kg). Colle vinylique : ≈ 8 MPa en cisaillement sur bois de fil, ≈ 2 MPa sur bois de bout. Biseau : longueur collée sur l'épaisseur.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, j = 0, br = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+seg('[data-j]', b => { j = +b.dataset.j; br = 0; });
+loop(dt => {
+  if (!W) return; const l = +$('l').value, F = +$('f').value * 2, A = 4 * 1, wood = 40 * A * 100 / 9.81, joint = j === 0 ? 2 * A * 100 / 9.81 : 8 * (j === 1 ? 4 * l : 4 * Math.min(l, 12) * 1) * 100 / 9.81;
+  $('lv').textContent = fr(l, 1) + ' cm'; $('fv').textContent = fr(F, 0) + ' kg'; $('sJ').textContent = fr(joint, 0) + ' kg'; $('sW').textContent = fr(wood, 0) + ' kg';
+  const lim = Math.min(joint, wood), fail = F > lim, where = joint < wood ? 'joint' : 'bois'; br = fail ? Math.min(1, br + dt * 2) : 0;
+  $('msg').innerHTML = fail ? (where === 'joint' ? `<em>Le joint lâche</em> à ${fr(joint, 0)} kg.` : `<em>Le bois casse à côté du joint</em> : le collage est plus solide que la latte.`) : `Ça tient. Point faible : ${where === 'joint' ? 'le joint (' + fr(joint, 0) + ' kg)' : 'le bois lui-même (' + fr(wood, 0) + ' kg)'}.`;
+  const cy = H * .5, th = H * .1, S = W * .8 / 40, cx = W / 2, gap = br * 30;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H);
+  const lat = (x0, x1, y0, col) => { ctx.fillStyle = col; ctx.fillRect(x0, y0, x1 - x0, th); ctx.strokeStyle = 'rgba(80,50,25,.4)'; for (let k = 1; k < 4; k++) { ctx.beginPath(); ctx.moveTo(x0, y0 + k * th / 4); ctx.lineTo(x1, y0 + k * th / 4); ctx.stroke(); } };
+  const bw = where === 'bois' && fail ? 1 : 0, sh = where === 'joint' ? gap : 0;
+  if (j === 0) { lat(W * .08 - sh, cx, cy, '#d9b27a'); lat(cx, W * .92 + sh, cy, '#c9a46a'); ctx.fillStyle = '#f3eadb'; ctx.fillRect(cx - 1, cy, 2, th); }
+  else if (j === 1) { const L = l * S; lat(W * .08 - sh, cx + L / 2 - sh, cy - th / 2, '#d9b27a'); lat(cx - L / 2 + sh, W * .92 + sh, cy + th / 2, '#c9a46a'); ctx.fillStyle = 'rgba(243,234,219,.8)'; ctx.fillRect(cx - L / 2, cy + th / 2 - 2, L, 3); }
+  else { const L = Math.min(l, 12) * S; ctx.fillStyle = '#d9b27a'; ctx.beginPath(); ctx.moveTo(W * .08 - sh, cy); ctx.lineTo(cx + L / 2 - sh, cy); ctx.lineTo(cx - L / 2 - sh, cy + th); ctx.lineTo(W * .08 - sh, cy + th); ctx.fill(); ctx.fillStyle = '#c9a46a'; ctx.beginPath(); ctx.moveTo(cx + L / 2 + sh, cy); ctx.lineTo(W * .92 + sh, cy); ctx.lineTo(W * .92 + sh, cy + th); ctx.lineTo(cx - L / 2 + sh, cy + th); ctx.fill(); ctx.strokeStyle = '#f3eadb'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx + L / 2, cy); ctx.lineTo(cx - L / 2, cy + th); ctx.stroke(); }
+  if (bw) { ctx.fillStyle = '#16120e'; ctx.beginPath(); const x = W * .22; ctx.moveTo(x, cy - th); ctx.lineTo(x + 6, cy + th / 2); ctx.lineTo(x - 2, cy + th * 2); ctx.lineTo(x - 8, cy + th / 2); ctx.fill(); }
+  ctx.strokeStyle = '#ff6b57'; ctx.fillStyle = '#ff6b57'; ctx.lineWidth = 3; const al = 10 + F / 30; [[W * .08, -1], [W * .92, 1]].forEach(([x, s]) => { ctx.beginPath(); ctx.moveTo(x + s * 4, cy + th / 2); ctx.lineTo(x + s * (4 + al), cy + th / 2); ctx.stroke(); });
+});
+}
+</script>
+</body>
+</html>

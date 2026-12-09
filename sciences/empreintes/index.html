@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le tournevis qui ripe</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le tournevis qui ripe</h1>
+  <p class="sub">Pourquoi le tournevis cruciforme saute-t-il hors de la vis quand on force, et pas le Torx ? Tout est dans l'inclinaison des flancs de l'empreinte.</p>
+  <div class="board"><div class="fig" style="--ar:1.4"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="on" data-t="0">Cruciforme (Phillips)</button><button data-t="1">Pozidriv</button><button data-t="2">Torx</button></div>
+  <div class="ctl"><label class="row">Couple de vissage <input type="range" id="c" min="0" max="10" step="0.1" value="2"><b id="cvv"></b></label></div>
+  <div class="ctl"><label class="row">Poussée sur le tournevis <input type="range" id="p" min="0" max="30" step="0.5" value="10"><b id="pv"></b></label></div>
+  <div class="stats"><div class="st"><b id="sN">–</b><span>poussée nécessaire pour ne pas riper</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>La composante qui repousse</h2>
+  <p>Les ailes d'une empreinte cruciforme sont inclinées. Quand on tourne, l'effort sur ces flancs se décompose en une force qui fait tourner la vis et une force qui <strong>repousse le tournevis vers l'arrière</strong>. Si l'on n'appuie pas assez, le tournevis remonte et saute : c'est le « cam-out ». Une légende tenace veut que ce soit volontaire, pour éviter de trop serrer ; en réalité, c'était surtout une conséquence de la forme, facile à fabriquer.</p>
+  <p>Le Pozidriv ajoute des flancs presque verticaux qui réduisent ce défaut. Le Torx, en étoile à six lobes, a des flancs verticaux : presque tout l'effort sert à tourner, on peut serrer fort sans appuyer, et l'empreinte s'abîme beaucoup moins.</p>
+  <p class="hint">Rayon d'appui de 3 mm. Poussée nécessaire ≈ couple × tan(angle des flancs) / rayon, réduite par le frottement : angle ≈ 26° pour le cruciforme, 8° pour le Pozidriv, ≈ 0° pour le Torx. Couple en N·m, forces en kg.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, tt = 0, out = 0, rot = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+seg('[data-t]', b => { tt = +b.dataset.t; out = 0; });
+const ANG = [26, 8, 1];
+loop(dt => {
+  if (!W) return; const C = +$('c').value, P = +$('p').value, need = C * Math.tan(ANG[tt] * Math.PI / 180) / .003 / 9.81 * .25, slip = P < need;
+  $('cvv').textContent = fr(C, 1) + ' N·m'; $('pv').textContent = fr(P, 1) + ' kg'; $('sN').textContent = fr(need, 1) + ' kg';
+  out = slip ? Math.min(1, out + dt * 3) : Math.max(0, out - dt * 3); rot += dt * (slip ? 8 : 1.2);
+  $('msg').innerHTML = slip ? `<em>Le tournevis ripe</em> : il faudrait appuyer avec ${fr(need, 1)} kg pour transmettre ${fr(C, 1)} N·m.` : `Ça tourne : ${fr(need, 1)} kg de poussée suffisent${tt === 2 ? ', presque rien avec un Torx' : ''}.`;
+  const cx = W * .3, cy = H * .55, R0 = Math.min(W, H) * .22;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#9aa0a8'; ctx.beginPath(); ctx.arc(cx, cy, R0, 0, 7); ctx.fill(); ctx.save(); ctx.translate(cx, cy); ctx.rotate(slip ? 0 : rot * .3); ctx.fillStyle = '#3a3a3a';
+  if (tt < 2) { for (let k = 0; k < 4; k++) { ctx.save(); ctx.rotate(k * Math.PI / 2); ctx.beginPath(); ctx.moveTo(-R0 * .12, 0); ctx.lineTo(-R0 * .08, R0 * .7); ctx.lineTo(R0 * .08, R0 * .7); ctx.lineTo(R0 * .12, 0); ctx.fill(); if (tt === 1) { ctx.strokeStyle = '#3a3a3a'; ctx.lineWidth = 2; ctx.rotate(Math.PI / 4); ctx.beginPath(); ctx.moveTo(0, R0 * .15); ctx.lineTo(0, R0 * .4); ctx.stroke(); } ctx.restore(); } }
+  else { ctx.beginPath(); for (let k = 0; k <= 60; k++) { const a = k / 60 * 2 * Math.PI, r = R0 * (.5 + .12 * Math.cos(6 * a)); k ? ctx.lineTo(r * Math.cos(a), r * Math.sin(a)) : ctx.moveTo(r, 0); } ctx.fill(); }
+  ctx.restore();
+  const sx = W * .72, sy = H * .78, a = ANG[tt] * Math.PI / 180, lift = out * 30;
+  ctx.fillStyle = '#9aa0a8'; ctx.fillRect(sx - 40, sy, 80, 14); ctx.fillStyle = '#3a3a3a'; ctx.beginPath(); ctx.moveTo(sx - 12 - 20 * Math.tan(a), sy); ctx.lineTo(sx - 12, sy + 20 * 0 + 1); ctx.lineTo(sx + 12, sy + 1); ctx.lineTo(sx + 12 + 20 * Math.tan(a), sy); ctx.fill();
+  ctx.fillStyle = '#c9ccd2'; ctx.beginPath(); ctx.moveTo(sx - 10, sy - 2 - lift); ctx.lineTo(sx - 10 - 18 * Math.tan(a), sy - 22 - lift); ctx.lineTo(sx - 10 - 18 * Math.tan(a), sy - 100 - lift); ctx.lineTo(sx + 10 + 18 * Math.tan(a), sy - 100 - lift); ctx.lineTo(sx + 10 + 18 * Math.tan(a), sy - 22 - lift); ctx.lineTo(sx + 10, sy - 2 - lift); ctx.fill();
+  ctx.fillStyle = '#e0b354'; ctx.fillRect(sx - 16, sy - 160 - lift, 32, 62);
+  ctx.strokeStyle = '#6cc3e0'; ctx.fillStyle = '#6cc3e0'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(sx, sy - 210 - lift); ctx.lineTo(sx, sy - 170 - lift); ctx.stroke();
+  if (tt < 2) { ctx.strokeStyle = '#ff6b57'; ctx.beginPath(); ctx.moveTo(sx + 14 + 10 * Math.tan(a), sy - 12 - lift); ctx.lineTo(sx + 14 + 10 * Math.tan(a) + 10, sy - 12 - lift - 30 * Math.tan(a) - 8); ctx.stroke(); }
+  ctx.fillStyle = '#bfae98'; ctx.font = '11px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText('empreinte vue de dessus', 8, 16); ctx.textAlign = 'right'; ctx.fillText('coupe d\'une aile', W - 8, 16);
+});
+}
+</script>
+</body>
+</html>

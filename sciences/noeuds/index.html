@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le nœud affaiblit la corde</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le nœud affaiblit la corde</h1>
+  <p class="sub">Une corde casse presque toujours au nœud. Selon le nœud, elle garde de 50 à 80 % de sa résistance… ou glisse avant de casser. Choisissez le nœud et tirez.</p>
+  <div class="board"><div class="fig" style="--ar:1.6"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="on" data-n="0">Sans nœud</button><button data-n="1">Nœud de huit</button><button data-n="2">Nœud de chaise</button><button data-n="3">Nœud plat</button><button data-n="4">Nœud de vache</button></div>
+  <div class="ctl"><label class="row">Traction <input type="range" id="f" min="0" max="1000" step="10" value="300"><b id="fv"></b></label></div>
+  <div class="stats"><div class="st"><b id="sR">–</b><span>résistance avec ce nœud</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Une courbure trop serrée</h2>
+  <p>Dans un nœud, la corde est courbée très serré : les fibres à l'extérieur du virage sont plus tendues que celles de l'intérieur, et elles cèdent les premières. Le nœud est donc presque toujours le point faible. Les nœuds aux courbes douces, comme le nœud de huit, très utilisé en escalade, conservent environ 75 à 80 % de la résistance de la corde ; le nœud de chaise, environ 65 %.</p>
+  <p>Le nœud plat sert à réunir deux cordes de même diamètre, pas à supporter une charge importante : il ne garde qu'environ la moitié de la résistance. Le nœud de vache, qui ressemble au nœud plat mais est croisé dans le mauvais sens, <strong>glisse</strong> sous la traction bien avant que la corde ne casse.</p>
+  <p class="hint">Corde de 6 mm de 1 000 kg de charge de rupture. Rendements : ordres de grandeur, qui varient selon la corde et la façon de serrer le nœud.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, n = 0, out = 0, t = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const EFF = [1, .78, .65, .5, .2], NAMES = ['La corde seule', 'Le nœud de huit', 'Le nœud de chaise', 'Le nœud plat', 'Le nœud de vache'];
+seg('[data-n]', b => { n = +b.dataset.n; out = 0; });
+loop(dt => {
+  if (!W) return; t += dt; const F = +$('f').value, cap = 1000 * EFF[n], fail = F > cap; $('fv').textContent = F + ' kg'; $('sR').textContent = fr(cap, 0) + ' kg (' + fr(EFF[n] * 100, 0) + ' %)';
+  out = fail ? Math.min(1, out + dt * (n === 4 ? .5 : 2)) : Math.max(0, out - dt * 3);
+  $('msg').innerHTML = fail ? (n === 4 ? '<em>Le nœud de vache glisse</em> : les deux brins se défont sous la traction.' : `<em>La corde casse ${n ? 'au nœud' : ''}</em> à ${fr(cap, 0)} kg.`) : `${NAMES[n]} tient ${fr(cap, 0)} kg : marge de ${fr(cap - F, 0)} kg.`;
+  const cy = H * .5, cx = W / 2, sep = n === 4 ? out * W * .25 : n && out > .5 ? 20 : 0;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); ctx.lineCap = 'round';
+  const rope = (pts, col) => { ctx.strokeStyle = col; ctx.lineWidth = 7; ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke(); ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 2; ctx.stroke(); };
+  if (n === 0) { if (out > .5) { rope([[W * .05, cy], [cx - 6, cy]], '#d9a050'); rope([[cx + 6, cy + 6], [W * .95, cy]], '#d9a050'); } else rope([[W * .05, cy], [W * .95, cy]], '#d9a050'); }
+  else { const kn = (x0, s, col) => { const pts = []; for (let k = 0; k <= 80; k++) { const u = k / 80, a = u * Math.PI * (n === 1 ? 4 : 3); pts.push([x0 + s * (Math.sin(a) * 18 * (1 - u * .3) + u * 30), cy + Math.cos(a) * 16 * (n === 2 ? 1.3 : 1) * Math.sin(Math.PI * u)]); } rope(pts, col); };
+    rope([[W * .05, cy], [cx - 24 - sep, cy]], '#d9a050'); kn(cx - 24 - sep, 1, '#d9a050');
+    if (n >= 3) { rope([[cx + 24 + sep, cy], [W * .95, cy]], '#5a9ad0'); kn(cx + 24 + sep, -1, '#5a9ad0'); }
+    else rope([[cx + 10 + sep, cy], [W * .95, cy]], '#d9a050');
+    if (fail && n !== 4 && out > .5) { ctx.fillStyle = '#16120e'; ctx.fillRect(cx - 4, cy - 30, 8, 60); } }
+  ctx.strokeStyle = '#ff6b57'; ctx.fillStyle = '#ff6b57'; ctx.lineWidth = 3; const al = 10 + F / 40; [[W * .05, -1], [W * .95, 1]].forEach(([x, s]) => { ctx.beginPath(); ctx.moveTo(x, cy - 24); ctx.lineTo(x + s * al, cy - 24); ctx.stroke(); });
+});
+}
+</script>
+</body>
+</html>

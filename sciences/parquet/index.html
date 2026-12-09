@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le parquet qui gondole</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le parquet qui gondole</h1>
+  <p class="sub">Le bois gonfle quand l'air est humide et se rétracte quand il est sec. Posez un parquet sans laisser de jeu le long des murs, et attendez l'été.</p>
+  <div class="board"><div class="fig" style="--ar:1.6"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="on" data-p="0">Parquet contrecollé</button><button data-p="1">Parquet massif</button></div>
+  <div class="ctl"><label class="row">Jeu laissé le long des murs <input type="range" id="g" min="0" max="20" step="1" value="2"><b id="gv"></b></label></div>
+  <div class="ctl"><label class="row">Humidité de l'air (posé à 45 %) <input type="range" id="h" min="25" max="80" step="1" value="45"><b id="hv"></b></label></div>
+  <div class="stats"><div class="st"><b id="sE">–</b><span>variation de largeur de la pièce (5 m)</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Le bois respire</h2>
+  <p>Les fibres du bois absorbent l'eau de l'air jusqu'à un équilibre qui dépend de l'humidité ambiante. En se chargeant d'eau, elles gonflent, surtout en largeur ; en séchant, elles se rétractent. Un parquet posé en hiver, avec le chauffage, peut gagner plusieurs millimètres par mètre en été humide.</p>
+  <p>S'il bute contre les murs, il n'a qu'une issue : se soulever en bosse ou décoller. C'est pourquoi on laisse un <strong>joint de dilatation</strong> de 8 à 15 mm tout autour, caché par les plinthes. À l'inverse, en air très sec, des fentes s'ouvrent entre les lames. Le parquet contrecollé, fait de couches croisées, bouge moins que le massif. Les rails de chemin de fer posent le même problème avec la chaleur.</p>
+  <p class="hint">Ordres de grandeur pour une pièce de 5 m, en largeur des lames : contrecollé ≈ 0,25 mm/m par point d'humidité, massif ≈ 0,6 mm/m. Jeu réparti des deux côtés.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, p = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+seg('[data-p]', b => p = +b.dataset.p);
+loop(() => {
+  if (!W) return; const g = +$('g').value, h = +$('h').value, k = p ? .06 : .025, dL = k * 5 * (h - 45) * 1, over = dL - 2 * g; $('gv').textContent = g + ' mm'; $('hv').textContent = h + ' %';
+  $('sE').textContent = (dL >= 0 ? '+' : '') + fr(dL, 1) + ' mm';
+  $('msg').innerHTML = over > 0 ? `<em>Le parquet bute contre les murs</em> et se soulève : il lui manque ${fr(over, 1)} mm.` : dL < -3 ? `Air sec : le parquet se rétracte de ${fr(-dL, 1)} mm, <em>des fentes</em> s\'ouvrent entre les lames.` : 'Le parquet a la place de bouger : tout va bien.';
+  const x0 = W * .06, x1 = W * .94, gy = H * .7, sc = (x1 - x0) / 5000, gp = g * sc * 8, bump = over > 0 ? Math.min(H * .35, Math.sqrt(over) * 18) : 0;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#b5a48c'; ctx.fillRect(0, 0, x0, gy + 20); ctx.fillRect(x1, 0, W - x1, gy + 20); ctx.fillStyle = '#6a6058'; ctx.fillRect(0, gy + 10, W, H);
+  const fx0 = x0 + gp - Math.max(0, dL / 2) * sc * 8 * (over > 0 ? 0 : 1), fx1 = x1 - gp + Math.max(0, dL / 2) * sc * 8 * (over > 0 ? 0 : 1), n = 14, gapE = dL < 0 ? -dL * .8 : 0;
+  for (let i = 0; i < n; i++) { const a = fx0 + (fx1 - fx0) * i / n, b = fx0 + (fx1 - fx0) * (i + 1) / n - gapE, ya = gy - bump * Math.sin(Math.PI * i / n), yb = gy - bump * Math.sin(Math.PI * (i + 1) / n);
+    ctx.fillStyle = i % 2 ? '#c9965a' : '#b5864e'; ctx.beginPath(); ctx.moveTo(a, ya); ctx.lineTo(b, yb); ctx.lineTo(b, yb + 10); ctx.lineTo(a, ya + 10); ctx.fill(); }
+  ctx.fillStyle = '#e8e0d0'; ctx.fillRect(x0, gy - 22, 10, 22); ctx.fillRect(x1 - 10, gy - 22, 10, 22);
+});
+}
+</script>
+</body>
+</html>

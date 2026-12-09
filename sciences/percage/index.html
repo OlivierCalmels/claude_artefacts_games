@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La bonne vitesse de perçage</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La bonne vitesse de perçage</h1>
+  <p class="sub">Un gros foret dans l'acier doit tourner lentement, un petit foret dans le bois peut tourner vite. Trop vite, la pointe chauffe et bleuit. Réglez la perceuse.</p>
+  <div class="board"><div class="fig" style="--ar:1.4"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="on" data-m="0">Bois</button><button data-m="1">Aluminium</button><button data-m="2">Acier</button><button data-m="3">Inox</button></div>
+  <div class="ctl"><label class="row">Diamètre du foret <input type="range" id="d" min="2" max="14" step="0.5" value="8"><b id="dv"></b></label></div>
+  <div class="ctl"><label class="row">Vitesse de rotation <input type="range" id="n" min="100" max="3000" step="50" value="2500"><b id="nv"></b></label></div>
+  <div class="stats"><div class="st"><b id="sV">–</b><span>vitesse de coupe au bord du foret</span></div><div class="st"><b id="sR">–</b><span>vitesse conseillée pour ce matériau</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>La vitesse de coupe</h2>
+  <p>Ce qui compte n'est pas le nombre de tours par minute, mais la vitesse à laquelle l'arête du foret frotte sur la matière : la vitesse de coupe, v = π × d × n. À 2 500 tr/min, un foret de 3 mm coupe à 24 m/min ; un foret de 12 mm, à 94 m/min, quatre fois plus vite. Chaque matériau a sa vitesse de coupe idéale : au-delà, l'arête chauffe, se détrempe (elle bleuit) et s'émousse en quelques secondes.</p>
+  <p>D'où la règle : plus le foret est gros et le matériau dur, plus on tourne lentement, en appuyant franchement et en lubrifiant pour l'acier. Les tableaux des fabricants donnent, pour un foret en acier rapide (HSS), environ 25 m/min dans l'acier doux, 10 dans l'inox, 60 dans l'aluminium et 100 dans le bois.</p>
+  <p class="hint">Plage idéale : de 70 % à 120 % de la vitesse conseillée. Température de l'arête schématique.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, m = 0, ang = 0, temp = 20, depth = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const VC = [100, 60, 25, 10], NAMES = ['le bois', 'l\'aluminium', 'l\'acier', 'l\'inox'], COL = ['#c9a46a', '#c9ccd2', '#8a8f98', '#b0b8c0'];
+seg('[data-m]', b => { m = +b.dataset.m; temp = 20; depth = 0; });
+loop(dt => {
+  if (!W) return; const d = +$('d').value, n = +$('n').value, v = Math.PI * d * n / 1000, r = v / VC[m];
+  $('dv').textContent = fr(d, 1) + ' mm'; $('nv').textContent = n + ' tr/min'; $('sV').textContent = fr(v, 0) + ' m/min'; $('sR').textContent = VC[m] + ' m/min';
+  const nOpt = VC[m] * 1000 / (Math.PI * d), target = 20 + Math.max(0, r - 1) * 500 + r * 40; temp += (target - temp) * Math.min(1, dt * .8);
+  depth = Math.min(1, depth + dt * (r < .3 ? .02 : r > 1.6 ? .03 : .12));
+  $('msg').innerHTML = r > 1.6 ? `<em>Beaucoup trop vite</em> : l'arête surchauffe et s'émousse. Visez environ ${fr(nOpt, 0)} tr/min.` : r > 1.2 ? `Un peu trop vite pour ${NAMES[m]} : environ ${fr(nOpt, 0)} tr/min serait idéal.` : r < .5 ? 'Trop lent : le foret racle et avance à peine.' : `<em>Bonne vitesse</em> pour ${NAMES[m]}.`;
+  ang += dt * n / 60 * 2 * Math.PI * .02;
+  const cx = W / 2, top = H * .1, plate = H * .62, bw = Math.max(6, d * 3), bitL = H * .4, tip = plate + depth * H * .12;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = COL[m]; ctx.fillRect(W * .1, plate, W * .8, H * .25); ctx.fillStyle = '#16120e'; ctx.fillRect(cx - bw / 2, plate, bw, depth * H * .12);
+  ctx.fillStyle = '#3a3a3a'; ctx.fillRect(cx - 30, top, 60, tip - bitL - top);
+  const t = Math.max(0, Math.min(1, (temp - 60) / 400)), hot = `rgb(${200 + 55 * t},${200 - 120 * t},${210 - 60 * t})`;
+  ctx.save(); ctx.beginPath(); ctx.rect(cx - bw / 2, tip - bitL, bw, bitL); ctx.clip(); const g = ctx.createLinearGradient(0, tip - bitL, 0, tip); g.addColorStop(0, '#c9ccd2'); g.addColorStop(1, temp > 250 ? '#4a5ad0' : hot); ctx.fillStyle = g; ctx.fillRect(cx - bw / 2, tip - bitL, bw, bitL);
+  ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 2; for (let k = -6; k < 12; k++) { const y = tip - bitL + ((k * 14 + ang * 30) % (bitL + 20)); ctx.beginPath(); ctx.moveTo(cx - bw / 2, y); ctx.lineTo(cx + bw / 2, y - bw * .6); ctx.stroke(); } ctx.restore();
+  if (r > .5) { ctx.fillStyle = m === 0 ? '#d9b880' : '#c9ccd2'; for (let k = 0; k < 8; k++) { const a = ang * 3 + k, rr = 20 + (k * 7) % 30; ctx.fillRect(cx + Math.cos(a) * rr, plate - 4 - Math.abs(Math.sin(a)) * 10, 4, 2); } }
+  if (temp > 200) { ctx.fillStyle = 'rgba(220,220,220,.25)'; for (let k = 0; k < 6; k++) { ctx.beginPath(); ctx.arc(cx + Math.sin(ang + k) * 12, plate - 10 - ((ang * 20 + k * 15) % 60), 6, 0, 7); ctx.fill(); } }
+  ctx.fillStyle = temp > 250 ? '#ff6b57' : '#bfae98'; ctx.font = '600 12px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText('arête : ' + fr(temp, 0) + ' °C', 10, 20);
+});
+}
+</script>
+</body>
+</html>

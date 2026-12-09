@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pourquoi on ne saute pas de grain</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Pourquoi on ne saute pas de grain</h1>
+  <p class="sub">Poncez une planche brute : chaque papier laisse des rayures à sa taille. Passez du gros au fin… ou sautez directement au grain fin, et comparez.</p>
+  <div class="board"><div class="fig" style="--ar:1.6"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button data-g="40">P40</button><button data-g="80">P80</button><button data-g="120">P120</button><button data-g="180">P180</button><button data-g="240">P240</button></div>
+  <div class="ctl"><button class="ghost" id="rst">Planche brute</button></div>
+  <div class="stats"><div class="st"><b id="sR">–</b><span>rayure la plus profonde</span></div><div class="st"><b id="sP">0</b><span>passes de ponçage</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Chaque grain efface le précédent</h2>
+  <p>Le numéro d'un papier abrasif indique la finesse de ses grains : P40, environ 0,4 mm ; P240, environ 0,06 mm. Chaque grain creuse un sillon de sa taille. Un papier fin n'enlève que très peu de matière à chaque passage : il efface facilement les rayures du grain juste au-dessus, mais met une éternité à effacer celles d'un grain beaucoup plus gros.</p>
+  <p>Sauter de P40 à P240, c'est garder des rayures profondes sous une surface qui semble lisse… jusqu'à ce que le vernis ou la lasure les révèle. La règle des menuisiers : ne pas sauter plus d'un grain, environ ×1,5 à ×2 à chaque étape, et poncer dans le sens du fil.</p>
+  <p class="hint">Profil de surface simulé (vue en coupe, très agrandie). Profondeur des rayures proportionnelle à la taille des grains ; enlèvement de matière par passe proportionnel à cette taille.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, prof = null, passes = 0, last = null, anim = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const N = 300, size = g => 16 / g; // mm
+function reset() { prof = new Float32Array(N); let y = 0; for (let i = 0; i < N; i++) { y += R.gauss() * .03; y *= .97; prof[i] = .25 + y + R.rand() * .12; } passes = 0; last = null; upd(); }
+function sand(g) { const s = size(g), base = Math.min(...prof) + 0; for (let p = 0; p < 6; p++) { const top = Math.max(...prof), cut = top - s * .35; for (let i = 0; i < N; i++) prof[i] = Math.min(prof[i], cut); }
+  for (let i = 0; i < N; i++) { const scratch = (Math.sin(i * 2.7 + g) * .5 + .5) * s * .8 * R.rand(); prof[i] = Math.min(prof[i], Math.max(...prof) - scratch); }
+  passes++; last = g; anim = 1; upd(); }
+function upd() { const top = Math.max(...prof), deep = top - Math.min(...prof); $('sR').textContent = fr(deep * 1000, 0) + ' µm'; $('sP').textContent = passes;
+  $('msg').innerHTML = !last ? 'Planche brute, pleine d\'aspérités. Commencez par un gros grain.' : deep < .02 ? '<em>Surface fine et régulière</em> : prête pour la finition.' : last >= 180 && deep > .06 ? `Poncé au P${last}, mais <em>des rayures profondes restent</em> : il manque des grains intermédiaires. Continuez au P${last}… longtemps.` : `Poncé au P${last} : rayures d'environ ${fr(deep * 1000, 0)} µm.`; }
+document.querySelectorAll('[data-g]').forEach(b => b.onclick = () => sand(+b.dataset.g)); $('rst').onclick = reset; reset();
+loop(dt => {
+  if (!W) return; anim = Math.max(0, anim - dt * 2); const top = Math.max(...prof), sc = H * .5 / .6, base = H * .82;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#d9b27a'; ctx.beginPath(); ctx.moveTo(0, H); for (let i = 0; i < N; i++) ctx.lineTo(i / (N - 1) * W, base - (prof[i] - top + .5) * sc); ctx.lineTo(W, H); ctx.fill();
+  ctx.strokeStyle = '#7a5530'; ctx.lineWidth = 1; ctx.beginPath(); for (let i = 0; i < N; i++) { const y = base - (prof[i] - top + .5) * sc; i ? ctx.lineTo(i / (N - 1) * W, y) : ctx.moveTo(0, y); } ctx.stroke();
+  if (anim > 0 && last) { const x = (1 - anim) * W; ctx.fillStyle = '#4a4a8a'; ctx.fillRect(x - 40, base - .5 * sc - 24, 80, 18); ctx.fillStyle = '#f3eadb'; ctx.font = '600 11px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText('P' + last, x, base - .5 * sc - 11); }
+  ctx.fillStyle = '#bfae98'; ctx.font = '11px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText('profil de la surface, très agrandi', 8, 16);
+});
+}
+</script>
+</body>
+</html>

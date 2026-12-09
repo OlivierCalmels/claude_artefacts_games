@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trop d'eau dans le béton</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Trop d'eau dans le béton</h1>
+  <p class="sub">Plus on met d'eau, plus le béton est facile à couler… et plus il est fragile une fois sec. Réglez le rapport eau / ciment et faites le test du cône.</p>
+  <div class="board"><div class="fig" style="--ar:1.5"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Rapport eau / ciment <input type="range" id="e" min="0.3" max="0.9" step="0.01" value="0.5"><b id="ev"></b></label></div>
+  <div class="ctl"><button id="go">Soulever le cône</button></div>
+  <div class="stats"><div class="st"><b id="sR">–</b><span>résistance à 28 jours</span></div><div class="st"><b id="sA">–</b><span>affaissement au cône</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>La loi d'Abrams</h2>
+  <p>Pour durcir, le ciment n'a besoin que d'environ 0,25 kg d'eau par kilo. Toute l'eau en plus ne sert qu'à rendre le mélange fluide ; en s'évaporant, elle laisse des pores, autant de défauts dans le béton durci. En 1918, Duff Abrams a montré que la résistance dépend presque uniquement du rapport eau / ciment, et qu'elle chute vite quand il augmente.</p>
+  <p>Le chantier, lui, veut un béton qui coule bien : on mesure cette fluidité en remplissant un cône métallique de 30 cm, qu'on soulève (le cône d'Abrams). Un béton qui s'affaisse beaucoup est facile à mettre en place, mais s'il doit cette fluidité à un excès d'eau, il sera faible. Les bétons modernes obtiennent la fluidité avec des adjuvants, sans ajouter d'eau.</p>
+  <p class="hint">Résistance ≈ 96 / 7^(E/C) MPa (forme de la loi d'Abrams, coefficients typiques). Affaissement schématique. Rapport courant : 0,45 à 0,6.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, lift = 0, going = false;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+$('go').onclick = () => { lift = 0; going = true; }; $('e').oninput = () => { lift = 0; going = false; };
+loop(dt => {
+  if (!W) return; const e = +$('e').value, f = 96 / Math.pow(7, e), slump = Math.max(0, Math.min(28, (e - .35) * 70));
+  $('ev').textContent = fr(e, 2); $('sR').textContent = fr(f, 0) + ' MPa'; $('sA').textContent = fr(slump, 0) + ' cm';
+  if (going) lift = Math.min(1, lift + dt * .8);
+  $('msg').innerHTML = e < .4 ? 'Béton très résistant mais <em>trop sec</em> : impossible à mettre en place correctement.' : e > .65 ? `Béton très fluide mais <em>faible</em> : ${fr(f, 0)} MPa seulement, et il risque de se fissurer en séchant.` : `Bon compromis : ${fr(f, 0)} MPa et un béton maniable.`;
+  const cx = W * .5, gy = H * .85, ch = H * .5, rb = W * .12, rt = W * .06, s = lift, sl = slump / 30 * ch * s, spread = 1 + slump / 30 * 1.6 * s;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#5a5a5a'; ctx.fillRect(W * .08, gy, W * .84, 6);
+  ctx.fillStyle = '#8a8880'; ctx.beginPath(); ctx.moveTo(cx - rb * spread, gy); ctx.quadraticCurveTo(cx - rb * spread * .9, gy - (ch - sl) * .6, cx - rt * (1 + (spread - 1) * .6), gy - ch + sl); ctx.lineTo(cx + rt * (1 + (spread - 1) * .6), gy - ch + sl); ctx.quadraticCurveTo(cx + rb * spread * .9, gy - (ch - sl) * .6, cx + rb * spread, gy); ctx.fill();
+  if (e > .7 && s > .5) { ctx.fillStyle = 'rgba(120,150,180,.35)'; ctx.beginPath(); ctx.ellipse(cx, gy, rb * spread * 1.15, 5, 0, 0, 7); ctx.fill(); }
+  ctx.strokeStyle = '#c9ccd2'; ctx.lineWidth = 2; const ly = -s * ch * 1.1; ctx.beginPath(); ctx.moveTo(cx - rb, gy + ly); ctx.lineTo(cx - rt, gy - ch + ly); ctx.lineTo(cx + rt, gy - ch + ly); ctx.lineTo(cx + rb, gy + ly); ctx.stroke();
+  const bx = W * .86, bh = H * .7, fr0 = f / 60; ctx.fillStyle = '#2a2420'; ctx.fillRect(bx, gy - bh, 16, bh); ctx.fillStyle = f > 30 ? '#8fd18a' : f > 20 ? '#e0b354' : '#ff6b57'; ctx.fillRect(bx, gy - bh * Math.min(1, fr0), 16, bh * Math.min(1, fr0));
+  ctx.fillStyle = '#bfae98'; ctx.font = '11px Inter,sans-serif'; ctx.textAlign = 'right'; ctx.fillText('résistance', bx + 16, gy - bh - 6);
+});
+}
+</script>
+</body>
+</html>
