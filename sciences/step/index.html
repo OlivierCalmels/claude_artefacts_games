@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stocker l'électricité dans un lac</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Stocker l'électricité dans un lac</h1>
+  <p class="sub">La nuit, quand l'électricité est abondante, on pompe l'eau d'un lac bas vers un lac haut. Le jour, aux heures de pointe, on la laisse redescendre dans des turbines.</p>
+  <div class="board"><div class="fig" style="--ar:1.3"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Dénivelé entre les lacs <input type="range" id="h" min="50" max="1000" step="10" value="400"><b id="hv"></b></label></div>
+  <div class="ctl"><label class="row">Volume du lac du haut <input type="range" id="v" min="1" max="50" step="1" value="10"><b id="vv"></b></label></div>
+  <div class="ctl"><button id="pump">Pomper (nuit)</button><button class="ghost" id="turb">Turbiner (pointe)</button></div>
+  <div class="stats"><div class="st"><b id="sE">–</b><span>énergie stockée (lac plein)</span></div><div class="st"><b id="sR">–</b><span>rendement aller-retour</span></div><div class="st"><b id="sF">–</b><span>remplissage</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>La plus grosse batterie du monde</h2>
+  <p>Une station de transfert d'énergie par pompage (STEP) est une batterie à eau. L'énergie stockée vaut le poids de l'eau multiplié par le dénivelé : un million de mètres cubes remontés de 400 m représentent environ un gigawattheure. Les machines servent tantôt de pompes, tantôt de turbines, et passent de l'une à l'autre en quelques minutes.</p>
+  <p>On récupère 75 à 80 % de l'énergie consommée pour pomper. Les STEP représentent l'essentiel du stockage d'électricité dans le monde. En France, la plus grande, Grand'Maison, dans l'Isère, peut fournir 1 800 MW, l'équivalent de plus d'un réacteur nucléaire, avec un dénivelé de près de 950 m.</p>
+  <p class="hint">E = ρ g V h. Rendement de pompage 88 %, de turbinage 90 %. Puissance des machines : 500 MW.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, fill = .3, mode = 0, t = 0, Eout = 0, Ein = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+$('pump').onclick = () => mode = mode === 1 ? 0 : 1; $('turb').onclick = () => mode = mode === -1 ? 0 : -1;
+loop(dt => {
+  if (!W) return; t += dt; const h = +$('h').value, V = +$('v').value * 1e6, Emax = 1000 * 9.81 * V * h / 3.6e12, rate = .5 / Math.max(.1, Emax) * dt * .05 * 3600 / 60;
+  if (mode === 1 && fill < 1) { fill = Math.min(1, fill + rate); Ein += .5 * dt; } else if (mode === -1 && fill > 0) { fill = Math.max(0, fill - rate); Eout += .5 * dt * .88 * .9; } else if (mode && (fill >= 1 || fill <= 0)) mode = 0;
+  $('hv').textContent = h + ' m'; $('vv').textContent = $('v').value + ' millions de m³'; $('sE').textContent = fr(Emax, 1) + ' GWh'; $('sR').textContent = fr(88 * .9, 0) + ' %'; $('sF').textContent = fr(fill * 100, 0) + ' %';
+  $('msg').innerHTML = mode === 1 ? 'La nuit, les pompes remontent l\'eau : <em>l\'électricité devient de l\'énergie de hauteur</em>.' : mode === -1 ? 'Heure de pointe : l\'eau redescend dans les turbines et <em>rend 79 %</em> de l\'énergie de pompage.' : `Lac du haut plein : ${fr(Emax, 1)} GWh, de quoi fournir 500 MW pendant ${fr(Emax / .5, 1)} h.`;
+  const night = mode === 1; ctx.fillStyle = night ? '#101830' : '#4a6a9a'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#5c4f40'; ctx.beginPath(); ctx.moveTo(0, H * .35); ctx.lineTo(W * .38, H * .35); ctx.lineTo(W * .62, H * .78); ctx.lineTo(W, H * .78); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.fill();
+  ctx.fillStyle = '#2f6e9e'; const uh = H * .14; ctx.fillRect(W * .05, H * .35 - uh * fill, W * .3, uh * fill); ctx.strokeStyle = '#9b9488'; ctx.lineWidth = 3; ctx.strokeRect(W * .05, H * .35 - uh, W * .3, uh);
+  ctx.fillRect(W * .65, H * .78 - uh * (1 - fill) - 4, W * .32, uh * (1 - fill) + 4);
+  ctx.strokeStyle = '#5a6068'; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(W * .35, H * .34); ctx.lineTo(W * .6, H * .76); ctx.stroke();
+  if (mode) { ctx.fillStyle = 'rgba(200,230,255,.8)'; for (let k = 0; k < 8; k++) { let u = (t * .5 + k / 8) % 1; if (mode === 1) u = 1 - u; ctx.beginPath(); ctx.arc(W * (.35 + .25 * u), H * (.34 + .42 * u), 3, 0, 7); ctx.fill(); } }
+  ctx.fillStyle = '#e0b354'; ctx.beginPath(); ctx.arc(W * .6, H * .76, 10, 0, 7); ctx.fill(); if (night) { ctx.fillStyle = '#f3eadb'; ctx.beginPath(); ctx.arc(W * .85, H * .12, 10, 0, 7); ctx.fill(); ctx.fillStyle = '#101830'; ctx.beginPath(); ctx.arc(W * .85 + 5, H * .12 - 3, 9, 0, 7); ctx.fill(); } else { ctx.fillStyle = '#ffe680'; ctx.beginPath(); ctx.arc(W * .85, H * .12, 12, 0, 7); ctx.fill(); }
+});
+}
+</script>
+</body>
+</html>

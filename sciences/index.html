@@ -57,6 +57,16 @@ h2 small{font:400 15px Inter,sans-serif;color:var(--mute);margin-left:6px}
 {
 const G = '#e0b354', C = '#ff6b57', B = '#6cc3e0', V = '#8fd18a', I = '#f3eadb';
 const ICON = {
+  roueAubes: `<rect width='72' height='56' fill='#4a6a9a'/><circle cx='36' cy='28' r='18' stroke='#7a5530' stroke-width='3' fill='none'/><path d='M36 10V46M18 28H54M24 16L48 40M48 16L24 40' stroke='#7a5530' stroke-width='2'/><rect x='0' y='6' width='34' height='4' fill='#2f6e9e'/><rect y='48' width='72' height='8' fill='#2f6e9e'/>`,
+  frequence: `<rect width='72' height='56' fill='#1e1813'/><path d='M4 20H72' stroke='${V}' stroke-dasharray='3 3'/><path d='M4 20H24L32 38Q40 44 50 30T72 26' stroke='${B}' stroke-width='2' fill='none'/><path d='M4 46H72' stroke='${C}' stroke-dasharray='3 3'/>`,
+  step: `<rect width='72' height='56' fill='#4a6a9a'/><path d='M0 20H26L46 46H72V56H0Z' fill='#5c4f40'/><rect x='4' y='14' width='20' height='6' fill='#2f6e9e'/><rect x='48' y='40' width='22' height='6' fill='#2f6e9e'/><path d='M26 20L46 44' stroke='#5a6068' stroke-width='3'/>`,
+  hauteTension: `<rect width='72' height='56' fill='#4a6a9a'/><path d='M10 50L16 14L22 50M50 50L56 14L62 50' stroke='#8a8f98' stroke-width='2' fill='none'/><path d='M16 16Q36 30 56 16' stroke='#ddd' fill='none'/><circle cx='30' cy='22' r='2' fill='#ffe680'/>`,
+  pompeChaleur: `<rect width='72' height='56' fill='#1c2c44'/><rect x='36' width='36' height='56' fill='#3a2418'/><path d='M6 20H30M6 36H24' stroke='${B}' stroke-width='5'/><path d='M44 28H66' stroke='${C}' stroke-width='12'/><circle cx='36' cy='28' r='7' fill='#5a6068'/>`,
+  reactionChaine: `<rect width='72' height='56' fill='#0c1a2c'/>${[0,1,2,3].map(i=>[0,1,2].map(j=>`<circle cx='${12+i*16}' cy='${12+j*16}' r='3' fill='#c9a24a'/>`).join('')).join('')}<rect x='26' y='0' width='4' height='30' fill='#3a3a3a'/><rect x='42' y='0' width='4' height='30' fill='#3a3a3a'/>`,
+  batterie: `<rect width='72' height='56' fill='#1e1813'/><rect x='14' y='14' width='40' height='26' rx='3' stroke='#bfae98' fill='none' stroke-width='2'/><rect x='54' y='22' width='4' height='10' fill='#bfae98'/><rect x='17' y='17' width='26' height='20' fill='${V}'/>`,
+  centraleHydro: `<rect width='72' height='56' fill='#1e1813'/><rect x='0' y='14' width='30' height='38' fill='#2f6e9e'/><path d='M30 10H36L46 52H30Z' fill='#9b9488'/><circle cx='56' cy='46' r='5' fill='${G}'/><rect x='50' y='50' width='22' height='4' fill='#2f6e9e'/>`,
+  panneauSolaire: `<rect width='72' height='56' fill='#4a6a9a'/><circle cx='56' cy='12' r='7' fill='#ffe680'/><g transform='rotate(-25 30 36)'><rect x='14' y='30' width='32' height='14' fill='#3a5aa0'/><path d='M22 30V44M30 30V44M38 30V44' stroke='#c9ccd2'/></g><rect y='48' width='72' height='8' fill='#4a5a3a'/>`,
+  eolienne: `<rect width='72' height='56' fill='#4a6a9a'/><path d='M36 22L38 54H34Z' fill='#e8e8e8'/><path d='M36 22L36 2M36 22L54 32M36 22L18 32' stroke='#f4f4f4' stroke-width='3' stroke-linecap='round'/>`,
   aquaplaning: `<rect width='72' height='56' fill='#2a3a52'/><rect y='42' width='72' height='14' fill='#3a3a3a'/><rect y='38' width='72' height='4' fill='rgba(90,150,210,.7)'/><circle cx='30' cy='24' r='16' fill='#1a1a1a'/><path d='M44 38Q40 32 34 42' fill='rgba(90,150,210,.9)'/>`,
   bouchonFantome: `<rect width='72' height='56' fill='#4a5a3a'/><circle cx='36' cy='28' r='20' stroke='#4a4a48' stroke-width='8' fill='none'/>${[0,1,2,3,4,5,6,7,8,9].map(k=>{const a=k*.62;return `<rect x='${34+Math.cos(a)*20}' y='${26+Math.sin(a)*20}' width='4' height='4' fill='${k<4?C:V}'/>`}).join('')}`,
   choc: `<rect width='72' height='56' fill='#2a3a52'/><rect x='6' y='10' width='16' height='40' fill='#b5a48c'/><path d='M6 20H22M6 30H22M6 40H22' stroke='#4a6a8a'/><circle cx='28' cy='34' r='3' fill='${C}'/><rect x='38' y='36' width='24' height='10' fill='#c04040'/><rect x='64' y='26' width='4' height='24' fill='#6a6058'/>`,
@@ -874,8 +884,20 @@ const GROUPS = [
     ['choc', 'Un choc à 50 km/h, c\'est tomber de combien ?', 'L\'énergie d\'un choc en étages, et le rôle de la ceinture.'],
     ['bouchonFantome', 'Le bouchon sans raison', 'Une onde d\'arrêt qui remonte la file, sans obstacle.'],
     ['aquaplaning', 'L\'aquaplaning', 'Le coin d\'eau qui soulève le pneu.']]],
+  ['Énergie', [
+    ['eolienne', 'L\'éolienne et la limite de Betz', 'Jamais plus de 59,3 % de l\'énergie du vent.']],
+    ['panneauSolaire', 'Bien orienter un panneau solaire', 'Inclinaison, orientation et saisons.'],
+    ['centraleHydro', 'La puissance d\'un barrage', 'Hauteur de chute et débit : P = ρ g Q H η.'],
+    ['batterie', 'Pourquoi une batterie s\'use', 'Profondeur de décharge, chaleur et charge rapide.'],
+    ['reactionChaine', 'Piloter une réaction en chaîne', 'Le facteur k, les barres de contrôle et les neutrons retardés.'],
+    ['pompeChaleur', 'Pourquoi une pompe à chaleur rend 3 kWh pour 1', 'Prendre la chaleur dehors : le COP et l\'écart de température.'],
+    ['hauteTension', 'Pourquoi transporter l\'électricité en haute tension', 'Moins de courant, moins de pertes : P = U × I, pertes = R × I².'],
+    ['step', 'Stocker l\'électricité dans un lac', 'Pomper la nuit, turbiner le jour : une batterie à eau.'],
+    ['frequence', 'Le réseau électrique à 50 Hz', 'Production et consommation à l\'équilibre, et l\'inertie des turbines.'],
+    ['roueAubes', 'La roue du moulin : par-dessus ou par-dessous ?', 'Pousser par le courant ou porter le poids de l\'eau.']]],
 ];
 const KW = {
+  'Énergie': 'energie electricite eolienne solaire panneau barrage hydraulique batterie nucleaire reacteur pompe a chaleur reseau stockage tension puissance moulin',
   'Transports': 'transport voiture avion bateau train velo navire freinage vitesse route aile helice',
   'Bricolage et outils': 'bricolage outil vis clou cheville placo plaque de platre etagere equerre fixation bois hache serrage boulon ecrou cle percer scier',
   'Construction et bâtiment': 'batiment construction maison mur fondation beton brique toit neige isolation thermique seisme tour charpente sol fissure',

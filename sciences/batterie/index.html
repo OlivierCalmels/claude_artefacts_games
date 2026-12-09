@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pourquoi une batterie s'use</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Pourquoi une batterie s'use</h1>
+  <p class="sub">Une batterie de téléphone ou de voiture perd de la capacité à chaque cycle. Vider complètement, charger vite, la garder au chaud : qu'est-ce qui l'use le plus ?</p>
+  <div class="board"><div class="fig" style="--ar:1.5"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Profondeur de décharge <input type="range" id="d" min="10" max="100" step="5" value="80"><b id="dv"></b></label></div>
+  <div class="ctl"><label class="row">Température <input type="range" id="t" min="0" max="45" step="1" value="25"><b id="tv"></b></label></div>
+  <div class="ctl"><button class="on" data-c="0">Charge normale</button><button data-c="1">Charge rapide</button></div>
+  <div class="stats"><div class="st"><b id="sN">–</b><span>cycles avant 80 % de capacité</span></div><div class="st"><b id="sE">–</b><span>énergie totale fournie (en pleines charges)</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>De petits cycles plutôt que de grands</h2>
+  <p>Dans une batterie lithium-ion, les ions lithium font la navette entre deux électrodes. À chaque charge, une partie se fige dans une fine couche à la surface de l'électrode, et les matériaux gonflent et se rétractent en fissurant un peu. Ces dégradations sont bien plus fortes quand on vide la batterie à fond ou qu'on la remplit à 100 %, quand on la charge vite, et quand elle est chaude.</p>
+  <p>Faire des cycles partiels, entre 20 et 80 %, multiplie le nombre de cycles possibles, au point de fournir au total bien plus d'énergie sur la vie de la batterie. C'est pourquoi beaucoup de téléphones et de voitures limitent la charge à 80 % par défaut, et pourquoi il vaut mieux ne pas laisser un téléphone en charge au soleil.</p>
+  <p class="hint">Modèle empirique illustratif : cycles ≈ 3 000 × (100 / profondeur)^1,3, divisés par 2 tous les 15 °C au-dessus de 25 °C et par 1,6 en charge rapide.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, cr = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+seg('[data-c]', b => cr = +b.dataset.c);
+loop(() => {
+  if (!W) return; const d = +$('d').value, T = +$('t').value, N = 3000 * Math.pow(100 / d, 1.3) / Math.pow(2, Math.max(0, T - 25) / 15) / (T < 10 ? 1.3 : 1) / (cr ? 1.6 : 1), Ef = N * d / 100;
+  $('dv').textContent = d + ' %'; $('tv').textContent = T + ' °C'; $('sN').textContent = fr(N, 0); $('sE').textContent = fr(Ef, 0);
+  $('msg').innerHTML = d >= 90 ? 'Décharges complètes : <em>l\'usure est maximale</em> à chaque cycle.' : T > 35 ? '<em>La chaleur</em> accélère fortement les réactions parasites.' : d <= 60 ? `Cycles partiels : <em>${fr(Ef, 0)} pleines charges</em> d'énergie au total sur la vie de la batterie.` : 'Usage courant.';
+  const gx = W * .1, gy = H * .85, gw = W * .82, gh = H * .7, maxN = 20000, X = n => gx + Math.min(1, n / maxN) * gw, Y = c => gy - (c - 60) / 40 * gh;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); ctx.strokeStyle = 'rgba(243,234,219,.25)'; ctx.lineWidth = 1; ctx.strokeRect(gx, gy - gh, gw, gh);
+  ctx.strokeStyle = 'rgba(255,107,87,.6)'; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(gx, Y(80)); ctx.lineTo(gx + gw, Y(80)); ctx.stroke(); ctx.setLineDash([]);
+  const curve = (n80, col) => { ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.beginPath(); for (let k = 0; k <= 200; k++) { const n = maxN * k / 200, c = 100 - 20 * Math.pow(n / n80, .8); if (c < 60) break; k ? ctx.lineTo(X(n), Y(c)) : ctx.moveTo(X(n), Y(c)); } ctx.stroke(); };
+  curve(3000 * Math.pow(100 / 100, 1.3), 'rgba(191,174,152,.4)'); curve(N, '#8fd18a');
+  ctx.fillStyle = '#bfae98'; ctx.font = '11px Inter,sans-serif'; ctx.textAlign = 'center'; [0, 5000, 10000, 15000, 20000].forEach(n => ctx.fillText(fr(n, 0), X(n), gy + 14)); ctx.textAlign = 'left'; ctx.fillText('capacité restante', gx + 4, gy - gh + 14); ctx.fillText('cycles →', gx + gw - 50, gy - 6); ctx.fillStyle = '#ff6b57'; ctx.fillText('80 %', gx + 4, Y(80) - 4); ctx.fillStyle = 'rgba(191,174,152,.7)'; ctx.fillText('gris : décharges complètes à 25 °C', gx + 4, gy - gh + 28);
+});
+}
+</script>
+</body>
+</html>

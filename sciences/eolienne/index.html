@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>L'éolienne et la limite de Betz</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>L'éolienne et la limite de Betz</h1>
+  <p class="sub">Une éolienne ne peut pas capter toute l'énergie du vent : sinon, l'air s'arrêterait derrière elle et bloquerait celui qui arrive. Réglez la vitesse des pales pour approcher la limite.</p>
+  <div class="board"><div class="fig" style="--ar:1.2"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Vent <input type="range" id="v" min="3" max="25" step="0.5" value="10"><b id="vv"></b></label></div>
+  <div class="ctl"><label class="row">Vitesse du bout des pales / vent <input type="range" id="l" min="1" max="14" step="0.1" value="4"><b id="lv"></b></label></div>
+  <div class="stats"><div class="st"><b id="sC">–</b><span>part de l'énergie du vent captée</span></div><div class="st"><b id="sP">–</b><span>puissance (rotor de 120 m)</span></div><div class="st"><b id="sH">–</b><span>foyers alimentés (en moyenne)</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>59,3 %, pas plus</h2>
+  <p>En 1919, le physicien Albert Betz a montré qu'aucune éolienne ne peut extraire plus de 16/27, soit <strong>59,3 %</strong>, de l'énergie du vent qui traverse son rotor. Pour capter de l'énergie, il faut ralentir l'air ; mais s'il était complètement arrêté, il s'accumulerait et dévierait le vent suivant autour du rotor. L'optimum est atteint quand l'air sortant va trois fois moins vite que l'air entrant.</p>
+  <p>Les grandes éoliennes atteignent 45 à 50 %, à condition que leurs pales tournent à la bonne vitesse : leur bout va 6 à 8 fois plus vite que le vent. La puissance croît comme le <strong>cube</strong> de la vitesse du vent : deux fois plus de vent, huit fois plus de puissance. C'est pourquoi on place les éoliennes là où le vent est fort et régulier, et le plus haut possible.</p>
+  <p class="hint">Rendement modélisé par une courbe C_p(λ) typique d'un rotor tripale, plafonnée par la limite de Betz. Puissance plafonnée à 6 MW (puissance nominale de la machine). Foyer moyen : 0,5 kW.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, ang = 0, t = 0, parts = [];
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+for (let i = 0; i < 70; i++) parts.push({x: R.rand(), y: R.rand()});
+const Cp = l => Math.max(0, .48 * Math.exp(-(((l - 7) / 3.2) ** 2)) - (l > 11 ? (l - 11) * .05 : 0));
+loop(dt => {
+  if (!W) return; t += dt; const v = +$('v').value, l = +$('l').value, cp = Cp(l), A = Math.PI * 60 * 60, Pw = .5 * 1.225 * A * v ** 3, P = Math.min(6e6, Pw * cp);
+  $('vv').textContent = fr(v, 1) + ' m/s (' + fr(v * 3.6, 0) + ' km/h)'; $('lv').textContent = fr(l, 1); $('sC').textContent = fr(cp * 100, 0) + ' %'; $('sP').textContent = P > 1e6 ? fr(P / 1e6, 2) + ' MW' : fr(P / 1e3, 0) + ' kW'; $('sH').textContent = fr(P / 500, 0);
+  $('msg').innerHTML = P >= 6e6 ? 'Vent fort : la machine atteint sa <em>puissance nominale</em> et on oriente les pales pour ne pas la dépasser.' : cp > .45 ? `<em>Proche de l'optimum</em> : ${fr(cp * 100, 0)} % capté, la limite théorique étant 59,3 %.` : l < 5 ? 'Pales trop lentes : l\'air passe entre elles sans être assez dévié.' : 'Pales trop rapides : le rotor fait écran et le vent le contourne.';
+  ang += dt * l * v / 60 * 1.2;
+  const cx = W * .55, cy = H * .38, R0 = Math.min(W, H) * .3;
+  ctx.fillStyle = '#4a6a9a'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#4a5a3a'; ctx.fillRect(0, H * .9, W, H);
+  parts.forEach(p => { const slow = p.x * W > cx ? 1 - (1 - 1 / 3) * Math.min(1, cp / .59) : 1; p.x += dt * v * .025 * slow; if (p.x > 1) { p.x = 0; p.y = R.rand(); } const X = p.x * W, Y = H * .1 + p.y * H * .6; ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.beginPath(); ctx.moveTo(X, Y); ctx.lineTo(X + 14 * slow, Y); ctx.stroke(); });
+  ctx.fillStyle = '#e8e8e8'; ctx.beginPath(); ctx.moveTo(cx - 5, cy); ctx.lineTo(cx + 5, cy); ctx.lineTo(cx + 8, H * .9); ctx.lineTo(cx - 8, H * .9); ctx.fill(); ctx.fillRect(cx - 14, cy - 7, 28, 14);
+  for (let k = 0; k < 3; k++) { const a = ang + k * 2 * Math.PI / 3; ctx.save(); ctx.translate(cx, cy); ctx.rotate(a); ctx.fillStyle = '#f4f4f4'; ctx.beginPath(); ctx.moveTo(0, -5); ctx.quadraticCurveTo(R0 * .3, -9, R0, -2); ctx.lineTo(R0, 2); ctx.quadraticCurveTo(R0 * .3, 4, 0, 5); ctx.fill(); ctx.restore(); }
+  const gx = W * .05, gy = H * .97, gw = W * .32, gh = H * .25; ctx.fillStyle = 'rgba(22,18,14,.6)'; ctx.fillRect(gx, gy - gh, gw, gh);
+  ctx.strokeStyle = 'rgba(255,107,87,.7)'; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(gx, gy - .593 / .65 * gh); ctx.lineTo(gx + gw, gy - .593 / .65 * gh); ctx.stroke(); ctx.setLineDash([]);
+  ctx.strokeStyle = '#e0b354'; ctx.lineWidth = 2; ctx.beginPath(); for (let k = 0; k <= 60; k++) { const x = 1 + 13 * k / 60; k ? ctx.lineTo(gx + gw * k / 60, gy - Cp(x) / .65 * gh) : ctx.moveTo(gx, gy - Cp(x) / .65 * gh); } ctx.stroke();
+  ctx.fillStyle = '#ff6b57'; ctx.beginPath(); ctx.arc(gx + gw * (l - 1) / 13, gy - cp / .65 * gh, 4, 0, 7); ctx.fill(); ctx.fillStyle = '#f3eadb'; ctx.font = '10px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText('limite de Betz', gx + 4, gy - .593 / .65 * gh - 3);
+});
+}
+</script>
+</body>
+</html>

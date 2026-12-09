@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le réseau électrique à 50 Hz</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le réseau électrique à 50 Hz</h1>
+  <p class="sub">Production et consommation doivent être égales à chaque instant. La moindre différence fait varier la fréquence du réseau. Débranchez une centrale et regardez le réseau réagir.</p>
+  <div class="board"><div class="fig" style="--ar:1.6"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button id="loss">Perte d'une centrale de 1 300 MW</button><button class="ghost" id="add">Pic de consommation (+800 MW)</button><button class="ghost" id="rst">Réseau normal</button></div>
+  <div class="ctl"><label class="row">Inertie du réseau (turbines tournantes) <input type="range" id="i" min="10" max="100" step="1" value="70"><b id="iv"></b></label></div>
+  <div class="ctl"><button class="on" data-r="1">Réglage primaire actif</button><button data-r="0">Sans réglage</button></div>
+  <div class="stats"><div class="st"><b id="sF">–</b><span>fréquence</span></div><div class="st"><b id="sM">–</b><span>creux le plus bas</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>La vitesse des turbines</h2>
+  <p>Toutes les grandes centrales d'Europe tournent ensemble, synchronisées à 50 tours par seconde (pour une machine à deux pôles). Si la consommation dépasse la production, l'énergie manquante est prise dans l'élan de ces énormes turbines : elles ralentissent, et la fréquence baisse. L'<strong>inertie</strong> du réseau, la masse tournante, ralentit cette chute.</p>
+  <p>En quelques secondes, le <strong>réglage primaire</strong> augmente automatiquement la production des centrales en réserve, proportionnellement à l'écart de fréquence. Si la fréquence passe sous 49 Hz, des délestages automatiques coupent des consommateurs pour éviter l'effondrement. Les éoliennes et panneaux solaires, raccordés par électronique, n'apportent pas d'inertie naturelle : c'est l'un des défis de la transition énergétique.</p>
+  <p class="hint">Réseau de 50 GW, modèle à une masse tournante équivalente. Réglage primaire de 3 000 MW pour 200 mHz d'écart.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, f = 50, df = 0, gap = 0, prim = 1, hist = [], fmin = 50, reg = 0, shed = false;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+seg('[data-r]', b => prim = +b.dataset.r);
+$('loss').onclick = () => { gap -= 1300; fmin = 50; }; $('add').onclick = () => { gap -= 800; fmin = 50; }; $('rst').onclick = () => { gap = 0; f = 50; reg = 0; fmin = 50; shed = false; };
+loop(dt => {
+  if (!W) return; const Hs = +$('i').value / 10; $('iv').textContent = fr(Hs, 1) + ' s';
+  for (let k = 0; k < 10; k++) { const h = dt / 10; const target = prim ? -(f - 50) / .2 * 3000 : 0; reg += (target - reg) * h * .4; let P = gap + reg + (shed ? 3000 : 0); if (f < 49 && !shed) shed = true; f += P / 50000 * 50 / (2 * Hs) * h; f = Math.max(46, Math.min(52, f)); }
+  fmin = Math.min(fmin, f); hist.push(f); if (hist.length > 400) hist.shift();
+  $('sF').textContent = fr(f, 3) + ' Hz'; $('sM').textContent = fr(fmin, 3) + ' Hz';
+  $('msg').innerHTML = shed ? '<em>Délestage</em> : sous 49 Hz, des consommateurs sont coupés automatiquement pour sauver le réseau.' : Math.abs(f - 50) < .02 && gap === 0 ? 'Équilibre parfait entre production et consommation.' : f < 49.8 ? `La fréquence chute à ${fr(f, 2)} Hz : les turbines ralentissent.` : prim ? 'Le réglage primaire compense : la fréquence se stabilise un peu sous 50 Hz.' : 'Sans réglage, rien ne compense le manque : la fréquence continue de baisser.';
+  const gx = W * .08, gy = H * .1, gw = W * .86, gh = H * .8, Y = v => gy + gh / 2 - (v - 50) / 1.2 * gh / 2;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); ctx.strokeStyle = 'rgba(243,234,219,.25)'; ctx.lineWidth = 1; ctx.strokeRect(gx, gy, gw, gh);
+  [[50, '#8fd18a'], [49.8, '#e0b354'], [49, '#ff6b57']].forEach(([v, c]) => { ctx.strokeStyle = c; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(gx, Y(v)); ctx.lineTo(gx + gw, Y(v)); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = c; ctx.font = '10px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText(fr(v, 1) + ' Hz', gx + 4, Y(v) - 3); });
+  ctx.strokeStyle = '#6cc3e0'; ctx.lineWidth = 2; ctx.beginPath(); hist.forEach((v, i) => { const x = gx + gw * i / 400; i ? ctx.lineTo(x, Y(v)) : ctx.moveTo(x, Y(v)); }); ctx.stroke();
+});
+}
+</script>
+</body>
+</html>

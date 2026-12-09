@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pourquoi transporter l'électricité en haute tension</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Pourquoi transporter l'électricité en haute tension</h1>
+  <p class="sub">Pour envoyer la même puissance dans un câble, on peut utiliser une forte tension et un faible courant, ou l'inverse. Les pertes, elles, dépendent du courant au carré.</p>
+  <div class="board"><div class="fig" style="--ar:1.6"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button data-u="230">230 V</button><button data-u="20000">20 kV</button><button data-u="63000">63 kV</button><button class="on" data-u="400000">400 kV</button></div>
+  <div class="ctl"><label class="row">Puissance transportée <input type="range" id="p" min="1" max="1000" step="1" value="500"><b id="pv"></b></label></div>
+  <div class="ctl"><label class="row">Longueur de la ligne <input type="range" id="l" min="1" max="500" step="1" value="200"><b id="lv"></b></label></div>
+  <div class="stats"><div class="st"><b id="sI">–</b><span>courant</span></div><div class="st"><b id="sL">–</b><span>pertes en chaleur</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Pertes en R × I²</h2>
+  <p>Un câble a une petite résistance électrique : le courant qui le traverse le chauffe, et cette chaleur est perdue. Les pertes valent R × I² : doubler le courant les multiplie par quatre. Or, pour une puissance donnée (P = U × I), plus la tension U est élevée, plus le courant I est faible. Passer de 20 kV à 400 kV divise le courant par 20 et les pertes par 400.</p>
+  <p>C'est pourquoi on élève la tension à la sortie des centrales grâce à des transformateurs, puis on la redescend par étapes près des consommateurs. C'est aussi ce qui a donné l'avantage au courant alternatif de Tesla et Westinghouse, facile à transformer, sur le courant continu d'Edison, à la fin du XIXᵉ siècle. Le réseau français perd environ 2 % de l'électricité en transport.</p>
+  <p class="hint">Câble en aluminium-acier de 0,06 Ω/km par phase, ligne triphasée équilibrée.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, U = 400000, t = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+seg('[data-u]', b => U = +b.dataset.u);
+loop(dt => {
+  if (!W) return; t += dt; const P = +$('p').value * 1e6, L = +$('l').value, R = .06 * L, I = P / (Math.sqrt(3) * U), loss = 3 * R * I * I, fr0 = Math.min(1, loss / P);
+  $('pv').textContent = $('p').value + ' MW'; $('lv').textContent = L + ' km'; $('sI').textContent = I > 1e4 ? fr(I / 1000, 0) + ' kA' : fr(I, 0) + ' A'; $('sL').textContent = loss >= P ? 'plus que la puissance envoyée !' : fr(fr0 * 100, fr0 < .01 ? 2 : 0) + ' %';
+  $('msg').innerHTML = loss >= P ? '<em>Impossible</em> : le câble dissiperait plus que la puissance envoyée. Il fondrait bien avant.' : fr0 > .2 ? `<em>${fr(fr0 * 100, 0)} % perdus</em> en chaleur dans le câble.` : `Seulement ${fr(fr0 * 100, fr0 < .01 ? 2 : 1)} % perdus : la haute tension réduit le courant.`;
+  const y = H * .45, x0 = W * .1, x1 = W * .9; ctx.fillStyle = '#4a6a9a'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#4a5a3a'; ctx.fillRect(0, H * .8, W, H);
+  [x0, (x0 + x1) / 2, x1].forEach(x => { ctx.strokeStyle = '#8a8f98'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 14, H * .8); ctx.lineTo(x, y - 20); ctx.lineTo(x + 14, H * .8); ctx.moveTo(x - 22, y - 6); ctx.lineTo(x + 22, y - 6); ctx.stroke(); });
+  const heat = Math.min(1, fr0 * 2); ctx.strokeStyle = `rgb(${120 + heat * 135},${120 - heat * 40},${120 - heat * 80})`; ctx.lineWidth = 2 + heat * 3; for (const dx of [-18, 0, 18]) { ctx.beginPath(); ctx.moveTo(x0 + dx, y - 6); ctx.quadraticCurveTo((x0 + x1) / 2 + dx, y + 10 + heat * 20, x1 + dx, y - 6); ctx.stroke(); }
+  if (heat > .3) { ctx.fillStyle = `rgba(255,140,80,${heat * .3})`; for (let k = 0; k < 12; k++) { const x = x0 + (x1 - x0) * (k + .5) / 12, yy = y + 4 - ((t * 30 + k * 11) % 40); ctx.beginPath(); ctx.arc(x, yy, 4, 0, 7); ctx.fill(); } }
+  const nd = Math.min(40, 3 + Math.log10(I + 1) * 6); ctx.fillStyle = '#ffe680'; for (let k = 0; k < nd; k++) { const u = ((t * .15 + k / nd) % 1), x = x0 + (x1 - x0) * u; ctx.beginPath(); ctx.arc(x, y - 6 + Math.sin(Math.PI * u) * (16 + heat * 20), 2, 0, 7); ctx.fill(); }
+  ctx.fillStyle = '#f3eadb'; ctx.font = '600 12px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText(U >= 1000 ? fr(U / 1000, 0) + ' kV' : U + ' V', 10, 20);
+});
+}
+</script>
+</body>
+</html>

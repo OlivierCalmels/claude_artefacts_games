@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La roue du moulin : par-dessus ou par-dessous ?</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La roue du moulin : par-dessus ou par-dessous ?</h1>
+  <p class="sub">Une roue de moulin peut recevoir l'eau par-dessous, poussée par le courant, ou par-dessus, remplie dans des augets. L'une rend trois fois plus que l'autre.</p>
+  <div class="board"><div class="fig" style="--ar:1.3"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="on" data-r="0">Roue en dessous</button><button data-r="1">Roue de poitrine</button><button data-r="2">Roue en dessus (à augets)</button></div>
+  <div class="ctl"><label class="row">Débit <input type="range" id="q" min="0.1" max="2" step="0.05" value="0.5"><b id="qv"></b></label></div>
+  <div class="stats"><div class="st"><b id="sR">–</b><span>rendement</span></div><div class="st"><b id="sP">–</b><span>puissance (chute de 4 m)</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Le poids plutôt que le choc</h2>
+  <p>La roue « en dessous » est plongée dans le courant : les pales sont poussées par l'eau qui les heurte. Une grande partie de l'énergie se perd en éclaboussures et en tourbillons, et l'eau repart encore vite : rendement de 20 à 30 %. Elle a l'avantage de fonctionner sur une rivière sans chute.</p>
+  <p>La roue « en dessus » reçoit l'eau dans des augets, au sommet. Elle tourne sous le <strong>poids</strong> de l'eau, qui descend lentement avec elle sur toute la hauteur avant d'être vidée en bas : rendement de 70 à 85 %. L'ingénieur John Smeaton l'a démontré expérimentalement en 1759. Il faut cependant une chute d'eau, souvent créée par un bief et un barrage.</p>
+  <p class="hint">Hauteur disponible 4 m. Rendements moyens : 25 % (en dessous), 55 % (poitrine), 80 % (en dessus).</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, r = 0, ang = 0, t = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const ETA = [.25, .55, .8], NAMES = ['La roue en dessous', 'La roue de poitrine', 'La roue en dessus'];
+seg('[data-r]', b => r = +b.dataset.r);
+loop(dt => {
+  if (!W) return; t += dt; const q = +$('q').value, P = 1000 * 9.81 * q * 4 * ETA[r];
+  $('qv').textContent = fr(q, 2) + ' m³/s'; $('sR').textContent = fr(ETA[r] * 100, 0) + ' %'; $('sP').textContent = fr(P / 1000, 0) + ' kW';
+  $('msg').innerHTML = `${NAMES[r]} rend <em>${fr(ETA[r] * 100, 0)} %</em> de l'énergie de l'eau.${r === 0 ? ' Beaucoup d\'éclaboussures et une eau qui repart vite.' : r === 2 ? ' L\'eau descend lentement dans les augets, sous son propre poids.' : ''}`;
+  ang += dt * (.4 + q * .5) * (r === 2 ? 1 : -1) * (r === 0 ? 1.3 : 1);
+  const cx = W * .5, cy = H * .52, R0 = Math.min(W, H) * .3, gy = H * .92;
+  ctx.fillStyle = '#4a6a9a'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#5c4f40'; ctx.fillRect(0, gy, W, H);
+  const wl = r === 0 ? cy + R0 * .75 : cy + R0 * .95; ctx.fillStyle = '#2f6e9e'; ctx.fillRect(0, wl, W, gy - wl);
+  if (r === 2) { ctx.fillStyle = '#7a5530'; ctx.fillRect(0, cy - R0 - 16, cx, 8); ctx.fillStyle = '#2f6e9e'; ctx.fillRect(0, cy - R0 - 22, cx, 6); }
+  if (r === 1) { ctx.fillStyle = '#2f6e9e'; ctx.fillRect(0, cy - 6, cx - R0, gy - cy + 6); }
+  ctx.strokeStyle = '#7a5530'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(cx, cy, R0, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.arc(cx, cy, R0 * .25, 0, 7); ctx.stroke();
+  for (let k = 0; k < 12; k++) { const a = ang + k * Math.PI / 6, x1 = cx + Math.cos(a) * R0, y1 = cy + Math.sin(a) * R0; ctx.strokeStyle = '#7a5530'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * R0 * .25, cy + Math.sin(a) * R0 * .25); ctx.lineTo(x1, y1); ctx.stroke();
+    ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(cx + Math.cos(a) * R0 * 1.15 + (r === 2 ? Math.cos(a + 1.3) * 10 : 0), cy + Math.sin(a) * R0 * 1.15 + (r === 2 ? Math.sin(a + 1.3) * 10 : 0)); ctx.stroke();
+    if (r === 2 && Math.cos(a) > -.1 && Math.sin(a) > -1) { const full = Math.cos(a) > 0 ? 1 : 0; if (full) { ctx.fillStyle = 'rgba(60,140,200,.9)'; ctx.beginPath(); ctx.arc(cx + Math.cos(a) * R0 * 1.08, cy + Math.sin(a) * R0 * 1.08, 6, 0, 7); ctx.fill(); } } }
+  ctx.fillStyle = 'rgba(220,240,255,.8)'; for (let k = 0; k < (r === 0 ? 14 : 5); k++) { const u = (t * 2 + k * .17) % 1; const x = r === 0 ? cx + R0 * (.2 + u) : r === 2 ? cx + R0 * .3 - u * 4 : cx - R0 * 1.1 + u * 20, y = r === 0 ? wl - Math.sin(u * Math.PI) * 30 : r === 2 ? cy - R0 - 12 + u * 12 : cy + u * 20; ctx.beginPath(); ctx.arc(x, y, 2.5, 0, 7); ctx.fill(); }
+});
+}
+</script>
+</body>
+</html>

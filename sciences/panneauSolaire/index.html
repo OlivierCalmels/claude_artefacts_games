@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bien orienter un panneau solaire</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Bien orienter un panneau solaire</h1>
+  <p class="sub">Un panneau produit le plus quand le soleil l'éclaire de face. Mais le soleil bouge dans la journée et selon les saisons. Trouvez la meilleure inclinaison et orientation.</p>
+  <div class="board"><div class="fig" style="--ar:1.4"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Inclinaison <input type="range" id="i" min="0" max="90" step="1" value="30"><b id="iv"></b></label></div>
+  <div class="ctl"><label class="row">Orientation <input type="range" id="o" min="-90" max="90" step="1" value="0"><b id="ov"></b></label></div>
+  <div class="ctl"><button data-s="355">Hiver</button><button class="on" data-s="80">Équinoxe</button><button data-s="172">Été</button></div>
+  <div class="stats"><div class="st"><b id="sE">–</b><span>énergie sur la journée (1 kWc)</span></div><div class="st"><b id="sR">–</b><span>par rapport à l'orientation idéale ce jour</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Le cosinus de l'angle</h2>
+  <p>Un panneau reçoit une puissance proportionnelle au cosinus de l'angle entre les rayons du soleil et la perpendiculaire à sa surface : de face, 100 % ; à 60°, 50 % ; rasant, presque rien. En France, un panneau fixe produit le plus sur l'année quand il est orienté plein sud et incliné d'environ 30 à 35°.</p>
+  <p>L'optimum change avec la saison : en hiver, le soleil est bas et un panneau presque vertical capte mieux ; en été, il est haut et un panneau plus à plat est préférable. Mais l'orientation idéale pardonne beaucoup : à 45° de l'idéal vers l'est ou l'ouest, on perd souvent moins de 15 %. Les ombres, elles, ne pardonnent rien.</p>
+  <p class="hint">Latitude 46° N, ciel clair, rayonnement direct uniquement, atténué par l'épaisseur d'atmosphère traversée. Orientation : 0 = sud, −90 = est, +90 = ouest.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, day = 80, t = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+seg('[data-s]', b => day = +b.dataset.s);
+const lat = 46 * Math.PI / 180;
+function sun(d, hr) { const dec = 23.44 * Math.PI / 180 * Math.sin(2 * Math.PI * (d - 80) / 365), ha = (hr - 12) * 15 * Math.PI / 180, alt = Math.asin(Math.sin(lat) * Math.sin(dec) + Math.cos(lat) * Math.cos(dec) * Math.cos(ha)), az = Math.atan2(Math.sin(ha), Math.cos(ha) * Math.sin(lat) - Math.tan(dec) * Math.cos(lat)); return {alt, az}; }
+function power(d, hr, ti, oi) { const s = sun(d, hr); if (s.alt <= 0) return 0; const sv = [Math.cos(s.alt) * Math.sin(s.az), Math.cos(s.alt) * Math.cos(s.az), Math.sin(s.alt)], nv = [Math.sin(ti) * Math.sin(oi), Math.sin(ti) * Math.cos(oi), Math.cos(ti)], c = Math.max(0, sv[0] * nv[0] + sv[1] * nv[1] + sv[2] * nv[2]); return c * 1.0 * Math.pow(.7, Math.pow(1 / Math.sin(s.alt), .678)) / .7; }
+const daily = (d, ti, oi) => { let e = 0; for (let h = 4; h <= 20; h += .1) e += power(d, h, ti, oi) * .1; return e; };
+loop(dt => {
+  if (!W) return; t += dt; const ti = +$('i').value * Math.PI / 180, oi = +$('o').value * Math.PI / 180; $('iv').textContent = $('i').value + '°'; const o = +$('o').value; $('ov').textContent = o === 0 ? 'plein sud' : Math.abs(o) + '° ' + (o < 0 ? 'vers l\'est' : 'vers l\'ouest');
+  const e = daily(day, ti, oi); let best = 0, bi = 0; for (let k = 0; k <= 90; k += 3) { const v = daily(day, k * Math.PI / 180, 0); if (v > best) { best = v; bi = k; } }
+  $('sE').textContent = fr(e * .85, 1) + ' kWh'; $('sR').textContent = fr(e / best * 100, 0) + ' %';
+  $('msg').innerHTML = `Ce jour-là, l'idéal est plein sud incliné à <em>${bi}°</em>. ${e / best > .95 ? 'Votre réglage en est très proche.' : `Votre réglage donne ${fr(e / best * 100, 0)} % de ce maximum.`}`;
+  const hr = 6 + ((t * 1.2) % 12), s = sun(day, hr), cx = W * .5, gy = H * .82, Rs = Math.min(W * .42, H * .7);
+  ctx.fillStyle = s.alt > 0 ? '#4a6a9a' : '#16203a'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#4a5a3a'; ctx.fillRect(0, gy, W, H);
+  ctx.strokeStyle = 'rgba(255,230,128,.35)'; ctx.setLineDash([3, 4]); ctx.beginPath(); for (let h = 4; h <= 20; h += .2) { const q = sun(day, h); if (q.alt < 0) continue; const x = cx + Math.sin(q.az) * Math.cos(q.alt) * Rs, y = gy - Math.sin(q.alt) * Rs; ctx.lineTo(x, y); } ctx.stroke(); ctx.setLineDash([]);
+  if (s.alt > 0) { const sx = cx + Math.sin(s.az) * Math.cos(s.alt) * Rs, sy = gy - Math.sin(s.alt) * Rs; ctx.fillStyle = '#ffe680'; ctx.beginPath(); ctx.arc(sx, sy, 12, 0, 7); ctx.fill(); }
+  const p = power(day, hr, ti, oi); ctx.save(); ctx.translate(cx, gy - 10); ctx.fillStyle = '#5a5a5a'; ctx.fillRect(-2, -20, 4, 20); ctx.translate(0, -20); ctx.rotate(Math.sin(oi) * .4); ctx.scale(1, 1);
+  const pw = 70, ph = 46 * Math.cos(ti) + 6; ctx.fillStyle = `rgb(${30 + p * 60},${50 + p * 80},${120 + p * 100})`; ctx.fillRect(-pw / 2, -ph, pw, ph); ctx.strokeStyle = '#c9ccd2'; ctx.lineWidth = 1; for (let k = 1; k < 4; k++) { ctx.beginPath(); ctx.moveTo(-pw / 2 + pw * k / 4, -ph); ctx.lineTo(-pw / 2 + pw * k / 4, 0); ctx.stroke(); } ctx.restore();
+  ctx.fillStyle = '#f3eadb'; ctx.font = '600 12px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText(fr(Math.floor(hr), 0) + ' h ' + String(Math.floor(hr % 1 * 60)).padStart(2, '0') + ' : ' + fr(p * 1000 * .85, 0) + ' W', 10, 20);
+  ctx.font = '11px Inter,sans-serif'; ctx.fillStyle = '#bfae98'; ctx.fillText('est', 8, gy - 6); ctx.textAlign = 'right'; ctx.fillText('ouest', W - 8, gy - 6); ctx.textAlign = 'center'; ctx.fillText('sud (face à vous)', cx, gy + 16);
+});
+}
+</script>
+</body>
+</html>
