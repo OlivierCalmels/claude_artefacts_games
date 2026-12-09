@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mesurer la Terre avec un bâton</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Mesurer la Terre avec un bâton</h1>
+  <p class="sub">Vers 240 avant notre ère, Ératosthène apprend qu'à Syène, le jour de l'été, le Soleil de midi éclaire le fond des puits. À Alexandrie, plus au nord, un bâton fait encore une ombre. Mesurez l'angle, et déduisez la taille de la Terre.</p>
+<div class="board"><div class="fig" style="--ar:1.2"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Distance entre les deux villes <input type="range" id="d" min="200" max="2000" step="10" value="800"><b id="dv"></b></label></div>
+  <div class="ctl"><label class="row">Taille de la planète (essai) <input type="range" id="r" min="2000" max="12000" step="50" value="6371"><b id="rv"></b></label></div>
+  <div class="stats"><div class="st"><b id="sA">–</b><span>angle de l'ombre à Alexandrie</span></div><div class="st"><b id="sC">–</b><span>tour de la Terre déduit</span></div></div>
+  <h2>Un angle et une distance</h2>
+  <p>Le Soleil est si loin que ses rayons arrivent parallèles. Si la Terre était plate, deux bâtons auraient la même ombre. À Alexandrie, l'ombre faisait un angle d'environ 7,2°, soit un cinquantième de cercle. La distance entre les deux villes, environ 5 000 stades, valait donc un cinquantième du tour de la Terre : 250 000 stades, soit, selon la valeur du stade qu'on retient, entre 39 000 et 46 000 km. La vraie valeur est 40 000 km.</p>
+  <p>Ératosthène n'avait ni satellite ni télescope : juste un bâton, une mesure de distance (faite, dit-on, en comptant les pas de chameliers) et de la géométrie. Les Grecs savaient déjà que la Terre est ronde, notamment par l'ombre courbe qu'elle projette sur la Lune lors des éclipses. Changez la taille de la planète : plus elle est petite, plus l'angle est grand.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+function upd() { const d = +$('d').value, r = +$('r').value, a = d / r * 180 / Math.PI; $('dv').textContent = fr(d) + ' km'; $('rv').textContent = 'rayon ' + fr(r) + ' km'; $('sA').textContent = fr(a, 1) + '°'; $('sC').textContent = fr(d * 360 / a, 0) + ' km'; return a; }
+$('d').oninput = $('r').oninput = upd; upd();
+loop(() => { if (!W) return; const a = upd() * Math.PI / 180 * 4; // angle exagéré ×4 sur le dessin ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H);
+  const r0 = Math.min(W, H) * .32 * (+$('r').value / 6371) ** .3, cx = W * .5, cy = H * .62;
+  ctx.strokeStyle = '#f0c040'; ctx.lineWidth = 1; for (let k = -6; k <= 6; k++) { const x = cx + k * 22; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+  ctx.fillStyle = '#2d6be4'; ctx.beginPath(); ctx.arc(cx, cy, r0, 0, 7); ctx.fill();
+  for (const [ang, name] of [[0, 'Syène'], [-a, 'Alexandrie']]) { const t = -Math.PI / 2 + ang, bx = cx + r0 * Math.cos(t), by = cy + r0 * Math.sin(t), L = 40;
+    ctx.strokeStyle = '#efe6d2'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx + L * Math.cos(t), by + L * Math.sin(t)); ctx.stroke();
+    if (ang) { const tipx = bx + L * Math.cos(t), tipy = by + L * Math.sin(t), sl = L * Math.tan(Math.abs(ang)); ctx.strokeStyle = '#111'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx + sl * Math.cos(t + Math.PI / 2) * (ang < 0 ? 1 : -1), by + sl * Math.sin(t + Math.PI / 2) * (ang < 0 ? 1 : -1)); ctx.stroke(); }
+    ctx.fillStyle = '#f3eadb'; ctx.font = '600 12px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText(name, bx + 58 * Math.cos(t), by + 58 * Math.sin(t)); }
+  ctx.strokeStyle = '#ff6b57'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(cx, cy - r0); ctx.lineTo(cx, cy); ctx.lineTo(cx + r0 * Math.cos(-Math.PI / 2 - a), cy + r0 * Math.sin(-Math.PI / 2 - a)); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = '#ff6b57'; ctx.fillText('même angle au centre', cx, cy + 16); ctx.fillStyle = '#bfae98'; ctx.font = '11px Inter,sans-serif'; ctx.fillText('(angles exagérés quatre fois sur le dessin)', cx, H - 8); ctx.textAlign = 'left'; });
+}
+</script>
+</body>
+</html>

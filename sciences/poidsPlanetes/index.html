@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Votre poids sur les autres planètes</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Votre poids sur les autres planètes</h1>
+  <p class="sub">Votre masse ne change pas, mais la force avec laquelle chaque astre vous attire, si. Entrez votre poids, choisissez un astre, et sautez.</p>
+<div class="board"><div class="fig" style="--ar:1.6"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Votre poids sur Terre <input type="number" id="m" value="60" min="5" max="200" style="max-width:6em"> kg</label><button id="jump">Sauter</button></div>
+  <div class="ctl" id="pl"></div>
+  <div class="stats"><div class="st"><b id="sW">–</b><span>ce qu'indiquerait une balance</span></div><div class="st"><b id="sJ">–</b><span>hauteur d'un saut de 50 cm sur Terre</span></div><div class="st"><b id="sF">–</b><span>durée du saut</span></div></div>
+  <h2>Poids et masse</h2>
+  <p>La <strong>masse</strong> (en kg) mesure la quantité de matière : elle est la même partout. Le <strong>poids</strong> est la force de gravité, masse × g, et g dépend de l'astre : 9,81 m/s² sur Terre, 1,62 sur la Lune, 24,8 au « sol » de Jupiter (au sommet de ses nuages, car Jupiter n'a pas de surface solide). Une balance mesure en réalité le poids et l'affiche en kilos en supposant qu'on est sur Terre.</p>
+  <p>Avec les mêmes jambes, on saute 6 fois plus haut sur la Lune, et le saut dure 6 fois plus longtemps : d'où la démarche en bonds des astronautes d'Apollo. Sur Mars, la gravité vaut un peu plus d'un tiers de celle de la Terre, un vrai problème pour les os et les muscles des futurs voyageurs.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const PL = [['Lune', 1.62, '#cfcfcf'], ['Mercure', 3.7, '#a09080'], ['Mars', 3.71, '#d8653a'], ['Vénus', 8.87, '#e8c070'], ['Terre', 9.81, '#2d6be4'], ['Saturne', 10.4, '#e8d090'], ['Neptune', 11.2, '#4a7bd8'], ['Jupiter', 24.8, '#d9a066'], ['Soleil', 274, '#f0c040']];
+let p = 0, t = -1;
+$('pl').innerHTML = PL.map((x, i) => `<button class="${i ? 'ghost' : ''}" data-p="${i}">${x[0]}</button>`).join('');
+$('pl').querySelectorAll('[data-p]').forEach(b => b.onclick = () => { p = +b.dataset.p; $('pl').querySelectorAll('[data-p]').forEach(x => x.className = x === b ? '' : 'ghost'); t = -1; upd(); });
+function upd() { const m = +$('m').value || 60, g = PL[p][1], h = .5 * 9.81 / g, T = 2 * Math.sqrt(2 * h / g); $('sW').textContent = fr(m * g / 9.81, 1) + ' kg'; $('sJ').textContent = h > 100 ? fr(h, 0) + ' m' : fr(h * 100, 0) + ' cm'; $('sF').textContent = fr(T, 2) + ' s'; }
+$('m').oninput = upd; $('jump').onclick = () => { t = 0; }; upd();
+loop(dt => { if (!W) return; const g = PL[p][1], h = .5 * 9.81 / g, T = 2 * Math.sqrt(2 * h / g); if (t >= 0) t += dt; const tt = t >= 0 ? Math.min(t, T) : 0, y = Math.max(0, Math.sqrt(2 * g * h) * tt - g * tt * tt / 2);
+  ctx.fillStyle = '#05040a'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = PL[p][2]; ctx.fillRect(0, H * .82, W, H * .18);
+  const sc = (H * .7) / Math.max(3.2, h * 1.1), gy = H * .82, px = W / 2, py = gy - y * sc;
+  ctx.strokeStyle = '#5a4426'; ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.moveTo(0, gy - .5 * sc); ctx.lineTo(W, gy - .5 * sc); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = '#bfae98'; ctx.font = '11px Inter,sans-serif'; ctx.fillText('hauteur d’un saut sur Terre', 6, gy - .5 * sc - 4);
+  ctx.fillStyle = '#efe6d2'; ctx.beginPath(); ctx.arc(px, py - 52, 9, 0, 7); ctx.fill(); ctx.fillRect(px - 6, py - 42, 12, 24); ctx.strokeStyle = '#efe6d2'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(px - 3, py - 18); ctx.lineTo(px - 6, py); ctx.moveTo(px + 3, py - 18); ctx.lineTo(px + 6, py); ctx.stroke(); ctx.lineWidth = 1;
+  ctx.fillStyle = '#f3eadb'; ctx.font = '600 14px Inter,sans-serif'; ctx.fillText(PL[p][0] + ' : g = ' + fr(g, 2) + ' m/s²', 8, 20); });
+}
+</script>
+</body>
+</html>

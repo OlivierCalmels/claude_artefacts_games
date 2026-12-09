@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>L'équation de la fusée</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>L'équation de la fusée</h1>
+  <p class="sub">Une fusée avance en jetant sa propre masse vers l'arrière. Réglez la part de carburant et la vitesse d'éjection des gaz : atteindrez-vous l'orbite, à environ 9,4 km/s ?</p>
+<div class="board"><div class="fig" style="--ar:1.6"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Carburant (part de la masse au départ) <input type="range" id="f" min="0.5" max="0.96" step="0.005" value="0.85"><b id="fv"></b></label></div>
+  <div class="ctl"><label class="row">Vitesse d'éjection des gaz <input type="range" id="ve" min="2" max="4.5" step="0.05" value="3.3"><b id="vv"></b></label></div>
+  <div class="ctl"><label class="row">Étages <select id="st"><option>1</option><option selected>2</option><option>3</option></select></label><button id="go">Lancer</button></div>
+  <div class="stats"><div class="st"><b id="sDV">–</b><span>gain de vitesse possible</span></div><div class="st"><b id="sP">–</b><span>charge utile, en % de la masse au décollage</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>La tyrannie de l'équation</h2>
+  <p>Constantin Tsiolkovski a écrit en 1903 : gain de vitesse = vitesse d'éjection × ln(masse au départ / masse à l'arrivée). Le logarithme est cruel : pour gagner deux fois plus de vitesse, il ne faut pas deux fois plus de carburant, mais élever le rapport des masses au carré. Avec des gaz éjectés à 3,3 km/s, atteindre l'orbite (environ 9,4 km/s en comptant les pertes dues à l'air et à la gravité) demande que plus de 94 % de la fusée soit du carburant.</p>
+  <p>D'où les <strong>étages</strong> : on largue les réservoirs vides en route pour ne pas les accélérer inutilement. Une fusée comme Ariane ou Falcon 9 ne met en orbite qu'environ 2 à 4 % de sa masse au décollage. Pour aller plus loin, il faut éjecter plus vite : les moteurs ioniques éjectent à plus de 30 km/s, mais avec une poussée minuscule.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+let t = -1;
+function calc() { const f = +$('f').value, ve = +$('ve').value, n = +$('st').value, dry = .08; // structure = 8 % de la masse de chaque étage plein
+  let dv = 0, m = 1; const per = Math.pow(1 - f, 1 / n); // masse après chaque étage
+  for (let k = 0; k < n; k++) { const m0 = m, fuel = m0 * (1 - per) * (1 - dry) , mEnd = m0 - fuel; dv += ve * Math.log(m0 / mEnd); m = m0 * per; }
+  return {dv, pay: Math.max(0, m * (1 - dry) * 100)}; }
+function upd() { $('fv').textContent = fr(+$('f').value * 100, 1) + ' %'; $('vv').textContent = fr(+$('ve').value, 2) + ' km/s'; const {dv, pay} = calc(); $('sDV').textContent = fr(dv, 2) + ' km/s'; $('sP').textContent = fr(pay, 1) + ' %';
+  $('msg').innerHTML = dv >= 9.4 ? `<em>En orbite !</em> Il vous reste ${fr(pay, 1)} % de la masse de départ comme charge utile.` : `Il manque ${fr(9.4 - dv, 2)} km/s pour l'orbite. Plus de carburant, des gaz plus rapides, ou un étage de plus ?`; t = -1; }
+['f', 've', 'st'].forEach(i => $(i).oninput = $(i).onchange = upd); upd();
+$('go').onclick = () => { t = 0; };
+loop(dt => { if (!W) return; const {dv} = calc(), n = +$('st').value; ctx.fillStyle = '#0b1424'; ctx.fillRect(0, 0, W, H);
+  const T = 4, p = t < 0 ? 0 : Math.min(1, t / T), alt = Math.min(dv / 9.4, 1) * p, y = H - 40 - alt * (H - 90); if (t >= 0) t += dt;
+  ctx.strokeStyle = '#6cc3e0'; ctx.setLineDash([5, 5]); ctx.beginPath(); ctx.moveTo(0, 50); ctx.lineTo(W, 50); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = '#6cc3e0'; ctx.font = '12px Inter,sans-serif'; ctx.fillText('orbite (9,4 km/s)', 8, 44);
+  ctx.fillStyle = '#4a6b3a'; ctx.fillRect(0, H - 22, W, 22); const x = W / 2, left = Math.max(1, n - Math.floor(p * n * .999));
+  for (let k = 0; k < left; k++) { ctx.fillStyle = k === left - 1 && t >= 0 && p < 1 ? '#efe6d2' : '#d9d2c4'; ctx.fillRect(x - 10, y - 30 - k * 26, 20, 24); }
+  ctx.fillStyle = '#ff6b57'; ctx.beginPath(); ctx.moveTo(x - 10, y - 30 - left * 26 + 26); ctx.lineTo(x, y - 46 - left * 26 + 26); ctx.lineTo(x + 10, y - 30 - left * 26 + 26); ctx.fill();
+  if (t >= 0 && p < 1) { ctx.fillStyle = '#f0a050'; ctx.beginPath(); ctx.moveTo(x - 8, y - 6); ctx.lineTo(x, y + 18 + R.rand() * 10); ctx.lineTo(x + 8, y - 6); ctx.fill(); }
+  if (p >= 1) { ctx.fillStyle = dv >= 9.4 ? '#8fd18a' : '#ff6b57'; ctx.font = '600 14px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText(dv >= 9.4 ? 'en orbite' : 'retombe…', x, y + 30); ctx.textAlign = 'left'; } });
+}
+</script>
+</body>
+</html>

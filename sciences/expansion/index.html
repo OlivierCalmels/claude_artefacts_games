@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>L'Univers qui gonfle</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>L'Univers qui gonfle</h1>
+  <p class="sub">Des galaxies posées sur un tissu qui s'étire. Touchez une galaxie pour vous placer dessus : toutes les autres s'éloignent de vous, et d'autant plus vite qu'elles sont loin.</p>
+<div class="board"><div class="fig" style="--ar:1.2"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button id="play">Pause</button><button class="ghost" id="reset">Recommencer</button></div>
+  <div class="note" id="msg">Vous êtes sur la galaxie entourée. Touchez-en une autre.</div>
+  <h2>Pas de centre</h2>
+  <p>En 1929, Edwin Hubble remarque que les galaxies lointaines s'éloignent de nous, et d'autant plus vite qu'elles sont loin : c'est la <strong>loi de Hubble-Lemaître</strong> (Georges Lemaître l'avait prédite en 1927). On pourrait croire que nous sommes au centre d'une explosion. Mais changez de galaxie : depuis n'importe laquelle, on voit exactement la même chose. C'est l'espace lui-même qui s'étire, partout à la fois, comme un gâteau aux raisins qui gonfle au four.</p>
+  <p>La vitesse d'éloignement est d'environ 70 km/s par mégaparsec (3,26 millions d'années-lumière). En remontant le film, tout était rassemblé il y a environ 13,8 milliards d'années : c'est le Big Bang, qui n'est pas une explosion en un point, mais un état très dense et chaud de tout l'espace. Les galaxies proches, liées par la gravité, comme la nôtre et Andromède, ne s'éloignent pas : Andromède se rapproche même.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+let gal = [], me = 0, scale = 1, play = true;
+function reset() { gal = Array.from({length: 26}, () => [R.rand() - .5, R.rand() - .5]); me = 0; scale = 1; }
+cv.addEventListener('pointerdown', e => { const [x, y] = ptr(cv, e), S = Math.min(W, H) * .5; const c = gal[me]; let best = 0, bd = 1e9;
+  gal.forEach((g, i) => { const px = W / 2 + (g[0] - c[0]) * scale * S, py = H / 2 + (g[1] - c[1]) * scale * S, d = Math.hypot(px - x, py - y); if (d < bd) { bd = d; best = i; } }); if (bd < 30) { me = best; $('msg').textContent = "Nouvelle galaxie : et pourtant, tout s'éloigne encore de vous."; } });
+$('play').onclick = () => { play = !play; $('play').textContent = play ? 'Pause' : 'Reprendre'; }; $('reset').onclick = reset;
+loop(dt => { if (!W) return; if (play) { scale *= 1 + dt * .08; if (scale > 3.2) scale = 1; }
+  ctx.fillStyle = '#05040a'; ctx.fillRect(0, 0, W, H); const S = Math.min(W, H) * .5, c = gal[me];
+  ctx.strokeStyle = 'rgba(108,195,224,.12)'; ctx.lineWidth = 1; const step = .1 * scale * S; for (let x = (W / 2 - c[0] * scale * S) % step; x < W; x += step) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); } for (let y = (H / 2 - c[1] * scale * S) % step; y < H; y += step) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+  gal.forEach((g, i) => { const dx = (g[0] - c[0]) * scale * S, dy = (g[1] - c[1]) * scale * S, px = W / 2 + dx, py = H / 2 + dy; if (px < -20 || px > W + 20 || py < -20 || py > H + 20) return;
+    if (i !== me) { ctx.strokeStyle = '#ff6b57'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + dx * .18, py + dy * .18); ctx.stroke(); }
+    ctx.fillStyle = i === me ? '#8fd18a' : '#e0b354'; ctx.beginPath(); ctx.ellipse(px, py, 6, 3.5, i, 0, 7); ctx.fill(); if (i === me) { ctx.strokeStyle = '#8fd18a'; ctx.beginPath(); ctx.arc(px, py, 11, 0, 7); ctx.stroke(); } });
+  ctx.fillStyle = '#bfae98'; ctx.font = '11px Inter,sans-serif'; ctx.fillText('flèches rouges : vitesse vue depuis votre galaxie', 8, H - 8); });
+reset();
+}
+</script>
+</body>
+</html>

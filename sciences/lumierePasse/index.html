@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Regarder loin, c'est voir le passé</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+<style>
+.sky{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.sky button{min-height:58px;text-align:left;padding:8px 12px}.sky small{display:block;font-weight:400;color:var(--mute);font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Regarder loin, c'est voir le passé</h1>
+  <p class="sub">Touchez un objet du ciel : vous voyez la lumière qu'il a émise il y a longtemps. Qu'est-ce qui se passait sur Terre à ce moment-là ?</p>
+  <div class="sky" id="sky"></div>
+  <div class="note" id="msg" style="font-size:16px">Choisissez un objet.</div>
+  <h2>La lumière met du temps</h2>
+  <p>La lumière parcourt 300 000 km par seconde : très vite, mais les distances de l'Univers sont immenses. La lumière du Soleil a 8 minutes ; celle de l'étoile Polaire est partie au XVII<sup>e</sup> siècle ; celle de la galaxie d'Andromède, visible à l'œil nu loin des villes, a quitté ses étoiles il y a 2,5 millions d'années, quand nos ancêtres taillaient leurs premiers outils.</p>
+  <p>C'est une machine à remonter le temps pour les astronomes : en regardant très loin, on voit l'Univers jeune. Le télescope James Webb observe des galaxies dont la lumière est partie il y a plus de 13 milliards d'années. Et le fond diffus cosmologique, la plus vieille lumière, date d'environ 380 000 ans après le Big Bang.</p>
+</div>
+<script>
+{
+const O = [['La Lune', 1.28, 's', 'il y a un peu plus d’une seconde'], ['Le Soleil', 8.3, 'min', 'votre café n’avait pas encore refroidi'], ['Jupiter', 43, 'min', 'il y a moins d’une heure'],
+  ['Sirius', 8.6, 'ans', 'il y a 8,6 ans'], ['Bételgeuse', 550, 'ans', 'vers 1475 : Christophe Colomb n’avait pas encore traversé l’Atlantique'], ['L’étoile Polaire', 430, 'ans', 'vers 1595 : Henri IV régnait sur la France'],
+  ['La nébuleuse d’Orion', 1344, 'ans', 'vers 680 : le Moyen Âge'], ['Le centre de notre galaxie', 26000, 'ans', 'il y a 26 000 ans : les peintures de la grotte Chauvet existaient déjà, celles de Lascaux pas encore'],
+  ['Andromède', 2.5e6, 'ans', 'il y a 2,5 millions d’années : les premiers humains du genre Homo apparaissaient'], ['Les plus lointaines galaxies vues par Webb', 13.4e9, 'ans', 'il y a 13,4 milliards d’années : la Terre n’existerait que 9 milliards d’années plus tard']];
+const fmtT = ([, v, u]) => u === 'ans' ? (v >= 1e9 ? fr(v / 1e9, 1) + ' milliards d’années' : v >= 1e6 ? fr(v / 1e6, 1) + ' millions d’années' : fr(v) + ' ans') : fr(v, 1) + ' ' + (u === 's' ? 'seconde' : 'minutes');
+$('sky').innerHTML = O.map((o, i) => `<button class="ghost" data-i="${i}">${o[0]}<small>${fmtT(o)}</small></button>`).join('');
+$('sky').querySelectorAll('[data-i]').forEach(b => b.onclick = () => { const o = O[+b.dataset.i]; $('sky').querySelectorAll('[data-i]').forEach(x => x.className = x === b ? '' : 'ghost');
+  $('msg').innerHTML = `La lumière de ${o[0].charAt(0).toLowerCase() + o[0].slice(1)} que vous voyez est partie il y a <em>${fmtT(o)}</em> : ${o[3]}.`; });
+}
+</script>
+</body>
+</html>

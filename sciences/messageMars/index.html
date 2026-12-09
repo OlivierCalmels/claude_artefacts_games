@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Un message pour Mars</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Un message pour Mars</h1>
+  <p class="sub">Envoyez un message radio à la vitesse de la lumière : vers la Lune, vers Mars, vers Neptune. Vous attendez la réponse…</p>
+<div class="board"><div class="fig" style="--ar:2.4"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button data-d="0">Lune</button><button class="ghost" data-d="1">Mars (au plus près)</button><button class="ghost" data-d="2">Mars (au plus loin)</button><button class="ghost" data-d="3">Neptune</button><button class="ghost" data-d="4">Voyager 1</button></div>
+  <div class="ctl"><button id="send">Envoyer « Bonjour »</button><label class="row">Accéléré × <select id="sp"><option>1</option><option selected>10</option><option>100</option><option>1000</option></select></label></div>
+  <div class="stats"><div class="st"><b id="sT">0 s</b><span>temps écoulé</span></div><div class="st"><b id="sR">–</b><span>aller-retour</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>La lumière, rapide mais pas infiniment</h2>
+  <p>Les ondes radio vont à la vitesse de la lumière, 300 000 km par seconde. Vers la Lune, à 384 000 km, l'aller-retour prend 2,6 s : on entendait ce délai dans les conversations d'Apollo. Mars est entre 55 et 400 millions de km selon la position des planètes : un message met entre 3 et 22 minutes, et la réponse autant.</p>
+  <p>Impossible donc de piloter un rover martien au joystick : on lui envoie un programme pour la journée, et il se débrouille, en évitant seul les obstacles. La sonde Voyager 1, la plus lointaine, est à plus de 25 milliards de km : ses messages mettent près d'un jour pour nous arriver. Et quand on regarde une étoile, on voit la lumière qu'elle a émise il y a des années : on regarde le passé.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const D = [['la Lune', 384e3], ['Mars', 55e6], ['Mars', 401e6], ['Neptune', 4.35e9], ['Voyager 1', 25e9]], C = 299792;
+let d = 0, t = -1;
+const dur = s => s < 60 ? fr(s, 1) + ' s' : s < 3600 ? fr(s / 60, 1) + ' min' : fr(s / 3600, 1) + ' h';
+document.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { d = +b.dataset.d; t = -1; document.querySelectorAll('[data-d]').forEach(x => x.className = x === b ? '' : 'ghost'); info(); });
+function info() { const s = D[d][1] / C; $('sR').textContent = dur(2 * s); $('msg').innerHTML = `Distance : ${fr(D[d][1] / 1e6, D[d][1] < 1e6 ? 2 : 0)} million${D[d][1] >= 2e6 ? 's' : ''} de km. Le message met <em>${dur(s)}</em> à arriver.`; }
+$('send').onclick = () => { t = 0; };
+loop(dt => { if (!W) return; const s = D[d][1] / C; if (t >= 0) t = Math.min(2 * s, t + dt * +$('sp').value); $('sT').textContent = t >= 0 ? dur(t) : '0 s';
+  ctx.fillStyle = '#05040a'; ctx.fillRect(0, 0, W, H); const x0 = 40, x1 = W - 40, y = H / 2;
+  ctx.fillStyle = '#2d6be4'; ctx.beginPath(); ctx.arc(x0, y, 18, 0, 7); ctx.fill(); ctx.fillStyle = ['#cfcfcf', '#d8653a', '#d8653a', '#4a7bd8', '#bfae98'][d]; ctx.beginPath(); ctx.arc(x1, y, d === 4 ? 5 : 12, 0, 7); ctx.fill();
+  ctx.fillStyle = '#bfae98'; ctx.font = '12px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText('Terre', x0, y + 34); ctx.fillText(D[d][0], x1, y + 34);
+  if (t >= 0) { const go = t <= s, f = go ? t / s : 1 - (t - s) / s; ctx.fillStyle = go ? '#e0b354' : '#8fd18a'; ctx.beginPath(); ctx.arc(x0 + f * (x1 - x0), y - 4, 6, 0, 7); ctx.fill(); ctx.fillText(go ? '« Bonjour »' : '« Bien reçu »', x0 + f * (x1 - x0), y - 16);
+    if (t >= 2 * s) ctx.fillText('Réponse reçue après ' + dur(2 * s), W / 2, 20); } });
+info();
+}
+</script>
+</body>
+</html>

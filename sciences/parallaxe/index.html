@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mesurer la distance des étoiles</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Mesurer la distance des étoiles</h1>
+  <p class="sub">Tendez le bras et regardez votre pouce avec un œil, puis l'autre : il saute devant le décor. Les astronomes font pareil avec la Terre en janvier et en juillet. Déplacez l'étoile proche et regardez-la sauter.</p>
+<div class="board"><div class="fig" style="--ar:1.3"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Distance de l'étoile proche <input type="range" id="d" min="1" max="20" step="0.1" value="4"><b id="dv"></b></label></div>
+  <div class="ctl"><button id="jan" class="on">Photo de janvier</button><button class="ghost" id="jul">Photo de juillet</button><button class="ghost" id="blink">Alterner</button></div>
+  <div class="stats"><div class="st"><b id="sA">–</b><span>angle de parallaxe (échelle du dessin)</span></div></div>
+  <h2>Le premier mètre de l'Univers</h2>
+  <p>Entre janvier et juillet, la Terre se déplace de 300 millions de km. Une étoile proche semble se décaler un peu sur le fond des étoiles très lointaines, et ce décalage est d'autant plus petit qu'elle est loin. Connaissant la base (le diamètre de l'orbite) et l'angle, un peu de trigonométrie donne la distance, comme pour un géomètre qui vise un clocher depuis deux points.</p>
+  <p>Les angles sont minuscules : même pour Proxima du Centaure, l'étoile la plus proche (4,2 années-lumière), la parallaxe vaut 0,77 seconde d'arc, la taille d'une pièce de 1 euro vue à 6 km. Friedrich Bessel a été le premier à la mesurer, en 1838. Le satellite Gaia a mesuré la parallaxe de plus d'un milliard d'étoiles : c'est le premier barreau de l'échelle des distances qui mène jusqu'aux galaxies lointaines.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+let side = 0, blink = false, bt = 0; const far = Array.from({length: 80}, () => [R.rand(), R.rand() * .45]);
+$('d').oninput = () => { $('dv').textContent = fr(+$('d').value, 1); $('sA').textContent = fr(Math.atan(1 / +$('d').value) * 180 / Math.PI * 2, 1) + '°'; }; $('d').oninput();
+const setS = v => { side = v; $('jan').className = v ? 'ghost' : 'on'; $('jul').className = v ? 'on' : 'ghost'; };
+$('jan').onclick = () => { blink = false; setS(0); }; $('jul').onclick = () => { blink = false; setS(1); }; $('blink').onclick = () => { blink = !blink; $('blink').textContent = blink ? 'Arrêter' : 'Alterner'; };
+loop(dt => { if (!W) return; if (blink) { bt += dt; if (bt > .7) { bt = 0; setS(1 - side); } }
+  const d = +$('d').value; ctx.fillStyle = '#05040a'; ctx.fillRect(0, 0, W, H);
+  // ciel vu depuis la Terre (haut) : fond fixe, étoile proche décalée
+  const skyH = H * .45; ctx.fillStyle = '#0b0f1c'; ctx.fillRect(0, 0, W, skyH);
+  far.forEach(([x, y]) => { ctx.fillStyle = '#bfae98'; ctx.fillRect(x * W, y * skyH / .45, 2, 2); });
+  const shift = (side ? 1 : -1) * W * .35 / d; ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(W / 2 + shift, skyH * .5, 6, 0, 7); ctx.fill();
+  ctx.fillStyle = '#bfae98'; ctx.font = '12px Inter,sans-serif'; ctx.fillText(side ? 'le ciel en juillet' : 'le ciel en janvier', 8, 16);
+  // schéma vu de dessus (bas)
+  const by = H * .93, cx = W / 2, base = W * .18, sy = by - (H * .45) * Math.min(1, 4 / d) - 10;
+  ctx.fillStyle = '#f0c040'; ctx.beginPath(); ctx.arc(cx, by, 7, 0, 7); ctx.fill();
+  for (const s of [-1, 1]) { ctx.fillStyle = (s > 0) === !!side ? '#2d6be4' : '#3d4a66'; ctx.beginPath(); ctx.arc(cx + s * base, by, 6, 0, 7); ctx.fill(); }
+  ctx.strokeStyle = '#6cc3e0'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(cx - base, by); ctx.lineTo(cx, sy); ctx.lineTo(cx + base, by); ctx.stroke();
+  ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(cx, sy, 5, 0, 7); ctx.fill(); ctx.fillStyle = '#bfae98'; ctx.fillText('vu de dessus : Soleil, Terre en janvier et en juillet', 8, H * .5 + 6); });
+}
+</script>
+</body>
+</html>

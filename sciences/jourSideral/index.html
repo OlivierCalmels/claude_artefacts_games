@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le jour dure 23 h 56</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le jour dure 23 h 56</h1>
+  <p class="sub">Un bâton planté sur la Terre pointe vers le Soleil à midi. Faites avancer la Terre d'un jour : quand le bâton revient pointer vers la même étoile lointaine, le Soleil n'est pas encore revenu en face.</p>
+<div class="board"><div class="fig" style="--ar:1.1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Avance d'un jour exagérée × <input type="range" id="k" min="1" max="20" value="12"><b id="kv"></b></label></div>
+  <div class="ctl"><button id="go">Faire tourner un jour</button><button class="ghost" id="reset">Revenir à midi</button></div>
+  <div class="note" id="msg"></div>
+  <h2>Un tour de plus par an</h2>
+  <p>En un jour, la Terre avance d'environ 1° sur son orbite autour du Soleil. Après un tour complet sur elle-même par rapport aux étoiles (le <strong>jour sidéral</strong>, 23 h 56 min 4 s), le Soleil est vu dans une direction un peu décalée : il faut encore environ 4 minutes de rotation pour qu'il revienne en face. C'est le <strong>jour solaire</strong> de 24 h, celui de nos montres.</p>
+  <p>Sur une année, ces 4 minutes s'additionnent en une journée entière : la Terre fait 366,25 tours sur elle-même par rapport aux étoiles, mais nous ne voyons que 365,25 levers de Soleil. C'est pour cela que les étoiles se lèvent 4 minutes plus tôt chaque soir, et que le ciel d'hiver n'est pas le ciel d'été. Les astronomes et les télescopes suivent le temps sidéral.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+let a = 0, target = 0, spin = 0, spinT = 0;
+const lab = () => $('kv').textContent = $('k').value; $('k').oninput = lab; lab();
+$('go').onclick = () => { const k = +$('k').value; target += 2 * Math.PI / 365.25 * k; spinT += 2 * Math.PI * (1 + 1 / 365.25 * k); };
+$('reset').onclick = () => { a = target = spin = spinT = 0; };
+loop(dt => { if (!W) return; a += (target - a) * Math.min(1, dt * 2); spin += (spinT - spin) * Math.min(1, dt * 2);
+  ctx.fillStyle = '#05040a'; ctx.fillRect(0, 0, W, H); const cx = W / 2, cy = H / 2, R0 = Math.min(W, H) * .36;
+  ctx.strokeStyle = '#3d2e23'; ctx.beginPath(); ctx.arc(cx, cy, R0, 0, 7); ctx.stroke(); ctx.fillStyle = '#f0c040'; ctx.beginPath(); ctx.arc(cx, cy, 16, 0, 7); ctx.fill();
+  const ex = cx + R0 * Math.cos(a), ey = cy + R0 * Math.sin(a); ctx.fillStyle = '#2d6be4'; ctx.beginPath(); ctx.arc(ex, ey, 12, 0, 7); ctx.fill();
+  const dir = Math.PI + spin, stick = [ex + 30 * Math.cos(dir), ey + 30 * Math.sin(dir)];
+  ctx.strokeStyle = '#e0b354'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(...stick); ctx.stroke(); ctx.lineWidth = 1;
+  ctx.strokeStyle = 'rgba(200,121,255,.6)'; ctx.setLineDash([5, 5]); ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(ex - 200, ey); ctx.stroke();
+  ctx.strokeStyle = 'rgba(240,192,64,.6)'; ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(cx, cy); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = '#c879ff'; ctx.font = '12px Inter,sans-serif'; ctx.fillText('vers une étoile lointaine ←', 8, 18);
+  const sid = Math.abs(((spin % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)), sun = (spin - a);
+  $('msg').innerHTML = Math.abs(spinT - spin) > .01 ? 'La Terre tourne et avance…' : spinT === 0 ? 'Midi : le bâton (jaune) pointe vers le Soleil.' : `Le bâton pointe de nouveau vers le Soleil. Mais il a fait un peu plus qu'un tour par rapport aux étoiles : la différence, ici exagérée ${$('k').value} fois, vaut 4 minutes par jour en vrai.`; });
+}
+</script>
+</body>
+</html>

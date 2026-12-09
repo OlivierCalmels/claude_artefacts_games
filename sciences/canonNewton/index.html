@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pourquoi la Lune ne tombe pas</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Pourquoi la Lune ne tombe pas</h1>
+  <p class="sub">Newton imaginait un canon au sommet d'une très haute montagne. Tirez de plus en plus fort : le boulet retombe de plus en plus loin… jusqu'à ne plus jamais retomber.</p>
+<div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Vitesse du tir <input type="range" id="v" min="2" max="12" step="0.1" value="5"><b id="vv"></b></label></div>
+  <div class="ctl"><button id="fire">Tirer</button><button class="ghost" id="clear">Effacer</button></div>
+  <div class="note" id="msg"></div>
+  <h2>Tomber autour de la Terre</h2>
+  <p>Un boulet tiré horizontalement tombe en avançant. Plus il va vite, plus il tombe loin. Mais la Terre est ronde : à environ <strong>7,9 km/s</strong> (au ras du sol, sans air), le sol « s'éloigne » sous lui aussi vite qu'il tombe. Il tombe toujours, mais ne touche jamais le sol : il est en <strong>orbite</strong>. Plus vite encore, l'orbite devient une ellipse allongée, et au-delà de 11,2 km/s, il quitte la Terre pour de bon.</p>
+  <p>Newton a dessiné ce canon dans son <em>Traité du système du monde</em>, publié en 1728, pour montrer que la pomme qui tombe et la Lune qui tourne obéissent à la même force. La Lune tombe vers la Terre en permanence, mais elle avance assez vite pour la manquer sans cesse. Les astronautes de la Station spatiale flottent pour la même raison : ils tombent avec la station.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+let shots = [], cur = null;
+$('v').oninput = () => { $('vv').textContent = fr(+$('v').value, 1) + ' km/s'; }; $('v').oninput();
+$('fire').onclick = () => { const v = +$('v').value; cur = {x: 0, y: 1.12, vx: v / 7.9 * Math.sqrt(1 / 1.12), vy: 0, pts: [], col: `hsl(${v * 25},70%,60%)`, v, end: null}; shots.push(cur); };
+$('clear').onclick = () => { shots = []; cur = null; };
+loop(dt => { if (!W) return; ctx.fillStyle = '#05040a'; ctx.fillRect(0, 0, W, H); const cx = W / 2, cy = H / 2, S = Math.min(W, H) * .26;
+  if (cur && !cur.end) for (let k = 0; k < 40; k++) { const h = dt * .6 / 40 * 6, r = Math.hypot(cur.x, cur.y), a = 1 / (r * r); cur.vx -= a * cur.x / r * h; cur.vy -= a * cur.y / r * h; cur.x += cur.vx * h; cur.y += cur.vy * h; cur.pts.push([cur.x, cur.y]);
+    if (r < 1) { cur.end = 'sol'; break; } if (r > 4) { cur.end = 'fuite'; break; } if (cur.pts.length > 6000) { cur.end = 'orbite'; break; } }
+  if (cur) { const v = cur.v; $('msg').innerHTML = cur.end === 'sol' ? `À ${fr(v, 1)} km/s, le boulet retombe, de plus en plus loin si l'on tire plus fort.` : cur.end === 'fuite' ? `À ${fr(v, 1)} km/s, le boulet <em>quitte la Terre</em> : vitesse de libération dépassée.` : v >= 7.5 ? `À ${fr(v, 1)} km/s, le boulet tombe sans cesse… et manque toujours le sol : <em>il est en orbite</em>.` : 'Le boulet vole…'; }
+  ctx.fillStyle = '#2d6be4'; ctx.beginPath(); ctx.arc(cx, cy, S, 0, 7); ctx.fill(); ctx.fillStyle = '#3f8f4a'; ctx.beginPath(); ctx.arc(cx, cy - S, S * .14, Math.PI, 0); ctx.fill();
+  shots.forEach(s => { ctx.strokeStyle = s.col; ctx.lineWidth = 2; ctx.beginPath(); s.pts.forEach(([x, y], i) => i ? ctx.lineTo(cx + x * S, cy - y * S) : ctx.moveTo(cx + x * S, cy - y * S)); ctx.stroke(); const l = s.pts[s.pts.length - 1]; if (l) { ctx.fillStyle = '#efe6d2'; ctx.beginPath(); ctx.arc(cx + l[0] * S, cy - l[1] * S, 3, 0, 7); ctx.fill(); } });
+  ctx.fillStyle = '#5d6270'; ctx.fillRect(cx - 5, cy - S * 1.12 - 4, 14, 8); });
+}
+</script>
+</body>
+</html>
