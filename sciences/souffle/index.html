@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pourquoi le soufflé retombe</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Pourquoi le soufflé retombe</h1>
+  <p class="sub">Un soufflé monte au four parce que l'air et l'eau de ses bulles se dilatent à la chaleur. Il retombe dès qu'il refroidit. Faites-le cuire et servez-le.</p>
+  <div class="board"><div class="fig" style="--ar:1.3"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button id="in">Enfourner</button><button class="ghost" id="door">Ouvrir la porte</button><button class="ghost" id="out">Sortir et servir</button></div>
+  <div class="stats"><div class="st"><b id="sT">–</b><span>température des bulles</span></div><div class="st"><b id="sV">–</b><span>hauteur</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>La loi des gaz dans un ramequin</h2>
+  <p>Un soufflé, c'est une sauce dans laquelle on a incorporé des blancs en neige : des milliers de bulles d'air. Au four, l'air des bulles se dilate (de 20 à 100 °C, son volume augmente d'environ 25 %), et surtout une partie de l'eau de la pâte se vaporise dans les bulles, ce qui les fait gonfler davantage. Le soufflé monte au-dessus du ramequin.</p>
+  <p>Dès qu'il sort du four, il refroidit : l'air se contracte, la vapeur se recondense, et le soufflé retombe en quelques minutes. Ce n'est pas un échec, c'est la physique ! Ouvrir le four en cours de cuisson le refroidit et le fait baisser aussi. Plus la croûte a eu le temps de prendre, mieux la structure résiste à la chute.</p>
+  <p class="hint">Volume des bulles proportionnel à la température absolue, plus une part de vapeur d'eau au-dessus de 70 °C. Temps accéléré.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, st = 0, T = 20, crust = 0, door = 0, t = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+$('in').onclick = () => { st = 1; T = 20; crust = 0; }; $('out').onclick = () => { if (st === 1) st = 2; }; $('door').onclick = () => { if (st === 1) door = 3; };
+loop(dt => {
+  if (!W) return; t += dt; door = Math.max(0, door - dt); const Te = st === 1 ? (door > 0 ? 90 : 200) : 20; const Tb = Math.min(Te, 105); T += (Tb - T) * dt * (st === 1 ? .25 : .35); if (st === 1 && T > 90) crust = Math.min(1, crust + dt * .05);
+  const vol = (T + 273) / 293 + Math.max(0, (T - 70) / 35) * .9, h = 1 + (vol - 1) * 1.6 * (st === 2 ? (1 - crust * .4) : 1) + (st === 2 ? crust * .3 * (vol - 1) : 0);
+  $('sT').textContent = fr(T, 0) + ' °C'; $('sV').textContent = fr(h * 4, 1) + ' cm';
+  $('msg').innerHTML = st === 0 ? 'Le soufflé cru affleure le bord du ramequin.' : st === 1 ? (door > 0 ? 'La porte ouverte laisse entrer l\'air froid : <em>le soufflé baisse</em>.' : h > 2 ? '<em>Il monte !</em> Les bulles se dilatent et se remplissent de vapeur.' : 'Les bulles chauffent…') : h < 1.4 ? 'Refroidi, <em>le soufflé est retombé</em>.' : 'Servez vite : il commence à retomber.';
+  const cx = W / 2, by = H * .9, rw = W * .32, rh = H * .25, top = by - rh * h;
+  ctx.fillStyle = st === 1 ? '#2a1a10' : '#16120e'; ctx.fillRect(0, 0, W, H); if (st === 1) { ctx.fillStyle = `rgba(255,120,40,${door > 0 ? .1 : .3})`; ctx.fillRect(0, H * .95, W, H * .05); }
+  ctx.fillStyle = `rgb(${240 - crust * 40},${200 - crust * 70},${120 - crust * 60})`; ctx.beginPath(); ctx.moveTo(cx - rw * .95, by - rh); ctx.lineTo(cx - rw * .95, Math.min(by - rh, top + 20)); ctx.quadraticCurveTo(cx, top - 20, cx + rw * .95, Math.min(by - rh, top + 20)); ctx.lineTo(cx + rw * .95, by - rh); ctx.fill();
+  ctx.fillStyle = '#f4f0e8'; ctx.fillRect(cx - rw, by - rh, 2 * rw, rh); ctx.strokeStyle = '#d8d0c0'; ctx.lineWidth = 2; for (let k = 1; k < 10; k++) { const x = cx - rw + 2 * rw * k / 10; ctx.beginPath(); ctx.moveTo(x, by - rh); ctx.lineTo(x, by); ctx.stroke(); }
+  ctx.strokeStyle = 'rgba(243,234,219,.3)'; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(cx - rw * 1.3, by - rh); ctx.lineTo(cx + rw * 1.3, by - rh); ctx.stroke(); ctx.setLineDash([]);
+});
+}
+</script>
+</body>
+</html>

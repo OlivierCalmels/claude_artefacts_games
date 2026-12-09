@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le halo de 22° autour du soleil</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le halo de 22° autour du soleil</h1>
+  <p class="sub">Parfois, un anneau pâle entoure le soleil ou la lune, toujours à la même distance : 22°. Les responsables sont des millions de cristaux de glace hexagonaux. Lancez des cristaux.</p>
+  <div class="board"><div class="fig" style="--ar:1.5"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="on" data-c="0">Cristaux en colonnes (orientés au hasard)</button><button data-c="1">Plaquettes à plat</button></div>
+  <div class="ctl"><button id="go">Faire passer 5 000 rayons</button><button class="ghost" id="rst">Effacer</button></div>
+  <div class="stats"><div class="st"><b id="sN">–</b><span>rayons déviés</span></div><div class="st"><b id="sM">–</b><span>déviation minimale</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Un prisme de glace à 60°</h2>
+  <p>Dans les cirrus, nuages élevés et très froids, la glace forme de petits prismes hexagonaux. Un rayon qui entre par une face et sort par la face non voisine traverse en fait un prisme de 60°. Selon l'orientation du cristal, la déviation varie, mais elle ne peut pas être inférieure à environ 22°, et elle s'accumule près de ce minimum. Une multitude de cristaux orientés au hasard envoie donc beaucoup de lumière à 22° du soleil, et presque aucune en deçà : l'intérieur de l'anneau paraît plus sombre que le ciel autour.</p>
+  <p>Quand les cristaux sont des plaquettes qui tombent à plat comme des feuilles, les rayons qui les traversent restent dans le plan horizontal : la lumière se concentre en deux taches de part et d'autre du soleil, les <strong>parhélies</strong> ou « faux soleils ». Le rouge, moins dévié, est sur le bord intérieur.</p>
+  <p class="hint">Tracé de rayons dans un prisme de 60°, indice de la glace 1,31, orientations tirées au hasard.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, cr = 0, hist = new Array(60).fill(0), n = 0, pts = [], minD = 99;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const reset = () => { hist = new Array(60).fill(0); n = 0; pts = []; minD = 99; }; seg('[data-c]', b => { cr = +b.dataset.c; reset(); }); $('rst').onclick = reset;
+const dev = () => { const A = Math.PI / 3, nI = 1.31, i = R.rand() * Math.PI / 2, r1 = Math.asin(Math.sin(i) / nI), r2 = A - r1, s = nI * Math.sin(r2); if (Math.abs(s) >= 1) return null; return (i + Math.asin(s) - A) * 180 / Math.PI; };
+$('go').onclick = () => { for (let k = 0; k < 5000; k++) { const d = dev(); if (d === null || d < 0) continue; n++; minD = Math.min(minD, d); const b = Math.floor(d); if (b < 60) hist[b]++; if (pts.length < 6000 && d < 50) { const ph = cr ? (R.rand() < .5 ? 0 : Math.PI) : R.rand() * 2 * Math.PI; pts.push([d, ph]); } } };
+loop(() => {
+  if (!W) return; $('sN').textContent = n; $('sM').textContent = n ? fr(minD, 1) + '°' : '–';
+  $('msg').innerHTML = !n ? 'Faites passer la lumière du soleil à travers les cristaux.' : cr ? 'Plaquettes à plat : la lumière se concentre en <em>deux parhélies</em>, à 22° de part et d\'autre du soleil.' : `Aucun rayon n'est dévié de moins de ${fr(minD, 1)}° et beaucoup s'accumulent juste au-delà : <em>un anneau à 22°</em>.`;
+  const sx = W * .3, sy = H * .5, sc = Math.min(W * .3, H * .48) / 30;
+  ctx.fillStyle = '#4a78a8'; ctx.fillRect(0, 0, W * .6, H); ctx.fillStyle = 'rgba(255,255,255,.04)'; ctx.fillRect(0, 0, W * .6, H);
+  pts.forEach(([d, ph]) => { const r = d * sc, x = sx + Math.cos(ph) * r, y = sy + Math.sin(ph) * r * (cr ? 0 : 1) + (cr ? (R.rand() - .5) * 6 : 0); ctx.fillStyle = d < 22.5 ? 'rgba(255,190,150,.35)' : 'rgba(255,255,255,.22)'; ctx.fillRect(x, y, 2, 2); });
+  ctx.fillStyle = '#fff8d0'; ctx.beginPath(); ctx.arc(sx, sy, 9, 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(224,179,84,.5)'; ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.arc(sx, sy, 22 * sc, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+  const gx = W * .65, gy = H * .88, gw = W * .32, gh = H * .7, mx = Math.max(1, ...hist); ctx.fillStyle = '#16120e'; ctx.fillRect(W * .6, 0, W * .4, H);
+  hist.forEach((v, i) => { if (i > 50) return; const x = gx + i / 50 * gw; ctx.fillStyle = i === 21 || i === 22 ? '#e0b354' : '#6cc3e0'; ctx.fillRect(x, gy - v / mx * gh, gw / 50 - 1, v / mx * gh); });
+  ctx.fillStyle = '#bfae98'; ctx.font = '10px Inter,sans-serif'; ctx.textAlign = 'center'; [0, 22, 50].forEach(d => ctx.fillText(d + '°', gx + d / 50 * gw, gy + 12)); ctx.fillText('déviation', gx + gw / 2, 14);
+});
+}
+</script>
+</body>
+</html>

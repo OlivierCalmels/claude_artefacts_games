@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Comment éclate le pop-corn</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Comment éclate le pop-corn</h1>
+  <p class="sub">Chaque grain de maïs est une petite cocotte-minute : l'eau qu'il contient se transforme en vapeur sous une coque étanche, jusqu'à l'explosion. Réglez l'humidité des grains.</p>
+  <div class="board"><div class="fig" style="--ar:1.4"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Humidité des grains <input type="range" id="h" min="4" max="22" step="1" value="14"><b id="hv"></b></label></div>
+  <div class="ctl"><button class="on" data-c="1">Maïs à pop-corn (coque dure)</button><button data-c="0">Maïs doux (coque poreuse)</button></div>
+  <div class="ctl"><button id="go">Chauffer</button><button class="ghost" id="rst">Nouveaux grains</button></div>
+  <div class="stats"><div class="st"><b id="sP">–</b><span>grains éclatés</span></div><div class="st"><b id="sT">–</b><span>température</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Pression, puis détente</h2>
+  <p>Le grain de maïs à éclater contient environ 14 % d'eau, enfermée dans un amidon compact sous une coque (le péricarpe) très résistante et presque étanche. En chauffant, l'eau se vaporise mais ne peut pas sortir : vers 180 °C, la pression intérieure atteint environ 9 fois la pression atmosphérique et la coque cède d'un coup. La détente brutale fait mousser l'amidon ramolli, qui gonfle de 20 à 40 fois et se fige aussitôt.</p>
+  <p>Trop sec, le grain n'a pas assez d'eau pour atteindre la pression de rupture : il ne s'ouvre pas ou peu. Trop humide, il éclate trop tôt, en petits flocons denses. Et un maïs ordinaire, à la coque poreuse, laisse fuir la vapeur au fur et à mesure : il grille sans éclater.</p>
+  <p class="hint">Chaque grain a une humidité et une solidité légèrement différentes. Pression de rupture ≈ 9 atmosphères.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, hard = 1, run = false, T = 20, k = [];
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const reset = () => { run = false; T = 20; k = []; for (let i = 0; i < 40; i++) k.push({x: .1 + R.rand() * .8, y: .82 + R.rand() * .1, h: R.rand() * .2 - .1, s: R.rand() * .2 - .1, p: 0, vy: 0, yy: 0}); }; reset();
+seg('[data-c]', b => { hard = +b.dataset.c; reset(); }); $('go').onclick = () => run = true; $('rst').onclick = reset;
+loop(dt => {
+  if (!W) return; const hum = +$('h').value; $('hv').textContent = hum + ' %'; if (run) T = Math.min(240, T + dt * 30);
+  k.forEach(g => { if (g.p) { g.yy += g.vy * dt; g.vy += 600 * dt; const fl = H * (.86 - g.y * 0 ) - 30 * g.p; if (g.yy > 0) { g.yy = 0; g.vy = 0; } return; }
+    const w = hum * (1 + g.h), Tr = hum > 18 ? 150 + (22 - hum) * 5 : 180 * (1 + g.s * .2); if (hard && w >= 10 && T > Tr) { g.p = hum > 17 ? .45 : 1; g.vy = -300 - R.rand() * 200; } });
+  const np = k.filter(g => g.p).length; $('sP').textContent = np + ' / 40'; $('sT').textContent = fr(T, 0) + ' °C';
+  $('msg').innerHTML = T < 170 ? 'L\'eau se vaporise dans les grains, la pression monte…' : !hard ? 'La coque poreuse laisse fuir la vapeur : <em>les grains grillent sans éclater</em>.' : hum < 10 ? '<em>Trop secs</em> : pas assez de vapeur pour briser la coque.' : hum > 17 ? 'Trop humides : ils éclatent tôt, en <em>petits flocons denses</em>.' : np > 30 ? '<em>Pop !</em> Presque tous les grains ont éclaté.' : 'Pop… pop…';
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#3a3a3a'; ctx.fillRect(W * .05, H * .9, W * .9, 10); ctx.fillStyle = '#5a5a5a'; ctx.fillRect(W * .05, H * .3, 6, H * .6); ctx.fillRect(W * .95 - 6, H * .3, 6, H * .6);
+  if (run) { ctx.fillStyle = `rgba(255,120,40,${Math.min(.6, T / 400)})`; ctx.fillRect(W * .05, H * .9 + 10, W * .9, 5); }
+  k.forEach((g, i) => { const x = g.x * W, y = g.y * H + g.yy - (g.p ? (i % 4) * 8 : 0);
+    if (g.p) { ctx.fillStyle = '#fff8e8'; const r = 7 + g.p * 7; for (let j = 0; j < 5; j++) { ctx.beginPath(); ctx.arc(x + Math.cos(j * 1.3 + i) * r * .5, y + Math.sin(j * 1.3 + i) * r * .4, r * .55, 0, 7); ctx.fill(); } ctx.fillStyle = '#e0a030'; ctx.beginPath(); ctx.arc(x, y + r * .3, 2.5, 0, 7); ctx.fill(); }
+    else { ctx.fillStyle = !hard && T > 200 ? '#8a5020' : '#e8a020'; ctx.beginPath(); ctx.ellipse(x, y, 5, 6, .3, 0, 7); ctx.fill(); } });
+});
+}
+</script>
+</body>
+</html>

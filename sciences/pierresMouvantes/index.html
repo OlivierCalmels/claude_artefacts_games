@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Les pierres qui glissent seules</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Les pierres qui glissent seules</h1>
+  <p class="sub">Sur un lac asséché de la Vallée de la Mort, des pierres laissent de longues traces sans que personne ne les ait vues bouger, jusqu'en 2013. Trouvez les conditions qui les mettent en mouvement.</p>
+  <div class="board"><div class="fig" style="--ar:1.4"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Vent <input type="range" id="v" min="0" max="25" step="1" value="4"><b id="vv"></b></label></div>
+  <div class="ctl"><button class="on" data-s="0">Sol sec</button><button data-s="1">Boue après la pluie</button><button data-s="2">Mince couche de glace sur l'eau</button></div>
+  <div class="ctl"><button class="ghost" id="rst">Effacer les traces</button></div>
+  <div class="stats"><div class="st"><b id="sV">–</b><span>vitesse des pierres</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Des radeaux de glace</h2>
+  <p>Sur le Racetrack Playa, en Californie, des pierres de plusieurs dizaines de kilos laissent des traces longues de centaines de mètres. On a longtemps soupçonné des tempêtes violentes ou des farceurs. En 2013-2014, des chercheurs ont posé des pierres équipées de GPS et des caméras : ils ont filmé le phénomène.</p>
+  <p>Après une pluie d'hiver, quelques centimètres d'eau couvrent le fond du lac et gèlent la nuit en une glace de quelques millimètres. Au soleil du matin, la glace se brise en grandes plaques qu'une brise légère, de 3 à 5 m/s seulement, fait dériver. Les plaques poussent les pierres, qui glissent sur la boue à quelques mètres par minute et y gravent leur trace. Sur sol sec, même une tempête ne les déplace pas.</p>
+  <p class="hint">D'après Norris et al., <em>PLOS ONE</em>, 2014. Vitesses observées de 2 à 6 m par minute.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, s = 0, st = [], ice = [], t = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const reset = () => { st = []; for (let i = 0; i < 7; i++) st.push({x: .1 + R.rand() * .3, y: .15 + i * .11, tr: [], r: 5 + R.rand() * 5}); ice = []; for (let i = 0; i < 14; i++) ice.push({x: R.rand() * .6, y: R.rand(), w: .15 + R.rand() * .2, h: .1 + R.rand() * .15}); }; reset();
+seg('[data-s]', b => s = +b.dataset.s); $('rst').onclick = reset;
+loop(dt => {
+  if (!W) return; t += dt; const v = +$('v').value; $('vv').textContent = v + ' m/s'; const sp = s === 2 && v >= 2 ? Math.min(6, (v - 1) * 1.2) : s === 1 && v > 20 ? .3 : 0;
+  $('sV').textContent = fr(sp, 1) + ' m/min';
+  $('msg').innerHTML = s === 0 ? (v > 15 ? 'Même par grand vent, <em>les pierres ne bougent pas</em> sur le sol sec.' : 'Sol sec : les pierres restent immobiles.') : s === 1 ? 'La boue glissante ne suffit pas : le vent n\'a presque pas de prise sur les pierres.' : sp > 0 ? `<em>Les plaques de glace poussent les pierres</em> à ${fr(sp, 0)} m par minute, et gravent des traces dans la boue.` : 'Sans vent, la glace reste immobile.';
+  const k = sp * dt * .004; if (s === 2) ice.forEach(p => { p.x += k * 1.1; if (p.x > 1.1) p.x = -.3; });
+  st.forEach(p => { if (k > 0 && p.x < .95) { p.x += k * (.8 + p.r / 30); p.y += Math.sin(t * .3 + p.r) * k * .3; p.tr.push([p.x, p.y]); if (p.tr.length > 600) p.tr.shift(); } });
+  ctx.fillStyle = s === 0 ? '#c9b48a' : '#8a7a5a'; ctx.fillRect(0, 0, W, H);
+  if (s === 0) { ctx.strokeStyle = 'rgba(120,100,70,.4)'; ctx.lineWidth = 1; for (let i = 0; i < 25; i++) { ctx.beginPath(); ctx.moveTo((i * 53) % W, (i * 37) % H); ctx.lineTo((i * 53) % W + 40, (i * 37) % H + 25); ctx.stroke(); } }
+  st.forEach(p => { if (p.tr.length) { ctx.strokeStyle = 'rgba(60,45,30,.7)'; ctx.lineWidth = p.r * 1.2; ctx.lineCap = 'round'; ctx.beginPath(); p.tr.forEach(([x, y], i) => i ? ctx.lineTo(x * W, y * H) : ctx.moveTo(x * W, y * H)); ctx.stroke(); } });
+  if (s >= 1) { ctx.fillStyle = 'rgba(150,180,200,.35)'; ctx.fillRect(0, 0, W, H); }
+  if (s === 2) ice.forEach(p => { ctx.fillStyle = 'rgba(230,245,255,.45)'; ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.moveTo(p.x * W, p.y * H); ctx.lineTo((p.x + p.w) * W, (p.y + .02) * H); ctx.lineTo((p.x + p.w * .9) * W, (p.y + p.h) * H); ctx.lineTo((p.x - .02) * W, (p.y + p.h * .9) * H); ctx.closePath(); ctx.fill(); ctx.stroke(); });
+  st.forEach(p => { ctx.fillStyle = '#4a3a30'; ctx.beginPath(); ctx.ellipse(p.x * W, p.y * H, p.r * 1.2, p.r, .3, 0, 7); ctx.fill(); });
+  ctx.strokeStyle = '#f3eadb'; ctx.lineWidth = 2; const ax = W * .85, ay = H * .08, L = 10 + v * 2; ctx.beginPath(); ctx.moveTo(ax - L, ay); ctx.lineTo(ax, ay); ctx.lineTo(ax - 6, ay - 5); ctx.moveTo(ax, ay); ctx.lineTo(ax - 6, ay + 5); ctx.stroke();
+});
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pourquoi la pomme coupée brunit</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Pourquoi la pomme coupée brunit</h1>
+  <p class="sub">Coupez une pomme : en quelques minutes la chair brunit. Une enzyme de la pomme réagit avec l'oxygène de l'air. Essayez de l'en empêcher.</p>
+  <div class="board"><div class="fig" style="--ar:1.6"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Temps écoulé <input type="range" id="t" min="0" max="120" step="1" value="40"><b id="tv"></b></label></div>
+  <div class="stats"><div class="st"><b id="s0">–</b><span>à l'air</span></div><div class="st"><b id="s1">–</b><span>citron</span></div><div class="st"><b id="s2">–</b><span>sous l'eau</span></div><div class="st"><b id="s3">–</b><span>au frais</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Une enzyme, de l'oxygène et des polyphénols</h2>
+  <p>Les cellules de la pomme contiennent des polyphénols et une enzyme, la polyphénol oxydase, rangés dans des compartiments différents. Quand on coupe la pomme, les cellules s'ouvrent : l'enzyme, en présence de l'oxygène de l'air, transforme les polyphénols en molécules qui s'assemblent en pigments bruns, les mélanines. C'est le même mécanisme que pour la banane, l'avocat ou la pomme de terre.</p>
+  <p>Pour l'arrêter, on peut supprimer l'un des ingrédients : priver la pomme d'oxygène (sous l'eau ou sous film), ralentir l'enzyme par le froid, ou la bloquer avec un acide. Le jus de citron agit doublement : il est acide, et sa vitamine C réduit les molécules colorées avant qu'elles ne s'assemblent. Chauffer la pomme détruit l'enzyme : une compote ne brunit plus de cette façon.</p>
+  <p class="hint">Vitesses relatives indicatives : à l'air 1 ; au frais 0,3 ; sous l'eau 0,1 ; citron 0,05.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const K = [1, .05, .1, .3], L = ['À l\'air', 'Citron', 'Sous l\'eau', 'Au frais'];
+loop(() => {
+  if (!W) return; const t = +$('t').value; $('tv').textContent = t + ' min'; const b = K.map(k => 1 - Math.exp(-k * t / 25));
+  b.forEach((v, i) => $('s' + i).textContent = fr(v * 100, 0) + ' %');
+  $('msg').innerHTML = t < 3 ? 'La pomme vient d\'être coupée.' : `Après ${t} min, la moitié laissée à l'air est <em>brune</em>, celle passée au citron est presque intacte.`;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); const r = Math.min(W / 9, H * .3);
+  b.forEach((v, i) => { const cx = W * (.125 + i * .25), cy = H * .45;
+    if (i === 2) { ctx.fillStyle = 'rgba(108,195,224,.25)'; ctx.fillRect(cx - r * 1.3, cy - r * 1.1, r * 2.6, r * 2.3); }
+    ctx.fillStyle = '#b02a2a'; ctx.beginPath(); ctx.ellipse(cx, cy, r * 1.05, r * 1.1, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = `rgb(${245 - v * 85},${235 - v * 130},${190 - v * 140})`; ctx.beginPath(); ctx.ellipse(cx, cy, r * .95, r, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#5a3a20'; [[-.2, 0], [.2, 0], [0, -.25], [0, .25]].forEach(([dx, dy]) => { ctx.beginPath(); ctx.ellipse(cx + dx * r, cy + dy * r, r * .06, r * .1, Math.atan2(dy, dx), 0, 7); ctx.fill(); });
+    if (i === 1) { ctx.fillStyle = 'rgba(240,230,90,.25)'; ctx.beginPath(); ctx.ellipse(cx, cy, r * .95, r, 0, 0, 7); ctx.fill(); }
+    if (i === 3) { ctx.fillStyle = '#6cc3e0'; ctx.font = '600 14px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText('4 °C', cx, cy - r * 1.25); }
+    ctx.fillStyle = '#bfae98'; ctx.font = '11px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText(L[i], cx, H * .92); });
+});
+}
+</script>
+</body>
+</html>

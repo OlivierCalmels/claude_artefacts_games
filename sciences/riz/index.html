@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La bonne quantité d'eau pour le riz</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La bonne quantité d'eau pour le riz</h1>
+  <p class="sub">Cuit par absorption, le riz boit toute l'eau de la casserole. Trop peu, il reste croquant et attache ; trop, il devient collant. Dosez.</p>
+  <div class="board"><div class="fig" style="--ar:1.4"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="on" data-r="0">Riz long (basmati)</button><button data-r="1">Riz rond</button></div>
+  <div class="ctl"><label class="row">Volume d'eau pour 1 volume de riz <input type="range" id="e" min="0.8" max="3" step="0.05" value="1.5"><b id="ev"></b></label></div>
+  <div class="ctl"><button id="go">Cuire à couvert</button></div>
+  <div class="stats"><div class="st"><b id="sA">–</b><span>eau absorbée</span></div><div class="st"><b id="sR">–</b><span>résultat</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Gélatiniser l'amidon</h2>
+  <p>Le grain de riz est fait d'amidon serré en granules. Vers 70 °C, l'eau pénètre dans ces granules, qui gonflent et se ramollissent : c'est la gélatinisation. Un riz long absorbe environ une fois et demie son volume d'eau (un peu plus en comptant l'évaporation), un riz rond davantage. S'il manque de l'eau, le cœur du grain reste dur et le fond accroche ; s'il y en a trop, les grains éclatent et libèrent de l'amidon qui colle.</p>
+  <p>Le riz rond est riche en amylopectine, une forme ramifiée d'amidon qui se disperse facilement : c'est ce qui rend le risotto crémeux et le riz à sushi collant. Le riz long contient davantage d'amylose, qui reste dans le grain : les grains restent séparés. Rincer le riz enlève l'amidon de surface et limite encore le collage.</p>
+  <p class="hint">Rapports indicatifs pour une cuisson à couvert : basmati 1,5 ; riz rond 2. Les instructions du paquet restent la meilleure référence.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, ty = 0, run = false, p = 0, gr = [];
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+for (let i = 0; i < 160; i++) gr.push({x: R.rand(), y: R.rand(), a: R.rand() * 3});
+seg('[data-r]', b => { ty = +b.dataset.r; p = 0; run = false; }); $('go').onclick = () => { p = 0; run = true; }; $('e').oninput = () => { p = 0; run = false; };
+loop(dt => {
+  if (!W) return; const e = +$('e').value, need = ty ? 2 : 1.5; $('ev').textContent = fr(e, 2); if (run) { p = Math.min(1, p + dt * .15); if (p >= 1) run = false; }
+  const abs = Math.min(e, need) * p, d = e - need, res = p < 1 ? '…' : d < -.25 ? 'croquant, attaché' : d < -.1 ? 'un peu ferme' : d > .5 ? 'en bouillie' : d > .2 ? 'collant' : 'parfait';
+  $('sA').textContent = fr(abs / need * 100, 0) + ' %'; $('sR').textContent = res;
+  $('msg').innerHTML = p === 0 ? 'Riz cru et eau froide.' : p < 1 ? 'Les grains boivent l\'eau et gonflent…' : res === 'parfait' ? '<em>Grains tendres</em> : toute l\'eau a été absorbée.' : d < 0 ? `<em>Pas assez d'eau</em> : le cœur des grains reste dur et le fond accroche.` : `<em>Trop d'eau</em> : les grains éclatent et libèrent leur amidon.`;
+  const cx = W / 2, by = H * .9, pw = W * .6, ph = H * .55; const sw = 1 + p * (Math.min(e, need) / need) * .9;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#9aa0a8'; ctx.fillRect(cx - pw / 2 - 6, by - ph, pw + 12, ph + 6); ctx.fillStyle = '#2a2420'; ctx.fillRect(cx - pw / 2, by - ph, pw, ph);
+  const water = Math.max(0, e - abs) / 3 * ph * .8 + (p >= 1 && d > 0 ? 0 : 0), rice = ph * .22 * sw;
+  if (water > 1) { ctx.fillStyle = 'rgba(108,170,224,.55)'; ctx.fillRect(cx - pw / 2, by - Math.max(water, rice * (p < 1 ? .5 : 1)) - (p < 1 ? 0 : 0), pw, Math.max(water, 0)); }
+  gr.forEach(g => { const x = cx - pw / 2 + 8 + g.x * (pw - 16), y = by - 6 - g.y * (rice - 8); const L = (ty ? 5 : 8) * sw, Wd = (ty ? 3.5 : 2.2) * sw; ctx.fillStyle = p >= 1 && d > .5 ? 'rgba(250,250,240,.85)' : '#f4f0e0'; ctx.save(); ctx.translate(x, y); ctx.rotate(g.a); ctx.beginPath(); ctx.ellipse(0, 0, L, Wd, 0, 0, 7); ctx.fill(); ctx.restore(); });
+  if (p >= 1 && d < -.25) { ctx.fillStyle = '#6a3a18'; ctx.fillRect(cx - pw / 2, by - 6, pw, 6); }
+  if (p >= 1 && d > .5) { ctx.fillStyle = 'rgba(240,240,230,.4)'; ctx.fillRect(cx - pw / 2, by - rice, pw, rice); }
+});
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le rayon vert</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le rayon vert</h1>
+  <p class="sub">Au moment où le soleil disparaît sous l'horizon de la mer, par temps très clair, son dernier éclat est parfois vert. L'atmosphère agit comme un prisme. Faites coucher le soleil.</p>
+  <div class="board"><div class="fig" style="--ar:1.3"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Hauteur du soleil <input type="range" id="h" min="-1.05" max="1.5" step="0.005" value="0.6"><b id="hv"></b></label></div>
+  <div class="ctl"><label class="row">Loupe sur la séparation des couleurs <input type="range" id="z" min="1" max="20" step="1" value="12"><b id="zv"></b></label></div>
+  <div class="ctl"><button class="on" data-a="0">Air très pur</button><button data-a="1">Air brumeux</button></div>
+  <div class="ctl"><button id="go">Coucher de soleil</button></div>
+  <div class="note" id="msg"></div>
+  <h2>Un prisme de cent kilomètres</h2>
+  <p>En traversant l'atmosphère en biais, la lumière du soleil est courbée vers le bas : c'est la réfraction, qui nous fait voir le soleil alors qu'il est déjà géométriquement sous l'horizon. Or la réfraction dépend un peu de la couleur : le bleu et le vert sont plus déviés que le rouge. Le soleil couchant est donc fait d'images colorées légèrement décalées, l'image verte au-dessus de la rouge.</p>
+  <p>Quand le disque a presque disparu, il ne reste plus au-dessus de l'horizon que le haut de l'image verte et bleue. Mais le bleu est en grande partie diffusé par l'air sur ce long trajet (c'est pourquoi le ciel est bleu) : reste le vert, pendant une ou deux secondes. Il faut un horizon net, comme la mer, et un air très limpide ; une couche d'air chaud ou froid peut amplifier l'effet par mirage.</p>
+  <p class="hint">Décalage réel entre images rouge et verte ≈ 10 secondes d'arc, grossi ici par la loupe. Le blanc est la superposition des trois images.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, hz = 0, run = false;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+seg('[data-a]', b => hz = +b.dataset.a); $('go').onclick = () => { $('h').value = .4; run = true; };
+loop(dt => {
+  if (!W) return; if (run) { $('h').value = +$('h').value - dt * .08; if (+$('h').value <= -1.05) run = false; } const h = +$('h').value, z = +$('z').value; $('hv').textContent = h > 0 ? 'au-dessus' : h > -1 ? 'se couche' : 'couché'; $('zv').textContent = '× ' + z;
+  const hy = H * .62, R0 = Math.min(W, H) * .16, off = z * .006 * R0 * 2;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); const g = ctx.createLinearGradient(0, 0, 0, hy); g.addColorStop(0, '#20304a'); g.addColorStop(1, hz ? '#a06040' : '#e09050'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, hy);
+  const oc = cv._oc || (cv._oc = document.createElement('canvas')); if (oc.width !== Math.round(W) || oc.height !== Math.round(H)) { oc.width = W; oc.height = H; } const o = oc.getContext('2d'); o.globalCompositeOperation = 'source-over'; o.globalAlpha = 1; o.clearRect(0, 0, W, H); o.globalCompositeOperation = 'lighter';
+  const cy = hy - h * R0; const blueA = hz ? .05 : .25;
+  [['rgb(255,70,30)', 0, 1], ['rgb(40,255,80)', off, hz ? .35 : 1], ['rgb(40,90,255)', off * 2, blueA]].forEach(([c, d, a]) => { o.globalAlpha = a; o.fillStyle = c; o.beginPath(); o.arc(W / 2, cy - d, R0, 0, 7); o.fill(); });
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, hy); ctx.clip(); ctx.drawImage(oc, 0, 0, W, H); ctx.restore();
+  ctx.fillStyle = '#123048'; ctx.fillRect(0, hy, W, H - hy); ctx.fillStyle = 'rgba(255,170,90,.07)'; ctx.fillRect(W / 2 - R0 * .3, hy, R0 * .6, H - hy);
+  const topRed = cy - R0, topGreen = cy - off - R0; const onlyGreen = topRed > hy && topGreen < hy;
+  $('msg').innerHTML = onlyGreen ? (hz ? 'Dans l\'air brumeux, le dernier éclat est terne : <em>pas de rayon vert</em>.' : '<em>Le rayon vert !</em> Seul le haut de l\'image verte dépasse encore.') : h < -1 ? 'Le soleil est couché.' : 'Le disque se couche ; ses bords haut et bas sont légèrement colorés.';
+});
+}
+</script>
+</body>
+</html>

@@ -57,6 +57,16 @@ h2 small{font:400 15px Inter,sans-serif;color:var(--mute);margin-left:6px}
 {
 const G = '#e0b354', C = '#ff6b57', B = '#6cc3e0', V = '#8fd18a', I = '#f3eadb';
 const ICON = {
+  pierresMouvantes: `<rect width='72' height='56' fill='#c9b48a'/><path d='M6 40Q30 34 50 22' stroke='#3c2d1e' stroke-width='5' fill='none'/><ellipse cx='54' cy='20' rx='6' ry='5' fill='#4a3a30'/>`,
+  aurores: `<rect width='72' height='56' fill='#05070e'/><path d='M0 20Q12 4 24 18T48 14T72 20V30H0Z' fill='#3cff78' fill-opacity='.6'/><circle cx='36' cy='46' r='10' fill='#2a5a9a'/>`,
+  halo22: `<rect width='72' height='56' fill='#4a78a8'/><circle cx='36' cy='28' r='18' stroke='#fff' stroke-opacity='.6' stroke-width='3' fill='none'/><circle cx='36' cy='28' r='4' fill='#fff8d0'/>`,
+  rayonVert: `<rect width='72' height='56' fill='#e09050'/><rect y='36' width='72' height='20' fill='#123048'/><path d='M26 36A10 10 0 0 1 46 36Z' fill='#40ff60'/>`,
+  kelvin: `<rect width='72' height='56' fill='#1a3a52'/><path d='M36 6L20 54M36 6L52 54' stroke='${G}' stroke-dasharray='3 3'/><path d='M28 26Q36 30 44 26M24 40Q36 46 48 40' stroke='#f0faff' fill='none'/><circle cx='36' cy='8' r='3' fill='#8a6a3a'/>`,
+  affutage: `<rect width='72' height='56' fill='#1e1813'/><path d='M36 50L26 6H46Z' fill='#c9ccd2'/><path d='M36 50V6' stroke='${G}'/>`,
+  riz: `<rect width='72' height='56' fill='#1e1813'/><rect x='14' y='18' width='44' height='32' fill='#9aa0a8'/><rect x='17' y='30' width='38' height='17' fill='#f4f0e0'/>`,
+  souffle: `<rect width='72' height='56' fill='#1e1813'/><path d='M18 30Q36 2 54 30Z' fill='#d8a050'/><rect x='16' y='30' width='40' height='20' fill='#f4f0e8'/>`,
+  popcorn: `<rect width='72' height='56' fill='#1e1813'/><circle cx='24' cy='28' r='8' fill='#fff8e8'/><circle cx='30' cy='22' r='7' fill='#fff8e8'/><circle cx='46' cy='34' r='8' fill='#fff8e8'/><ellipse cx='56' cy='46' rx='4' ry='5' fill='#e8a020'/>`,
+  pommeBrunit: `<rect width='72' height='56' fill='#1e1813'/><ellipse cx='22' cy='28' rx='14' ry='15' fill='#b02a2a'/><ellipse cx='22' cy='28' rx='12' ry='13' fill='#a07040'/><ellipse cx='52' cy='28' rx='14' ry='15' fill='#b02a2a'/><ellipse cx='52' cy='28' rx='12' ry='13' fill='#f4ebc0'/>`,
   oignon: `<rect width='72' height='56' fill='#1e1813'/><ellipse cx='30' cy='34' rx='18' ry='14' fill='#e8d8c0'/><path d='M24 20V48M30 20V48' stroke='#16120e'/><circle cx='58' cy='14' r='8' fill='#d9b090'/><circle cx='56' cy='24' r='2' fill='#9bd0ff'/>`,
   glaceSel: `<rect width='72' height='56' fill='#1e1813'/><path d='M10 10L14 50H58L62 10Z' fill='#7a5530'/><rect x='16' y='14' width='40' height='34' fill='#d8e8f4'/><circle cx='36' cy='30' r='10' fill='#c9ccd2'/><circle cx='36' cy='30' r='8' fill='#fff4e0'/>`,
   chantilly: `<rect width='72' height='56' fill='#1e1813'/><path d='M10 24A26 26 0 0 0 62 24Z' fill='#9ab0c0'/><path d='M14 26Q22 12 30 22Q38 8 46 22Q54 12 58 26Z' fill='#fffdf6'/>`,
@@ -976,9 +986,21 @@ const GROUPS = [
     ['induction', 'L\'induction chauffe la casserole, pas la plaque', 'Courants de Foucault dans le fond de la casserole.'],
     ['chantilly', 'La chantilly : froide et grasse', 'Au moins 30 % de matière grasse, du froid, et pas trop longtemps.'],
     ['glaceSel', 'Faire une glace avec de la glace et du sel', 'Le sel fait fondre la glace, qui se refroidit jusqu\'à −21 °C.'],
-    ['oignon', 'Pourquoi l\'oignon fait pleurer', 'L\'enzyme, le gaz lacrymal, le couteau aiguisé et le froid.']]],
+    ['oignon', 'Pourquoi l\'oignon fait pleurer', 'L\'enzyme, le gaz lacrymal, le couteau aiguisé et le froid.'],
+    ['pommeBrunit', 'Pourquoi la pomme coupée brunit', 'Une enzyme, l\'oxygène et le jus de citron.'],
+    ['popcorn', 'Comment éclate le pop-corn', 'Une cocotte-minute miniature qui explose à 9 atmosphères.'],
+    ['souffle', 'Pourquoi le soufflé retombe', 'Les bulles se dilatent à la chaleur et se contractent au froid.'],
+    ['riz', 'La bonne quantité d\'eau pour le riz', 'Gélatinisation de l\'amidon et rapport d\'eau.'],
+    ['affutage', 'L\'angle d\'affûtage d\'un couteau', 'Finesse du fil contre solidité : du rasoir à la hache.']]],
+  ['Phénomènes naturels', [
+    ['kelvin', 'Le sillage en V des bateaux', 'Toujours 39° au total, quelle que soit la vitesse.'],
+    ['rayonVert', 'Le rayon vert', 'L\'atmosphère comme un prisme : le dernier éclat vert.'],
+    ['halo22', 'Le halo de 22° autour du soleil', 'Prismes de glace hexagonaux, anneau et faux soleils.'],
+    ['aurores', 'D\'où viennent les aurores polaires', 'Vent solaire, lignes de champ et ovale auroral.'],
+    ['pierresMouvantes', 'Les pierres qui glissent seules', 'Glace fine, brise légère et traces dans la boue.']]],
 ];
 const KW = {
+  'Phénomènes naturels': 'nature phenomene naturel meteo ciel halo aurore sillage vague nuage desert orage glace',
   'Cuisine': 'cuisine recette cuisson oeuf viande steak sauce mayonnaise sel pates four gateau chocolat caramel pain',
   'Médecine et corps humain': 'medecine corps humain sante coeur sang immunite vaccin respiration poumon diabete insuline medicament reflexe nerf os coagulation tension',
   'Énergie': 'energie electricite eolienne solaire panneau barrage hydraulique batterie nucleaire reacteur pompe a chaleur reseau stockage tension puissance moulin',
