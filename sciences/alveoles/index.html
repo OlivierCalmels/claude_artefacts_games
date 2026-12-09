@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pourquoi les alvéoles des abeilles sont hexagonales</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Pourquoi les alvéoles des abeilles sont hexagonales</h1>
+  <p class="sub">Pour paver une surface de cases égales, il n'existe que trois formes régulières : le triangle, le carré et l'hexagone. L'hexagone demande le moins de cire. Et les abeilles n'ont peut-être même pas besoin de le savoir.</p>
+  <div class="board"><div class="fig" style="--ar:1.4"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button data-s="3">Triangles</button><button data-s="4">Carrés</button><button class="on" data-s="6">Hexagones</button><button data-s="0">Cercles qui s'aplatissent</button></div>
+  <div class="stats"><div class="st"><b id="sP">–</b><span>cire pour une même surface de case</span></div><div class="st"><b id="sG">–</b><span>espace perdu</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>La conjecture du nid d'abeilles</h2>
+  <p>Parmi les trois polygones réguliers qui pavent le plan sans trou, l'hexagone est celui qui a le plus petit périmètre pour une même surface : il économise la cire, que les abeilles produisent en consommant beaucoup de miel. Des cercles seraient encore plus économes, mais laisseraient des espaces perdus entre eux. Le mathématicien Thomas Hales a démontré en 1999 que l'hexagone est la meilleure façon possible de diviser le plan en cases de même aire.</p>
+  <p>Comment les abeilles le font-elles ? Elles construiraient d'abord des cellules plutôt rondes, serrées les unes contre les autres. La cire, chauffée par leur corps vers 40 °C, devient malléable et se tend comme des films de savon : les parois communes s'aplatissent et les jonctions se mettent à 120°, ce qui donne naturellement des hexagones. Les débats continuent sur la part de l'architecture et celle de la physique.</p>
+  <p class="hint">Périmètre pour une aire 1 : triangle 4,56 ; carré 4 ; hexagone 3,72 ; cercle 3,54. Comme chaque paroi est partagée, la cire par case vaut la moitié du périmètre.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, s = 6, relax = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+seg('[data-s]', b => { s = +b.dataset.s; relax = 0; });
+const PER = {3: 4.559, 4: 4, 6: 3.722, 0: 3.545};
+loop(dt => {
+  if (!W) return; if (s === 0) relax = Math.min(1, relax + dt * .25); const per = s === 0 ? PER[0] + (PER[6] - PER[0]) * relax : PER[s];
+  $('sP').textContent = fr(per / PER[6] * 100, 0) + ' %'; $('sG').textContent = s === 0 ? fr((1 - relax) * 9.3, 1) + ' %' : '0 %';
+  $('msg').innerHTML = s === 6 ? '<em>L\'hexagone</em> : aucun espace perdu et le moins de cire.' : s === 0 ? (relax < 1 ? 'La cire tiède se tend : les parois communes s\'aplatissent…' : '<em>Les cercles serrés sont devenus des hexagones.</em>') : `${s === 3 ? 'Les triangles' : 'Les carrés'} demandent ${fr((per / PER[6] - 1) * 100, 0)} % de cire en plus.`;
+  ctx.fillStyle = '#5a3a10'; ctx.fillRect(0, 0, W, H); const a = Math.min(W, H) * .09; ctx.strokeStyle = '#f0d070'; ctx.lineWidth = 3; ctx.fillStyle = '#e0a020';
+  if (s === 3) { const h = a * 1.6; for (let r = -1; r < H / h + 1; r++) for (let c = -1; c < W / (a * 1.85) + 2; c++) { const x = c * a * 1.85 + (r % 2) * a * .92, y = r * h; [[[x, y], [x + a * 1.85, y], [x + a * .92, y + h]], [[x + a * .92, y + h], [x + a * 2.77, y + h], [x + a * 1.85, y]]].forEach(T => { ctx.beginPath(); T.forEach((p, i) => i ? ctx.lineTo(...p) : ctx.moveTo(...p)); ctx.closePath(); ctx.fill(); ctx.stroke(); }); } }
+  else if (s === 4) { const q = a * 1.75; for (let y = 0; y < H; y += q) for (let x = 0; x < W; x += q) { ctx.fillRect(x, y, q, q); ctx.strokeRect(x, y, q, q); } }
+  else { const R = a, dx = R * Math.sqrt(3), dy = R * 1.5; for (let r = -1; r < H / dy + 1; r++) for (let c = -1; c < W / dx + 1; c++) { const x = c * dx + (r % 2 ? dx / 2 : 0), y = r * dy; ctx.beginPath(); for (let k = 0; k <= 40; k++) { const ang = k / 40 * 2 * Math.PI, hexR = (R * Math.sqrt(3) / 2) / Math.cos(((ang + Math.PI / 6) % (Math.PI / 3)) - Math.PI / 6), rr = s === 6 ? hexR : (R * .86) * (1 - relax) + hexR * relax; const px = x + Math.cos(ang + Math.PI / 6) * rr * (s === 6 ? 1 : 1), py = y + Math.sin(ang + Math.PI / 6) * rr; k ? ctx.lineTo(px, py) : ctx.moveTo(px, py); } ctx.closePath(); ctx.fill(); ctx.stroke(); } }
+});
+}
+</script>
+</body>
+</html>

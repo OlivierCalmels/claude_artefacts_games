@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le camouflage de la seiche</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le camouflage de la seiche</h1>
+  <p class="sub">En une fraction de seconde, la seiche change la couleur et le motif de sa peau pour se fondre dans le décor. Elle ne copie pas le fond : elle choisit parmi trois grands types de motifs. Changez le fond.</p>
+  <div class="board"><div class="fig" style="--ar:1.4"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="on" data-b="0">Sable fin</button><button data-b="1">Graviers</button><button data-b="2">Gros galets clairs</button><button data-b="3">Damier</button></div>
+  <div class="ctl"><button class="ghost" id="zoom">Voir les chromatophores</button></div>
+  <div class="stats"><div class="st"><b id="sM">–</b><span>motif choisi</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Des millions de petits sacs de pigment</h2>
+  <p>La peau de la seiche contient des millions de chromatophores : de petits sacs élastiques remplis de pigment jaune, rouge ou brun, entourés de muscles commandés directement par des nerfs. En se contractant, les muscles étirent le sac et étalent le pigment en une tache visible ; en se relâchant, le sac redevient un point minuscule. D'autres cellules, plus profondes, réfléchissent la lumière et ajoutent blancs et reflets irisés.</p>
+  <p>Sur un fond uniforme, la seiche prend une teinte uniforme ; sur un fond de petits éléments, un motif marbré ; sur de gros objets contrastés, elle affiche un motif disruptif, avec de grandes taches claires et sombres qui cassent son contour. Un damier artificiel déclenche ce même motif disruptif, preuve qu'elle réagit à la taille et au contraste des éléments plutôt qu'elle ne copie le fond. Fait étonnant : elle ne voit pas les couleurs.</p>
+  <p class="hint">D'après les expériences de Roger Hanlon et ses collègues. Motifs simplifiés.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, b = 0, zoom = false, mix = [1, 0, 0], t = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+seg('[data-b]', x => b = +x.dataset.b); $('zoom').onclick = () => { zoom = !zoom; $('zoom').classList.toggle('on', zoom); };
+const TG = [[1, 0, 0], [0, 1, 0], [0, 0, 1], [0, 0, 1]], NM = ['uniforme', 'marbré', 'disruptif'];
+function bg() { if (b === 0) { ctx.fillStyle = '#c8b088'; ctx.fillRect(0, 0, W, H); for (let k = 0; k < 600; k++) { ctx.fillStyle = k % 2 ? '#b8a078' : '#d0b890'; ctx.fillRect((k * 53) % W, (k * 97) % H, 2, 2); } } else if (b === 1) { ctx.fillStyle = '#a08a6a'; ctx.fillRect(0, 0, W, H); for (let k = 0; k < 220; k++) { ctx.fillStyle = ['#6a5a48', '#c8b498', '#8a7a60'][k % 3]; ctx.beginPath(); ctx.arc((k * 53) % W, (k * 97) % H, 4 + (k % 3), 0, 7); ctx.fill(); } } else if (b === 2) { ctx.fillStyle = '#4a4038'; ctx.fillRect(0, 0, W, H); for (let k = 0; k < 18; k++) { ctx.fillStyle = '#e8e0d0'; ctx.beginPath(); ctx.ellipse((k * 89) % W, (k * 61) % H, 22, 16, k, 0, 7); ctx.fill(); } } else { const s = W / 10; for (let y = 0; y < H / s + 1; y++) for (let x = 0; x < 10; x++) { ctx.fillStyle = (x + y) % 2 ? '#f0f0f0' : '#202020'; ctx.fillRect(x * s, y * s, s, s); } } }
+loop(dt => {
+  if (!W) return; t += dt; mix = mix.map((m, i) => m + (TG[b][i] - m) * Math.min(1, dt * 4)); const k = mix.indexOf(Math.max(...mix)); $('sM').textContent = NM[k];
+  $('msg').innerHTML = b === 3 ? 'Sur un damier artificiel, elle choisit <em>le motif disruptif</em> : de grandes taches contrastées.' : `Sur ${['du sable fin', 'des graviers', 'de gros galets clairs'][b]}, elle prend un motif <em>${NM[k]}</em>.`;
+  bg(); const cx = W / 2, cy = H / 2, rx = W * .26, ry = H * .2;
+  ctx.save(); ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, 7); ctx.clip();
+  const base = b === 0 ? [200, 176, 136] : b === 1 ? [150, 130, 105] : b === 2 ? [110, 96, 84] : [120, 120, 120]; ctx.fillStyle = `rgb(${base})`; ctx.fillRect(cx - rx, cy - ry, 2 * rx, 2 * ry);
+  if (mix[1] > .05) { ctx.globalAlpha = mix[1]; for (let k = 0; k < 90; k++) { ctx.fillStyle = ['#6a5a48', '#c8b498', '#8a7a60'][k % 3]; ctx.beginPath(); ctx.arc(cx - rx + (k * 37) % (2 * rx), cy - ry + (k * 23) % (2 * ry), 4 + k % 3, 0, 7); ctx.fill(); } }
+  if (mix[2] > .05) { ctx.globalAlpha = mix[2]; ctx.fillStyle = '#2a2420'; ctx.fillRect(cx - rx, cy - ry, 2 * rx, 2 * ry); ctx.fillStyle = '#ece4d4'; ctx.fillRect(cx - rx * .2, cy - ry * .5, rx * .4, ry); ctx.beginPath(); ctx.arc(cx + rx * .55, cy - ry * .2, ry * .3, 0, 7); ctx.arc(cx - rx * .6, cy + ry * .3, ry * .25, 0, 7); ctx.fill(); }
+  ctx.globalAlpha = 1; ctx.restore(); ctx.strokeStyle = 'rgba(0,0,0,.15)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, 7); ctx.stroke(); ctx.fillStyle = 'rgba(40,30,20,.6)'; ctx.beginPath(); ctx.arc(cx - rx * .85, cy - ry * .2, 4, 0, 7); ctx.fill();
+  for (let k = 0; k < 8; k++) { ctx.strokeStyle = `rgba(${base},.9)`; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(cx - rx, cy - ry * .3 + k * ry * .09); ctx.quadraticCurveTo(cx - rx * 1.3, cy - ry * .3 + k * ry * .09 + Math.sin(t * 3 + k) * 6, cx - rx * 1.45, cy - ry * .4 + k * ry * .11); ctx.stroke(); }
+  if (zoom) { const zx = W * .72, zy = H * .72, zr = Math.min(W, H) * .22; ctx.save(); ctx.beginPath(); ctx.arc(zx, zy, zr, 0, 7); ctx.clip(); ctx.fillStyle = '#f0e8dc'; ctx.fillRect(zx - zr, zy - zr, 2 * zr, 2 * zr); for (let k = 0; k < 40; k++) { const x = zx - zr + (k * 37) % (2 * zr), y = zy - zr + (k * 59) % (2 * zr), on = k % 3 === 0 ? mix[2] + mix[1] * .5 : k % 3 === 1 ? mix[1] : .15; ctx.fillStyle = ['#3a2418', '#b04a20', '#d8a030'][k % 3]; ctx.beginPath(); ctx.arc(x, y, 2 + on * 9, 0, 7); ctx.fill(); } ctx.restore(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(zx, zy, zr, 0, 7); ctx.stroke(); }
+});
+}
+</script>
+</body>
+</html>

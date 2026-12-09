@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La plante qui se tourne vers la lumière</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La plante qui se tourne vers la lumière</h1>
+  <p class="sub">Une jeune pousse éclairée de côté se courbe vers la lumière en quelques heures. Elle ne « voit » rien : une hormone migre vers le côté sombre et y fait grandir les cellules plus vite. Déplacez la lampe.</p>
+  <div class="board"><div class="fig" style="--ar:1.3"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Position de la lampe <input type="range" id="a" min="-80" max="80" step="1" value="-60"><b id="av"></b></label></div>
+  <div class="ctl"><button class="ghost" id="cap">Couvrir la pointe d'un capuchon opaque</button><button class="ghost" id="rst">Nouvelle pousse</button></div>
+  <div class="stats"><div class="st"><b id="sA">–</b><span>courbure</span></div><div class="st"><b id="sH">–</b><span>heures</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>L'auxine fuit la lumière</h2>
+  <p>La pointe de la pousse perçoit la direction de la lumière grâce à des protéines photoréceptrices, les phototropines. Elle redistribue alors une hormone de croissance, l'auxine, vers le côté le moins éclairé. En descendant dans la tige, l'auxine y fait s'allonger les cellules davantage que du côté éclairé : la tige se courbe vers la lumière.</p>
+  <p>Charles Darwin et son fils Francis l'ont montré en 1880 avec des pousses d'avoine : si l'on couvre la pointe d'un capuchon opaque, la pousse ne se courbe plus, alors que la courbure a lieu plus bas. Le signal vient donc de la pointe et se transmet vers le bas : c'est la première mise en évidence d'une hormone végétale. Les tournesols jeunes suivent ainsi le soleil.</p>
+  <p class="hint">Croissance de chaque segment proportionnelle à l'auxine reçue. Temps accéléré : une seconde ≈ une demi-heure.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, seg2 = [], cap = false, hrs = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const reset = () => { seg2 = []; for (let i = 0; i < 20; i++) seg2.push(0); hrs = 0; }; reset(); $('rst').onclick = reset; $('cap').onclick = () => { cap = !cap; $('cap').classList.toggle('on', cap); };
+loop(dt => {
+  if (!W) return; const la = +$('a').value * Math.PI / 180; $('av').textContent = $('a').value < 0 ? 'à gauche' : $('a').value > 0 ? 'à droite' : 'au-dessus'; hrs += dt * .5;
+  let tipA = seg2.reduce((a, b) => a + b, 0); const err = la - tipA; if (!cap) for (let i = 4; i < 16; i++) seg2[i] += err * dt * .02 * (1 - Math.abs(i - 10) / 8);
+  const curv = tipA * 180 / Math.PI; $('sA').textContent = fr(Math.abs(curv), 0) + '°'; $('sH').textContent = fr(hrs, 0);
+  $('msg').innerHTML = cap ? 'Pointe couverte : <em>la pousse ne se courbe plus</em>, même si la tige est éclairée.' : Math.abs(err) < .1 ? '<em>La pousse pointe vers la lampe.</em>' : 'L\'auxine s\'accumule du côté sombre : ce côté grandit plus vite.';
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); const bx = W / 2, by = H * .88, lx = bx + Math.sin(la) * H * .7, ly = by - Math.cos(la) * H * .7;
+  const g = ctx.createRadialGradient(lx, ly, 0, lx, ly, H * .9); g.addColorStop(0, 'rgba(255,240,180,.35)'); g.addColorStop(1, 'rgba(255,240,180,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#ffe890'; ctx.beginPath(); ctx.arc(lx, ly, 12, 0, 7); ctx.fill();
+  ctx.fillStyle = '#6a4a30'; ctx.fillRect(bx - W * .12, by, W * .24, H * .1);
+  let x = bx, y = by, a = 0; const L = H * .55 / 20, sideL = Math.sign(la || 1); for (let i = 0; i < 20; i++) { a += seg2[i]; const nx = x + Math.sin(a) * L, ny = y - Math.cos(a) * L; ctx.strokeStyle = '#7ac05a'; ctx.lineWidth = 9; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(nx, ny); ctx.stroke();
+    if (!cap && i > 2) { const ox = -Math.cos(a) * 3 * -sideL, oy = -Math.sin(a) * 3 * -sideL; ctx.fillStyle = 'rgba(255,107,87,.8)'; ctx.beginPath(); ctx.arc(nx + ox, ny + oy, 1.8, 0, 7); ctx.fill(); } x = nx; y = ny; }
+  if (cap) { ctx.fillStyle = '#2a2a2a'; ctx.beginPath(); ctx.arc(x, y, 8, 0, 7); ctx.fill(); }
+  ctx.fillStyle = '#bfae98'; ctx.font = '10px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText('points rouges : auxine (côté sombre)', 6, H - 6);
+});
+}
+</script>
+</body>
+</html>

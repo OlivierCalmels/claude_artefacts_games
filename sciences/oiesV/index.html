@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pourquoi les oies volent en V</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Pourquoi les oies volent en V</h1>
+  <p class="sub">Derrière le bout de chaque aile, l'air tourbillonne et remonte légèrement. Un oiseau placé juste au bon endroit derrière son voisin profite de cet air ascendant. Placez l'oiseau suiveur.</p>
+  <div class="board"><div class="fig" style="--ar:1.4"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><label class="row">Décalage latéral du suiveur <input type="range" id="x" min="-1.5" max="1.5" step="0.02" value="0.9"><b id="xv"></b></label></div>
+  <div class="ctl"><button class="ghost" id="best">Formation en V complète</button></div>
+  <div class="stats"><div class="st"><b id="sE">–</b><span>économie d'effort du suiveur</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Surfer sur le tourbillon du voisin</h2>
+  <p>Une aile qui porte pousse l'air vers le bas derrière elle ; au bout de l'aile, l'air contourne l'extrémité de l'intrados vers l'extrados et forme un tourbillon. À l'extérieur de ce tourbillon, l'air remonte : un oiseau dont l'aile est placée dans ce courant ascendant a moins d'effort à fournir. Juste derrière son voisin, au contraire, il serait dans l'air descendant et peinerait davantage.</p>
+  <p>D'où la formation en V (ou en ligne oblique) : chaque oiseau vole légèrement décalé, l'extrémité de son aile près de celle de l'oiseau de devant. Des mesures sur des ibis chauves équipés de capteurs (Portugal et al., <em>Nature</em>, 2014) ont montré qu'ils se placent au bon endroit et synchronisent même leurs battements d'ailes. Les oiseaux se relaient en tête, la place la plus fatigante. Les avions de ligne testent aujourd'hui le vol en formation pour économiser du carburant.</p>
+  <p class="hint">Vitesse verticale induite par deux tourbillons marginaux (modèle de Biot-Savart simplifié), intégrée sur l'envergure du suiveur. Décalage exprimé en envergures.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, t = 0, full = false;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+$('best').onclick = () => { full = !full; $('best').classList.toggle('on', full); };
+const b = Math.PI / 4, rc = .08; const w = y => { const f = (y0, s) => s * (y - y0) / ((y - y0) ** 2 + rc * rc) / (2 * Math.PI); return f(-b / 2, -1) + f(b / 2, 1); };
+const gain = x => { let s = 0; for (let k = 0; k <= 20; k++) { const y = x - .5 + k / 20; s += w(y); } return s / 21; };
+loop(dt => {
+  if (!W) return; t += dt; const x = +$('x').value, g = gain(x), gm = gain(.9); const e = Math.max(-60, Math.min(35, g / Math.abs(gm) * 28)); $('xv').textContent = fr(x, 2) + ' envergure'; $('sE').textContent = (e > 0 ? '+' : '') + fr(e, 0) + ' %';
+  $('msg').innerHTML = full ? 'Dans un V, chaque oiseau sauf celui de tête profite du courant ascendant de son voisin.' : e > 15 ? '<em>Bonne place</em> : le bout de l\'aile est dans l\'air qui remonte.' : e < -5 ? '<em>Juste derrière</em>, le suiveur est dans l\'air descendant : il se fatigue plus.' : 'Trop loin : l\'effet s\'estompe.';
+  ctx.fillStyle = '#7aa8d8'; ctx.fillRect(0, 0, W, H); const cx = W / 2, cy = H * .3, sp = W * .22;
+  const bird = (bx, by, fl) => { ctx.save(); ctx.translate(bx, by); const fa = Math.sin(t * 6 + fl) * 4; ctx.strokeStyle = '#3a3a3a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-sp / 2, fa); ctx.quadraticCurveTo(-sp / 4, -4, 0, 0); ctx.quadraticCurveTo(sp / 4, -4, sp / 2, fa); ctx.stroke(); ctx.fillStyle = '#3a3a3a'; ctx.beginPath(); ctx.ellipse(0, 4, 5, 12, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, -10, 3, 0, 7); ctx.fill(); ctx.restore(); };
+  if (full) { for (let k = 0; k < 7; k++) { const i = Math.ceil(k / 2) * (k % 2 ? 1 : -1); bird(cx + i * sp * .9, cy + Math.abs(i) * H * .1, k); } }
+  else { [-1, 1].forEach(s => { for (let k = 0; k < 3; k++) { ctx.strokeStyle = `rgba(255,255,255,${.5 - k * .12})`; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(cx + s * sp / 2, cy + 30 + k * 40, 8 + k * 3, t * 4 * s, t * 4 * s + 4.5); ctx.stroke(); } });
+    const gy = H * .62, gh = H * .18; ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke(); ctx.strokeStyle = '#ffd060'; ctx.lineWidth = 2; ctx.beginPath(); for (let px = 0; px <= W; px += 3) { const y = (px - cx) / sp; const v = w(y); const yy = gy - Math.max(-1, Math.min(1, v * .6)) * gh; px ? ctx.lineTo(px, yy) : ctx.moveTo(px, yy); } ctx.stroke(); ctx.fillStyle = '#fff'; ctx.font = '10px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText('air montant ↑ / descendant ↓ derrière le meneur', 6, gy - gh - 4);
+    bird(cx, cy, 0); bird(cx + x * sp, H * .82, 1); }
+});
+}
+</script>
+</body>
+</html>

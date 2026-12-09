@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La dionée compte jusqu'à deux</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La dionée compte jusqu'à deux</h1>
+  <p class="sub">Le piège de la dionée attrape-mouche ne se ferme que si l'on touche ses poils sensibles deux fois en moins d'une trentaine de secondes. Une goutte de pluie ne suffit pas, un insecte qui s'agite, si. Touchez les poils.</p>
+  <div class="board"><div class="fig" style="--ar:1.3"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button id="touch">Toucher un poil</button><button class="ghost" id="rain">Une goutte de pluie</button><button class="ghost" id="fly">Une mouche se pose</button><button class="ghost" id="rst">Rouvrir</button></div>
+  <div class="stats"><div class="st"><b id="sN">–</b><span>signaux comptés</span></div><div class="st"><b id="sM">–</b><span>mémoire restante</span></div></div>
+  <div class="note" id="msg"></div>
+  <h2>Une mémoire électrique</h2>
+  <p>Chaque lobe porte trois poils sensibles. Quand on en plie un, il déclenche un signal électrique, un potentiel d'action, comme dans nos nerfs, et le calcium s'accumule dans les cellules. Un seul signal ne suffit pas à fermer le piège ; s'il est suivi d'un second dans les 30 secondes environ, le seuil est franchi et le piège se referme en un dixième de seconde. Ce double comptage évite de gaspiller de l'énergie pour une goutte ou un débris.</p>
+  <p>La fermeture si rapide vient d'une instabilité mécanique : les lobes, bombés vers l'extérieur, basculent brusquement vers une courbure inverse, comme une barrette à cheveux qui claque. Puis la plante continue de compter : au-delà de cinq signaux, produits par la proie qui se débat, elle scelle le piège et sécrète ses enzymes digestives.</p>
+  <p class="hint">D'après Böhm et al., <em>Current Biology</em>, 2016. Décroissance de la mémoire en 30 secondes, temps réel.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H, sig = [], closed = 0, cl = 0, fly = null, digest = false, t = 0, flash = 0;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const fire = () => { if (digest) return; sig.push(t); flash = .3; const recent = sig.filter(x => t - x < 30); if (!closed && recent.length >= 2) { closed = 1; } if (closed && sig.filter(x => x >= (sig.find(y => t - y < 30) || t)).length >= 5) digest = true; };
+$('touch').onclick = fire; $('rain').onclick = () => { if (!closed) { sig = sig.filter(x => t - x < 30); fire(); } }; $('fly').onclick = () => { fly = {x: 0, k: 0}; }; $('rst').onclick = () => { sig = []; closed = 0; cl = 0; fly = null; digest = false; };
+loop(dt => {
+  if (!W) return; t += dt; flash = Math.max(0, flash - dt); cl += ((closed ? 1 : 0) - cl) * Math.min(1, dt * (closed ? 25 : 2));
+  if (fly) { fly.k += dt; if (fly.k > 1 && fly.k - dt <= 1) fire(); if (fly.k > 3 && fly.k - dt <= 3) fire(); if (closed && fly.k > 3) { if (Math.floor(fly.k * 1.5) !== Math.floor((fly.k - dt) * 1.5) && !digest) fire(); } }
+  const recent = sig.filter(x => t - x < 30); const mem = recent.length ? 30 - (t - recent[recent.length - 1]) : 0;
+  $('sN').textContent = sig.length; $('sM').textContent = recent.length && !closed ? fr(mem, 0) + ' s' : '–';
+  $('msg').innerHTML = digest ? '<em>Cinq signaux</em> : le piège se scelle et la digestion commence.' : closed ? '<em>Clac !</em> Deux signaux en moins de 30 secondes : le piège s\'est refermé.' : recent.length === 1 ? 'Un signal : la plante s\'en souvient… <em>un second</em> dans les 30 secondes fermera le piège.' : 'Piège ouvert, aux aguets.';
+  const cx = W / 2, cy = H * .62, r = W * .3, op = (1 - cl) * .9 + .05;
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); ctx.strokeStyle = '#4a8a3a'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx, H); ctx.stroke();
+  [-1, 1].forEach(s => { ctx.save(); ctx.translate(cx, cy); ctx.scale(s, 1); ctx.rotate(-.45 - cl * 1.05); ctx.fillStyle = '#6aa040'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(r * .5, -r * .45, r, 0); ctx.quadraticCurveTo(r * .5, r * .12, 0, 0); ctx.fill(); ctx.fillStyle = digest ? '#a03020' : '#c83a3a'; ctx.beginPath(); ctx.moveTo(4, -2); ctx.quadraticCurveTo(r * .5, -r * .38, r * .92, -4); ctx.quadraticCurveTo(r * .5, -r * .05, 4, -2); ctx.fill(); ctx.strokeStyle = '#a0d070'; ctx.lineWidth = 2; for (let k = 0; k < 12; k++) { const u = k / 11, x = r * u, y = -Math.sin(u * Math.PI) * r * .3 - (u > .95 ? 0 : 0); ctx.beginPath(); ctx.moveTo(x, y * .35 + (1 - u) * 0 - 2 + (-r * .3 * Math.sin(u * Math.PI)) * .65); ctx.lineTo(x + 6, -r * .3 * Math.sin(u * Math.PI) - 14); ctx.stroke(); }
+    ctx.strokeStyle = flash > 0 ? '#ffe060' : '#e8d8b0'; ctx.lineWidth = 1.5; [.3, .5, .7].forEach(u => { const x = r * u, y = -r * .18 * Math.sin(u * Math.PI); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 2, y - 10); ctx.stroke(); }); ctx.restore(); });
+  if (fly && fly.k < 1.2 && !closed) { ctx.fillStyle = '#222'; ctx.beginPath(); ctx.ellipse(cx + (1.2 - fly.k) * W * .4, cy - r * .3 - (1.2 - fly.k) * H * .2, 5, 3, 0, 0, 7); ctx.fill(); } else if (fly && !closed) { ctx.fillStyle = '#222'; ctx.beginPath(); ctx.ellipse(cx + Math.sin(t * 9) * 6, cy - r * .2, 5, 3, 0, 0, 7); ctx.fill(); }
+  if (flash > 0) { ctx.fillStyle = `rgba(255,224,96,${flash * 2})`; ctx.font = '600 13px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.fillText('signal électrique !', cx, H * .12); }
+});
+}
+</script>
+</body>
+</html>
