@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>La glace qui fond et le niveau de la mer</title>
+<title>Glaçons et niveau de la mer</title>
 <link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../commun.css">
 <script src="../commun.js"></script>
@@ -11,34 +11,35 @@
 <body>
 <div class="wrap">
   <a class="back" href="../">← Sciences</a>
-  <h1>La glace qui fond et le niveau de la mer</h1>
-  <p class="sub">Deux bacs d'eau. À gauche, la glace flotte (comme la banquise). À droite, elle est posée sur un rocher (comme les glaciers du Groenland et de l'Antarctique). Faites fondre : quel niveau monte ?</p>
-<div class="board"><div class="fig" style="--ar:1.8"><canvas id="cv"></canvas></div></div>
-  <div class="ctl"><button id="melt">Faire fondre</button><button class="ghost" id="rst">Recommencer</button><label class="row"><input type="checkbox" id="warm"> L'eau se réchauffe aussi</label></div>
-  <div class="stats"><div class="st"><b id="sL">–</b><span>montée à gauche (banquise)</span></div><div class="st"><b id="sR">–</b><span>montée à droite (glacier)</span></div></div>
+  <h1>Le glaçon qui fond</h1>
+  <p class="sub">Un glaçon flotte dans un verre plein à ras bord. Quand il fond, le verre déborde-t-il ? Et pourquoi la fonte de la banquise ne fait (presque) pas monter la mer, alors que celle des glaciers, si ?</p>
+  <div class="ctl"><button class="ghost on" data-m="0">Glaçon dans l'eau douce</button><button class="ghost" data-m="1">Banquise (eau de mer)</button><button class="ghost" data-m="2">Glacier sur la terre</button></div>
+  <div class="board"><div class="fig" style="--ar:1.1"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button id="melt">Faire fondre</button><button class="ghost" id="reset">Recommencer</button></div>
   <div class="note" id="msg"></div>
-  <h2>Archimède et le climat</h2>
-  <p>Un glaçon qui flotte déplace exactement son propre poids d'eau. En fondant, il devient cette même eau : il remplit pile le creux qu'il faisait. Le niveau ne bouge pas (à peine, car l'eau de mer est un peu plus dense que l'eau douce). La fonte de la banquise arctique ne fait donc presque pas monter les océans, même si elle a d'autres effets graves : la surface blanche qui renvoyait le soleil devient sombre et absorbe la chaleur.</p>
-  <p>La glace posée sur les continents, elle, ajoute de l'eau à l'océan quand elle fond. Le Groenland et l'Antarctique en contiennent de quoi élever le niveau des mers d'environ 65 m. S'y ajoute la <strong>dilatation thermique</strong> : l'eau qui se réchauffe prend plus de place. Depuis 1900, le niveau moyen des mers est monté d'une vingtaine de centimètres, et la hausse accélère.</p>
+  <h2>Le glaçon a déjà fait la place</h2>
+  <p>La glace est environ 9 % moins dense que l'eau : un glaçon flotte avec 90 % de son volume sous l'eau. Comme tout objet qui flotte, il déplace exactement son poids d'eau. En fondant, il devient… son poids d'eau, qui remplit pile le creux qu'il occupait. <strong>Le niveau ne change pas</strong> : le verre ne déborde pas.</p>
+  <p>Pour la <strong>banquise</strong>, qui flotte dans l'eau de mer salée (plus dense), l'eau douce issue de la fonte prend un tout petit peu plus de place : le niveau monte d'environ 2,6 % du volume immergé, un effet très faible. Mais les <strong>glaciers et calottes posés sur la terre</strong> (Groenland, Antarctique) n'occupaient aucune place dans l'océan : toute leur eau s'ajoute à la mer. Leur fonte complète élèverait le niveau des mers d'environ 65 mètres. Le réchauffement de l'eau, qui se dilate, fait aussi monter la mer.</p>
+  <p class="hint">Proportions exagérées pour la banquise afin de rendre la petite hausse visible.</p>
 </div>
 <script>
 {
-const cv = $('cv'); let W, H;
+const cv = $('cv'); let W, H, m = 0, f = 0, run = false;
 const ctx = fit(cv, (w, h) => { W = w; H = h; });
-let f = 0, melting = false;
-$('melt').onclick = () => { melting = true; }; $('rst').onclick = () => { f = 0; melting = false; };
-loop(dt => { if (!W) return; if (melting) f = Math.min(1, f + dt / 6); const warm = $('warm').checked ? f * .06 : 0;
-  ctx.fillStyle = '#e8dcc4'; ctx.fillRect(0, 0, W, H); const bw = W * .4, bh = H * .7, by = H * .15, ice = .22; // volume de glace (unités de hauteur d'eau)
-  for (const side of [0, 1]) { const bx = side ? W * .55 : W * .05, base = .45, water = side ? base + ice * .9 * f : base, lvl = water + warm;
-    ctx.fillStyle = 'rgba(45,107,228,.55)'; const wy = by + bh * (1 - lvl); ctx.fillRect(bx, wy, bw, by + bh - wy);
-    if (side) { ctx.fillStyle = '#7a6a50'; ctx.beginPath(); ctx.moveTo(bx + bw * .45, by + bh); ctx.lineTo(bx + bw * .62, by + bh * .3); ctx.lineTo(bx + bw, by + bh * .3); ctx.lineTo(bx + bw, by + bh); ctx.fill();
-      const ih = bh * ice * (1 - f) * 1.6; ctx.fillStyle = '#eef6ff'; ctx.fillRect(bx + bw * .64, by + bh * .3 - ih, bw * .34, ih); if (f > 0 && f < 1) { ctx.fillStyle = 'rgba(45,107,228,.7)'; ctx.fillRect(bx + bw * .6, by + bh * .3, 3, bh * .4); } }
-    else { const iv = (1 - f), s = Math.sqrt(iv) * bw * .4, sub = s * .9, x0 = bx + bw * .3; ctx.fillStyle = 'rgba(45,107,228,.55)'; if (iv > 0) { ctx.fillStyle = '#eef6ff'; ctx.fillRect(x0, wy - (s - sub), s, s); ctx.strokeStyle = '#9cc'; ctx.strokeRect(x0, wy - (s - sub), s, s); } }
-    ctx.strokeStyle = '#333'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx, by + bh); ctx.lineTo(bx + bw, by + bh); ctx.lineTo(bx + bw, by); ctx.stroke(); ctx.lineWidth = 1;
-    ctx.strokeStyle = '#c0392b'; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(bx - 4, by + bh * (1 - base)); ctx.lineTo(bx + bw + 4, by + bh * (1 - base)); ctx.stroke(); ctx.setLineDash([]);
-    ctx.fillStyle = '#111'; ctx.font = '600 13px Inter,sans-serif'; ctx.fillText(side ? 'glacier sur la terre' : 'banquise qui flotte', bx, by - 8);
-    $(side ? 'sR' : 'sL').textContent = fr((lvl - base) * 100, 1) + ' cm'; }
-  $('msg').innerHTML = f >= 1 ? 'Toute la glace a fondu : <em>seul le bac du glacier a monté</em>' + ($('warm').checked ? ', et la dilatation de l’eau chaude fait monter les deux.' : '.') : f > 0 ? 'La glace fond…' : 'Pointillés rouges : le niveau de départ.'; });
+const MSG = ['Glaçon dans l\'eau douce : à la fin, le niveau est <em>exactement le même</em>.', 'Banquise dans l\'eau salée : le niveau monte <em>très légèrement</em>.', 'Glacier posé sur la terre : toute sa fonte s\'ajoute à l\'océan, le niveau <em>monte nettement</em>.'];
+loop(dt => { if (!W) return; if (run) { f = Math.min(1, f + dt * .25); if (f >= 1) { run = false; $('msg').innerHTML = MSG[m]; } }
+  const base = H * .55, rise = m === 0 ? 0 : m === 1 ? H * .012 * f : H * .09 * f, lvl = base - rise, ice = 1 - f;
+  ctx.fillStyle = '#eef3f6'; ctx.fillRect(0, 0, W, H);
+  if (m === 2) { ctx.fillStyle = '#7a6a4a'; ctx.fillRect(W * .55, H * .45, W * .45, H * .55); }
+  ctx.fillStyle = m ? 'rgba(30,90,150,.8)' : 'rgba(80,150,210,.7)'; ctx.fillRect(m === 2 ? 0 : W * .1, lvl, m === 2 ? W * .55 : W * .8, H * .95 - lvl);
+  if (m === 0) { ctx.strokeStyle = '#9aa'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(W * .1, H * .3); ctx.lineTo(W * .1, H * .95); ctx.lineTo(W * .9, H * .95); ctx.lineTo(W * .9, H * .3); ctx.stroke(); ctx.lineWidth = 1; }
+  ctx.strokeStyle = '#ff6b57'; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(0, base); ctx.lineTo(W, base); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = '#ff6b57'; ctx.font = '12px Inter,sans-serif'; ctx.textAlign = 'left'; ctx.fillText('niveau de départ', 6, base - 4);
+  if (ice > .01) { const s = Math.sqrt(ice), w = W * .22 * s, h = H * .25 * s; ctx.fillStyle = 'rgba(235,248,255,.95)'; ctx.strokeStyle = '#9fd6ea';
+    if (m === 2) { ctx.beginPath(); ctx.moveTo(W * .6, H * .45); ctx.lineTo(W * .62 + w * .2, H * .45 - h); ctx.lineTo(W * .95, H * .45 - h * .8); ctx.lineTo(W * .98, H * .45); ctx.fill(); ctx.stroke(); }
+    else { const x = W * .5 - w / 2, y = lvl - h * .1; ctx.fillRect(x, y, w, h); ctx.strokeRect(x, y, w, h); } } });
+seg('[data-m]', b => { m = +b.dataset.m; f = 0; run = false; $('msg').textContent = 'Faites votre pronostic, puis faites fondre.'; });
+$('melt').onclick = () => { if (f >= 1) f = 0; run = true; }; $('reset').onclick = () => { f = 0; run = false; };
+$('msg').textContent = 'Faites votre pronostic, puis faites fondre.';
 }
 </script>
 </body>
