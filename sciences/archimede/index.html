@@ -12,7 +12,7 @@
 <div class="wrap">
   <a class="back" href="../">← Sciences</a>
   <h1>Flotter ou couler</h1>
-  <p class="sub">Touchez un objet pour le lâcher dans le bac. Changez de liquide : un œuf qui coule dans l'eau douce flotte dans l'eau très salée.</p>
+  <p class="sub">Touchez un objet pour le lâcher dans le bac, touchez-le dans le liquide pour le ressortir. Changez de liquide : les objets restent dedans et remontent ou coulent. Un œuf qui coule dans l'eau douce flotte dans l'eau très salée.</p>
 <div class="board"><div class="fig" style="--ar:1.4"><canvas id="cv"></canvas></div></div>
   <div class="ctl"><button id="l0" class="on">Eau douce</button><button class="ghost" id="l1">Eau très salée</button><button class="ghost" id="l2">Huile</button><button class="ghost" id="l3">Mercure</button></div>
   <div class="note" id="msg">Touchez un objet en haut pour le lâcher.</div>
@@ -27,9 +27,15 @@ const ctx = fit(cv, (w, h) => { W = w; H = h; });
 const L = [['eau douce', 1.0, '#2f6e9e'], ['eau très salée', 1.2, '#3f7fa8'], ['huile', .92, '#c9a23a'], ['mercure', 13.5, '#9aa3ad']];
 const O = [['liège', .24, '#d9b48a'], ['bois', .6, '#a8792c'], ['glaçon', .92, '#d8f0ff'], ['œuf', 1.03, '#f3eadb'], ['plastique', 1.15, '#ff6b57'], ['brique', 1.9, '#b5552f'], ['fer', 7.9, '#7a7a7a'], ['plomb', 11.3, '#5d6270'], ['or', 19.3, '#ffd23f']];
 function reset() { objs = O.map((o, i) => ({i, x: (i + .5) / O.length, y: -1, vy: 0, in: false})); }
-cv.addEventListener('pointerdown', e => { const [px, py] = ptr(cv, e); if (py > H * .22) return; const i = Math.floor(px / W * O.length); const o = objs[i]; if (!o || o.in) return; o.in = true; o.y = .12; o.vy = 0;
-  const d = O[i][1], rho = L[liq][1]; $('msg').innerHTML = `${O[i][0]} (densité ${fr(d, 2)}) dans l'${L[liq][0].replace(/^eau/, 'eau').replace('huile', 'huile')} (${fr(rho, 2)}) : <em>${d < rho ? 'il flotte, immergé à ' + fr(d / rho * 100, 0) + ' %' : 'il coule'}</em>.`; });
-['l0', 'l1', 'l2', 'l3'].forEach((id, k) => $(id).onclick = () => { liq = k; ['l0', 'l1', 'l2', 'l3'].forEach((j, m) => $(j).className = m === k ? 'on' : 'ghost'); reset(); $('msg').textContent = 'Touchez un objet en haut pour le lâcher.'; });
+const dans = k => (L[k][0] === 'mercure' ? 'dans le ' : 'dans l\'') + L[k][0];
+const say = i => { const d = O[i][1], rho = L[liq][1]; return `${O[i][0]} (${fr(d, 2)}) : <em>${d < rho ? 'flotte, immergé à ' + fr(d / rho * 100, 0) + ' %' : 'coule'}</em>`; };
+const sizeS = () => Math.min(W / O.length * .7, H * .09) / H;
+cv.addEventListener('pointerdown', e => { const [px, py] = ptr(cv, e), s = sizeS();
+  const hit = objs.find(o => o.in && Math.abs(px - o.x * W) < s * H * .8 && Math.abs(py - o.y * H) < s * H * .8);
+  if (hit) { hit.in = false; hit.vy = 0; $('msg').innerHTML = `${O[hit.i][0]} sorti du liquide.`; return; }
+  if (py > H * .22) return; const i = Math.floor(px / W * O.length); const o = objs[i]; if (!o || o.in) return; o.in = true; o.y = .12; o.vy = 0;
+  $('msg').innerHTML = say(i) + ` ${dans(liq)} (${fr(L[liq][1], 2)}).`; });
+['l0', 'l1', 'l2', 'l3'].forEach((id, k) => $(id).onclick = () => { liq = k; ['l0', 'l1', 'l2', 'l3'].forEach((j, m) => $(j).className = m === k ? 'on' : 'ghost'); objs.forEach(o => { if (o.in) o.vy = 0; }); const inn = objs.filter(o => o.in); $('msg').innerHTML = inn.length ? `${dans(k).replace('d', 'D')} (${fr(L[k][1], 2)}) : ` + inn.map(o => say(o.i)).join(' · ') + '.' : 'Touchez un objet en haut pour le lâcher.'; });
 loop(dt => { if (!W) return; const rho = L[liq][1], surf = .45, bot = .95, s = Math.min(W / O.length * .7, H * .09) / H;
   for (const o of objs) if (o.in) { const d = O[o.i][1], top = o.y - s / 2, sub = Math.max(0, Math.min(1, (o.y + s / 2 - surf) / s)), a = 9.8 * (1 - sub * rho / d) - o.vy * (sub ? 6 : .2); o.vy += a * dt * .1; o.y += o.vy * dt; if (o.y + s / 2 > bot) { o.y = bot - s / 2; o.vy = 0; } }
   ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = L[liq][2]; ctx.globalAlpha = .8; ctx.fillRect(W * .02, surf * H, W * .96, (bot - surf) * H); ctx.globalAlpha = 1;
