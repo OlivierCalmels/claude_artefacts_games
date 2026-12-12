@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La rosace d'un prénom</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+<style>
+.board{position:relative}
+.board.full{position:fixed;inset:0;z-index:300;border-radius:0;padding:0;border:0;background:#16120e;box-shadow:none}
+.board.full .fig{aspect-ratio:auto;height:100%;max-height:none}
+.ov{display:none;position:absolute;top:max(10px,env(safe-area-inset-top));right:10px;gap:6px;z-index:5}
+.board.full .ov{display:flex}
+.ov button{flex:none;min-height:40px;font-size:14px;background:#0009;opacity:.85}
+.fig{max-height:80vh}
+label.chk{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:15px;min-height:40px}
+label.chk input{width:22px;height:22px;accent-color:var(--brass)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>La rosace d'un prénom</h1>
+  <p class="sub">Écrivez un prénom : chacune de ses lettres devient un anneau de motifs autour du centre. Même prénom, même rosace ; une lettre de plus, un anneau de plus.</p>
+<div class="board"><div class="fig" style="--ar:0.7071"><canvas id="cv"></canvas></div><div class="ov"><button class="ghost" id="shot2">Envoyer l'image</button><button class="ghost" id="fsx">✕ Quitter</button></div></div>
+  <div class="ctl"><input type="text" id="t" maxlength="30" value="Olivier" aria-label="Prénom"><button class="ghost" id="rnd">Au hasard</button></div>
+  <div class="ctl"><button id="fs">Plein écran</button><button class="ghost" id="shot">Envoyer l'image</button><button class="ghost" id="a3">Télécharger en A3 (impression)</button></div>
+  <div class="ctl"><button class="ghost fd on" data-f="0">Fond nuit</button><button class="ghost fd" data-f="1">Fond papier</button></div>
+  <div class="note" id="msg"></div>
+  <h2>Comment c'est fait</h2>
+  <p>Le prénom entier, passé dans une fonction de hachage, fixe l'ordre de symétrie (de 6 à 12 branches) et la palette : une teinte de base et ses voisines sur le cercle des couleurs. Puis chaque lettre, dans l'ordre, dessine son anneau en partant du centre : son code décide du motif (pétales, perles, pointes, festons, losanges ou rayons) et du nombre de répétitions. On peut ainsi presque lire le prénom : deux prénoms qui commencent pareil ont le même cœur.</p>
+  <p>La symétrie de rotation et de miroir est celle des rosaces gothiques, des mandalas et des zelliges marocains : en mathématiques, c'est un <em>groupe diédral</em>. Le calcul est le même à chaque fois, sans aucun hasard réel, d'où la même image partout et pour toujours.</p>
+  <p>Le bouton « Télécharger en A3 » fabrique une image de 3 366 × 4 760 pixels, soit environ 290 points par pouce sur une feuille A3 (29,7 × 42 cm) : la qualité d'un tirage photo. Le dessin est entièrement recalculé à cette taille, il n'est pas agrandi : les traits restent nets. L'adresse de la page garde le texte saisi : envoyez le lien, et l'autre personne verra exactement la même image.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H;
+const ctx = fit(cv, (w, h) => { W = w; H = h; render(); });
+function hash(s) { let h1 = 0xdeadbeef, h2 = 0x41c6ce57; for (const ch of s) { const c = ch.codePointAt(0); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909); h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return [h1 >>> 0, h2 >>> 0]; }
+function rng(str) { let [s, t] = hash(str); s ^= t; return () => { s = s + 0x6D2B79F5 | 0; let q = Math.imul(s ^ s >>> 15, 1 | s); q = q + Math.imul(q ^ q >>> 7, 61 | q) ^ q; return ((q ^ q >>> 14) >>> 0) / 4294967296; }; }
+function render() { if (!W) return; ctx.save(); ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H);
+  const s = Math.min(W / 1000, H / 1414); ctx.translate((W - 1000 * s) / 2, (H - 1414 * s) / 2); ctx.scale(s, s);
+  ctx.beginPath(); ctx.rect(0, 0, 1000, 1414); ctx.clip(); draw(ctx); ctx.restore(); }
+function big(w) { const c = document.createElement('canvas'); c.width = w; c.height = Math.round(w * 1.4142); const g = c.getContext('2d'); g.scale(w / 1000, w / 1000); draw(g); return c; }
+const board = document.querySelector('.board');
+const toast = t => { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 1800); };
+const full = on => { board.classList.toggle('full', on); document.body.style.overflow = on ? 'hidden' : ''; };
+$('fs').onclick = async () => { full(true); try { if (board.requestFullscreen) await board.requestFullscreen(); } catch (e) {} };
+$('fsx').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); full(false); };
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) full(false); });
+async function send(w, a3) { toast(a3 ? 'Préparation de l\'image A3…' : 'Préparation de l\'image…'); await new Promise(r => setTimeout(r, 60));
+  const c = big(w), nm = (NAME() + (a3 ? '-A3' : '')).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '') || 'image';
+  c.toBlob(async b => { c.width = 0; const f = new File([b], nm + '.png', {type: 'image/png'});
+    try { if (navigator.canShare && navigator.canShare({files: [f]})) { await navigator.share({files: [f], title: document.title}); return; } } catch (e) { if (e.name === 'AbortError') return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 8000); toast('Image enregistrée'); }, 'image/png'); }
+$('shot').onclick = $('shot2').onclick = () => send(1500, false); $('a3').onclick = () => send(3366, true);
+function sync(v) { try { history.replaceState(null, '', '#' + encodeURIComponent(v)); } catch (e) {} }
+function fromUrl() { try { return decodeURIComponent(location.hash.slice(1)); } catch (e) { return ''; } }
+if (document.fonts) document.fonts.ready.then(render);
+const WORDS = ['Olivier', 'Léa', 'Gabriel', 'Emma', 'Louise', 'Jules', 'Camille', 'Adam', 'Chloé', 'Raphaël', 'Inès', 'Arthur', 'Manon', 'Noé'];
+const key = () => $('t').value.trim().normalize('NFC');
+const NAME = () => 'rosace-' + (key() || 'vide');
+let fond = 0;
+function draw(c) { const t = key(), lo = t.toLowerCase(), r = rng('rosace|' + lo), [hh] = hash(lo);
+  const dark = fond === 0, bg = dark ? '#0e0b16' : '#f4ecdc', ink = dark ? '#f3eadb' : '#2a1f18';
+  c.fillStyle = bg; c.fillRect(0, 0, 1000, 1414);
+  const k = 6 + hh % 7, h0 = r() * 360, sat = 60 + r() * 25, pal = [0, 25, 160, 200, -30, 60].map((d, i) => `hsl(${(h0 + d + 360) % 360},${sat}%,${dark ? 55 + (i % 3) * 8 : 42 + (i % 3) * 8}%)`);
+  const cx = 500, cy = 620, Rmax = 430; let chars = [...lo.replace(/\s+/g, '')]; if (!chars.length) chars = ['?'];
+  while (chars.length < 6) chars = chars.concat(chars); chars = chars.slice(0, 16);
+  const n = chars.length, step = Rmax / (n + .6);
+  c.strokeStyle = ink; c.lineWidth = 2; c.fillStyle = dark ? '#171226' : '#ece1cc'; c.beginPath(); c.arc(cx, cy, Rmax + 22, 0, 7); c.fill(); c.globalAlpha = .5;
+  for (const R of [Rmax + 22, Rmax + 34]) { c.beginPath(); c.arc(cx, cy, R, 0, 7); c.stroke(); }
+  c.globalAlpha = 1;
+  for (let i = n - 1; i >= 0; i--) { const code = chars[i].codePointAt(0) + i * 7, type = code % 6, R = step * (i + 1.1), m = Math.max(k, Math.round(k * (1 + (code >> 3) % 2) * Math.min(1, R / (Rmax * .55)))), z = step * .95, off = (code % 5) / 5 * Math.PI * 2 / m, col = pal[(code + i) % pal.length], col2 = pal[(code + i + 2) % pal.length];
+    c.save(); c.translate(cx, cy); c.lineJoin = 'round'; c.lineCap = 'round';
+    c.globalAlpha = .35; c.strokeStyle = ink; c.lineWidth = 1.5; c.beginPath(); c.arc(0, 0, R, 0, 7); c.stroke(); c.globalAlpha = 1;
+    for (let j = 0; j < m; j++) { c.save(); c.rotate(j * Math.PI * 2 / m + off); const w = Math.min(z * .8, Math.PI * R / m * 1.15);
+      c.fillStyle = j % 2 && type !== 5 ? col2 : col; c.strokeStyle = bg; c.lineWidth = 3; c.beginPath();
+      if (type === 0) c.ellipse(0, -R, w * .55, z * .55, 0, 0, 7);
+      else if (type === 1) { c.arc(0, -R, w * .48, 0, 7); }
+      else if (type === 2) { c.moveTo(-w * .6, -R + z * .45); c.lineTo(0, -R - z * .55); c.lineTo(w * .6, -R + z * .45); c.closePath(); }
+      else if (type === 3) { c.arc(0, -R + z * .1, w * .7, Math.PI, 0); c.closePath(); }
+      else if (type === 4) { c.moveTo(0, -R - z * .5); c.lineTo(w * .45, -R); c.lineTo(0, -R + z * .5); c.lineTo(-w * .45, -R); c.closePath(); }
+      else { c.moveTo(-3, -R + z * .45); c.lineTo(0, -R - z * .55); c.lineTo(3, -R + z * .45); c.closePath(); }
+      c.fill(); c.stroke();
+      if (type === 1 || type === 4) { c.fillStyle = bg; c.beginPath(); c.arc(0, -R, w * .14, 0, 7); c.fill(); }
+      c.restore(); }
+    c.restore(); }
+  c.fillStyle = pal[0]; c.beginPath(); c.arc(cx, cy, step * .55, 0, 7); c.fill(); c.fillStyle = bg; c.beginPath(); c.arc(cx, cy, step * .2, 0, 7); c.fill();
+  c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = ink; let fs = 78; c.font = `700 ${fs}px Spectral, Georgia, serif`;
+  const s = t || '?'; while (c.measureText(s).width > 860 && fs > 30) { fs -= 4; c.font = `700 ${fs}px Spectral, Georgia, serif`; } c.fillText(s, 500, 1200);
+  c.font = '600 26px Inter, sans-serif'; c.globalAlpha = .6; c.fillText(`${k} branches · ${[...t.replace(/\s+/g, '')].length} anneaux · n° ${(hh % 100000).toString().padStart(5, '0')}`, 500, 1275); c.globalAlpha = 1;
+  $('msg').innerHTML = t ? `« <em>${t.replace(/[&<>]/g, '')}</em> » : symétrie d'ordre <em>${k}</em>, ${n} anneaux${n > [...lo.replace(/\s+/g, '')].length ? ' (lettres répétées pour remplir la rosace)' : ''}.` : 'Écrivez un prénom.'; }
+const u0 = fromUrl(); if (u0) $('t').value = u0;
+$('t').oninput = () => { sync(key()); render(); };
+$('rnd').onclick = () => { let w; do w = WORDS[R.int(WORDS.length)]; while (w === key()); $('t').value = w; sync(w); render(); };
+seg('.fd', b => { fond = +b.dataset.f; render(); });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le paysage d'une date</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+<style>
+.board{position:relative}
+.board.full{position:fixed;inset:0;z-index:300;border-radius:0;padding:0;border:0;background:#16120e;box-shadow:none}
+.board.full .fig{aspect-ratio:auto;height:100%;max-height:none}
+.ov{display:none;position:absolute;top:max(10px,env(safe-area-inset-top));right:10px;gap:6px;z-index:5}
+.board.full .ov{display:flex}
+.ov button{flex:none;min-height:40px;font-size:14px;background:#0009;opacity:.85}
+.fig{max-height:80vh}
+label.chk{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:15px;min-height:40px}
+label.chk input{width:22px;height:22px;accent-color:var(--brass)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Le paysage d'une date</h1>
+  <p class="sub">Choisissez une date : naissance, mariage, rencontre. Elle donne un paysage de nuit unique, aux couleurs de sa saison, éclairé par la vraie Lune de ce jour-là.</p>
+<div class="board"><div class="fig" style="--ar:0.7071"><canvas id="cv"></canvas></div><div class="ov"><button class="ghost" id="shot2">Envoyer l'image</button><button class="ghost" id="fsx">✕ Quitter</button></div></div>
+  <div class="ctl"><input type="date" id="t" value="2026-12-13" aria-label="Date" style="font:16px Inter,sans-serif;min-height:46px;padding:0 12px;border-radius:12px;border:1px solid var(--edge);background:var(--panel);color:var(--ink);flex:1 1 160px"><button class="ghost" id="rnd">Au hasard</button></div>
+  <div class="ctl"><button id="fs">Plein écran</button><button class="ghost" id="shot">Envoyer l'image</button><button class="ghost" id="a3">Télécharger en A3 (impression)</button></div>
+  <div class="ctl"><input type="text" id="leg" maxlength="40" placeholder="Légende facultative (ex. : Naissance de Léa)" aria-label="Légende"></div>
+  <div class="note" id="msg"></div>
+  <h2>Comment c'est fait</h2>
+  <p>La date choisit d'abord la saison : bleus glacés et sommets enneigés en hiver, mauves et arbres en fleurs au printemps, ciel orangé en été, roux à l'automne. Elle sert ensuite de graine à un générateur pseudo-aléatoire qui dessine les montagnes par <em>déplacement du point milieu</em> : on coupe chaque segment en deux et on décale le milieu d'une quantité de plus en plus petite, ce qui donne des crêtes fractales très naturelles. Les chaînes lointaines sont mélangées à la couleur du ciel, comme le fait la brume (la <em>perspective atmosphérique</em> des peintres).</p>
+  <p>La Lune, elle, n'est pas inventée : sa phase est calculée à partir de la nouvelle Lune du 6 janvier 2000 et de la durée moyenne d'un cycle, 29,53 jours. Le dessin est donc juste à un jour près : la Lune de votre naissance avait cette forme-là.</p>
+  <p>Le bouton « Télécharger en A3 » fabrique une image de 3 366 × 4 760 pixels, soit environ 290 points par pouce sur une feuille A3 (29,7 × 42 cm) : la qualité d'un tirage photo. Le dessin est entièrement recalculé à cette taille, il n'est pas agrandi : les traits restent nets. L'adresse de la page garde le texte saisi : envoyez le lien, et l'autre personne verra exactement la même image.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H;
+const ctx = fit(cv, (w, h) => { W = w; H = h; render(); });
+function hash(s) { let h1 = 0xdeadbeef, h2 = 0x41c6ce57; for (const ch of s) { const c = ch.codePointAt(0); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909); h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return [h1 >>> 0, h2 >>> 0]; }
+function rng(str) { let [s, t] = hash(str); s ^= t; return () => { s = s + 0x6D2B79F5 | 0; let q = Math.imul(s ^ s >>> 15, 1 | s); q = q + Math.imul(q ^ q >>> 7, 61 | q) ^ q; return ((q ^ q >>> 14) >>> 0) / 4294967296; }; }
+function render() { if (!W) return; ctx.save(); ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H);
+  const s = Math.min(W / 1000, H / 1414); ctx.translate((W - 1000 * s) / 2, (H - 1414 * s) / 2); ctx.scale(s, s);
+  ctx.beginPath(); ctx.rect(0, 0, 1000, 1414); ctx.clip(); draw(ctx); ctx.restore(); }
+function big(w) { const c = document.createElement('canvas'); c.width = w; c.height = Math.round(w * 1.4142); const g = c.getContext('2d'); g.scale(w / 1000, w / 1000); draw(g); return c; }
+const board = document.querySelector('.board');
+const toast = t => { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 1800); };
+const full = on => { board.classList.toggle('full', on); document.body.style.overflow = on ? 'hidden' : ''; };
+$('fs').onclick = async () => { full(true); try { if (board.requestFullscreen) await board.requestFullscreen(); } catch (e) {} };
+$('fsx').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); full(false); };
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) full(false); });
+async function send(w, a3) { toast(a3 ? 'Préparation de l\'image A3…' : 'Préparation de l\'image…'); await new Promise(r => setTimeout(r, 60));
+  const c = big(w), nm = (NAME() + (a3 ? '-A3' : '')).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '') || 'image';
+  c.toBlob(async b => { c.width = 0; const f = new File([b], nm + '.png', {type: 'image/png'});
+    try { if (navigator.canShare && navigator.canShare({files: [f]})) { await navigator.share({files: [f], title: document.title}); return; } } catch (e) { if (e.name === 'AbortError') return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 8000); toast('Image enregistrée'); }, 'image/png'); }
+$('shot').onclick = $('shot2').onclick = () => send(1500, false); $('a3').onclick = () => send(3366, true);
+function sync(v) { try { history.replaceState(null, '', '#' + encodeURIComponent(v)); } catch (e) {} }
+function fromUrl() { try { return decodeURIComponent(location.hash.slice(1)); } catch (e) { return ''; } }
+if (document.fonts) document.fonts.ready.then(render);
+const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+const key = () => $('t').value || '2026-12-13';
+const NAME = () => 'paysage-' + key();
+const SEAS = [ // ciel haut, ciel bas, montagnes proches, accent arbres
+  ['#050a1c', '#35507e', '#070b16', '#e8f0ff'], ['#0d0820', '#7a4f8f', '#0c0a18', '#ffb6d3'], ['#081133', '#d9785a', '#120a14', '#ffd27a'], ['#120a1f', '#a5502c', '#140a0c', '#ff9a3c']];
+const mix = (a, b, t) => { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), A = p(a), B = p(b); return 'rgb(' + A.map((v, i) => Math.round(v + (B[i] - v) * t)) + ')'; };
+function ridge(r, n, rough) { let a = [r(), r()]; for (let k = 0; k < n; k++) { const b = []; const amp = rough * Math.pow(.55, k);
+  for (let i = 0; i < a.length - 1; i++) { b.push(a[i], (a[i] + a[i + 1]) / 2 + (r() - .5) * amp); } b.push(a[a.length - 1]); a = b; } return a; }
+function phase(y, m, d) { const t = Date.UTC(y, m - 1, d, 21) - Date.UTC(2000, 0, 6, 18, 14); return ((t / 864e5 / 29.530588853) % 1 + 1) % 1; }
+function draw(c) { const s = key(), [Y, M, D] = s.split('-').map(Number), r = rng('date|' + s), sea = M === 12 || M <= 2 ? 0 : M <= 5 ? 1 : M <= 8 ? 2 : 3, P = SEAS[sea];
+  const g = c.createLinearGradient(0, 0, 0, 1000); g.addColorStop(0, P[0]); g.addColorStop(1, P[1]); c.fillStyle = g; c.fillRect(0, 0, 1000, 1414);
+  for (let i = 0, n = 220 + r() * 200; i < n; i++) { const x = r() * 1000, y = r() * 820, b = r(); c.globalAlpha = (.25 + .75 * b) * (1 - y / 900); c.fillStyle = '#fff'; c.beginPath(); c.arc(x, y, .8 + b * b * 2.6, 0, 7); c.fill(); }
+  c.globalAlpha = 1;
+  const ph = phase(Y, M, D), mx = 220 + r() * 560, my = 220 + r() * 220, mr = 68, lit = '#fbf3dc', dark = mix(P[0], '#ffffff', .1);
+  const gl = c.createRadialGradient(mx, my, mr * .8, mx, my, mr * 4.5); gl.addColorStop(0, 'rgba(255,245,220,' + (.08 + .3 * (1 - Math.cos(ph * 6.283)) / 2) + ')'); gl.addColorStop(1, 'rgba(255,245,220,0)');
+  c.fillStyle = gl; c.fillRect(0, 0, 1000, 1000);
+  c.fillStyle = dark; c.beginPath(); c.arc(mx, my, mr, 0, 7); c.fill();
+  const wax = ph < .5, k = Math.cos(ph * 6.283), rx = mr * Math.abs(k);
+  c.fillStyle = lit; c.beginPath(); c.arc(mx, my, mr, -Math.PI / 2, Math.PI / 2, !wax); c.fill();
+  c.fillStyle = k > 0 ? dark : lit; c.beginPath(); c.ellipse(mx, my, rx + .5, mr + .3, 0, 0, 7); c.fill();
+  const L = 5; for (let l = 0; l < L; l++) { const f = l / (L - 1), base = 560 + l * 120 + r() * 40, h = 320 - l * 40, pts = ridge(r, 7, 1.4 - l * .15);
+    const col = mix(P[1], P[2], .35 + .65 * f); c.fillStyle = col; c.beginPath(); c.moveTo(0, 1414);
+    const top = []; for (let i = 0; i < pts.length; i++) { const x = i / (pts.length - 1) * 1000, y = base - pts[i] * h; top.push([x, y]); c.lineTo(x, y); }
+    c.lineTo(1000, 1414); c.fill();
+    if (sea === 0 && l < 2) { c.fillStyle = mix(P[1], '#ffffff', .75 - l * .2); for (let i = 1; i < top.length - 1; i++) { const [x, y] = top[i]; if (top[i - 1][1] > y && top[i + 1][1] > y && y < base - h * .45) { c.beginPath(); c.moveTo(x, y); c.lineTo(x - 34, y + 30); c.lineTo(x - 12, y + 24); c.lineTo(x, y + 34); c.lineTo(x + 14, y + 22); c.lineTo(x + 34, y + 30); c.fill(); } } }
+    if (l >= 3) { c.fillStyle = l === 4 ? '#05040a' : col; for (let i = 0; i < 28; i++) { const j = r() * (top.length - 1) | 0, [x, y] = top[j], z = (l === 4 ? 30 : 18) * (.6 + r() * .8);
+      if (sea === 0 || sea === 3 || r() < .4) { c.beginPath(); c.moveTo(x, y - z * 2.6); c.lineTo(x - z * .7, y + 4); c.lineTo(x + z * .7, y + 4); c.fill(); }
+      else { c.beginPath(); c.arc(x, y - z, z, 0, 7); c.fill(); c.fillRect(x - z * .12, y - z, z * .24, z + 6); }
+      if (sea === 1 && l === 3 && r() < .5) { c.fillStyle = P[3]; c.globalAlpha = .7; c.beginPath(); c.arc(x, y - z * 1.2, z * .5, 0, 7); c.fill(); c.globalAlpha = 1; c.fillStyle = col; } } } }
+  const lk = c.createLinearGradient(0, 1150, 0, 1414); lk.addColorStop(0, mix(P[1], P[2], .55)); lk.addColorStop(1, '#04030a'); c.fillStyle = lk; c.fillRect(0, 1160, 1000, 254);
+  c.fillStyle = 'rgba(255,245,220,.5)'; for (let i = 0; i < 13; i++) { const y = 1172 + i * 7, w = (90 - i * 4.5) * (.6 + r() * .8) * (.3 + .7 * (1 - Math.cos(ph * 6.283)) / 2); c.fillRect(mx - w / 2 + (r() - .5) * 20, y, w, 2.5); }
+  c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#f3eadb';
+  const titre = `${D === 1 ? '1er' : D} ${MOIS[M - 1]} ${Y}`; c.font = '700 66px Spectral, Georgia, serif'; c.fillText(titre, 500, 1300);
+  const leg = $('leg').value.trim(); if (leg) { c.font = '600 32px Inter, sans-serif'; c.fillStyle = '#bfae98'; c.fillText(leg, 500, 1360); }
+  const fl = (1 - Math.cos(ph * 6.283)) / 2, nm = ph < .03 || ph > .97 ? 'nouvelle Lune' : Math.abs(ph - .5) < .03 ? 'pleine Lune' : Math.abs(ph - .25) < .03 ? 'premier quartier' : Math.abs(ph - .75) < .03 ? 'dernier quartier' : (fl < .5 ? 'croissant' : 'gibbeuse') + (wax ? ' montant' : ' décroissant');
+  $('msg').innerHTML = `Le ${titre} : <em>${nm}</em>, éclairée à <em>${fr(fl * 100, 0)} %</em>. Saison : ${['hiver', 'printemps', 'été', 'automne'][sea]}.`; }
+const u0 = fromUrl(); if (/^\d{4}-\d\d-\d\d/.test(u0)) { $('t').value = u0.slice(0, 10); $('leg').value = u0.slice(11); }
+const up = () => { sync(key() + ($('leg').value.trim() ? '|' + $('leg').value.trim() : '')); render(); };
+$('t').oninput = up; $('leg').oninput = up;
+$('rnd').onclick = () => { const y = 1950 + R.int(77), m = 1 + R.int(12), d = 1 + R.int(28); $('t').value = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`; up(); };
+}
+</script>
+</body>
+</html>

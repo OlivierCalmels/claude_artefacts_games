@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Danseurs pop d'un mot</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+<style>
+.board{position:relative}
+.board.full{position:fixed;inset:0;z-index:300;border-radius:0;padding:0;border:0;background:#16120e;box-shadow:none}
+.board.full .fig{aspect-ratio:auto;height:100%;max-height:none}
+.ov{display:none;position:absolute;top:max(10px,env(safe-area-inset-top));right:10px;gap:6px;z-index:5}
+.board.full .ov{display:flex}
+.ov button{flex:none;min-height:40px;font-size:14px;background:#0009;opacity:.85}
+.fig{max-height:80vh}
+label.chk{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:15px;min-height:40px}
+label.chk input{width:22px;height:22px;accent-color:var(--brass)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Danseurs pop d'un mot</h1>
+  <p class="sub">Tapez un prénom, une date, un mot : il donne toujours la même affiche, et deux mots différents ne donnent jamais la même. Gros contours noirs, couleurs franches et figures qui dansent, à la manière de Keith Haring.</p>
+<div class="board"><div class="fig" style="--ar:0.7071"><canvas id="cv"></canvas></div><div class="ov"><button class="ghost" id="shot2">Envoyer l'image</button><button class="ghost" id="fsx">✕ Quitter</button></div></div>
+  <div class="ctl"><input type="text" id="t" maxlength="40" value="Olivier" aria-label="Texte"><button class="ghost" id="rnd">Au hasard</button></div>
+  <div class="ctl"><button id="fs">Plein écran</button><button class="ghost" id="shot">Envoyer l'image</button><button class="ghost" id="a3">Télécharger en A3 (impression)</button></div>
+  <div class="ctl"><label class="chk"><input type="checkbox" id="dood" checked> Fond griffonné</label><label class="chk"><input type="checkbox" id="wr" checked> Écrire le texte</label></div>
+  <div class="note" id="msg"></div>
+  <h2>Comment c'est fait</h2>
+  <p>Le texte passe d'abord dans une <em>fonction de hachage</em> : un calcul qui mélange les codes des lettres et donne un grand nombre, toujours le même pour le même texte, mais complètement différent dès qu'une lettre change (« Léa » et « Lea » n'ont rien à voir). Ce nombre sert de graine à un générateur pseudo-aléatoire, qui décide de tout : la couleur du fond, la composition (un duo avec un cœur, une ronde, une pyramide humaine, des acrobates qui culbutent, un géant entouré de petits), la pose de chaque bras et de chaque jambe, les petits traits de mouvement et les gribouillis du fond. Rien n'est vraiment aléatoire : c'est pour cela que l'image est reproductible à l'infini.</p>
+  <p>Le style s'inspire de Keith Haring (1958-1990), qui a commencé en dessinant à la craie sur les panneaux publicitaires vides du métro de New York. Ses figures sans visage, cernées d'un épais trait noir, avec des traits autour pour suggérer le mouvement, sont devenues un langage visuel universel. Ici, chaque silhouette est tracée deux fois : d'abord en noir et en gros, puis en couleur et plus fin par-dessus, ce qui crée le contour.</p>
+  <p>Le bouton « Télécharger en A3 » fabrique une image de 3 366 × 4 760 pixels, soit environ 290 points par pouce sur une feuille A3 (29,7 × 42 cm) : la qualité d'un tirage photo. Le dessin est entièrement recalculé à cette taille, il n'est pas agrandi : les traits restent nets. L'adresse de la page garde le texte saisi : envoyez le lien, et l'autre personne verra exactement la même image.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H;
+const ctx = fit(cv, (w, h) => { W = w; H = h; render(); });
+function hash(s) { let h1 = 0xdeadbeef, h2 = 0x41c6ce57; for (const ch of s) { const c = ch.codePointAt(0); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909); h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return [h1 >>> 0, h2 >>> 0]; }
+function rng(str) { let [s, t] = hash(str); s ^= t; return () => { s = s + 0x6D2B79F5 | 0; let q = Math.imul(s ^ s >>> 15, 1 | s); q = q + Math.imul(q ^ q >>> 7, 61 | q) ^ q; return ((q ^ q >>> 14) >>> 0) / 4294967296; }; }
+function render() { if (!W) return; ctx.save(); ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H);
+  const s = Math.min(W / 1000, H / 1414); ctx.translate((W - 1000 * s) / 2, (H - 1414 * s) / 2); ctx.scale(s, s);
+  ctx.beginPath(); ctx.rect(0, 0, 1000, 1414); ctx.clip(); draw(ctx); ctx.restore(); }
+function big(w) { const c = document.createElement('canvas'); c.width = w; c.height = Math.round(w * 1.4142); const g = c.getContext('2d'); g.scale(w / 1000, w / 1000); draw(g); return c; }
+const board = document.querySelector('.board');
+const toast = t => { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 1800); };
+const full = on => { board.classList.toggle('full', on); document.body.style.overflow = on ? 'hidden' : ''; };
+$('fs').onclick = async () => { full(true); try { if (board.requestFullscreen) await board.requestFullscreen(); } catch (e) {} };
+$('fsx').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); full(false); };
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) full(false); });
+async function send(w, a3) { toast(a3 ? 'Préparation de l\'image A3…' : 'Préparation de l\'image…'); await new Promise(r => setTimeout(r, 60));
+  const c = big(w), nm = (NAME() + (a3 ? '-A3' : '')).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '') || 'image';
+  c.toBlob(async b => { c.width = 0; const f = new File([b], nm + '.png', {type: 'image/png'});
+    try { if (navigator.canShare && navigator.canShare({files: [f]})) { await navigator.share({files: [f], title: document.title}); return; } } catch (e) { if (e.name === 'AbortError') return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 8000); toast('Image enregistrée'); }, 'image/png'); }
+$('shot').onclick = $('shot2').onclick = () => send(1500, false); $('a3').onclick = () => send(3366, true);
+function sync(v) { try { history.replaceState(null, '', '#' + encodeURIComponent(v)); } catch (e) {} }
+function fromUrl() { try { return decodeURIComponent(location.hash.slice(1)); } catch (e) { return ''; } }
+if (document.fonts) document.fonts.ready.then(render);
+const WORDS = ['Olivier', 'Joie', '13 décembre 2026', 'Danse', 'Amour', 'Léa', 'Paris', 'Musique', 'Liberté', 'Camille', 'Soleil', 'Bonne année', 'Merci', 'Hugo'];
+const key = () => $('t').value.trim().normalize('NFC');
+const NAME = () => 'danseurs-' + (key() || 'vide');
+const COL = ['#ffd100', '#e4002b', '#0057b8', '#00a650', '#ff5fa2', '#ff7a00', '#7d3cb5', '#2ec4e6'];
+const K = '#111';
+function pose(r, mode) { const u = (a, b) => (a + (b - a) * r()) * Math.PI / 180;
+  const p = {tilt: (r() - .5) * .45};
+  if (mode === 'up') { p.ra = u(140, 175); p.re = u(-25, 25); p.la = -u(140, 175); p.le = u(-25, 25); }
+  else { p.ra = u(30, 170); p.re = u(-80, 80); p.la = -u(30, 170); p.le = u(-80, 80); }
+  p.rl = u(mode === 'stand' ? 18 : 8, 45); p.rk = u(-40, 10); p.ll = -u(mode === 'stand' ? 18 : 8, 45); p.lk = u(-10, 40);
+  if (mode !== 'stand' && r() < .45) { if (r() < .5) { p.rl = u(60, 105); p.rk = u(-110, -60); } else { p.ll = -u(60, 105); p.lk = u(60, 110); } }
+  return p; }
+function figure(c, f) { const {x, y, s, rot, col, p} = f;
+  c.save(); c.translate(x, y); c.rotate(rot + p.tilt); c.scale(s, s); c.lineCap = c.lineJoin = 'round';
+  const D = a => [Math.sin(a), Math.cos(a)];
+  const limb = (o, a1, l1, a2, l2) => { const d1 = D(a1), j = [o[0] + d1[0] * l1, o[1] + d1[1] * l1], d2 = D(a1 + a2); return [o, j, [j[0] + d2[0] * l2, j[1] + d2[1] * l2]]; };
+  const sh = [0, -.45], hp = [0, .6];
+  const L = [limb(sh, p.ra, .8, p.re, .72), limb(sh, p.la, .8, p.le, .72), limb(hp, p.rl, .9, p.rk, .85), limb(hp, p.ll, .9, p.lk, .85)];
+  for (const [cl, o] of [[K, .13], [col, 0]]) { c.strokeStyle = c.fillStyle = cl;
+    c.lineWidth = .9 + 2 * o; c.beginPath(); c.moveTo(0, -.55); c.lineTo(0, .55); c.stroke();
+    c.lineWidth = .42 + 2 * o; for (const l of L) { c.beginPath(); c.moveTo(...l[0]); c.lineTo(...l[1]); c.lineTo(...l[2]); c.stroke(); }
+    c.beginPath(); c.arc(0, -1.2, .46 + o, 0, 7); c.fill(); }
+  c.restore(); }
+function marks(c, f, r) { const n = 2 + (r() * 3 | 0); c.strokeStyle = K; c.lineWidth = 9; c.lineCap = 'round';
+  for (let i = 0; i < n; i++) { const a = r() * Math.PI * 2, R1 = f.s * (2.1 + r() * .4), cx = f.x, cy = f.y - f.s * .3;
+    for (const da of [-.16, 0, .16]) { const b = a + da * (110 / f.s) * .9; c.beginPath(); c.moveTo(cx + Math.cos(b) * R1, cy + Math.sin(b) * R1); c.lineTo(cx + Math.cos(b) * (R1 + f.s * .45), cy + Math.sin(b) * (R1 + f.s * .45)); c.stroke(); } } }
+function heart(c, x, y, z, col) { c.beginPath(); c.moveTo(x, y + z * .6); c.bezierCurveTo(x - z * 1.25, y - z * .1, x - z * .6, y - z * 1.05, x, y - z * .35);
+  c.bezierCurveTo(x + z * .6, y - z * 1.05, x + z * 1.25, y - z * .1, x, y + z * .6); c.closePath(); c.fillStyle = col; c.fill(); c.strokeStyle = K; c.lineWidth = 15; c.lineJoin = 'round'; c.stroke(); }
+function doodles(c, r) { c.strokeStyle = 'rgba(17,17,17,.8)'; c.fillStyle = 'rgba(17,17,17,.8)'; c.lineWidth = 6; c.lineCap = c.lineJoin = 'round'; const S = 92;
+  for (let gy = 0; gy < 1414; gy += S) for (let gx = 0; gx < 1000; gx += S) { const x = gx + S / 2 + (r() - .5) * 30, y = gy + S / 2 + (r() - .5) * 30, k = r() * 9 | 0, z = 16 + r() * 14, a = r() * 6.28;
+    c.save(); c.translate(x, y); c.rotate(a); c.beginPath();
+    if (k === 0) { c.moveTo(-z, 0); for (let i = 1; i <= 4; i++) c.lineTo(-z + i * z / 2, i % 2 ? -z / 2 : 0); }
+    else if (k === 1) { for (let t = 0; t < 12; t += .3) { const rr = t * z / 12; c[t ? 'lineTo' : 'moveTo'](Math.cos(t) * rr, Math.sin(t) * rr); } }
+    else if (k === 2) { c.moveTo(-z * .6, 0); c.lineTo(z * .6, 0); c.moveTo(0, -z * .6); c.lineTo(0, z * .6); }
+    else if (k === 3) { c.moveTo(-z, 0); c.bezierCurveTo(-z / 2, -z, 0, z, z / 2, 0); c.bezierCurveTo(z * .7, -z / 2, z, z / 2, z * 1.1, 0); }
+    else if (k === 4) { for (const dx of [-z * .7, 0, z * .7]) { c.moveTo(dx + 4, 0); c.arc(dx, 0, 4, 0, 7); } c.fill(); c.restore(); continue; }
+    else if (k === 5) { for (const dy of [-z / 2, 0, z / 2]) { c.moveTo(-z * .6, dy); c.lineTo(z * .6, dy); } }
+    else if (k === 6) { c.arc(0, 0, z * .55, 0, 7); }
+    else if (k === 7) { c.moveTo(-z * .6, z * .4); c.lineTo(0, -z * .5); c.lineTo(z * .6, z * .4); c.closePath(); }
+    else { c.restore(); continue; }
+    c.stroke(); c.restore(); } }
+let lastComp = '';
+function draw(c) { const t = key().toLowerCase(), r = rng('haring|' + t), pick = a => a[r() * a.length | 0];
+  const bg = r() < .15 ? '#fbf7ee' : pick(COL), fc = COL.filter(x => x !== bg); c.fillStyle = bg; c.fillRect(0, 0, 1000, 1414);
+  if ($('dood').checked) doodles(c, rng('fond|' + t));
+  const F = [], comp = r() * 5 | 0, col = () => pick(fc);
+  let hearts = [];
+  if (comp === 0) { lastComp = 'un duo et un cœur';
+    const a = pose(r, 'dance'), b = pose(r, 'dance'); a.ra = 2.4; a.re = .15; a.tilt = .12; b.la = -2.4; b.le = -.15; b.tilt = -.12;
+    F.push({x: 300, y: 830, s: 125, rot: 0, col: col(), p: a}, {x: 700, y: 830, s: 125, rot: 0, col: col(), p: b}); hearts.push([500, 470, 150, pick(['#e4002b', '#ff5fa2', '#e4002b'].filter(x => x !== bg))]); }
+  else if (comp === 1) { const n = 3 + (r() * 3 | 0); lastComp = 'une ronde de ' + n + ' danseurs'; const s = Math.min(120, 880 / (n * 2.6));
+    for (let i = 0; i < n; i++) F.push({x: 60 + (i + .5) * 880 / n, y: 760 + (r() - .5) * 140, s, rot: (r() - .5) * .3, col: col(), p: pose(r, 'dance')}); }
+  else if (comp === 2) { lastComp = 'une pyramide humaine'; const s = 84;
+    [[3, 1030], [2, 762], [1, 494]].forEach(([n, y], k) => { for (let i = 0; i < n; i++) F.push({x: 500 + (i - (n - 1) / 2) * 270, y, s, rot: 0, col: col(), p: pose(r, k === 2 ? 'up' : 'stand')}); }); }
+  else if (comp === 3) { lastComp = 'des acrobates qui culbutent'; const cells = [];
+    for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) cells.push([200 + i * 300, 330 + j * 340]);
+    const n = 5 + (r() * 3 | 0); for (let k = 0; k < n; k++) { const [x, y] = cells.splice(r() * cells.length | 0, 1)[0]; F.push({x: x + (r() - .5) * 60, y: y + (r() - .5) * 60, s: 74, rot: r() * 6.28, col: col(), p: pose(r, 'dance')}); }
+    if (r() < .5) hearts.push([500, 1180, 70, pick(fc)]); }
+  else { lastComp = 'un géant et ses amis'; F.push({x: 500, y: 690, s: 175, rot: 0, col: col(), p: pose(r, r() < .5 ? 'up' : 'stand')});
+    for (const [x, y] of [[140, 260], [860, 260], [130, 1080], [870, 1080]]) if (r() < .8) F.push({x, y, s: 55, rot: (r() - .5) * 1.5, col: col(), p: pose(r, 'dance')}); }
+  for (const f of F) figure(c, f);
+  for (const h of hearts) heart(c, ...h);
+  for (const f of F) marks(c, f, r);
+  if ($('wr').checked && t) { const s = key().toUpperCase(); let fs = 84; c.font = `700 ${fs}px Inter, sans-serif`; while (c.measureText(s).width > 880 && fs > 30) { fs -= 4; c.font = `700 ${fs}px Inter, sans-serif`; }
+    c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = fs * .22; c.strokeStyle = K; c.strokeText(s, 500, 1335); c.fillStyle = '#fff'; c.fillText(s, 500, 1335); }
+  $('msg').innerHTML = t ? `Composition tirée par « <em>${key().replace(/[&<>]/g, '')}</em> » : ${lastComp}.` : 'Écrivez un mot pour obtenir son image.'; }
+const u0 = fromUrl(); if (u0) $('t').value = u0;
+$('t').oninput = () => { sync(key()); render(); };
+$('rnd').onclick = () => { let w; do w = WORDS[R.int(WORDS.length)]; while (w === key()); $('t').value = w; sync(w); render(); };
+$('dood').onchange = $('wr').onchange = render;
+}
+</script>
+</body>
+</html>
