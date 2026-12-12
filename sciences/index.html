@@ -1200,7 +1200,9 @@ function view() {
   const t = norm(q.value.trim()); qx.hidden = !q.value;
   if (t) { const words = t.split(/\s+/), res = ITEMS.filter(x => words.every(w => x.k.includes(w)));
     res.sort((a, b) => (norm(b.t).includes(t) - norm(a.t).includes(t)));
-    root.innerHTML = `<h2>${res.length} résultat${res.length > 1 ? 's' : ''}</h2>` + (res.length ? `<div class="list">${res.map(x => card(x, true)).join('')}</div>` : `<p class="empty">Rien trouvé pour « ${q.value.replace(/</g, '&lt;')} ». Essayez un autre mot.</p>`); return; }
+    const secs = GROUPS.map(([g, items], i) => [g, items, i]).filter(([g]) => words.every(w => norm(g).includes(w)));
+    root.innerHTML = (secs.length ? `<h2>Section${secs.length > 1 ? 's' : ''} <small>${secs.length}</small></h2><div class="cats">` + secs.map(([g, items, i]) => catCard('#c' + i, g.split(' :')[0], items.length, items.filter(([id]) => vus.includes(id)).length, items.map(it => it[0]))).join('') + `</div>` : '') +
+      `<h2>${res.length} résultat${res.length > 1 ? 's' : ''}</h2>` + (res.length ? `<div class="list">${res.map(x => card(x, true)).join('')}</div>` : `<p class="empty">Rien trouvé pour « ${q.value.replace(/</g, '&lt;')} ». Essayez un autre mot.</p>`); return; }
   const h = location.hash;
   if (h === '#favoris') { const fv = favs.map(id => BY[id]).filter(Boolean); root.innerHTML = back() + `<h2>★ Favoris <small>${fv.length}</small></h2>` + (fv.length ? `<div class="list">${fv.map(x => card(x, true)).join('')}</div>` : `<p class="empty">Aucun favori pour l'instant.</p>`); }
   else if (h === '#jamais-vu') { const nv = ITEMS.filter(x => !vus.includes(x.id)); root.innerHTML = back() + `<h2>✨ Jamais vu <small>${nv.length} sur ${ITEMS.length}</small></h2>` + (nv.length ? `<p class="hint">Les expériences que vous n'avez pas encore ouvertes sur cet appareil.</p><div class="list">${nv.map(x => card(x, true)).join('')}</div>` : `<p class="empty">Vous avez tout ouvert. Bravo !</p>`); }
@@ -1208,6 +1210,7 @@ function view() {
   else root.innerHTML = home();
 }
 root.addEventListener('click', e => {
+  if (q.value && e.target.closest('a.cat')) { q.value = ''; qx.hidden = true; }
   const sh = e.target.closest('[data-share]'); if (sh) { e.preventDefault(); copyLink(new URL(sh.dataset.share + '/', location.href.split('#')[0]).href); return; }
   const st = e.target.closest('[data-fav]'); if (st) { e.preventDefault(); const id = st.dataset.fav; favs = favs.includes(id) ? favs.filter(x => x !== id) : [id, ...favs]; save('sciences-favoris', favs);
     document.querySelectorAll(`[data-fav="${id}"]`).forEach(b => { const on = favs.includes(id); b.classList.toggle('on', on); b.textContent = on ? '★' : '☆'; }); if (!q.value && !location.hash) { const y = scrollY; view(); scrollTo(0, y); } return; }
