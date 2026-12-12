@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Les taches d'encre de Rorschach</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+<style>
+.paper{background:#efe6d4}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.chips span{color:var(--mute);font-size:14px;width:100%}
+.chips button{flex:0 1 auto;min-height:40px;font-size:14px;padding:0 10px}
+.chips button b{color:var(--brass);margin-left:4px}
+.chips button.on b{color:#7a4a00}
+#lst{margin:6px 0 12px;padding-left:20px}
+#lst li{margin:4px 0}
+#lst code{color:var(--brass)}
+#lab{flex:1 1 auto;text-align:center;align-self:center;font:700 18px Spectral,serif}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Les taches d'encre de Rorschach</h1>
+  <p class="sub">Une goutte d'encre, une feuille pliée : regardez la tache se former, puis dites ce que vous y voyez. Parcourez les 20 taches ou fabriquez-en de nouvelles.</p>
+<div class="board"><div class="fig" style="--ar:1.4"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button class="ghost" id="prev" aria-label="Tache précédente">◀</button><b id="lab"></b><button class="ghost" id="next" aria-label="Tache suivante">▶</button></div>
+  <div class="ctl"><button id="gen">Nouvelle tache au hasard</button><button class="ghost" id="replay">Rejouer le pliage</button></div>
+  <div class="ctl"><label class="row">Complexité <input type="range" id="cx" min="4" max="30" step="1" value="14"><b id="cxv"></b></label>
+  <label class="row">Trous blancs <input type="range" id="ho" min="0" max="6" step="1" value="2"><b id="hov"></b></label>
+  <label class="row">Encre <select id="mo"><option value="0">Noire</option><option value="1">Noire et rouge</option><option value="2">Couleurs pastel</option></select></label></div>
+
+  <h2>Qu'y voyez-vous ?</h2>
+  <div class="ctl"><input type="text" id="rep" placeholder="Ex. : une chauve-souris, deux danseuses…" maxlength="80"></div>
+  <div class="chips" id="loc"><span>Où le voyez-vous ?</span><button class="ghost" data-c="G">Toute la tache<b>G</b></button><button class="ghost" data-c="D">Une grande partie<b>D</b></button><button class="ghost" data-c="Dd">Un petit détail<b>Dd</b></button><button class="ghost" data-c="Dbl">Dans le blanc<b>Dbl</b></button></div>
+  <div class="chips" id="det"><span>Qu'est-ce qui vous l'a fait voir ?</span><button class="ghost" data-c="F">La forme<b>F</b></button><button class="ghost" data-c="K">Un mouvement<b>K</b></button><button class="ghost" data-c="C">La couleur<b>C</b></button><button class="ghost" data-c="E">Les nuances de gris<b>E</b></button></div>
+  <div class="chips" id="con"><span>C'est plutôt…</span><button class="ghost" data-c="H">Un humain<b>H</b></button><button class="ghost" data-c="A">Un animal<b>A</b></button><button class="ghost" data-c="Obj">Un objet<b>Obj</b></button><button class="ghost" data-c="Nat">Nature, paysage<b>Nat</b></button><button class="ghost" data-c="Anat">Anatomie<b>Anat</b></button></div>
+  <div class="ctl"><button id="add">Noter ma réponse</button><button class="ghost" id="clr">Effacer</button></div>
+  <div class="note" id="msg">Écrivez ce que vous voyez, puis choisissez où, pourquoi et quoi : vous obtiendrez la <em>cotation</em> de votre réponse.</div>
+  <ol id="lst"></ol>
+  <div class="stats"><div class="st"><b id="sN">0</b><span>réponses</span></div><div class="st"><b id="sG">–</b><span>vues d'ensemble (G)</span></div><div class="st"><b id="sF">–</b><span>réponses par la forme (F)</span></div><div class="st"><b id="sA">–</b><span>animaux (A)</span></div></div>
+
+  <h2>Comment fonctionne le test</h2>
+  <p>Le psychiatre suisse Hermann Rorschach publie en 1921 son « Psychodiagnostic » : dix planches de taches symétriques, cinq noires et grises, deux noires et rouges, trois en couleurs. On les présente une à une dans un ordre fixe, avec une seule consigne : « Qu'est-ce que cela pourrait être ? ». Le psychologue note tout, mot pour mot, puis repasse les planches pour demander où la personne a vu chaque chose et ce qui l'y a fait penser.</p>
+  <p>Le contenu de la réponse compte moins qu'on ne le croit. Chaque réponse est <em>cotée</em> sur trois axes, exactement ceux que vous avez cochés plus haut : la <b>localisation</b> (la tache entière G, une grande partie D, un petit détail Dd, le blanc Dbl), le <b>déterminant</b> (la forme F, le mouvement K, la couleur C, l'estompage E) et le <b>contenu</b> (humain H, animal A, objet, anatomie…). On note aussi si la forme vue colle bien à la tache, et si c'est une réponse « banale », donnée par beaucoup de gens (la chauve-souris ou le papillon de la planche V). Ce sont les proportions sur l'ensemble du protocole qui s'interprètent, jamais une réponse isolée.</p>
+  <h2>À quoi ça sert</h2>
+  <p>C'est un test dit <em>projectif</em> : face à une image floue, chacun « projette » sa façon d'organiser le monde. Beaucoup de G et de K évoqueraient un esprit qui synthétise et imagine, beaucoup de petits détails un esprit minutieux, beaucoup de couleur une réactivité émotionnelle, des formes qui ne collent pas du tout à la tache un trouble de la perception de la réalité. Il est encore utilisé, surtout en France et en Amérique latine, en psychologie clinique et en expertise judiciaire, généralement avec la cotation d'Exner (1974) ou sa version récente R-PAS (2011).</p>
+  <p>Sa valeur scientifique est très discutée. Les indices qui repèrent les troubles de la pensée, comme ceux de la schizophrénie, sont plutôt solides ; le reste, notamment le diagnostic de la personnalité ou de la dépression, résiste mal aux études. Le test repose aussi sur un vrai phénomène, la <em>paréidolie</em> : le cerveau cherche des visages et des corps partout, et la symétrie l'y pousse encore plus. Les taches de cette page sont générées par ordinateur : ce n'est pas un diagnostic, juste une façon de voir comment le test est construit.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H; const ctx = fit(cv, (w, h) => { W = w; H = h; dirty = true; });
+const GW = 420, GH = 300, HW = GW / 2, N = HW * GH;
+const off = document.createElement('canvas'); off.width = GW; off.height = GH;
+const oc = off.getContext('2d'), img = oc.createImageData(GW, GH);
+const F = new Float32Array(N), K = new Uint8Array(N), T = new Float32Array(N);
+const PAPER = [239, 230, 212];
+const INK = [[[24, 20, 22]], [[24, 20, 22], [178, 28, 34]], [[226, 118, 142], [236, 146, 62], [112, 166, 104], [98, 142, 206], [190, 112, 180]]];
+// 20 exemples : [graine, complexité, trous, encre] — comme les vraies planches, surtout du noir, un peu de rouge, de la couleur à la fin
+const EX = [[11,12,2,0],[27,16,3,0],[5,10,1,1],[42,18,2,1],[73,14,3,0],[8,8,1,0],[91,20,4,0],[64,12,2,0],[33,24,2,2],[17,16,3,2],
+            [120,10,2,0],[256,15,4,0],[301,13,1,1],[77,22,2,0],[149,9,3,0],[505,18,1,1],[612,26,3,2],[88,14,5,0],[903,20,2,2],[440,17,2,0]];
+let idx = 0, seed = 11, t = 0, dirty = true;
+
+function rng(s) { return () => { s = s + 0x6D2B79F5 | 0; let q = Math.imul(s ^ s >>> 15, 1 | s); q = q + Math.imul(q ^ q >>> 7, 61 | q) ^ q; return ((q ^ q >>> 14) >>> 0) / 4294967296; }; }
+function noise(r, G) { const g = new Float32Array((G + 1) * (G + 1)).map(() => r());
+  return (u, v) => { u *= G; v *= G; const i = Math.min(G - 1, u | 0), j = Math.min(G - 1, v | 0), fx = u - i, fy = v - j, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy), a = g[j * (G + 1) + i], b = g[j * (G + 1) + i + 1], c = g[(j + 1) * (G + 1) + i], d = g[(j + 1) * (G + 1) + i + 1];
+    return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy; }; }
+
+function build() {
+  const r = rng(seed * 7919 + 13), cx = +$('cx').value, ho = +$('ho').value, mo = +$('mo').value, nc = INK[mo].length;
+  const B = [], ns = 2 + (r() * 3 | 0);
+  const col = p => mo === 0 ? 0 : mo === 1 ? (r() < .7 ? p : 1 - p) : (r() < .7 ? p : r() * nc | 0);
+  for (let i = 0; i < ns; i++) B.push({x: r() * .12, y: -.65 + 1.3 * (i + r()) / ns, a: .22 + .25 * r(), b: .12 + .16 * r(), th: r() * Math.PI, w: 1, c: mo === 2 ? r() * nc | 0 : 0});
+  if (mo === 1) B[r() * B.length | 0].c = 1;
+  for (let i = 0; i < cx; i++) { const p = B[r() * B.length | 0], s = .5 + .5 * r();
+    B.push({x: Math.min(1.15, Math.max(0, p.x + (r() - .25) * .55)), y: Math.max(-.85, Math.min(.85, p.y + (r() - .5) * .6)), a: (.07 + .2 * r()) * s + .03, b: (.04 + .12 * r()) * s + .02, th: r() * Math.PI, w: .8 + .4 * r(), c: col(p.c)}); }
+  const ps = B.length;
+  for (let i = 0; i < 4 + cx / 3; i++) { const p = B[r() * ps | 0], d = .15 + .35 * r(), an = r() * 6.28; const e = .012 + .03 * r();
+    B.push({x: Math.min(1.25, Math.abs(p.x + Math.cos(an) * d)), y: Math.max(-.92, Math.min(.92, p.y + Math.sin(an) * d)), a: e, b: e * (.6 + .4 * r()), th: r() * 3, w: 1.4, c: p.c}); }
+  for (let i = 0; i < ho; i++) { const p = B[r() * ps | 0], e = .04 + .08 * r();
+    B.push({x: i === 0 ? 0 : p.x + (r() - .5) * .1, y: p.y + (r() - .5) * .15, a: e * 1.4, b: e, th: r() * 3, w: -1.6, c: 0}); }
+  for (const b of B) { b.co = Math.cos(b.th); b.si = Math.sin(b.th); }
+  const n1 = noise(r, 6), n2 = noise(r, 6), n3 = noise(r, 22), n4 = noise(r, 60);
+  for (let py = 0; py < GH; py++) for (let px = 0; px < HW; px++) {
+    const u = (px + .5) / HW, v = (py + .5) / GH;
+    let x = u * 1.4 + .09 * (n1(u, v) - .5), y = v * 2 - 1 + .09 * (n2(u, v) - .5);
+    let f = 0, best = 0, bc = 0;
+    for (const b of B) { const dx = x - b.x, dy = y - b.y, p = (dx * b.co + dy * b.si) / b.a, q = (-dx * b.si + dy * b.co) / b.b, e = p * p + q * q;
+      if (e > 9) continue; const c = b.w * Math.exp(-e); f += c; if (c > best) { best = c; bc = b.c; } }
+    f += .22 * (n3(u, v) - .5);
+    f -= Math.max(0, u * 1.4 - 1.2) * 6 + Math.max(0, Math.abs(v * 2 - 1) - .78) * 7;
+    const k = py * HW + px; F[k] = f; K[k] = bc; T[k] = n4(u, v);
+  }
+  t = 0; dirty = true;
+}
+
+function paint(spread) {
+  const th = .42, thr = th + (1 - spread) * 1.1, pal = INK[+$('mo').value], d = img.data;
+  for (let py = 0; py < GH; py++) for (let px = 0; px < HW; px++) {
+    const k = py * HW + px, f = F[k]; let a = 0;
+    if (f > thr - .03) { a = Math.min(1, (f - thr + .03) / .06) * (.55 + .4 * Math.min(1, (f - th) / .7) + .14 * (T[k] - .5)); }
+    const ink = pal[K[k]] || pal[0];
+    for (const X of [HW - 1 - px, HW + px]) { const o = (py * GW + X) * 4;
+      d[o] = PAPER[0] + (ink[0] - PAPER[0]) * a; d[o + 1] = PAPER[1] + (ink[1] - PAPER[1]) * a; d[o + 2] = PAPER[2] + (ink[2] - PAPER[2]) * a; d[o + 3] = 255; }
+  }
+  oc.putImageData(img, 0, 0);
+}
+
+const ease = s => s < 0 ? 0 : s > 1 ? 1 : s * s * (3 - 2 * s);
+loop(dt => { if (!W) return;
+  const run = t < 2.2; if (!run && !dirty) return; t += dt; dirty = false;
+  const sp = ease(t / 1.2), fold = ease((t - 1.3) / .8);
+  if (t < 1.3 + dt || sp < 1) paint(sp);
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H);
+  const m = 10, s = Math.min((W - 2 * m) / 1.4, H - 2 * m), dw = s * 1.4, dh = s, ox = (W - dw) / 2, oy = (H - dh) / 2;
+  ctx.fillStyle = 'rgb(' + PAPER + ')'; ctx.fillRect(ox, oy, dw, dh);
+  ctx.imageSmoothingEnabled = true;
+  ctx.drawImage(off, 0, 0, HW, GH, ox, oy, dw / 2, dh);
+  if (fold > 0) { const fw = dw / 2 * fold;
+    ctx.drawImage(off, HW, 0, HW, GH, ox + dw / 2, oy, fw, dh);
+    if (fold < 1) { ctx.fillStyle = 'rgba(0,0,0,' + .25 * (1 - fold) + ')'; ctx.fillRect(ox + dw / 2 + fw, oy, dw / 2 - fw, dh); } }
+  else { ctx.fillStyle = 'rgba(0,0,0,.08)'; ctx.fillRect(ox + dw / 2, oy, dw / 2, dh); }
+  ctx.strokeStyle = 'rgba(80,60,40,.18)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(ox + dw / 2, oy); ctx.lineTo(ox + dw / 2, oy + dh); ctx.stroke();
+  if (t < 1.3) { ctx.fillStyle = '#5a4630'; ctx.font = '600 13px Inter,sans-serif'; ctx.textAlign = 'right'; ctx.fillText(t < .05 ? '' : 'l\'encre s\'étale…', ox + dw - 10, oy + dh - 10); }
+  else if (fold < 1) { ctx.fillStyle = '#5a4630'; ctx.font = '600 13px Inter,sans-serif'; ctx.textAlign = 'right'; ctx.fillText('on déplie la feuille', ox + dw - 10, oy + dh - 10); }
+});
+
+function lbl() { $('cxv').textContent = $('cx').value; $('hov').textContent = $('ho').value; }
+function show(i) { idx = (i + 20) % 20; const [s, c, h, m] = EX[idx]; seed = s; $('cx').value = c; $('ho').value = h; $('mo').value = m;
+  $('lab').textContent = 'Tache ' + (idx + 1) + ' / 20'; lbl(); build(); }
+$('prev').onclick = () => show(idx - 1); $('next').onclick = () => show(idx + 1);
+$('gen').onclick = () => { seed = 1000 + R.int(900000); $('cx').value = 6 + R.int(22); $('ho').value = R.int(6); $('mo').value = R.rand() < .6 ? 0 : R.rand() < .5 ? 1 : 2;
+  idx = -1; $('lab').textContent = 'Tache n° ' + seed; lbl(); build(); };
+$('replay').onclick = () => { t = 0; };
+for (const id of ['cx', 'ho', 'mo']) $(id).oninput = () => { lbl(); if (idx >= 0) $('lab').textContent = 'Tache ' + (idx + 1) + ' modifiée'; build(); };
+
+// Cotation des réponses
+const NAME = {G: 'toute la tache', D: 'une grande partie', Dd: 'un petit détail', Dbl: 'le blanc', F: 'la forme', K: 'un mouvement', C: 'la couleur', E: 'les nuances de gris', H: 'humain', A: 'animal', Obj: 'objet', Nat: 'nature', Anat: 'anatomie'};
+const sel = {loc: null, det: null, con: null}, R0 = [];
+for (const g of ['loc', 'det', 'con']) $(g).onclick = e => { const b = e.target.closest('button'); if (!b) return;
+  sel[g] = sel[g] === b.dataset.c ? null : b.dataset.c; $(g).querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.c === sel[g])); };
+const esc = s => s.replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
+function stats() { const n = R0.length, p = f => n ? fr(100 * R0.filter(f).length / n, 0) + ' %' : '–';
+  $('sN').textContent = n; $('sG').textContent = p(r => r.loc === 'G'); $('sF').textContent = p(r => r.det === 'F'); $('sA').textContent = p(r => r.con === 'A');
+  $('lst').innerHTML = R0.map(r => `<li>${esc(r.tache)} — « ${esc(r.txt)} » → <code>${r.loc} ${r.det} ${r.con}</code></li>`).join(''); }
+$('add').onclick = () => { const txt = $('rep').value.trim();
+  if (!txt) { $('msg').innerHTML = 'Écrivez d\'abord ce que vous voyez dans la tache.'; return; }
+  if (!sel.loc || !sel.det || !sel.con) { $('msg').innerHTML = 'Choisissez encore <em>où</em>, <em>pourquoi</em> et <em>quoi</em> (une case par ligne).'; return; }
+  R0.push({txt, ...sel, tache: $('lab').textContent});
+  const why = {G: 'vous avez pris la tache comme un tout, ce que le psychologue lit comme un goût pour la synthèse', D: 'vous avez découpé une partie évidente de la tache, la façon la plus courante de répondre', Dd: 'vous vous êtes arrêté sur un petit détail, plutôt rare : signe de minutie, ou de prudence', Dbl: 'vous avez vu une forme dans le vide, une inversion figure-fond assez rare'}[sel.loc];
+  const why2 = {F: 'la forme seule guide la réponse, l\'attitude la plus contrôlée', K: 'vous y avez vu du mouvement, que Rorschach reliait à l\'imagination et à la vie intérieure', C: 'la couleur a compté, ce qui est lu comme une réaction aux émotions', E: 'les nuances de gris ont compté, lues comme une sensibilité à l\'ambiance ou à l\'angoisse'}[sel.det];
+  $('msg').innerHTML = `Cotation : <em>${sel.loc} ${sel.det} ${sel.con}</em>. ${why[0].toUpperCase() + why.slice(1)} ; ${why2}. Une seule réponse ne veut rien dire : seules les proportions sur des dizaines de réponses s\'interprètent.`;
+  $('rep').value = ''; for (const g of ['loc', 'det', 'con']) { sel[g] = null; $(g).querySelectorAll('button').forEach(x => x.classList.remove('on')); } stats(); };
+$('clr').onclick = () => { R0.length = 0; stats(); $('msg').innerHTML = 'Réponses effacées.'; };
+show(0);
+}
+</script>
+</body>
+</html>
