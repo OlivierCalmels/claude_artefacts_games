@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>L'oloïde</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>L'oloïde</h1>
+  <p class="sub">Deux cercles identiques, perpendiculaires, chacun passant par le centre de l'autre. On les enveloppe d'une peau tendue : c'est l'oloïde. Faites-le tourner du doigt.</p>
+<div class="board"><div class="fig" style="--ar:1.2"><canvas id="cv"></canvas></div></div>
+  <div class="ctl"><button id="build">Construire</button><button class="ghost" id="paint">Le faire rouler</button><button class="ghost on" id="surf">Surface</button><button class="ghost on" id="circ">Les deux cercles</button></div>
+  <div class="note" id="msg"></div>
+  <div class="stats"><div class="st"><b>4π ≈ 12,57</b><span>aire (rayon des cercles = 1) : celle d'une sphère de rayon 1</span></div><div class="st"><b>≈ 3,05</b><span>volume</span></div><div class="st"><b>100 %</b><span>de la surface touche le sol en roulant</span></div></div>
+  <h2>Une forme qui roule partout</h2>
+  <p>L'oloïde est l'<em>enveloppe convexe</em> de deux cercles de rayon 1, placés dans deux plans perpendiculaires, le centre de chacun posé sur l'autre. Sa surface est entièrement faite de segments droits qui relient un point d'un cercle à un point de l'autre : c'est une surface <em>développable</em>, qu'on peut fabriquer en roulant une seule feuille de papier sans la froisser. Posé sur une table, il touche le sol le long d'un de ces segments. En roulant, ce segment de contact balaie toute la surface : aucune autre forme connue ne fait ça. Le bouton « Le faire rouler » peint, segment par segment, la surface qui a touché le sol.</p>
+  <p>Il a été découvert en 1929 par le sculpteur et inventeur suisse Paul Schatz, en étudiant le « cube retournable ». Son roulement est étrange : il avance en serpentant, en se dandinant, sans jamais tomber. Agité dans l'eau, il brasse très doucement des volumes énormes avec peu d'énergie : on en trouve dans des stations d'épuration et des bassins pour oxygéner l'eau. Son aire vaut exactement 4π, comme une sphère de même rayon, et son volume environ 3,05.</p>
+</div>
+<script>
+{
+const cv = $('cv'); let W, H; const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const N = 40, T = 2 * Math.PI / 3;
+const P1 = t => [Math.sin(t), -Math.cos(t) - .5, 0];
+const P2 = (t, s) => { const c = Math.cos(t); return [0, .5 - c / (1 + c), s * Math.sqrt(Math.max(0, 1 + 2 * c)) / (1 + c)]; };
+const Sm = p => [p[2], -p[1], p[0]];
+const RUL = [];
+for (const M of [0, 1]) for (const s of [1, -1]) { const L = []; for (let i = 0; i <= N; i++) { const t = -T + 2 * T * i / N; let a = P1(t), b = P2(t, s); if (M) { a = Sm(a); b = Sm(b); } L.push([a, b]); } RUL.push(L); }
+const Q = []; RUL.forEach((L, f) => { for (let i = 0; i < N; i++) Q.push({f, g: f * N + i, v: [L[i][0], L[i][1], L[i + 1][1], L[i + 1][0]]}); });
+const NQ = Q.length;
+let yaw = .7, pitch = .45, drag = null, auto = true, mode = 'show', ph = 0, surf = true, circ = true, painted = 0;
+const rot = p => { const [x, y, z] = p, c = Math.cos(yaw), s = Math.sin(yaw), x1 = c * x + s * y, y1 = -s * x + c * y, cp = Math.cos(pitch), sp = Math.sin(pitch); return [x1, cp * y1 - sp * z, sp * y1 + cp * z]; };
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const LT = (() => { const l = [-.45, .7, .55], n = Math.hypot(...l); return l.map(v => v / n); })();
+loop(dt => { if (!W) return;
+  if (auto && !drag) yaw += dt * .35;
+  if (mode === 'build') { ph += dt * .45; if (ph >= 1.15) { mode = 'show'; ph = 1; } }
+  if (mode === 'paint') { painted = Math.min(NQ, painted + dt * NQ / 9); if (painted >= NQ) mode = 'show'; }
+  const sc = Math.min(W, H) * .3, cx = W / 2, cy = H / 2;
+  const pr = p => { const d = 4 / (4 - p[1]); return [cx + p[0] * sc * d, cy - p[2] * sc * d, p[1]]; };
+  ctx.fillStyle = '#0d0b09'; ctx.fillRect(0, 0, W, H);
+  const showSurf = surf && !(mode === 'build' && ph < 1), nR = mode === 'build' ? Math.floor(Math.min(1, ph) * NQ) : NQ;
+  if (showSurf) {
+    const L = Q.map(q => { const r = q.v.map(rot); let n = cross(sub(r[2], r[0]), sub(r[3], r[1])); const c = [0, 1, 2].map(k => (r[0][k] + r[1][k] + r[2][k] + r[3][k]) / 4);
+      if (n[0] * c[0] + n[1] * c[1] + n[2] * c[2] < 0) n = n.map(v => -v); const m = Math.hypot(...n) || 1; n = n.map(v => v / m);
+      return {q, r, z: c[1], d: Math.max(0, n[0] * LT[0] + n[1] * LT[1] + n[2] * LT[2]), facing: n[1] < 0}; });
+    L.sort((a, b) => a.z - b.z);
+    for (const o of L) { const k = .25 + .75 * o.d, p = o.q.g < painted;
+      const col = p ? [224 * k + 20, 179 * k + 15, 84 * k + 10] : [70 * k + 15, 130 * k + 20, 170 * k + 25];
+      ctx.fillStyle = ctx.strokeStyle = `rgb(${col.map(Math.round)})`; ctx.lineWidth = .8; ctx.beginPath();
+      o.r.forEach((p3, i) => { const [x, y] = pr(p3); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+    if (mode === 'paint') { const gi = Math.min(NQ - 1, Math.floor(painted)), q = Q[gi]; const a = pr(rot(q.v[0])), b = pr(rot(q.v[1]));
+      ctx.strokeStyle = '#ff6b57'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); } }
+  else { ctx.lineWidth = 1; for (let g = 0; g < nR; g++) { const q = Q[g], a = pr(rot(q.v[0])), b = pr(rot(q.v[1]));
+      ctx.strokeStyle = `hsla(${200 + q.f * 25},70%,65%,.55)`; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); } }
+  if (circ || (mode === 'build')) { const C = [[0, -.5, 0, 'xy', '#ff6b57'], [0, .5, 0, 'yz', '#e0b354']];
+    for (const [ox, oy, oz, pl, col] of C) { ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.beginPath();
+      for (let i = 0; i <= 96; i++) { const a = i / 96 * Math.PI * 2, p = pl === 'xy' ? [ox + Math.cos(a), oy + Math.sin(a), oz] : [ox, oy + Math.cos(a), oz + Math.sin(a)], [x, y] = pr(rot(p)); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+      ctx.stroke(); const [x, y] = pr(rot([ox, oy, oz])); ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, 4, 0, 7); ctx.fill(); } }
+  $('msg').innerHTML = mode === 'build' ? (ph < 1 ? 'Deux cercles perpendiculaires, chacun passe par le centre de l\'autre. On tend des <em>segments droits</em> de l\'un à l\'autre…' : '…et la peau tendue sur ces segments forme l\'oloïde.')
+    : mode === 'paint' ? `Le segment rouge touche le sol. Surface déjà posée sur le sol : <em>${fr(100 * painted / NQ, 0)} %</em>`
+    : 'Glissez le doigt pour tourner l\'oloïde. Les points dorés et rouges sont les centres des cercles : chacun est posé sur l\'autre cercle.'; });
+cv.onpointerdown = e => { drag = ptr(cv, e); auto = false; cv.setPointerCapture(e.pointerId); };
+cv.onpointermove = e => { if (!drag) return; const p = ptr(cv, e); yaw += (p[0] - drag[0]) * .01; pitch = Math.max(-1.5, Math.min(1.5, pitch + (p[1] - drag[1]) * .01)); drag = p; };
+cv.onpointerup = cv.onpointercancel = () => { drag = null; };
+$('build').onclick = () => { mode = 'build'; ph = 0; painted = 0; auto = true; };
+$('paint').onclick = () => { mode = 'paint'; painted = 0; surf = true; $('surf').classList.add('on'); auto = true; };
+$('surf').onclick = () => { surf = !surf; $('surf').classList.toggle('on', surf); };
+$('circ').onclick = () => { circ = !circ; $('circ').classList.toggle('on', circ); };
+}
+</script>
+</body>
+</html>
