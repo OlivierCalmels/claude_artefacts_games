@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rose de Maurer</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+<style>
+.board{position:relative}
+.board.full{position:fixed;inset:0;z-index:300;border-radius:0;padding:0;border:0;background:#000;box-shadow:none}
+.board.full .fig{aspect-ratio:auto;height:100%;max-height:none}
+.ov{display:none;position:absolute;top:max(10px,env(safe-area-inset-top));right:10px;gap:6px;z-index:5}
+.board.full .ov{display:flex}
+.ov button{flex:none;min-height:40px;font-size:14px;background:#0009;opacity:.8}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Rose de Maurer</h1>
+  <p class="sub">Une rosace mathématique, et une ligne brisée qui relie ses points à pas réguliers. En faisant varier ce pas, la dentelle se transforme sans fin. Touchez pour sauter ailleurs.</p>
+<div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div><div class="ov"><button class="ghost" id="shot2">Envoyer l'image</button><button class="ghost" id="fsx">✕ Quitter</button></div></div>
+  <div class="ctl"><button id="fs">Plein écran</button><button class="ghost" id="shot">Envoyer l'image</button><button class="ghost" id="pause">Pause</button><button class="ghost" id="new">Nouvelle variation</button></div>
+  <div class="ctl"><label class="row">Pétales n <input type="range" id="n" min="1" max="12" step="1" value="6"><b id="nv"></b></label>
+  <label class="row">Vitesse <input type="range" id="sp" min="0" max="8" step="0.05" value="1.5"></label></div>
+  <div class="note" id="msg"></div>
+  <h2>Comment c'est fait</h2>
+  <p>La courbe dorée est une <em>rose polaire</em> : à chaque angle θ, on se place à la distance r = sin(n·θ) du centre. Pour n impair on obtient n pétales, pour n pair 2n. On choisit ensuite un pas d : on prend les points de la rose aux angles 0, d, 2d, 3d… jusqu'à 360 pas, et on les relie dans l'ordre. Ce sont ces 360 segments qui forment la dentelle.</p>
+  <p>Cette construction a été décrite par Peter Maurer en 1987 dans un article intitulé « Une rose est une rose… ». Pour certains pas, comme 29°, 71° ou 120°, les segments retombent sur des figures très ordonnées ; entre les deux, tout se brouille. Ici, le pas d avance lentement, et l'on passe d'un ordre à l'autre en direct.</p>
+</div>
+<script>
+{
+const NAME = 'rose-maurer'; const cv = $('cv'); let W, H, paused = false;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+let d = 29 + R.rand() * 60, hue = R.rand() * 360;
+loop(dt => { if (!W) return; const n = +$('n').value; $('nv').textContent = n;
+  if (!paused) { d = (d + +$('sp').value * dt) % 360; hue = (hue + 8 * dt) % 360; }
+  ctx.fillStyle = '#07060b'; ctx.fillRect(0, 0, W, H);
+  const R0 = Math.min(W, H) * .46, cx = W / 2, cy = H / 2, s = Math.min(W, H) / 500, rad = Math.PI / 180;
+  ctx.globalCompositeOperation = 'lighter'; ctx.lineWidth = Math.max(.6, .8 * s);
+  const pt = k => { const th = k * d * rad, r = Math.sin(n * th) * R0; return [cx + r * Math.cos(th), cy + r * Math.sin(th)]; };
+  for (let c = 0; c < 12; c++) { ctx.strokeStyle = `hsla(${hue + c * 22},80%,62%,.55)`; ctx.beginPath(); let p = pt(c * 30); ctx.moveTo(p[0], p[1]);
+    for (let k = c * 30 + 1; k <= c * 30 + 30; k++) { p = pt(k); ctx.lineTo(p[0], p[1]); } ctx.stroke(); }
+  ctx.strokeStyle = `hsla(${hue + 180},90%,70%,.9)`; ctx.lineWidth = 2 * s; ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = 10 * s; ctx.beginPath();
+  for (let k = 0; k <= 1440; k++) { const th = k * Math.PI / 720, r = Math.sin(n * th) * R0; const x = cx + r * Math.cos(th), y = cy + r * Math.sin(th); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+  ctx.stroke(); ctx.shadowBlur = 0; ctx.globalCompositeOperation = 'source-over';
+  $('msg').innerHTML = `n = <em>${n}</em> pétales · pas d = <em>${fr(d, 2)}°</em>`; });
+cv.onclick = () => { d = R.rand() * 360; };
+$('new').onclick = () => { $('n').value = 2 + R.int(9); d = R.rand() * 360; hue = R.rand() * 360; };
+{ const board = document.querySelector('.board');
+  const toast = t => { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 1700); };
+  const full = on => { board.classList.toggle('full', on); document.body.style.overflow = on ? 'hidden' : ''; };
+  $('fs').onclick = async () => { full(true); try { if (board.requestFullscreen) await board.requestFullscreen(); } catch (e) {} };
+  $('fsx').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); full(false); };
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) full(false); });
+  const shot = () => cv.toBlob(async b => { const f = new File([b], NAME + '.png', {type: 'image/png'});
+    try { if (navigator.canShare && navigator.canShare({files: [f]})) { await navigator.share({files: [f], title: document.title}); return; } } catch (e) { if (e.name === 'AbortError') return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('Image enregistrée'); }, 'image/png');
+  $('shot').onclick = shot; $('shot2').onclick = shot;
+  $('pause').onclick = () => { paused = !paused; $('pause').textContent = paused ? 'Reprendre' : 'Pause'; $('pause').classList.toggle('on', paused); };
+}
+}
+</script>
+</body>
+</html>

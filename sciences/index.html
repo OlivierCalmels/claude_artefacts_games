@@ -567,6 +567,12 @@ const ICON = {
   lavoisier: `<circle cx='16' cy='28' r='7' fill='${I}'/><circle cx='30' cy='20' r='5' fill='${C}'/><circle cx='30' cy='36' r='5' fill='${C}'/><path d='M40 28h10' stroke='${G}' stroke-width='3'/><circle cx='60' cy='28' r='7' fill='${I}'/>`,
   myopie: `<circle cx='22' cy='28' r='12' fill='none' stroke='${C}' stroke-width='3'/><circle cx='50' cy='28' r='12' fill='none' stroke='${C}' stroke-width='3'/><path d='M34 28h4' stroke='${C}' stroke-width='3'/>`,
   rorschach: `<path d='M36 8C30 14 22 10 16 16C10 22 18 28 12 34C8 40 16 46 24 42C30 39 32 48 36 50C40 48 42 39 48 42C56 46 64 40 60 34C54 28 62 22 56 16C50 10 42 14 36 8Z' fill='${I}' opacity='.9'/><circle cx='27' cy='26' r='4' fill='#2a1f18'/><circle cx='45' cy='26' r='4' fill='#2a1f18'/><path d='M36 8L36 50' stroke='${C}' stroke-width='1.5' stroke-dasharray='2 3'/>`,
+  champFlux: `<path d='M6 40C18 30 26 44 38 32S58 22 66 28' stroke='${G}' stroke-width='2' fill='none'/><path d='M6 28C18 18 28 34 40 22S58 12 66 16' stroke='${C}' stroke-width='2' fill='none'/><path d='M6 50C20 42 30 54 44 44S60 36 66 40' stroke='${B}' stroke-width='2' fill='none'/>`,
+  attracteurClifford: `<ellipse cx='36' cy='28' rx='26' ry='10' stroke='${B}' fill='none' transform='rotate(25 36 28)'/><ellipse cx='36' cy='28' rx='26' ry='10' stroke='${G}' fill='none' transform='rotate(-35 36 28)'/><ellipse cx='36' cy='28' rx='20' ry='6' stroke='${C}' fill='none' transform='rotate(85 36 28)'/>`,
+  aurore: `<path d='M4 30C16 18 28 34 40 22S60 18 68 24L68 10C58 6 46 16 36 10S14 4 4 14Z' fill='${V}' opacity='.75'/><path d='M0 56L14 40L24 48L38 34L52 46L62 38L72 48L72 56Z' fill='#0d0b09' stroke='${I}' stroke-width='1'/>`,
+  constellations: `<path d='M10 40L26 18L44 30L62 12M26 18L36 46L44 30M36 46L60 44' stroke='${B}' stroke-width='1.2' fill='none' opacity='.8'/><g fill='${I}'><circle cx='10' cy='40' r='2.5'/><circle cx='26' cy='18' r='3'/><circle cx='44' cy='30' r='2.5'/><circle cx='62' cy='12' r='2'/><circle cx='36' cy='46' r='2.5'/><circle cx='60' cy='44' r='2'/></g>`,
+  kaleidoscope: `<g stroke='${G}' stroke-width='1.6' fill='none'><path d='M36 28L36 6M36 28L55 17M36 28L55 39M36 28L36 50M36 28L17 39M36 28L17 17'/></g><g fill='${C}'><circle cx='36' cy='12' r='3'/><circle cx='50' cy='20' r='3'/><circle cx='50' cy='36' r='3'/><circle cx='36' cy='44' r='3'/><circle cx='22' cy='36' r='3'/><circle cx='22' cy='20' r='3'/></g>`,
+  roseMaurer: `<g stroke='${C}' stroke-width='1.2' fill='none'><path d='M36 28L58 22L20 10L44 50L14 34L52 8L30 52L62 38L36 28'/></g><g stroke='${G}' stroke-width='1.6' fill='none'><ellipse cx='36' cy='16' rx='5' ry='12'/><ellipse cx='36' cy='40' rx='5' ry='12'/><ellipse cx='24' cy='28' rx='12' ry='5'/><ellipse cx='48' cy='28' rx='12' ry='5'/></g>`,
 };
 const GROUPS = [
   ['Chaleur et froid', [
@@ -926,6 +932,13 @@ const GROUPS = [
     ['horlogeInterne', 'Comptez 10 secondes dans votre tête', 'Notre horloge interne et ce qui la fait accélérer ou ralentir.']]],
   ['Tests psychologiques', [
     ['rorschach', 'Les taches d\'encre de Rorschach', '20 taches et un générateur : qu\'y voyez-vous, et comment le psychologue le lit.']]],
+  ['Art génératif', [
+    ['champFlux', 'Champ de flux', 'Des milliers de fils de couleur suivent un courant invisible.'],
+    ['attracteurClifford', 'Attracteur de Clifford', 'Deux lignes de calcul répétées un million de fois : un voile de soie.'],
+    ['aurore', 'Aurore boréale', 'Des rideaux de lumière qui ondulent au-dessus des montagnes.'],
+    ['constellations', 'Constellations', 'Des étoiles qui dérivent et se relient quand elles s\'approchent.'],
+    ['kaleidoscope', 'Kaléidoscope', 'Dessinez du doigt : votre trait se reflète 12 fois en lumière.'],
+    ['roseMaurer', 'Rose de Maurer', 'Une fleur mathématique relie ses propres points : une dentelle qui respire.']]],
   ['Codes et information', [
     ['cesar', 'Casser un message secret', 'Le code de César et l\'analyse des fréquences.'],
     ['hamming', 'Un message qui se répare', 'Le code de Hamming.'],
@@ -1154,6 +1167,7 @@ const KW = {
   'Jeux et énigmes mathématiques': 'maths jeu strategie algorithme graphe fractale chaos nombre partage nim',
   'Cerveau et décisions': 'cerveau mémoire attention décision choix biais cognitif temps de réaction',
   'Tests psychologiques': 'psychologie test psychologique projectif rorschach tache encre personnalite pareidolie psychologue planche',
+  'Art génératif': 'art generatif creatif animation beau joli fond ecran image plein ecran couleurs dessin lumiere',
   'Codes et information': 'code chiffrement cryptographie secret informatique bits'
 };
 const EMO = {'Jamais vu': '✨', 'Au hasard': '🎲'};

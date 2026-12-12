@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Champ de flux</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+<style>
+.board{position:relative}
+.board.full{position:fixed;inset:0;z-index:300;border-radius:0;padding:0;border:0;background:#000;box-shadow:none}
+.board.full .fig{aspect-ratio:auto;height:100%;max-height:none}
+.ov{display:none;position:absolute;top:max(10px,env(safe-area-inset-top));right:10px;gap:6px;z-index:5}
+.board.full .ov{display:flex}
+.ov button{flex:none;min-height:40px;font-size:14px;background:#0009;opacity:.8}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Champ de flux</h1>
+  <p class="sub">Des milliers de particules suivent un courant invisible et laissent une traînée. Posez le doigt : le courant tourbillonne autour.</p>
+<div class="board"><div class="fig" style="--ar:1.2"><canvas id="cv"></canvas></div><div class="ov"><button class="ghost" id="shot2">Envoyer l'image</button><button class="ghost" id="fsx">✕ Quitter</button></div></div>
+  <div class="ctl"><button id="fs">Plein écran</button><button class="ghost" id="shot">Envoyer l'image</button><button class="ghost" id="pause">Pause</button><button class="ghost" id="new">Nouvelle variation</button></div>
+  <div class="ctl"><button class="ghost pal on" data-p="0">Braise</button><button class="ghost pal" data-p="1">Lagune</button><button class="ghost pal" data-p="2">Laiton</button><button class="ghost pal" data-p="3">Nébuleuse</button></div>
+  <div class="ctl"><label class="row">Échelle du courant <input type="range" id="sc" min="0.6" max="5" step="0.05" value="2"></label>
+  <label class="row">Longueur des traînées <input type="range" id="tr" min="0" max="1" step="0.01" value="0.7"></label></div>
+  <h2>Comment c'est fait</h2>
+  <p>À chaque point de l'écran, une formule donne une direction : ici une somme de sinus, qui varie doucement dans l'espace et dans le temps. C'est un <em>champ de vecteurs</em>, comme une carte des vents. Chaque particule avance d'un petit pas dans la direction du point où elle se trouve, puis recommence. On ne dessine que ce petit trait, et on n'efface l'écran que très légèrement : les traits s'accumulent en longues traînées.</p>
+  <p>Cette technique, popularisée par l'artiste Tyler Hobbs et par le « bruit de Perlin » inventé en 1983 pour les effets spéciaux du film Tron, est l'une des bases de l'art génératif. Les mêmes équations servent aux physiciens pour visualiser les écoulements d'air ou d'eau.</p>
+</div>
+<script>
+{
+const NAME = 'champ-de-flux'; const cv = $('cv'); let W, H, paused = false;
+const ctx = fit(cv, (w, h) => { W = w; H = h; wipe(); });
+const PAL = [['#0b0f1a', ['#f6c453', '#f08a4b', '#e3416b', '#9b4dca']], ['#04110e', ['#8fd18a', '#3fb8a0', '#e8f0c0', '#4a8fc0']],
+             ['#120d09', ['#f3eadb', '#e0b354', '#bfae98', '#ff6b57']], ['#03040f', ['#6cc3e0', '#a78bfa', '#f0abfc', '#e0f2fe']]];
+let pal = 0, seed = R.rand() * 100, t = 0, P = [], touch = null;
+const spawn = () => ({x: R.rand() * W, y: R.rand() * H, c: R.int(4), l: 60 + R.int(240)});
+function wipe() { if (!W) return; ctx.globalAlpha = 1; ctx.fillStyle = PAL[pal][0]; ctx.fillRect(0, 0, W, H); P = Array.from({length: Math.round(W * H / 120)}, spawn); }
+loop(dt => { if (!W || paused) return; t += dt * .12;
+  const f = +$('sc').value, s = Math.min(W, H), v = Math.max(1, s / 300);
+  ctx.globalAlpha = .002 + Math.pow(1 - +$('tr').value, 2) * .25; ctx.fillStyle = PAL[pal][0]; ctx.fillRect(0, 0, W, H);
+  ctx.lineWidth = Math.max(1, s / 600); ctx.globalAlpha = .5;
+  for (let k = 0; k < 4; k++) { ctx.strokeStyle = PAL[pal][1][k]; ctx.beginPath();
+    for (const p of P) { if (p.c !== k) continue; const x = p.x / s, y = p.y / s;
+      let a = (Math.sin(x * f * 3 + seed + t) + Math.cos(y * f * 2.6 - seed * .7 - t * .8) + Math.sin((x - y) * f * 1.7 + seed * 1.3)) * Math.PI * .7;
+      if (touch) { const dx = p.x - touch[0], dy = p.y - touch[1], d = Math.hypot(dx, dy); if (d < s * .25) { const w = 1 - d / (s * .25); a = a * (1 - w) + (Math.atan2(dy, dx) + Math.PI / 2 + .3) * w; } }
+      ctx.moveTo(p.x, p.y); p.x += Math.cos(a) * v; p.y += Math.sin(a) * v; ctx.lineTo(p.x, p.y);
+      if (--p.l < 0 || p.x < 0 || p.y < 0 || p.x > W || p.y > H) Object.assign(p, spawn()); }
+    ctx.stroke(); }
+  ctx.globalAlpha = 1; });
+cv.onpointerdown = e => { touch = ptr(cv, e); cv.setPointerCapture(e.pointerId); };
+cv.onpointermove = e => { if (touch) touch = ptr(cv, e); };
+cv.onpointerup = cv.onpointercancel = () => { touch = null; };
+seg('.pal', b => { pal = +b.dataset.p; wipe(); });
+$('new').onclick = () => { seed = R.rand() * 100; $('sc').value = (.8 + R.rand() * 3.5).toFixed(2); pal = R.int(4);
+  document.querySelectorAll('.pal').forEach(b => b.classList.toggle('on', +b.dataset.p === pal)); wipe(); };
+$('sc').oninput = wipe;
+{ const board = document.querySelector('.board');
+  const toast = t => { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 1700); };
+  const full = on => { board.classList.toggle('full', on); document.body.style.overflow = on ? 'hidden' : ''; };
+  $('fs').onclick = async () => { full(true); try { if (board.requestFullscreen) await board.requestFullscreen(); } catch (e) {} };
+  $('fsx').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); full(false); };
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) full(false); });
+  const shot = () => cv.toBlob(async b => { const f = new File([b], NAME + '.png', {type: 'image/png'});
+    try { if (navigator.canShare && navigator.canShare({files: [f]})) { await navigator.share({files: [f], title: document.title}); return; } } catch (e) { if (e.name === 'AbortError') return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('Image enregistrée'); }, 'image/png');
+  $('shot').onclick = shot; $('shot2').onclick = shot;
+  $('pause').onclick = () => { paused = !paused; $('pause').textContent = paused ? 'Reprendre' : 'Pause'; $('pause').classList.toggle('on', paused); };
+}
+}
+</script>
+</body>
+</html>

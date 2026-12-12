@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aurore boréale</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+<style>
+.board{position:relative}
+.board.full{position:fixed;inset:0;z-index:300;border-radius:0;padding:0;border:0;background:#000;box-shadow:none}
+.board.full .fig{aspect-ratio:auto;height:100%;max-height:none}
+.ov{display:none;position:absolute;top:max(10px,env(safe-area-inset-top));right:10px;gap:6px;z-index:5}
+.board.full .ov{display:flex}
+.ov button{flex:none;min-height:40px;font-size:14px;background:#0009;opacity:.8}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Aurore boréale</h1>
+  <p class="sub">Des rideaux de lumière ondulent au-dessus des montagnes. Touchez le ciel : une vague parcourt l'aurore.</p>
+<div class="board"><div class="fig" style="--ar:1.4"><canvas id="cv"></canvas></div><div class="ov"><button class="ghost" id="shot2">Envoyer l'image</button><button class="ghost" id="fsx">✕ Quitter</button></div></div>
+  <div class="ctl"><button id="fs">Plein écran</button><button class="ghost" id="shot">Envoyer l'image</button><button class="ghost" id="pause">Pause</button><button class="ghost" id="new">Nouvelle variation</button></div>
+  <div class="ctl"><button class="ghost pal on" data-p="0">Vert polaire</button><button class="ghost pal" data-p="1">Rose et violet</button><button class="ghost pal" data-p="2">Tempête solaire</button></div>
+  <div class="ctl"><label class="row">Agitation <input type="range" id="ag" min="0.1" max="4" step="0.05" value="1"></label></div>
+  <h2>Comment c'est fait</h2>
+  <p>Chaque rideau est une courbe faite de plusieurs sinus de longueurs d'onde différentes, qui glissent à des vitesses différentes. Au-dessus de cette courbe, on dessine des centaines de fines colonnes verticales, brillantes en bas et qui s'effacent vers le haut, chacune avec sa propre intensité qui varie : c'est ce qui donne l'aspect de draperie. Les couleurs s'additionnent là où les rideaux se croisent, comme de vraies lumières.</p>
+  <p>Les couleurs ne sont pas choisies au hasard : dans une vraie aurore, le vert vient de l'oxygène vers 100 à 200 km d'altitude, le rouge de l'oxygène plus haut, le violet et le bleu de l'azote. Ces atomes sont excités par les particules du vent solaire guidées par le champ magnétique terrestre.</p>
+</div>
+<script>
+{
+const NAME = 'aurore'; const cv = $('cv'); let W, H, paused = false;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const PALS = [[['#3dff9a', '#2a7dff'], ['#6dffb0', '#c44dff'], ['#1fd1a8', '#ff4d6d']], [['#ff6bd6', '#6b4dff'], ['#c08bff', '#ff6b8b'], ['#ff9bd2', '#4d7dff']],
+              [['#ff4040', '#ffcc33'], ['#40ff90', '#ff3060'], ['#8a5bff', '#ff9a40']]];
+let pal = 0, t = 0, ly = [], stars = [], hills = [], bumps = [], spr = [];
+function sprites() { spr = PALS[pal].map(([a, b]) => { const c = document.createElement('canvas'); c.width = 1; c.height = 256; const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 256);
+  gr.addColorStop(0, b + '00'); gr.addColorStop(.45, b + '40'); gr.addColorStop(.82, a + 'dd'); gr.addColorStop(1, a + '00'); g.fillStyle = gr; g.fillRect(0, 0, 1, 256); return c; }); }
+function seed() { ly = Array.from({length: 6}, (_, i) => ({k1: .6 + R.rand() * 1.6, k2: 2 + R.rand() * 3, s1: .15 + R.rand() * .25, s2: .2 + R.rand() * .4, p1: R.rand() * 6, p2: R.rand() * 6, y: .36 + i * .045 + R.rand() * .05, len: .16 + R.rand() * .26, c: i % 3, r: 5 + R.rand() * 12}));
+  stars = Array.from({length: 220}, () => [R.rand(), R.rand() * .85, R.rand() * 1.2 + .3, R.rand() * 6]); hills = [R.rand() * 6, R.rand() * 6, R.rand() * 6]; }
+seed(); sprites();
+loop(dt => { if (!W) return; if (!paused) t += dt * +$('ag').value;
+  const sky = ctx.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#01020a'); sky.addColorStop(1, '#0b1832'); ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+  for (const [sx, sy, r, p] of stars) { ctx.globalAlpha = .35 + .35 * Math.sin(t * 2 + p * 9); ctx.fillStyle = '#fff'; ctx.fillRect(sx * W, sy * H, r, r); }
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'lighter';
+  bumps = bumps.filter(b => t - b.t < 5); const st = 2;
+  for (const l of ly) for (let x = 0; x < W; x += st) { const u = x / W;
+    let yb = l.y + .07 * Math.sin(u * l.k1 * 6.28 + t * l.s1 + l.p1) + .025 * Math.sin(u * l.k2 * 6.28 - t * l.s2 + l.p2);
+    for (const b of bumps) { const e = t - b.t, dx = u - b.x; yb -= .07 * Math.exp(-dx * dx / .01) * Math.exp(-e) * Math.sin(e * 5 - dx * 25); }
+    const len = l.len * (.65 + .35 * Math.sin(u * 7 + t * .5 + l.p2));
+    ctx.globalAlpha = .14 + .4 * Math.pow(.5 + .5 * Math.sin(u * l.r * 6.28 + t * 1.1 + l.p1 + 2 * Math.sin(u * 5 - t * .4)), 2) + .12 * Math.sin(u * 97 + l.p2 + t * .3);
+    ctx.drawImage(spr[l.c], x, H * (yb - len), st + 1, H * len); }
+  ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+  ctx.fillStyle = '#02040a'; ctx.beginPath(); ctx.moveTo(0, H);
+  for (let x = 0; x <= W; x += 4) { const u = x / W; ctx.lineTo(x, H * (.84 + .06 * Math.sin(u * 5 + hills[0]) + .035 * Math.sin(u * 13 + hills[1]) + .012 * Math.sin(u * 41 + hills[2]))); }
+  ctx.lineTo(W, H); ctx.fill(); });
+cv.onpointerdown = e => { const [x] = ptr(cv, e); bumps.push({x: x / W, t}); };
+seg('.pal', b => { pal = +b.dataset.p; sprites(); });
+$('new').onclick = () => { seed(); pal = R.int(3); sprites(); document.querySelectorAll('.pal').forEach(b => b.classList.toggle('on', +b.dataset.p === pal)); };
+{ const board = document.querySelector('.board');
+  const toast = t => { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 1700); };
+  const full = on => { board.classList.toggle('full', on); document.body.style.overflow = on ? 'hidden' : ''; };
+  $('fs').onclick = async () => { full(true); try { if (board.requestFullscreen) await board.requestFullscreen(); } catch (e) {} };
+  $('fsx').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); full(false); };
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) full(false); });
+  const shot = () => cv.toBlob(async b => { const f = new File([b], NAME + '.png', {type: 'image/png'});
+    try { if (navigator.canShare && navigator.canShare({files: [f]})) { await navigator.share({files: [f], title: document.title}); return; } } catch (e) { if (e.name === 'AbortError') return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('Image enregistrée'); }, 'image/png');
+  $('shot').onclick = shot; $('shot2').onclick = shot;
+  $('pause').onclick = () => { paused = !paused; $('pause').textContent = paused ? 'Reprendre' : 'Pause'; $('pause').classList.toggle('on', paused); };
+}
+}
+</script>
+</body>
+</html>

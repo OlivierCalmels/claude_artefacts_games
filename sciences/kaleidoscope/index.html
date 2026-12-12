@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kaléidoscope</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+<style>
+.board{position:relative}
+.board.full{position:fixed;inset:0;z-index:300;border-radius:0;padding:0;border:0;background:#000;box-shadow:none}
+.board.full .fig{aspect-ratio:auto;height:100%;max-height:none}
+.ov{display:none;position:absolute;top:max(10px,env(safe-area-inset-top));right:10px;gap:6px;z-index:5}
+.board.full .ov{display:flex}
+.ov button{flex:none;min-height:40px;font-size:14px;background:#0009;opacity:.8}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Kaléidoscope</h1>
+  <p class="sub">Dessinez avec le doigt : chaque trait est reproduit et reflété tout autour du centre. Ne touchez à rien : un pinceau invisible dessine tout seul.</p>
+<div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div><div class="ov"><button class="ghost" id="shot2">Envoyer l'image</button><button class="ghost" id="fsx">✕ Quitter</button></div></div>
+  <div class="ctl"><button id="fs">Plein écran</button><button class="ghost" id="shot">Envoyer l'image</button><button class="ghost" id="pause">Pause</button><button class="ghost" id="new">Nouvelle variation</button></div>
+  <div class="ctl"><button class="ghost sym" data-s="3">6</button><button class="ghost sym" data-s="4">8</button><button class="ghost sym on" data-s="6">12</button><button class="ghost sym" data-s="8">16</button><button class="ghost" id="wipe">Effacer</button></div>
+  <div class="ctl"><label class="row">Effacement lent <input type="range" id="fd" min="0" max="0.06" step="0.001" value="0.004"></label>
+  <label class="row">Épaisseur <input type="range" id="ep" min="0.5" max="8" step="0.1" value="2.5"></label></div>
+  <h2>Comment c'est fait</h2>
+  <p>Chaque petit segment que vous tracez est recopié par <em>rotation</em> autour du centre (6 fois pour un kaléidoscope « 12 ») puis par <em>réflexion</em>, comme dans un miroir. C'est exactement ce que font les deux ou trois miroirs inclinés d'un vrai kaléidoscope, inventé par le physicien écossais David Brewster en 1816. La couleur tourne doucement dans le cercle des teintes, et les traits s'additionnent comme de la lumière, ce qui fait briller les croisements.</p>
+  <p>Les mathématiciens appellent ce type de symétrie un <em>groupe diédral</em> : c'est le groupe des symétries d'un polygone régulier, et il décrit aussi les flocons de neige (symétrie d'ordre 6) ou les rosaces des cathédrales.</p>
+</div>
+<script>
+{
+const NAME = 'kaleidoscope'; const cv = $('cv'); let W, H, paused = false;
+const ctx = fit(cv, (w, h) => { W = w; H = h; wipe(); });
+let S = 6, hue = R.rand() * 360, last = null, idle = 9, at = R.rand() * 100, ap = null, ph = [0, 1, 2, 3].map(() => R.rand() * 6);
+function wipe() { if (!W) return; ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; ctx.fillStyle = '#05040a'; ctx.fillRect(0, 0, W, H); }
+function line(x0, y0, x1, y1, w) { ctx.save(); ctx.translate(W / 2, H / 2); ctx.globalCompositeOperation = 'lighter';
+  ctx.strokeStyle = `hsla(${hue},85%,58%,.5)`; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.shadowColor = `hsl(${hue},90%,60%)`; ctx.shadowBlur = w * 3; ctx.beginPath();
+  for (let i = 0; i < S; i++) { const a = i * 2 * Math.PI / S, c = Math.cos(a), s = Math.sin(a);
+    ctx.moveTo(x0 * c - y0 * s, x0 * s + y0 * c); ctx.lineTo(x1 * c - y1 * s, x1 * s + y1 * c);
+    ctx.moveTo(x0 * c + y0 * s, x0 * s - y0 * c); ctx.lineTo(x1 * c + y1 * s, x1 * s - y1 * c); }
+  ctx.stroke(); ctx.restore(); }
+loop(dt => { if (!W || paused) return; const fd = +$('fd').value, ep = +$('ep').value * Math.min(W, H) / 500;
+  if (fd > 0) { ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = fd; ctx.fillStyle = '#05040a'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
+  idle += dt;
+  if (idle > 1.5 && !last) { at += dt * 2.2; const m = Math.min(W, H) * .46;
+    const p = [m * (.55 * Math.sin(at * .53 + ph[0]) + .4 * Math.sin(at * 1.37 + ph[1])), m * (.55 * Math.cos(at * .41 + ph[2]) + .4 * Math.sin(at * 1.13 + ph[3]))];
+    if (ap) line(ap[0], ap[1], p[0], p[1], ep * (1 + .6 * Math.sin(at * 2))); ap = p; hue = (hue + 25 * dt) % 360; } });
+const rel = e => { const [x, y] = ptr(cv, e); return [x - W / 2, y - H / 2]; };
+cv.onpointerdown = e => { last = rel(e); idle = 0; ap = null; cv.setPointerCapture(e.pointerId); };
+cv.onpointermove = e => { if (!last) return; const p = rel(e); line(last[0], last[1], p[0], p[1], +$('ep').value * Math.min(W, H) / 500); hue = (hue + .8) % 360; last = p; idle = 0; };
+cv.onpointerup = cv.onpointercancel = () => { last = null; };
+seg('.sym', b => { S = +b.dataset.s; });
+$('wipe').onclick = wipe;
+$('new').onclick = () => { ph = ph.map(() => R.rand() * 6); hue = R.rand() * 360; ap = null; idle = 9; S = [3, 4, 6, 8][R.int(4)];
+  document.querySelectorAll('.sym').forEach(b => b.classList.toggle('on', +b.dataset.s === S)); wipe(); };
+{ const board = document.querySelector('.board');
+  const toast = t => { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 1700); };
+  const full = on => { board.classList.toggle('full', on); document.body.style.overflow = on ? 'hidden' : ''; };
+  $('fs').onclick = async () => { full(true); try { if (board.requestFullscreen) await board.requestFullscreen(); } catch (e) {} };
+  $('fsx').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); full(false); };
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) full(false); });
+  const shot = () => cv.toBlob(async b => { const f = new File([b], NAME + '.png', {type: 'image/png'});
+    try { if (navigator.canShare && navigator.canShare({files: [f]})) { await navigator.share({files: [f], title: document.title}); return; } } catch (e) { if (e.name === 'AbortError') return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('Image enregistrée'); }, 'image/png');
+  $('shot').onclick = shot; $('shot2').onclick = shot;
+  $('pause').onclick = () => { paused = !paused; $('pause').textContent = paused ? 'Reprendre' : 'Pause'; $('pause').classList.toggle('on', paused); };
+}
+}
+</script>
+</body>
+</html>

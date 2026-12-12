@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Attracteur de Clifford</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+<style>
+.board{position:relative}
+.board.full{position:fixed;inset:0;z-index:300;border-radius:0;padding:0;border:0;background:#000;box-shadow:none}
+.board.full .fig{aspect-ratio:auto;height:100%;max-height:none}
+.ov{display:none;position:absolute;top:max(10px,env(safe-area-inset-top));right:10px;gap:6px;z-index:5}
+.board.full .ov{display:flex}
+.ov button{flex:none;min-height:40px;font-size:14px;background:#0009;opacity:.8}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Attracteur de Clifford</h1>
+  <p class="sub">Un point saute d'un endroit à l'autre selon deux formules toutes simples. Après des millions de sauts, il dessine un voile qui se métamorphose lentement. Touchez l'image pour une nouvelle forme.</p>
+<div class="board"><div class="fig" style="--ar:1"><canvas id="cv"></canvas></div><div class="ov"><button class="ghost" id="shot2">Envoyer l'image</button><button class="ghost" id="fsx">✕ Quitter</button></div></div>
+  <div class="ctl"><button id="fs">Plein écran</button><button class="ghost" id="shot">Envoyer l'image</button><button class="ghost" id="pause">Pause</button><button class="ghost" id="new">Nouvelle variation</button></div>
+  <div class="ctl"><button class="ghost pal on" data-p="0">Nuit</button><button class="ghost pal" data-p="1">Feu</button><button class="ghost pal" data-p="2">Glace</button><button class="ghost pal" data-p="3">Papier</button></div>
+  <div class="ctl"><label class="row">Vitesse de métamorphose <input type="range" id="mv" min="0" max="3" step="0.05" value="1"></label></div>
+  <div class="note" id="msg"></div>
+  <h2>Comment c'est fait</h2>
+  <p>Le point (x, y) devient x′ = sin(a·y) + c·cos(a·x) et y′ = sin(b·x) + d·cos(b·y), puis on recommence. Le point ne s'échappe jamais et ne repasse jamais exactement au même endroit : il reste prisonnier d'une forme appelée <em>attracteur étrange</em>. On compte combien de fois il tombe sur chaque pixel, et on colore selon le logarithme de ce nombre pour voir à la fois les zones denses et les filaments fins.</p>
+  <p>Ces formules sont dues à Clifford Pickover, qui les a publiées dans les années 1990. Les quatre nombres a, b, c, d changent ici doucement au fil du temps : chaque image est différente, et la moindre variation peut transformer la forme. C'est le chaos déterministe, le même que celui de l'effet papillon.</p>
+</div>
+<script>
+{
+const NAME = 'attracteur-clifford'; const cv = $('cv'); let W, H, paused = false;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+const G = 560, off = document.createElement('canvas'); off.width = off.height = G;
+const oc = off.getContext('2d'), img = oc.createImageData(G, G), D = new Float32Array(G * G);
+const SETS = [[-1.4, 1.6, 1.0, .7], [1.1, -1.0, 1.0, 1.5], [1.6, -.6, -1.2, 1.6], [1.7, 1.7, .6, 1.2], [-1.7, 1.3, -.1, -1.2], [-1.8, -2.0, -.5, -.9], [-1.24, -1.25, -1.82, -1.91], [1.5, -1.8, 1.6, .9]];
+const PALS = [[[2, 3, 12], [30, 40, 120], [120, 70, 210], [255, 140, 100], [255, 246, 225]], [[8, 2, 2], [110, 10, 20], [230, 80, 20], [255, 200, 60], [255, 255, 230]],
+              [[1, 6, 12], [10, 60, 100], [40, 160, 200], [170, 235, 255], [255, 255, 255]], [[243, 236, 222], [200, 180, 150], [120, 90, 70], [50, 30, 30], [10, 5, 5]]];
+const L = new Uint8Array(768); let pal = 0, base = SETS[0].slice(), t = 0, x = .1, y = .1;
+function lut() { const c = PALS[pal]; for (let i = 0; i < 256; i++) { const u = i / 255 * 4, k = Math.min(3, u | 0), f = u - k; for (let j = 0; j < 3; j++) L[i * 3 + j] = c[k][j] + (c[k + 1][j] - c[k][j]) * f; } }
+lut();
+function fresh() { base = SETS[R.int(SETS.length)].map(v => v + (R.rand() - .5) * .2); t = 0; D.fill(0); }
+loop(dt => { if (!W) return;
+  if (!paused) { t += dt * +$('mv').value;
+    const a = base[0] + .25 * Math.sin(t * .13), b = base[1] + .25 * Math.sin(t * .17 + 1), c = base[2] + .2 * Math.sin(t * .11 + 2), d = base[3] + .2 * Math.sin(t * .19 + 3);
+    for (let i = 0; i < D.length; i++) D[i] *= .86;
+    const s = Math.min(G / (2 * (1 + Math.abs(c))), G / (2 * (1 + Math.abs(d)))) * .94;
+    for (let i = 0; i < 70000; i++) { const nx = Math.sin(a * y) + c * Math.cos(a * x), ny = Math.sin(b * x) + d * Math.cos(b * y); x = nx; y = ny;
+      const px = (G / 2 + x * s) | 0, py = (G / 2 + y * s) | 0; if (px >= 0 && px < G && py >= 0 && py < G) D[py * G + px] += 1; }
+    let m = 1; for (let i = 0; i < D.length; i++) if (D[i] > m) m = D[i]; const lm = 1 / Math.log(1 + m), p = img.data;
+    for (let i = 0, j = 0; i < D.length; i++, j += 4) { const v = D[i] ? Math.min(255, Math.pow(Math.log(1 + D[i]) * lm, .75) * 255 | 0) : 0; p[j] = L[v * 3]; p[j + 1] = L[v * 3 + 1]; p[j + 2] = L[v * 3 + 2]; p[j + 3] = 255; }
+    oc.putImageData(img, 0, 0);
+    $('msg').innerHTML = `a = <em>${fr(a, 2)}</em> · b = <em>${fr(b, 2)}</em> · c = <em>${fr(c, 2)}</em> · d = <em>${fr(d, 2)}</em>`; }
+  ctx.fillStyle = `rgb(${L[0]},${L[1]},${L[2]})`; ctx.fillRect(0, 0, W, H);
+  const q = Math.min(W, H); ctx.drawImage(off, (W - q) / 2, (H - q) / 2, q, q); });
+cv.onclick = fresh; $('new').onclick = fresh;
+seg('.pal', b => { pal = +b.dataset.p; lut(); });
+{ const board = document.querySelector('.board');
+  const toast = t => { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 1700); };
+  const full = on => { board.classList.toggle('full', on); document.body.style.overflow = on ? 'hidden' : ''; };
+  $('fs').onclick = async () => { full(true); try { if (board.requestFullscreen) await board.requestFullscreen(); } catch (e) {} };
+  $('fsx').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); full(false); };
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) full(false); });
+  const shot = () => cv.toBlob(async b => { const f = new File([b], NAME + '.png', {type: 'image/png'});
+    try { if (navigator.canShare && navigator.canShare({files: [f]})) { await navigator.share({files: [f], title: document.title}); return; } } catch (e) { if (e.name === 'AbortError') return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('Image enregistrée'); }, 'image/png');
+  $('shot').onclick = shot; $('shot2').onclick = shot;
+  $('pause').onclick = () => { paused = !paused; $('pause').textContent = paused ? 'Reprendre' : 'Pause'; $('pause').classList.toggle('on', paused); };
+}
+}
+</script>
+</body>
+</html>

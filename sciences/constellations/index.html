@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Constellations</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun.css">
+<script src="../commun.js"></script>
+<style>
+.board{position:relative}
+.board.full{position:fixed;inset:0;z-index:300;border-radius:0;padding:0;border:0;background:#000;box-shadow:none}
+.board.full .fig{aspect-ratio:auto;height:100%;max-height:none}
+.ov{display:none;position:absolute;top:max(10px,env(safe-area-inset-top));right:10px;gap:6px;z-index:5}
+.board.full .ov{display:flex}
+.ov button{flex:none;min-height:40px;font-size:14px;background:#0009;opacity:.8}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Sciences</a>
+  <h1>Constellations</h1>
+  <p class="sub">Des points dérivent lentement ; dès que deux s'approchent, un fil de lumière les relie. Posez le doigt pour attirer les étoiles.</p>
+<div class="board"><div class="fig" style="--ar:1.2"><canvas id="cv"></canvas></div><div class="ov"><button class="ghost" id="shot2">Envoyer l'image</button><button class="ghost" id="fsx">✕ Quitter</button></div></div>
+  <div class="ctl"><button id="fs">Plein écran</button><button class="ghost" id="shot">Envoyer l'image</button><button class="ghost" id="pause">Pause</button><button class="ghost" id="new">Nouvelle variation</button></div>
+  <div class="ctl"><button class="ghost pal on" data-p="0">Océan</button><button class="ghost pal" data-p="1">Couchant</button><button class="ghost pal" data-p="2">Arc-en-ciel</button></div>
+  <div class="ctl"><label class="row">Nombre d'étoiles <input type="range" id="nb" min="30" max="300" step="1" value="150"></label>
+  <label class="row">Portée des fils <input type="range" id="dd" min="40" max="200" step="1" value="110"></label></div>
+  <h2>Comment c'est fait</h2>
+  <p>Chaque étoile a une position et une petite vitesse. À chaque image, on mesure la distance entre toutes les paires d'étoiles (plus de 10 000 calculs pour 150 étoiles) et on trace un trait d'autant plus lumineux que les deux sont proches. Le doigt agit comme une masse qui attire les étoiles, et un léger frottement les empêche de s'emballer.</p>
+  <p>Ce dessin est un <em>graphe géométrique aléatoire</em>, étudié par les mathématiciens pour comprendre les réseaux sans fil ou la propagation des épidémies : au-delà d'une certaine portée, presque tous les points finissent reliés en un seul grand réseau, d'un coup.</p>
+</div>
+<script>
+{
+const NAME = 'constellations'; const cv = $('cv'); let W, H, paused = false;
+const ctx = fit(cv, (w, h) => { W = w; H = h; });
+let P = [], pal = 0, t = 0, touch = null, hue0 = R.rand() * 360;
+const mk = () => ({x: R.rand() * W, y: R.rand() * H, vx: (R.rand() - .5) * 30, vy: (R.rand() - .5) * 30, r: .8 + R.rand() * 1.6});
+const col = (x, y, a) => { const u = x / W, v = y / H;
+  if (pal === 0) return `hsla(${190 + 40 * u - 20 * v},80%,${60 + 15 * v}%,${a})`;
+  if (pal === 1) return `hsla(${330 + 60 * u + 20 * v},85%,65%,${a})`;
+  return `hsla(${hue0 + 300 * u + 40 * t},85%,65%,${a})`; };
+loop(dt => { if (!W) return; const n = +$('nb').value, s = Math.min(W, H) / 500, D = +$('dd').value * s;
+  while (P.length < n) P.push(mk()); P.length = n;
+  if (!paused) { t += dt * .05;
+    for (const p of P) { if (touch) { const dx = touch[0] - p.x, dy = touch[1] - p.y, d = Math.hypot(dx, dy) + 20; p.vx += dx / d * 260 * dt; p.vy += dy / d * 260 * dt; }
+      const sp = Math.hypot(p.vx, p.vy), k = sp > 18 ? Math.pow(.6, dt) : 1; p.vx *= k; p.vy *= k;
+      if (sp < 6) { p.vx += (R.rand() - .5) * 20 * dt; p.vy += (R.rand() - .5) * 20 * dt; }
+      p.x += p.vx * dt * s; p.y += p.vy * dt * s;
+      if (p.x < -10) p.x += W + 20; if (p.x > W + 10) p.x -= W + 20; if (p.y < -10) p.y += H + 20; if (p.y > H + 10) p.y -= H + 20; } }
+  const g = ctx.createRadialGradient(W / 2, H * .4, 0, W / 2, H / 2, Math.max(W, H) * .8);
+  g.addColorStop(0, pal === 1 ? '#1e0f1c' : '#0b1428'); g.addColorStop(1, '#020309'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.lineWidth = Math.max(.7, s * .9); ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < n; i++) { const a = P[i]; for (let j = i + 1; j < n; j++) { const b = P[j], dx = a.x - b.x, dy = a.y - b.y, d2 = dx * dx + dy * dy;
+    if (d2 < D * D) { ctx.strokeStyle = col((a.x + b.x) / 2, (a.y + b.y) / 2, .75 * (1 - Math.sqrt(d2) / D)); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); } } }
+  for (const p of P) { ctx.fillStyle = col(p.x, p.y, .25); ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 3.5 * s, 0, 7); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(p.x, p.y, p.r * s, 0, 7); ctx.fill(); }
+  ctx.globalCompositeOperation = 'source-over'; });
+cv.onpointerdown = e => { touch = ptr(cv, e); cv.setPointerCapture(e.pointerId); };
+cv.onpointermove = e => { if (touch) touch = ptr(cv, e); };
+cv.onpointerup = cv.onpointercancel = () => { touch = null; };
+seg('.pal', b => { pal = +b.dataset.p; });
+$('new').onclick = () => { P = []; hue0 = R.rand() * 360; $('nb').value = 60 + R.int(220); $('dd').value = 60 + R.int(120); };
+{ const board = document.querySelector('.board');
+  const toast = t => { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 1700); };
+  const full = on => { board.classList.toggle('full', on); document.body.style.overflow = on ? 'hidden' : ''; };
+  $('fs').onclick = async () => { full(true); try { if (board.requestFullscreen) await board.requestFullscreen(); } catch (e) {} };
+  $('fsx').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); full(false); };
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) full(false); });
+  const shot = () => cv.toBlob(async b => { const f = new File([b], NAME + '.png', {type: 'image/png'});
+    try { if (navigator.canShare && navigator.canShare({files: [f]})) { await navigator.share({files: [f], title: document.title}); return; } } catch (e) { if (e.name === 'AbortError') return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('Image enregistrée'); }, 'image/png');
+  $('shot').onclick = shot; $('shot2').onclick = shot;
+  $('pause').onclick = () => { paused = !paused; $('pause').textContent = paused ? 'Reprendre' : 'Pause'; $('pause').classList.toggle('on', paused); };
+}
+}
+</script>
+</body>
+</html>
