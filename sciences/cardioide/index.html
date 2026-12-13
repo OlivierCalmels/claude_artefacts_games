@@ -43,6 +43,7 @@
   <div class="ctl"><label class="row">Table de <input type="range" id="k" min="2" max="200" step="0.01" value="2"><b id="kv"></b></label></div>
   <div class="ctl"><label class="row">Points <input type="range" id="n" min="10" max="500" value="200"><b id="nv"></b></label></div>
   <div class="ctl"><button id="play">Défiler</button><button class="ghost" data-k="2">×2</button><button class="ghost" data-k="3">×3</button><button class="ghost" data-k="21">×21</button><button class="ghost" data-k="34">×34</button><button class="ghost" data-k="51">×51</button><button class="ghost" data-k="99">×99</button><button class="ghost" data-k="101">×101</button></div>
+  <div class="ctl"><button class="ghost" id="share">Partager cette figure</button></div>
   <div class="note" id="msg"></div>
   <p class="hint" style="margin:0 0 6px">Tables remarquables pour <b id="remN"></b> points :</p>
   <div class="ctl" id="rem"></div>
@@ -88,7 +89,7 @@
 
 <div class="demo" id="demo" hidden>
   <canvas id="cv3"></canvas>
-  <div class="opts"><button id="dCol" class="on">Couleurs</button><button id="dTrail">Traînées</button><label class="spd">Vitesse <input type="range" id="dSpd" min="-2" max="5" step="0.25" value="0" aria-label="Vitesse de la démo"><b id="dSpdV">×1</b></label></div>
+  <div class="opts"><button id="dCol" class="on">Arc-en-ciel</button><button id="dBest">Belles tables</button><button id="dTrail">Traînées</button><label class="spd">Vitesse <input type="range" id="dSpd" min="-2" max="5" step="0.25" value="0" aria-label="Vitesse de la démo"><b id="dSpdV">×1</b></label></div>
   <button class="x" id="dX" aria-label="Quitter la démo">✕</button>
   <div class="cap" id="dCap"></div>
 </div>
@@ -143,12 +144,24 @@ function info() { $('k').max = kMax(); if (k > kMax()) k = kMax(); $('kv').textC
   const near = Math.abs(k - K) < 0.005;
   $('msg').innerHTML = near && remMap.has(K) ? `Table de ${K} avec ${n} points : <em>${remMap.get(K)}</em>.`
     : near ? (K === 2 ? 'Table de 2 : la <em>cardioïde</em>, en forme de cœur.' : K === 3 ? 'Table de 3 : la <em>néphroïde</em>, en forme de rein.' : K <= 30 ? `Table de ${K} : une fleur à <em>${K - 1} pétales</em>.` : `Table de ${K}.`)
-    : `Table de ${fr(k, 2)} : les fils glissent d'une figure à la suivante.`; }
+    : `Table de ${fr(k, 2)} : les fils glissent d'une figure à la suivante.`;
+  if (!play && typeof syncUrl === 'function') syncUrl(); }
 $('k').oninput = () => { k = +$('k').value; info(); };
 $('n').oninput = () => { n = +$('n').value; info(); };
-$('play').onclick = () => { play = !play; $('play').textContent = play ? 'Pause' : 'Défiler'; };
+$('play').onclick = () => { play = !play; $('play').textContent = play ? 'Pause' : 'Défiler'; if (!play) info(); };
 document.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { k = +b.dataset.k; info(); });
 n = +$('n').value || 200; k = +$('k').value || 2; // le navigateur peut avoir gardé les réglages d'avant
+// Un lien partagé (?k=21&n=200) ouvre directement sur la figure choisie
+try { const q = new URLSearchParams(location.search), qn = +q.get('n'), qk = +q.get('k');
+  if (qn) { n = Math.round(Math.min(500, Math.max(10, qn))); $('n').value = n; }
+  if (qk) k = Math.min(Math.max(200, n), Math.max(2, qk));
+  if (qn || qk) addEventListener('load', () => $('cv').scrollIntoView({block: 'center'})); } catch (e) {}
+function shareUrl() { return location.href.split(/[?#]/)[0] + `?k=${+k.toFixed(2)}&n=${n}`; }
+let urlT = 0; // l'adresse de la page suit la figure, sans encombrer l'historique
+function syncUrl() { clearTimeout(urlT); urlT = setTimeout(() => { try { history.replaceState(null, '', shareUrl()); } catch (e) {} }, 500); }
+$('share').onclick = async () => { const url = shareUrl(), title = `Table de ${fr(k, Number.isInteger(+k.toFixed(2)) ? 0 : 2)} sur ${n} points`;
+  if (navigator.share) { try { await navigator.share({title, url}); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  copyLink(url); };
 info();
 
 // ---------- construction pas à pas ----------
@@ -217,22 +230,29 @@ const c3 = fit(cv3, (w, h) => { W3 = w; H3 = h; });
 // La table glisse au plus de 0,01 par seconde (à vitesse ×1) : au-delà, les traits du bout du cercle filent trop vite.
 const KSPEED = 0.01, NS = [120, 144, 180, 200, 240, 252, 300, 360];
 const ease = x => x * x * (3 - 2 * x);
-let dSpeed = 1, dOpt = {colors: true, trail: false};
+let dSpeed = 1, dOpt = {theme: 0, trail: false, best: false};
+// Thèmes : nom, teinte du halo (ou null pour suivre la teinte qui tourne), couleur d'un trait (t de 0 à 1 le long du cercle, h teinte qui tourne lentement)
+const THEMES = [
+  ['Arc-en-ciel', null, (t, h, span) => `hsla(${h + t * span},75%,60%,`],
+  ['Feu', 15, (t, h) => `hsla(${(t * 50 + 12 * Math.sin(h / 30)).toFixed(1)},92%,${52 + t * 14}%,`],
+  ['Océan', 200, (t, h) => `hsla(${170 + t * 70 + 10 * Math.sin(h / 30)},70%,${55 + t * 10}%,`],
+  ['Crème', 40, t => `hsla(40,30%,${70 + t * 15}%,`]];
 try { dSpeed = +localStorage.getItem('cardioide-vitesse') || 1; Object.assign(dOpt, JSON.parse(localStorage.getItem('cardioide-options') || '{}')); } catch (e) {}
+if (dOpt.colors === false) dOpt.theme = 3; delete dOpt.colors; dOpt.theme = (dOpt.theme | 0) % THEMES.length;
 function saveOpt() { try { localStorage.setItem('cardioide-options', JSON.stringify(dOpt)); } catch (e) {} }
-function showOpt() { $('dCol').classList.toggle('on', dOpt.colors); $('dTrail').classList.toggle('on', dOpt.trail);
-  $('dCol').setAttribute('aria-pressed', dOpt.colors); $('dTrail').setAttribute('aria-pressed', dOpt.trail); }
+function showOpt() { $('dCol').textContent = THEMES[dOpt.theme][0]; $('dCol').setAttribute('aria-label', 'Thème de couleurs : ' + THEMES[dOpt.theme][0] + ' (toucher pour changer)');
+  for (const [id, on] of [['dBest', dOpt.best], ['dTrail', dOpt.trail]]) { $(id).classList.toggle('on', on); $(id).setAttribute('aria-pressed', on); } }
 function pickNear(k, n) { const base = Math.round(k), st = [1, 1, 1, 2, 2, 3], s = st[R.int(st.length)] * (R.rand() < .5 ? -1 : 1);
   let t = base + s; if (t < 2) t = base + Math.abs(s); if (t > n - 2) t = base - Math.abs(s); return R.rand() < .2 ? t + .5 : t; }
 function startDemo() {
   demo.hidden = false;
-  D = {mode: 'hold', t: 0, hold: 8, k: 2, k0: 2, k1: 2, dur: 1, n: 240, alpha: 1, why: '', hue: R.rand() * 360, rot: 0, colors: dOpt.colors, trail: dOpt.trail, hist: [], ht: 0};
+  D = {mode: 'hold', t: 0, hold: 8, k: 2, k0: 2, k1: 2, dur: 1, n: 240, alpha: 1, why: '', hue: R.rand() * 360, rot: 0, trail: dOpt.trail, hist: [], ht: 0};
   showSpeed(); showOpt(); calmSoon();
   try { navigator.wakeLock && navigator.wakeLock.request('screen').then(l => wake = l).catch(() => {}); } catch (e) {}
   try { demo.requestFullscreen && demo.requestFullscreen().catch(() => {}); } catch (e) {}
 }
 function nextMove(d) {
-  if (R.rand() < .4) { d.mode = 'out'; d.t = 0; return; } // fondu vers une table remarquable
+  if (dOpt.best || R.rand() < .4) { d.mode = 'out'; d.t = 0; return; } // fondu vers une table remarquable (toujours en mode « belles tables »)
   d.mode = 'slide'; d.t = 0; d.k0 = d.k; d.k1 = pickNear(d.k, d.n); d.dur = Math.abs(d.k1 - d.k0) / KSPEED; d.why = '';
 }
 function stepDemoState(d, dt) {
@@ -253,7 +273,9 @@ let calmT = 0;
 function calmSoon() { demo.classList.remove('calm'); clearTimeout(calmT); calmT = setTimeout(() => demo.classList.add('calm'), 3500); }
 demo.addEventListener('pointermove', calmSoon); demo.addEventListener('pointerdown', e => { if (e.target === cv3) calmSoon(); });
 $('dX').onclick = stopDemo;
-$('dCol').onclick = () => { dOpt.colors = D.colors = !D.colors; saveOpt(); showOpt(); calmSoon(); };
+$('dCol').onclick = () => { dOpt.theme = (dOpt.theme + 1) % THEMES.length; saveOpt(); showOpt(); calmSoon(); };
+$('dBest').onclick = () => { dOpt.best = !dOpt.best; saveOpt(); showOpt(); calmSoon();
+  if (dOpt.best && D && D.mode === 'slide') { D.mode = 'out'; D.t = 0; } }; // on quitte tout de suite le glissement en cours
 $('dTrail').onclick = () => { dOpt.trail = D.trail = !D.trail; saveOpt(); showOpt(); calmSoon(); };
 addEventListener('keydown', e => { if (e.key === 'Escape' && D) stopDemo(); });
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && D && !demo.hidden && document.fullscreenEnabled) {} });
@@ -269,13 +291,13 @@ function stepDemo(dt) {
   c3.fillStyle = '#05040a'; c3.fillRect(0, 0, W3, H3);
   // Traînées : on garde les tables des 6 dernières secondes (temps de la démo) et on les redessine de plus en plus pâles
   d.ht += dt; if (d.ht >= .5) { d.ht = 0; d.hist.unshift([d.k, d.rot]); if (d.hist.length > 12) d.hist.pop(); }
-  const g = c3.createRadialGradient(cx, cy, 0, cx, cy, r * 1.2); g.addColorStop(0, `hsla(${d.hue},60%,14%,.35)`); g.addColorStop(1, 'rgba(0,0,0,0)');
+  const g = c3.createRadialGradient(cx, cy, 0, cx, cy, r * 1.2); g.addColorStop(0, `hsla(${THEMES[dOpt.theme][1] ?? d.hue},60%,14%,.35)`); g.addColorStop(1, 'rgba(0,0,0,0)');
   c3.fillStyle = g; c3.fillRect(0, 0, W3, H3);
   c3.strokeStyle = `hsla(${d.hue},40%,60%,.12)`; c3.lineWidth = 1; c3.beginPath(); c3.arc(cx, cy, r, 0, 7); c3.stroke();
   c3.globalCompositeOperation = 'lighter';
   const span = 140 + 80 * Math.sin(performance.now() / 92000);
   const A = d.alpha, lw = d.n > 300 ? .55 : .75;
-  const col = (a, dh) => d.colors ? t => `hsla(${d.hue + dh + t * span},75%,60%,${a.toFixed(3)})` : t => `hsla(40,30%,${70 + t * 15}%,${(a * .83).toFixed(3)})`;
+  const th = THEMES[dOpt.theme], col = (a, dh) => t => th[2](t, d.hue + dh, span) + (dOpt.theme === 3 ? a * .83 : a).toFixed(3) + ')';
   if (d.trail) for (let j = d.hist.length - 1; j >= 0; j--) { const [hk, hr] = d.hist[j];
     if (Math.abs(hk - d.k) > 1e-4) strokeTable(c3, cx, cy, r, d.n, hk, hr, col(.16 * A * (1 - (j + 1) / 13), -(j + 1) * 6), lw); }
   strokeTable(c3, cx, cy, r, d.n, d.k, d.rot, col(.42 * A, 0), lw);
