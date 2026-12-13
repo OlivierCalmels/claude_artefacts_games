@@ -88,7 +88,7 @@
 
 <div class="demo" id="demo" hidden>
   <canvas id="cv3"></canvas>
-  <div class="opts"><button id="dCol" class="on">Couleurs</button><button id="dTrail">Traînées</button><label class="spd">Vitesse <input type="range" id="dSpd" min="-2" max="3" step="0.25" value="0" aria-label="Vitesse de la démo"><b id="dSpdV">×1</b></label></div>
+  <div class="opts"><button id="dCol" class="on">Couleurs</button><button id="dTrail">Traînées</button><label class="spd">Vitesse <input type="range" id="dSpd" min="-2" max="5" step="0.25" value="0" aria-label="Vitesse de la démo"><b id="dSpdV">×1</b></label></div>
   <button class="x" id="dX" aria-label="Quitter la démo">✕</button>
   <div class="cap" id="dCap"></div>
 </div>
@@ -138,7 +138,8 @@ let remFor = 0, remMap = new Map();
 function showRem() { if (remFor === n) return; remFor = n; const L = remarkable(n); remMap = new Map(L); $('remN').textContent = n;
   $('rem').innerHTML = L.map(([kk]) => `<button class="ghost" data-r="${kk}" style="flex:0 1 auto">×${kk}</button>`).join('');
   $('rem').querySelectorAll('[data-r]').forEach(b => b.onclick = () => { k = +b.dataset.r; info(); }); }
-function info() { $('kv').textContent = fr(k, 2); $('nv').textContent = n; $('k').value = k; const K = Math.round(k); showRem();
+function kMax() { return Math.max(200, n); }
+function info() { $('k').max = kMax(); if (k > kMax()) k = kMax(); $('kv').textContent = fr(k, 2); $('nv').textContent = n; $('k').value = k; const K = Math.round(k); showRem();
   const near = Math.abs(k - K) < 0.005;
   $('msg').innerHTML = near && remMap.has(K) ? `Table de ${K} avec ${n} points : <em>${remMap.get(K)}</em>.`
     : near ? (K === 2 ? 'Table de 2 : la <em>cardioïde</em>, en forme de cœur.' : K === 3 ? 'Table de 3 : la <em>néphroïde</em>, en forme de rein.' : K <= 30 ? `Table de ${K} : une fleur à <em>${K - 1} pétales</em>.` : `Table de ${K}.`)
@@ -147,6 +148,7 @@ $('k').oninput = () => { k = +$('k').value; info(); };
 $('n').oninput = () => { n = +$('n').value; info(); };
 $('play').onclick = () => { play = !play; $('play').textContent = play ? 'Pause' : 'Défiler'; };
 document.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { k = +b.dataset.k; info(); });
+n = +$('n').value || 200; k = +$('k').value || 2; // le navigateur peut avoir gardé les réglages d'avant
 info();
 
 // ---------- construction pas à pas ----------
@@ -211,17 +213,21 @@ $('tbl').innerHTML = '<tr><th>Point</th>' + [...Array(10).keys()].map(i => `<td>
 
 // ---------- démo infinie ----------
 const demo = $('demo'), cv3 = $('cv3'); let W3, H3, D = null, wake = null;
-const c3 = fit(cv3, (w, h) => { W3 = w; H3 = h; if (D) D.clear = true; });
+const c3 = fit(cv3, (w, h) => { W3 = w; H3 = h; });
 // La table glisse au plus de 0,01 par seconde (à vitesse ×1) : au-delà, les traits du bout du cercle filent trop vite.
 const KSPEED = 0.01, NS = [120, 144, 180, 200, 240, 252, 300, 360];
 const ease = x => x * x * (3 - 2 * x);
-let dSpeed = 1; try { dSpeed = +localStorage.getItem('cardioide-vitesse') || 1; } catch (e) {}
+let dSpeed = 1, dOpt = {colors: true, trail: false};
+try { dSpeed = +localStorage.getItem('cardioide-vitesse') || 1; Object.assign(dOpt, JSON.parse(localStorage.getItem('cardioide-options') || '{}')); } catch (e) {}
+function saveOpt() { try { localStorage.setItem('cardioide-options', JSON.stringify(dOpt)); } catch (e) {} }
+function showOpt() { $('dCol').classList.toggle('on', dOpt.colors); $('dTrail').classList.toggle('on', dOpt.trail);
+  $('dCol').setAttribute('aria-pressed', dOpt.colors); $('dTrail').setAttribute('aria-pressed', dOpt.trail); }
 function pickNear(k, n) { const base = Math.round(k), st = [1, 1, 1, 2, 2, 3], s = st[R.int(st.length)] * (R.rand() < .5 ? -1 : 1);
   let t = base + s; if (t < 2) t = base + Math.abs(s); if (t > n - 2) t = base - Math.abs(s); return R.rand() < .2 ? t + .5 : t; }
 function startDemo() {
   demo.hidden = false;
-  D = {mode: 'hold', t: 0, hold: 20, k: 2, k0: 2, k1: 2, dur: 1, n: 240, alpha: 1, why: '', hue: R.rand() * 360, rot: 0, colors: true, trail: false, clear: true};
-  showSpeed(); calmSoon();
+  D = {mode: 'hold', t: 0, hold: 8, k: 2, k0: 2, k1: 2, dur: 1, n: 240, alpha: 1, why: '', hue: R.rand() * 360, rot: 0, colors: dOpt.colors, trail: dOpt.trail, hist: [], ht: 0};
+  showSpeed(); showOpt(); calmSoon();
   try { navigator.wakeLock && navigator.wakeLock.request('screen').then(l => wake = l).catch(() => {}); } catch (e) {}
   try { demo.requestFullscreen && demo.requestFullscreen().catch(() => {}); } catch (e) {}
 }
@@ -234,7 +240,7 @@ function stepDemoState(d, dt) {
   if (d.mode === 'slide') { d.k = d.k0 + (d.k1 - d.k0) * ease(Math.min(1, d.t / d.dur)); if (d.t >= d.dur) { d.k = d.k1; d.mode = 'hold'; d.t = 0; d.hold = Number.isInteger(d.k) ? 25 : 10; } }
   else if (d.mode === 'hold') { if (d.t >= d.hold) nextMove(d); }
   else if (d.mode === 'out') { d.alpha = 1 - ease(Math.min(1, d.t / 6)); if (d.t >= 6) {
-      d.n = NS[R.int(NS.length)]; const L = remarkable(d.n), [kk, why] = L[R.int(L.length)]; d.k = kk; d.why = why; d.mode = 'in'; d.t = 0; d.clear = true; } }
+      d.n = NS[R.int(NS.length)]; const L = remarkable(d.n), [kk, why] = L[R.int(L.length)]; d.k = kk; d.why = why; d.mode = 'in'; d.t = 0; d.hist = []; } }
   else if (d.mode === 'in') { d.alpha = ease(Math.min(1, d.t / 6)); if (d.t >= 6) { d.alpha = 1; d.mode = 'hold'; d.t = 0; d.hold = 35; } }
 }
 function showSpeed() { const v = Math.log2(dSpeed); $('dSpd').value = v; $('dSpdV').textContent = '×' + fr(dSpeed, dSpeed < 1 ? 2 : 1).replace(/,0+$/, ''); }
@@ -247,8 +253,8 @@ let calmT = 0;
 function calmSoon() { demo.classList.remove('calm'); clearTimeout(calmT); calmT = setTimeout(() => demo.classList.add('calm'), 3500); }
 demo.addEventListener('pointermove', calmSoon); demo.addEventListener('pointerdown', e => { if (e.target === cv3) calmSoon(); });
 $('dX').onclick = stopDemo;
-$('dCol').onclick = () => { D.colors = !D.colors; $('dCol').classList.toggle('on', D.colors); calmSoon(); };
-$('dTrail').onclick = () => { D.trail = !D.trail; $('dTrail').classList.toggle('on', D.trail); D.clear = true; calmSoon(); };
+$('dCol').onclick = () => { dOpt.colors = D.colors = !D.colors; saveOpt(); showOpt(); calmSoon(); };
+$('dTrail').onclick = () => { dOpt.trail = D.trail = !D.trail; saveOpt(); showOpt(); calmSoon(); };
 addEventListener('keydown', e => { if (e.key === 'Escape' && D) stopDemo(); });
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && D && !demo.hidden && document.fullscreenEnabled) {} });
 $('demoBtn').onclick = startDemo;
@@ -260,15 +266,19 @@ function stepDemo(dt) {
   stepDemoState(d, dt);
   d.hue = (d.hue + slow * 4) % 360; d.rot += slow * .02;
   const cx = W3 / 2, cy = H3 / 2, br = 1 + .012 * Math.sin(performance.now() / 16000 * Math.PI), r = Math.min(W3, H3) / 2 * .9 * br;
-  if (d.clear || !d.trail) { c3.fillStyle = '#05040a'; c3.fillRect(0, 0, W3, H3); d.clear = false; }
-  else { c3.fillStyle = 'rgba(5,4,10,.16)'; c3.fillRect(0, 0, W3, H3); }
+  c3.fillStyle = '#05040a'; c3.fillRect(0, 0, W3, H3);
+  // Traînées : on garde les tables des 6 dernières secondes (temps de la démo) et on les redessine de plus en plus pâles
+  d.ht += dt; if (d.ht >= .5) { d.ht = 0; d.hist.unshift([d.k, d.rot]); if (d.hist.length > 12) d.hist.pop(); }
   const g = c3.createRadialGradient(cx, cy, 0, cx, cy, r * 1.2); g.addColorStop(0, `hsla(${d.hue},60%,14%,.35)`); g.addColorStop(1, 'rgba(0,0,0,0)');
   c3.fillStyle = g; c3.fillRect(0, 0, W3, H3);
   c3.strokeStyle = `hsla(${d.hue},40%,60%,.12)`; c3.lineWidth = 1; c3.beginPath(); c3.arc(cx, cy, r, 0, 7); c3.stroke();
   c3.globalCompositeOperation = 'lighter';
   const span = 140 + 80 * Math.sin(performance.now() / 92000);
-  const A = d.alpha;
-  strokeTable(c3, cx, cy, r, d.n, d.k, d.rot, d.colors ? t => `hsla(${d.hue + t * span},75%,60%,${(.42 * A).toFixed(3)})` : t => `hsla(40,30%,${70 + t * 15}%,${(.35 * A).toFixed(3)})`, d.n > 300 ? .55 : .75);
+  const A = d.alpha, lw = d.n > 300 ? .55 : .75;
+  const col = (a, dh) => d.colors ? t => `hsla(${d.hue + dh + t * span},75%,60%,${a.toFixed(3)})` : t => `hsla(40,30%,${70 + t * 15}%,${(a * .83).toFixed(3)})`;
+  if (d.trail) for (let j = d.hist.length - 1; j >= 0; j--) { const [hk, hr] = d.hist[j];
+    if (Math.abs(hk - d.k) > 1e-4) strokeTable(c3, cx, cy, r, d.n, hk, hr, col(.16 * A * (1 - (j + 1) / 13), -(j + 1) * 6), lw); }
+  strokeTable(c3, cx, cy, r, d.n, d.k, d.rot, col(.42 * A, 0), lw);
   c3.globalCompositeOperation = 'source-over';
   const cap = `Table de ${fr(d.k, Number.isInteger(d.k) ? 0 : 2)} · ${d.n} points` + (d.why && d.mode !== 'slide' ? ` — ${d.why}` : '');
   if ($('dCap').innerHTML !== cap) $('dCap').innerHTML = cap;
@@ -276,7 +286,7 @@ function stepDemo(dt) {
 
 loop(dt => {
   if (D) { stepDemo(dt); return; }
-  if (play) { k += dt * 0.15; if (k > 200) k = 2; info(); }
+  if (play) { k += dt * 0.15; if (k > kMax()) k = 2; info(); }
   draw(); advance(dt); draw2();
 });
 }
