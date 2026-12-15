@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#c3d3ea">
+<title>Dix chiffres, dix images</title>
+<meta name="description" content="Choisis une image pour chaque chiffre de 0 à 9 et garde ton aide-mémoire.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;700&family=Grandstander:wght@700;900&display=swap" rel="stylesheet">
+<style>
+:root{--c:#c3d3ea;--encre:#1d1b3f;--papier:#fff;--titre:Grandstander,"Trebuchet MS",sans-serif;--texte:"Nunito Sans",system-ui,sans-serif}
+[hidden]{display:none!important}
+*{box-sizing:border-box}
+html{background:var(--c);transition:background-color .3s}
+body{margin:0;min-height:100vh;min-height:100dvh;color:var(--encre);font:17px/1.4 var(--texte);-webkit-tap-highlight-color:transparent}
+.page{max-width:820px;margin:0 auto;padding:max(8px,env(safe-area-inset-top)) 16px 112px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--encre);outline-offset:3px}
+.haut{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.lien{display:inline-flex;align-items:center;min-height:44px;padding:0 4px;border:0;background:none;font-weight:700;color:inherit;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px}
+/* La frise : le set en cours */
+.frise{display:grid;grid-template-columns:repeat(10,1fr);margin:4px 0 0;border-radius:14px;overflow:hidden;border:3px solid var(--encre)}
+.frise button{border:0;padding:6px 0 5px;background:var(--k);display:flex;flex-direction:column;align-items:center;min-width:0;line-height:1}
+.frise b{font:900 17px/1 var(--titre)}
+.frise span{font-size:clamp(17px,5.2vw,30px);height:1.25em;line-height:1.25em;margin-top:3px}
+.frise .vide{opacity:.35;font-family:var(--titre)}
+.frise [aria-current=true]{background:var(--encre);color:#fff}
+.frise :focus-visible{outline-offset:-5px}
+/* Un chiffre */
+.tete{display:flex;align-items:center;gap:18px;margin:18px 0 14px}
+.geant{font:900 clamp(150px,44vw,230px)/.8 var(--titre);padding-top:.1em;flex:none}
+h1,h2{font-family:var(--titre);font-weight:900;margin:0;text-wrap:balance}
+h1{font-size:clamp(25px,7.2vw,40px);line-height:1.08}
+.tete p{margin:8px 0 0}
+.idees{display:grid;gap:8px;list-style:none;margin:0;padding:0}
+@media(min-width:700px){.idees{grid-template-columns:1fr 1fr}}
+.idee{width:100%;height:100%;display:grid;grid-template-columns:54px 1fr;gap:12px;align-items:center;text-align:left;background:var(--papier);border:3px solid transparent;border-radius:16px;padding:10px 12px;min-height:80px}
+.idee .im{font-size:42px;line-height:1.1;text-align:center}
+.idee strong{display:block;font:700 19px/1.2 var(--titre)}
+.idee .ex{display:block;margin-top:2px}
+.idee[aria-pressed=true]{background:var(--encre);color:#fff;border-color:var(--encre)}
+.idee.perso{background:none;border:3px dashed var(--encre)}
+.idee.perso[aria-pressed=true]{background:var(--encre)}
+.filtre{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.filtre button{min-height:44px;border:3px solid var(--encre);border-radius:22px;background:none;padding:0 14px;font-weight:700}
+.filtre [aria-pressed=true]{background:var(--encre);color:#fff}
+.alerte{background:var(--encre);color:#fff;border-radius:12px;padding:12px 14px;margin:0 0 12px}
+/* Barre du bas */
+.bas{position:fixed;inset:auto 0 0;background:var(--encre);padding:10px 16px calc(10px + env(safe-area-inset-bottom));z-index:5}
+.bas div{max-width:788px;margin:0 auto;display:flex;gap:10px}
+.gros{min-height:52px;border:0;border-radius:14px;padding:4px 18px 0;font:700 19px/1.1 var(--titre);background:var(--k,var(--c));color:var(--encre);flex:1}
+.gros.sec{background:none;color:#fff;box-shadow:inset 0 0 0 2px #fff;flex:0 1 auto}
+.bas :focus-visible{outline-color:#fff}
+/* Mon set */
+.vueSet h1,.jeu h1{margin:20px 0 6px}
+.affiche{display:block;width:100%;max-width:520px;margin:14px auto 0;border-radius:18px;border:3px solid var(--encre);background:#fff;aspect-ratio:1080/1640}
+.centre{text-align:center}
+/* Jeu */
+.question{font:900 170px/1 var(--titre);text-align:center;margin:14px 0 4px;min-height:190px;display:flex;align-items:center;justify-content:center;padding-top:.1em}
+.question.image{font-size:130px;padding:0}
+.reps{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rep{min-height:112px;border:3px solid var(--encre);border-radius:16px;background:var(--papier);font:700 17px/1.15 var(--titre);padding:8px}
+.rep span{display:block;font-size:46px;line-height:1.2}
+.rep.num{font-size:60px;font-weight:900;padding-top:18px}
+.rep.ok{background:#5edbc6}.rep.ko{background:var(--encre);color:#fff}
+.dit{min-height:52px;margin:12px 0 0;text-align:center;font-weight:700}
+dialog{border:3px solid var(--encre);border-radius:20px;padding:20px;width:min(480px,calc(100vw - 24px));max-height:90dvh;color:var(--encre);overflow:auto}
+dialog::backdrop{background:#1d1b3fb8}
+dialog label{display:block;font-weight:700;margin:14px 0 6px}
+dialog input{width:100%;min-height:50px;font-size:18px;border:3px solid var(--encre);border-radius:12px;padding:4px 12px;background:#fff}
+.grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:2px;max-height:196px;overflow:auto;margin-top:8px}
+.grille button{border:3px solid transparent;background:none;border-radius:10px;font-size:28px;min-height:48px;padding:0;line-height:1}
+.grille [aria-pressed=true]{border-color:var(--encre);background:var(--c)}
+.actions{display:flex;gap:10px;margin-top:16px}
+.actions .gros:first-child{background:var(--encre);color:#fff}
+.actions .sec{color:var(--encre);box-shadow:inset 0 0 0 2px var(--encre)}
+.mot{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);background:#fff;border:3px solid var(--encre);border-radius:14px;padding:10px 16px;font-weight:700;z-index:9;text-align:center}
+@media(prefers-reduced-motion:reduce){html{transition:none}}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="haut"><a class="lien" href="../">Tous les jeux</a><button class="lien" id="hasard">Choisir au hasard</button></div>
+  <nav class="frise" id="frise" aria-label="Ton set de dix images"></nav>
+  <main id="vue"></main>
+</div>
+<div class="bas"><div id="bas"></div></div>
+<div class="mot" id="mot" role="status" hidden></div>
+
+<dialog id="perso" aria-labelledby="persoT">
+  <form method="dialog" id="persoF">
+    <h2 id="persoT"></h2>
+    <label for="persoNom">À quoi ce chiffre te fait penser ?</label>
+    <input id="persoNom" maxlength="28" autocomplete="off" required placeholder="Mamie, mon chien, la tour Eiffel…">
+    <label for="persoEmo">Son emoji</label>
+    <input id="persoEmo" autocomplete="off" required placeholder="Tape un emoji ou choisis ci-dessous">
+    <div class="grille" id="persoG"></div>
+    <div class="actions"><button class="gros" value="ok">Garder cette idée</button><button class="gros sec" type="button" id="persoX">Annuler</button></div>
+  </form>
+</dialog>
+
+<script src="chiffres.js"></script>
+<script>
+const $ = s => document.querySelector(s), CLE = "memo-nombres-v1";
+const TYPES = { tout: "Toutes", forme: "Ça ressemble", sens: "Ça se compte", son: "Ça sonne" };
+const FONT_EMO = '"Apple Color Emoji","Noto Color Emoji","Segoe UI Emoji",sans-serif';
+const el = (t, p = {}, ...f) => { const e = document.createElement(t); for (const k in p) k.startsWith("aria") || k === "style" ? e.setAttribute(k, p[k]) : e[k] = p[k]; e.append(...f.filter(x => x != null)); return e; };
+
+// choix[n] = {e, n, g} ; perso[n] = l'idée écrite par la personne
+let etat = { choix: Array(10).fill(null), perso: Array(10).fill(null) };
+try {
+  const s = JSON.parse(localStorage.getItem(CLE));
+  const bon = a => Array.isArray(a) && a.length === 10 && a.every(x => x === null || (typeof x.e === "string" && typeof x.n === "string"));
+  if (s && bon(s.choix) && bon(s.perso)) etat = s;
+} catch (e) {}
+const garder = () => { try { localStorage.setItem(CLE, JSON.stringify(etat)); } catch (e) {} };
+
+const idees = d => CHIFFRES[d].idees.map(([e, n, x, t, g]) => ({ e, n, x, t, g }));
+const alea = n => Math.floor(Math.random() * n);
+const melange = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = alea(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const pareil = (a, b) => a && b && (a.e === b.e || a.n.toLowerCase() === b.n.toLowerCase() || (a.g && a.g === b.g));
+const minus = n => n.replace(/^(Une?|Les?|La|Des|Du|L')(?=[ \p{L}])/u, (m, a, i, t) => a === "L'" || t[a.length] === " " ? a.toLowerCase() : a); // « Une fusée » → « une fusée »
+const manquants = () => etat.choix.map((c, i) => c ? -1 : i).filter(i => i >= 0);
+const enPhrase = a => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " et " + a.at(-1);
+
+let filtre = "tout", minuterie, blobImage = null, numImage = 0, urlImage = "";
+function dire(t) { $("#mot").textContent = t; $("#mot").hidden = false; clearTimeout(minuterie); minuterie = setTimeout(() => $("#mot").hidden = true, 4500); }
+function aller(h) { if (location.hash === "#" + h) dessiner(); else location.hash = h; }
+function teinte(c) { document.documentElement.style.setProperty("--c", c); $("meta[name=theme-color]").content = c; }
+
+function dessinerFrise(actif) {
+  $("#frise").replaceChildren(...CHIFFRES.map((c, i) => {
+    const x = etat.choix[i];
+    const b = el("button", { style: `--k:${c.couleur}`, "aria-label": `${i} : ${x ? x.n : "à choisir"}`, onclick: () => aller(i) }, el("b", {}, String(i)), el("span", { className: x ? "" : "vide" }, x ? x.e : "?"));
+    if (i === actif) b.setAttribute("aria-current", "true");
+    return b;
+  }));
+}
+
+function vueChiffre(d) {
+  const c = CHIFFRES[d], choisi = etat.choix[d], perso = etat.perso[d];
+  teinte(c.couleur); dessinerFrise(d); $("#hasard").hidden = false;
+  const jumeau = choisi ? etat.choix.findIndex((x, i) => i !== d && pareil(x, choisi)) : -1;
+  const choisir = i => {
+    etat.choix[d] = { e: i.e, n: i.n, g: i.g }; garder();
+    const y = scrollY; vueChiffre(d); scrollTo(0, y);
+    $(".idee[aria-pressed=true]")?.focus({ preventScroll: true });
+  };
+  const carte = (i, cl = "") => el("li", {}, el("button", { className: "idee " + cl, "aria-pressed": !!choisi && choisi.n === i.n && choisi.e === i.e, onclick: () => choisir(i) },
+    el("span", { className: "im", "aria-hidden": "true" }, i.e), el("span", {}, el("strong", {}, i.n), el("span", { className: "ex" }, i.x))));
+  const liste = idees(d).filter(i => filtre === "tout" || i.t === filtre).map(i => carte(i));
+  if (perso) liste.push(carte({ ...perso, x: "Ton idée à toi." }));
+  liste.push(el("li", {}, el("button", { className: "idee perso", onclick: () => ouvrirPerso(d) },
+    el("span", { className: "im", "aria-hidden": "true" }, "💡"), el("span", {}, el("strong", {}, perso ? "Changer mon idée" : "J'ai une autre idée"), el("span", { className: "ex" }, "Les images qui viennent de toi se retiennent souvent mieux.")))));
+
+  $("#vue").replaceChildren(
+    el("div", { className: "tete" }, el("div", { className: "geant", "aria-hidden": "true" }, String(d)),
+      el("div", {}, el("h1", {}, "Que ", el("span", { style: "white-space:nowrap" }, "vois-tu"), ` dans le ${d} ?`), el("p", {}, d === 0 && !choisi ? "Choisis une image par chiffre, de 0 à 9. Ensuite, tu gardes tes dix images." : choisi ? `Ton image : ${choisi.n}.` : "Prends celle qui te parle tout de suite."))),
+    el("div", { className: "filtre", role: "group", "aria-label": "Trier les idées" }, ...Object.entries(TYPES).map(([k, t]) => el("button", { "aria-pressed": filtre === k, onclick: () => { filtre = k; const y = scrollY; vueChiffre(d); scrollTo(0, y); } }, t))),
+    ...(jumeau >= 0 ? [el("p", { className: "alerte", role: "status" }, `Attention, le ${jumeau} a déjà une image proche (${etat.choix[jumeau].n}). Tu risques de les confondre.`)] : []),
+    el("ul", { className: "idees" }, ...liste));
+
+  const m = manquants(), suite = m.find(i => i > d) ?? m.find(i => i !== d);
+  const boutons = [];
+  if (!m.length) boutons.push(el("button", { className: "gros", onclick: () => aller("set") }, "Voir mes dix images"));
+  else {
+    const n = suite ?? d;
+    if (m.length < 10) boutons.push(el("button", { className: "gros sec", onclick: () => aller("set") }, "Mon set"));
+    if (n !== d) boutons.push(el("button", { className: "gros", style: `--k:${CHIFFRES[n].couleur}`, onclick: () => aller(n) }, choisi ? `Passer au ${n}` : `Plus tard, voir le ${n}`));
+  }
+  $("#bas").replaceChildren(...boutons);
+}
+
+// ——— Ton idée ———
+function ouvrirPerso(d) {
+  const p = etat.perso[d], dlg = $("#perso");
+  $("#persoT").textContent = `Ton image pour le ${d}`;
+  $("#persoNom").value = p ? p.n : ""; $("#persoEmo").value = p ? p.e : "";
+  const marquer = () => document.querySelectorAll("#persoG button").forEach(b => b.setAttribute("aria-pressed", b.textContent === $("#persoEmo").value.trim()));
+  $("#persoG").replaceChildren(...EMOJIS_PERSO.map(e => el("button", { type: "button", onclick: () => { $("#persoEmo").value = e; marquer(); } }, e)));
+  $("#persoEmo").oninput = marquer; marquer();
+  $("#persoX").onclick = () => dlg.close();
+  $("#persoF").onsubmit = ev => {
+    ev.preventDefault();
+    const n = $("#persoNom").value.trim(), brut = $("#persoEmo").value.trim();
+    if (!n || !brut) { dire("Il faut un nom et un emoji."); return; }
+    const e = window.Intl && Intl.Segmenter ? [...new Intl.Segmenter("fr").segment(brut)][0].segment : [...brut].slice(0, 2).join("");
+    etat.perso[d] = { e, n }; etat.choix[d] = { e, n }; garder(); dlg.close(); vueChiffre(d);
+  };
+  dlg.showModal();
+}
+
+// ——— Au hasard : dix images sans paire qui se ressemble ———
+$("#hasard").onclick = () => {
+  if (manquants().length < 10 && !$("#hasard").dataset.sur) {
+    $("#hasard").dataset.sur = 1; $("#hasard").textContent = "Remplacer tout mon set ?";
+    setTimeout(() => { delete $("#hasard").dataset.sur; $("#hasard").textContent = "Choisir au hasard"; }, 3500);
+    return;
+  }
+  delete $("#hasard").dataset.sur; $("#hasard").textContent = "Choisir au hasard";
+  const s = [];
+  for (let d = 0; d < 10; d++) { const i = melange(idees(d)).find(i => !s.some(x => pareil(x, i))); s.push({ e: i.e, n: i.n, g: i.g }); }
+  etat.choix = s; garder(); aller("set");
+};
+
+// ——— L'image à garder ———
+async function fabriquerImage() {
+  const num = ++numImage; blobImage = null;
+  const L = 1080, H = 1640, T = 140, l = L / 2, h = (H - T) / 5, enc = "#1d1b3f";
+  try { await Promise.race([Promise.all([document.fonts.load('900 200px Grandstander', "0123456789"), document.fonts.load('700 40px Grandstander', "Mes éèœ")]), new Promise(r => setTimeout(r, 2500))]); } catch (e) {}
+  const cv = el("canvas", { width: L, height: H }), g = cv.getContext("2d"), F = 'Grandstander,"Trebuchet MS",sans-serif';
+  g.fillStyle = enc; g.fillRect(0, 0, L, H); g.textAlign = "center"; g.textBaseline = "middle";
+  g.fillStyle = "#fff"; g.font = `900 66px ${F}`; g.fillText("Mes dix chiffres en images", L / 2, T / 2 + 6);
+  CHIFFRES.forEach((c, i) => {
+    const x = (i % 2) * l, y = T + Math.floor(i / 2) * h, p = etat.choix[i];
+    g.fillStyle = c.couleur; g.fillRect(x, y, l, h); g.fillStyle = enc;
+    g.font = `900 220px ${F}`; g.fillText(i, x + 135, y + 128);
+    if (p) { g.font = `150px ${FONT_EMO}`; g.fillText(p.e, x + 375, y + 118); }
+    else { g.globalAlpha = .35; g.font = `900 150px ${F}`; g.fillText("?", x + 375, y + 128); g.globalAlpha = 1; }
+    const nom = p ? p.n : "à choisir"; let t = 44;
+    do { g.font = `700 ${t}px ${F}`; t -= 2; } while (g.measureText(nom).width > l - 48 && t > 20);
+    g.fillText(nom, x + l / 2, y + h - 42);
+  });
+  const blob = await new Promise(r => cv.toBlob(r, "image/png"));
+  if (num === numImage) blobImage = blob;
+  return blob;
+}
+function telecharger(blob) { const a = el("a", { href: URL.createObjectURL(blob), download: "mes-dix-chiffres.png" }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+async function partager(attente) {
+  try {
+    // Safari exige que write() parte tout de suite : on lui donne l'image, ou sa promesse.
+    await navigator.clipboard.write([new ClipboardItem({ "image/png": blobImage || attente })]);
+    dire("Image copiée. Colle-la où tu veux : message, e-mail, notes…");
+  } catch (e) {
+    const b = blobImage || await attente;
+    if (b) { telecharger(b); dire("Ce navigateur ne peut pas copier une image : elle est enregistrée à la place."); }
+    else dire("L'image n'a pas pu être créée. Recharge la page et réessaie.");
+  }
+}
+
+function vueSet() {
+  const m = manquants(); teinte("#ffffff"); dessinerFrise(-1); $("#hasard").hidden = false;
+  const img = el("img", { className: "affiche", alt: etat.choix.map((c, i) => `${i} : ${c ? c.n : "à choisir"}`).join(", ") });
+  const attente = fabriquerImage();
+  attente.then(b => { if (b) { URL.revokeObjectURL(urlImage); img.src = urlImage = URL.createObjectURL(b); } });
+  $("#vue").replaceChildren(el("div", { className: "vueSet centre" },
+    el("h1", {}, m.length ? "Ton set n'est pas fini" : "Tes dix images"),
+    el("p", {}, m.length ? `Il te reste à choisir : ${enPhrase(m)}.` : "« Partager » copie cette image. Pour changer un chiffre, touche-le dans la frise."), img,
+    m.length ? null : el("button", { className: "lien", onclick: () => aller("jeu") }, "Vérifier que je les connais")));
+  $("#bas").replaceChildren(
+    ...(m.length ? [el("button", { className: "gros sec", onclick: () => partager(attente) }, "Partager"), el("button", { className: "gros", style: `--k:${CHIFFRES[m[0]].couleur}`, onclick: () => aller(m[0]) }, `Choisir le ${m[0]}`)]
+      : [el("button", { className: "gros", style: "--k:#ffcb45", onclick: () => partager(attente) }, "Partager")]));
+}
+
+// ——— Petit jeu : chaque chiffre passe une fois ———
+let jeu = null;
+function vueJeu(neuf) {
+  if (manquants().length) { aller("set"); return; }
+  if (neuf) jeu = { ordre: melange([...Array(10).keys()]), i: 0, bon: 0, rates: [] };
+  $("#frise").replaceChildren(); $("#hasard").hidden = true; $("#bas").replaceChildren(el("button", { className: "gros sec", onclick: () => aller("set") }, "Revoir mes images"));
+  if (jeu.i === 10) {
+    teinte("#ffcb45");
+    $("#vue").replaceChildren(el("div", { className: "jeu centre" }, el("h1", {}, jeu.bon === 10 ? "Dix sur dix, tu les connais !" : `${jeu.bon} sur 10`),
+      el("p", {}, jeu.rates.length ? `À revoir : ${enPhrase(jeu.rates.sort().map(r => `${r} (${minus(etat.choix[r].n)})`))}.` : "Reviens demain pour voir si elles tiennent toujours.")));
+    $("#bas").append(el("button", { className: "gros", onclick: () => vueJeu(true) }, "Rejouer"));
+    return;
+  }
+  const d = jeu.ordre[jeu.i], versImage = jeu.i % 2 === 0, c = etat.choix[d];
+  teinte(versImage ? CHIFFRES[d].couleur : "#ffffff"); // pas de couleur quand elle donnerait la réponse
+  const dit = el("p", { className: "dit", role: "status" });
+  const autres = melange([...Array(10).keys()].filter(x => x !== d)).slice(0, 3);
+  const reps = melange([d, ...autres]).map(x => {
+    const b = el("button", { className: "rep" + (versImage ? "" : " num"), onclick: () => {
+      document.querySelectorAll(".rep").forEach(r => r.disabled = true);
+      b.classList.add(x === d ? "ok" : "ko");
+      if (x === d) jeu.bon++; else { jeu.rates.push(d); bonne.classList.add("ok"); }
+      dit.textContent = x === d ? "Oui !" : `Non : le ${d}, c'est ${minus(c.n)}.`;
+      jeu.i++;
+      const s = el("button", { className: "gros", style: "--k:#ffcb45", onclick: () => vueJeu() }, jeu.i === 10 ? "Voir mon score" : "Suivant");
+      $("#bas").append(s); s.focus();
+    } }, ...(versImage ? [el("span", { "aria-hidden": "true" }, etat.choix[x].e), etat.choix[x].n] : [String(x)]));
+    if (x === d) b.dataset.bonne = 1;
+    return b;
+  });
+  const bonne = reps.find(b => b.dataset.bonne);
+  $("#vue").replaceChildren(el("div", { className: "jeu" }, el("h1", { className: "centre" }, versImage ? "Quelle est son image ?" : "C'est quel chiffre ?"), el("p", { className: "centre" }, `Question ${jeu.i + 1} sur 10`),
+    versImage ? el("div", { className: "question" }, String(d)) : el("div", { className: "question image", role: "img", "aria-label": c.n }, c.e), el("div", { className: "reps" }, ...reps), dit));
+}
+
+function dessiner() {
+  $("#frise").hidden = location.hash === "#jeu";
+  const h = location.hash.slice(1);
+  if (h === "set") vueSet(); else if (h === "jeu") vueJeu(true); else vueChiffre(/^\d$/.test(h) ? +h : 0);
+  scrollTo(0, 0);
+}
+addEventListener("hashchange", dessiner);
+if (!location.hash && !manquants().length) history.replaceState(null, "", "#set"); // set déjà complet : on l'affiche tout de suite
+dessiner();
+</script>
+</body>
+</html>
