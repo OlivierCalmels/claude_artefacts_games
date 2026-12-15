@@ -26,7 +26,21 @@ const DESSINS = {
       <path d="M-12 29c4 2 8 1 12-2 4 3 8 4 12 2-1 7-6 9-12 9s-11-2-12-9z" fill="#fff"/>
       <circle cx="-5" cy="22.500" r="1.900" fill="#1d1b3f"/><circle cx="5" cy="22.500" r="1.900" fill="#1d1b3f"/><circle cy="26.500" r="3.200" fill="#ff9d86"/>
       <path d="M-15 19C-12 8-6 1 5 0c-1 3 8 9 10 19-9-3-21-3-30 0z" fill="${c}" stroke="#1d1b3f" stroke-width="1.500" stroke-linejoin="round"/>
-    </g>`).join("")}</svg>`
+    </g>`).join("")}</svg>`,
+  famille: `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 100 100">
+    <g transform="translate(28 22)"><path d="M-23 78V42c0-16 8-25 23-25s23 9 23 25v36z" fill="#2f5fd0"/><circle cy="0" r="16" fill="#ffd0a1"/>
+      <path d="M-17 1C-19-22 19-22 17 1c-3-3-4-6-4-9-8 2-18 2-26 0 0 3-1 6-4 9z" fill="#3a2212"/><circle cx="-4.500" cy="1" r="1.800" fill="#2a1a12"/><circle cx="4.500" cy="1" r="1.800" fill="#2a1a12"/><path d="M-4 6c2 3 6 3 8 0" fill="none" stroke="#b3503c" stroke-width="2" stroke-linecap="round"/></g>
+    <g transform="translate(72 26)"><path d="M-18-2c0-24 36-24 36 0 0 12 2 20 5 26h-46c3-6 5-14 5-26z" fill="#8a4a1f"/><path d="M-22 74V44c0-17 8-26 22-26s22 9 22 26v30z" fill="#e8383d"/><circle cy="0" r="14.500" fill="#ffd0a1"/>
+      <path d="M-15 0C-14-18 14-18 15 0 8-2 2-6-1-10c-2 5-7 9-14 10z" fill="#8a4a1f"/><circle cx="-4.500" cy="1" r="1.800" fill="#2a1a12"/><circle cx="4.500" cy="1" r="1.800" fill="#2a1a12"/><path d="M-4 6c2 3 6 3 8 0" fill="none" stroke="#b3503c" stroke-width="2" stroke-linecap="round"/></g>
+    <g transform="translate(31 64)">
+      <path d="M-16 36c0-14 6-20 16-20s16 6 16 20z" fill="#ffcb45"/>
+      <circle cx="-15" cy="4" r="5.500" fill="#3a2212"/><circle cx="15" cy="4" r="5.500" fill="#3a2212"/><circle cy="0" r="13.500" fill="#3a2212"/>
+      <circle cy="2" r="11.500" fill="#ffd0a1"/><path d="M-12 0C-10-13 10-13 12 0 5-2 0-5-2-7c-1 3-5 6-10 7z" fill="#3a2212"/><circle cx="-4.500" cy="1" r="1.800" fill="#2a1a12"/><circle cx="4.500" cy="1" r="1.800" fill="#2a1a12"/><path d="M-4 6c2 3 6 3 8 0" fill="none" stroke="#b3503c" stroke-width="2" stroke-linecap="round"/></g>
+    <g transform="translate(69 64)">
+      <path d="M-16 36c0-14 6-20 16-20s16 6 16 20z" fill="#19a7b8"/>
+      <circle cx="-15" cy="4" r="5.500" fill="#c9792b"/><circle cx="15" cy="4" r="5.500" fill="#c9792b"/><circle cy="0" r="13.500" fill="#c9792b"/>
+      <circle cy="2" r="11.500" fill="#ffd0a1"/><path d="M-12 0C-10-13 10-13 12 0 5-2 0-5-2-7c-1 3-5 6-10 7z" fill="#c9792b"/><circle cx="-4.500" cy="1" r="1.800" fill="#2a1a12"/><circle cx="4.500" cy="1" r="1.800" fill="#2a1a12"/><path d="M-4 6c2 3 6 3 8 0" fill="none" stroke="#b3503c" stroke-width="2" stroke-linecap="round"/></g>
+  </svg>`
 };
 const CHIFFRES = [
   { mot: "zéro", couleur: "#c3d3ea", idees: [
@@ -76,6 +90,8 @@ const CHIFFRES = [
   { mot: "quatre", couleur: "#a5dd62", idees: [
     ["🍀", "Un trèfle porte-bonheur", "Celui qui a quatre feuilles.", "sens", "trefle"],
     [":mousquetaire:", "D'Artagnan", "Le quatrième mousquetaire, qui rejoint les trois autres.", "sens", "mousquetaire"],
+    [":famille:", "La famille", "Un papa, une maman et deux filles : quatre.", "sens"],
+    ["⛓️", "Les Dalton", "Quatre frères bandits, du plus petit au plus grand, toujours entre deux évasions.", "sens"],
     ["🚗", "Une voiture", "Quatre roues.", "sens"],
     ["🐘", "Un éléphant", "Quatre grosses pattes bien posées.", "sens"],
     ["🍂", "Les saisons", "Printemps, été, automne, hiver : quatre.", "sens"],
