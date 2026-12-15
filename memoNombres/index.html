@@ -121,7 +121,7 @@ const idees = d => CHIFFRES[d].idees.map(([e, n, x, t, g]) => ({ e, n, x, t, g }
 const alea = n => Math.floor(Math.random() * n);
 const melange = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = alea(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const pareil = (a, b) => a && b && (a.e === b.e || a.n.toLowerCase() === b.n.toLowerCase() || (a.g && a.g === b.g));
-const minus = n => n.replace(/^(Une?|Les?|La|Des|Du|L')(?=[ \p{L}])/u, (m, a, i, t) => a === "L'" || t[a.length] === " " ? a.toLowerCase() : a); // « Une fusée » → « une fusée »
+const minus = n => n.replace(/^(Une?|Les?|La|Des|Du|[LD]')(?=[ \p{L}])/u, (m, a, i, t) => a[1] === "'" || t[a.length] === " " ? a.toLowerCase() : a); // « Une fusée » → « une fusée »
 const manquants = () => etat.choix.map((c, i) => c ? -1 : i).filter(i => i >= 0);
 const enPhrase = a => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " et " + a.at(-1);
 
