@@ -38,7 +38,7 @@ const CHIFFRES = [
   ]},
   { mot: "trois", couleur: "#ff9fc6", idees: [
     ["🐷", "Les trois petits cochons", "Trois frères et trois maisons : paille, bois, briques.", "sens"],
-    ["🤺", "Les mousquetaires", "Les trois du titre : Athos, Porthos et Aramis.", "sens"],
+    ["🤺", "Les mousquetaires", "Les trois du titre : Athos, Porthos et Aramis.", "sens", "mousquetaire"],
     ["🔱", "Un trident", "Trois dents, c'est dans son nom.", "sens"],
     ["🚦", "Un feu tricolore", "Trois couleurs : vert, orange, rouge.", "sens"],
     ["☘️", "Un trèfle", "Trois feuilles, pour le trèfle ordinaire.", "sens", "trefle"],
@@ -48,6 +48,7 @@ const CHIFFRES = [
   ]},
   { mot: "quatre", couleur: "#a5dd62", idees: [
     ["🍀", "Un trèfle porte-bonheur", "Celui qui a quatre feuilles.", "sens", "trefle"],
+    ["⚔️", "D'Artagnan", "Le quatrième mousquetaire, qui rejoint les trois autres.", "sens", "mousquetaire"],
     ["🚗", "Une voiture", "Quatre roues.", "sens"],
     ["🐘", "Un éléphant", "Quatre grosses pattes bien posées.", "sens"],
     ["🍂", "Les saisons", "Printemps, été, automne, hiver : quatre.", "sens"],
