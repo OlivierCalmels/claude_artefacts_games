@@ -37,7 +37,7 @@ const CHIFFRES = [
     ["🎀", "Un nœud", "Il a deux boucles, et il rime avec deux.", "son"]
   ]},
   { mot: "trois", couleur: "#ff9fc6", idees: [
-    ["🐷", "Les petits cochons", "Ils sont trois, avec leurs trois maisons.", "sens"],
+    ["🐷", "Les trois petits cochons", "Trois frères et trois maisons : paille, bois, briques.", "sens"],
     ["🤺", "Les mousquetaires", "Les trois du titre : Athos, Porthos et Aramis.", "sens"],
     ["🔱", "Un trident", "Trois dents, c'est dans son nom.", "sens"],
     ["🚦", "Un feu tricolore", "Trois couleurs : vert, orange, rouge.", "sens"],
