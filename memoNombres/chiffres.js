@@ -1,6 +1,6 @@
 // Idées d'images pour chaque chiffre.
 // [emoji, nom, explication, type] + un groupe facultatif : deux images du même groupe se confondent facilement.
-// Types : forme (ça ressemble au chiffre), sens (ça se compte ou ça y fait penser), son (ça rime ou ça commence pareil).
+// Types : forme (ça ressemble au chiffre), sens (ça se compte ou ça y fait penser), son (ça rime ou ça commence pareil). On peut en mettre deux : "son forme".
 const CHIFFRES = [
   { mot: "zéro", couleur: "#c3d3ea", idees: [
     ["🥚", "Un œuf", "Ovale, exactement comme un 0.", "forme", "oeuf"],
@@ -21,6 +21,7 @@ const CHIFFRES = [
     ["🕯️", "Une bougie", "Droite comme un 1.", "forme"],
     ["✏️", "Un crayon", "Long, fin et droit comme un 1.", "forme"],
     ["🚀", "Une fusée", "Debout sur son pas de tir, comme un 1.", "forme"],
+    ["🥖", "Une baguette de pain", "Un, pain : ça rime. Et elle est droite comme un 1.", "son forme"],
     ["🐰", "Un lapin", "Un, lapin : ça rime.", "son"]
   ]},
   { mot: "deux", couleur: "#8ad0ff", idees: [

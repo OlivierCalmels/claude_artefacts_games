@@ -150,7 +150,7 @@ function vueChiffre(d) {
   };
   const carte = (i, cl = "") => el("li", {}, el("button", { className: "idee " + cl, "aria-pressed": !!choisi && choisi.n === i.n && choisi.e === i.e, onclick: () => choisir(i) },
     el("span", { className: "im", "aria-hidden": "true" }, i.e), el("span", {}, el("strong", {}, i.n), el("span", { className: "ex" }, i.x))));
-  const liste = idees(d).filter(i => filtre === "tout" || i.t === filtre).map(i => carte(i));
+  const liste = idees(d).filter(i => filtre === "tout" || i.t.split(" ").includes(filtre)).map(i => carte(i));
   if (perso) liste.push(carte({ ...perso, x: "Ton idée à toi." }));
   liste.push(el("li", {}, el("button", { className: "idee perso", onclick: () => ouvrirPerso(d) },
     el("span", { className: "im", "aria-hidden": "true" }, "💡"), el("span", {}, el("strong", {}, perso ? "Changer mon idée" : "J'ai une autre idée"), el("span", { className: "ex" }, "Les images qui viennent de toi se retiennent souvent mieux.")))));
