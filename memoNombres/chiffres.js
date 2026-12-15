@@ -6,6 +6,7 @@ const CHIFFRES = [
     ["🥚", "Un œuf", "Ovale, exactement comme un 0.", "forme", "oeuf"],
     ["🍩", "Un donut", "Un rond avec du vide au milieu.", "forme"],
     ["🛟", "Une bouée", "Ronde comme un 0, et elle flotte.", "forme"],
+    ["⚽", "Un ballon de foot", "Tout rond, comme un 0.", "forme"],
     ["🕶️", "James Bond", "Son matricule commence par un double zéro : 007.", "sens", "detective"],
     ["🧊", "Un glaçon", "L'eau gèle à 0 °C.", "sens", "froid"],
     ["🕳️", "Un trou", "Dedans, il n'y a rien : zéro.", "sens"],
