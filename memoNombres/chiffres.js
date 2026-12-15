@@ -17,7 +17,16 @@ const DESSINS = {
     <path d="M27 31c14-4 32-4 46 0v7c-14-4-32-4-46 0z" fill="#ffcb45"/>
     <path d="M66 34C60 14 70 2 84 2c9 0 14 7 13 14-1 6-6 9-10 7 3 4 0 9-5 8 1 4-4 7-9 4-2 1-5 1-7-1z" fill="#e8383d"/>
     <path d="M67 33C66 20 73 9 87 8" fill="none" stroke="#ffd9d2" stroke-width="2.500" stroke-linecap="round"/>
-  </svg>`
+  </svg>`,
+  // Sept nains en trois rangs (2, 3, 2), un bonnet de couleur chacun : [x, y, couleur]
+  nains: `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 100 100">${
+    [[33, 1, "#2f5fd0"], [67, 1, "#ffcb45"], [17, 27, "#3fa34d"], [50, 27, "#e8383d"], [83, 27, "#8a4fd0"], [33, 54, "#ff7a1a"], [67, 54, "#19a7b8"]].map(([x, y, c]) => `<g transform="translate(${x} ${y})">
+      <path d="M-15 24c-2 12 5 21 15 21s17-9 15-21z" fill="#fff" stroke="#1d1b3f" stroke-width="1.500"/>
+      <path d="M-12 17h24v7c0 7-5 10-12 10s-12-3-12-10z" fill="#ffd0a1"/>
+      <path d="M-12 29c4 2 8 1 12-2 4 3 8 4 12 2-1 7-6 9-12 9s-11-2-12-9z" fill="#fff"/>
+      <circle cx="-5" cy="22.500" r="1.900" fill="#1d1b3f"/><circle cx="5" cy="22.500" r="1.900" fill="#1d1b3f"/><circle cy="26.500" r="3.200" fill="#ff9d86"/>
+      <path d="M-15 19C-12 8-6 1 5 0c-1 3 8 9 10 19-9-3-21-3-30 0z" fill="${c}" stroke="#1d1b3f" stroke-width="1.500" stroke-linejoin="round"/>
+    </g>`).join("")}</svg>`
 };
 const CHIFFRES = [
   { mot: "zéro", couleur: "#c3d3ea", idees: [
@@ -96,7 +105,7 @@ const CHIFFRES = [
     ["🍬", "Un réglisse", "Six, réglisse : ça rime.", "son"]
   ]},
   { mot: "sept", couleur: "#ff8a7d", idees: [
-    ["⛏️", "Les sept nains", "Sept, en route vers la mine.", "sens"],
+    [":nains:", "Les sept nains", "Sept petits bonshommes barbus, en route vers la mine.", "sens"],
     ["🌈", "Un arc-en-ciel", "On lui compte sept couleurs.", "sens"],
     ["👢", "Les bottes de sept lieues", "Celles que le Petit Poucet vole à l'ogre.", "sens", "pieds"],
     ["🐞", "Une coccinelle", "La plus connue porte sept points.", "sens"],
