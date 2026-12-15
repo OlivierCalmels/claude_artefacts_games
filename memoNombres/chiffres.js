@@ -146,7 +146,8 @@ const CHIFFRES = [
     ["👶", "Un bébé", "Il se fait attendre neuf mois.", "sens"],
     ["🐱", "Un chat", "On dit parfois qu'il a neuf vies.", "sens"],
     ["🐂", "Un bœuf", "Neuf, bœuf : ça rime.", "son"],
-    ["🐣", "Un œuf qui éclot", "Neuf, œuf : ça rime.", "son", "oeuf"],
+    ["🥚", "Un œuf", "Neuf, œuf : ça rime.", "son", "oeuf"],
+    ["🐣", "Un poussin qui éclot", "Il sort de son œuf, tout neuf.", "son", "oeuf"],
     ["👟", "Des baskets neuves", "Neuf, comme tout neuf.", "son", "pieds"]
   ]}
 ];
