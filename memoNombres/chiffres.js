@@ -30,7 +30,7 @@ const CHIFFRES = [
     ["🐫", "Un chameau", "Deux bosses, alors que le dromadaire n'en a qu'une.", "sens"],
     ["🥸", "Dupond et Dupont", "Deux détectives presque identiques.", "sens", "detective"],
     ["👽", "Lilo et Stitch", "Un duo inséparable : une petite fille et son extraterrestre.", "sens"],
-    ["👞", "Des chaussures", "Toujours par paire : une à chaque pied.", "sens", "pieds"],
+    ["🤡", "Des chaussures de clown", "Une paire énorme : deux chaussures bien trop grandes.", "sens", "pieds"],
     ["👯", "Des jumelles", "Elles vont toujours par deux.", "sens"],
     ["👀", "Des yeux", "Une paire d'yeux, et en plus ça rime avec deux.", "son"],
     ["🔥", "Un feu", "Deux, feu : ça rime.", "son"],
