@@ -1,6 +1,24 @@
 // Idées d'images pour chaque chiffre.
 // [emoji, nom, explication, type] + un groupe facultatif : deux images du même groupe se confondent facilement.
 // Types : forme (ça ressemble au chiffre), sens (ça se compte ou ça y fait penser), son (ça rime ou ça commence pareil). On peut en mettre deux : "son forme".
+// À la place de l'emoji, on peut mettre ":nom:" pour utiliser un dessin de DESSINS.
+const DESSINS = {
+  mousquetaire: `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 100 100">
+    <path d="M24 44C14 58 16 78 24 88c5 4 11 2 13-3h26c2 5 8 7 13 3 8-10 10-30 0-44z" fill="#6b3d1e"/>
+    <path d="M30 86l20-8 20 8-6 11H36z" fill="#fff"/><path d="M30 86l20-8 20 8-6 11H36z" fill="none" stroke="#c9d3e6" stroke-width="2"/>
+    <path d="M29 44h42v18c0 14-9 24-21 24S29 76 29 62z" fill="#ffd0a1"/>
+    <circle cx="34.500" cy="64" r="4" fill="#ff9d86"/><circle cx="65.500" cy="64" r="4" fill="#ff9d86"/>
+    <circle cx="41" cy="55" r="3.200" fill="#2a1a12"/><circle cx="59" cy="55" r="3.200" fill="#2a1a12"/>
+    <path d="M50 56c3 4 3 7 0 7.500" fill="none" stroke="#d9935f" stroke-width="2.500" stroke-linecap="round"/>
+    <path d="M50 67c-4-3-9-2-12 1-2 2-5 2-7-1 0 6 5 8 10 7 4 0 7-2 9-4 2 2 5 4 9 4 5 1 10-1 10-7-2 3-5 3-7 1-3-3-8-4-12-1z" fill="#4a2710"/>
+    <path d="M45.500 77h9L50 90z" fill="#4a2710"/>
+    <path d="M27 39C27 20 35 12 50 12s23 8 23 27z" fill="#2f5fd0"/>
+    <path d="M3 37c4 6 12 4 20 1 17-5 37-5 54 0 8 3 16 5 20-1 1 10-7 15-18 12-19-5-39-5-58 0C10 52 2 47 3 37z" fill="#2450b5"/>
+    <path d="M27 31c14-4 32-4 46 0v7c-14-4-32-4-46 0z" fill="#ffcb45"/>
+    <path d="M66 34C60 14 70 2 84 2c9 0 14 7 13 14-1 6-6 9-10 7 3 4 0 9-5 8 1 4-4 7-9 4-2 1-5 1-7-1z" fill="#e8383d"/>
+    <path d="M67 33C66 20 73 9 87 8" fill="none" stroke="#ffd9d2" stroke-width="2.500" stroke-linecap="round"/>
+  </svg>`
+};
 const CHIFFRES = [
   { mot: "zéro", couleur: "#c3d3ea", idees: [
     ["🥚", "Un œuf", "Ovale, exactement comme un 0.", "forme", "oeuf"],
@@ -48,7 +66,7 @@ const CHIFFRES = [
   ]},
   { mot: "quatre", couleur: "#a5dd62", idees: [
     ["🍀", "Un trèfle porte-bonheur", "Celui qui a quatre feuilles.", "sens", "trefle"],
-    ["⚔️", "D'Artagnan", "Le quatrième mousquetaire, qui rejoint les trois autres.", "sens", "mousquetaire"],
+    [":mousquetaire:", "D'Artagnan", "Le quatrième mousquetaire, qui rejoint les trois autres.", "sens", "mousquetaire"],
     ["🚗", "Une voiture", "Quatre roues.", "sens"],
     ["🐘", "Un éléphant", "Quatre grosses pattes bien posées.", "sens"],
     ["🍂", "Les saisons", "Printemps, été, automne, hiver : quatre.", "sens"],

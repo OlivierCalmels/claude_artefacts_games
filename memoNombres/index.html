@@ -28,6 +28,7 @@ button{cursor:pointer;touch-action:manipulation}
 .frise .vide{opacity:.35;font-family:var(--titre)}
 .frise [aria-current=true]{background:var(--encre);color:#fff}
 .frise :focus-visible{outline-offset:-5px}
+.dessin{width:1.15em;height:1.15em;vertical-align:middle;display:inline-block}
 /* Un chiffre */
 .tete{display:flex;align-items:center;gap:18px;margin:18px 0 14px}
 .geant{font:900 clamp(150px,44vw,230px)/.8 var(--titre);padding-top:.1em;flex:none}
@@ -117,6 +118,9 @@ try {
 } catch (e) {}
 const garder = () => { try { localStorage.setItem(CLE, JSON.stringify(etat)); } catch (e) {} };
 
+// Un emoji s'écrit tel quel ; ":nom:" affiche un dessin de chiffres.js
+const IMAGES = Object.fromEntries(Object.entries(DESSINS).map(([n, svg]) => { const i = new Image(); i.src = "data:image/svg+xml," + encodeURIComponent(svg); return [`:${n}:`, i]; }));
+const icone = e => IMAGES[e] ? el("img", { className: "dessin", src: IMAGES[e].src, alt: "" }) : e;
 const idees = d => CHIFFRES[d].idees.map(([e, n, x, t, g]) => ({ e, n, x, t, g }));
 const alea = n => Math.floor(Math.random() * n);
 const melange = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = alea(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -133,7 +137,7 @@ function teinte(c) { document.documentElement.style.setProperty("--c", c); $("me
 function dessinerFrise(actif) {
   $("#frise").replaceChildren(...CHIFFRES.map((c, i) => {
     const x = etat.choix[i];
-    const b = el("button", { style: `--k:${c.couleur}`, "aria-label": `${i} : ${x ? x.n : "à choisir"}`, onclick: () => aller(i) }, el("b", {}, String(i)), el("span", { className: x ? "" : "vide" }, x ? x.e : "?"));
+    const b = el("button", { style: `--k:${c.couleur}`, "aria-label": `${i} : ${x ? x.n : "à choisir"}`, onclick: () => aller(i) }, el("b", {}, String(i)), el("span", { className: x ? "" : "vide" }, x ? icone(x.e) : "?"));
     if (i === actif) b.setAttribute("aria-current", "true");
     return b;
   }));
@@ -149,7 +153,7 @@ function vueChiffre(d) {
     $(".idee[aria-pressed=true]")?.focus({ preventScroll: true });
   };
   const carte = (i, cl = "") => el("li", {}, el("button", { className: "idee " + cl, "aria-pressed": !!choisi && choisi.n === i.n && choisi.e === i.e, onclick: () => choisir(i) },
-    el("span", { className: "im", "aria-hidden": "true" }, i.e), el("span", {}, el("strong", {}, i.n), el("span", { className: "ex" }, i.x))));
+    el("span", { className: "im", "aria-hidden": "true" }, icone(i.e)), el("span", {}, el("strong", {}, i.n), el("span", { className: "ex" }, i.x))));
   const liste = idees(d).filter(i => filtre === "tout" || i.t.split(" ").includes(filtre)).map(i => carte(i));
   if (perso) liste.push(carte({ ...perso, x: "Ton idée à toi." }));
   liste.push(el("li", {}, el("button", { className: "idee perso", onclick: () => ouvrirPerso(d) },
@@ -213,16 +217,17 @@ async function fabriquerImage() {
   const cv = el("canvas", { width: L, height: H }), g = cv.getContext("2d"), F = 'Grandstander,"Trebuchet MS",sans-serif';
   g.fillStyle = enc; g.fillRect(0, 0, L, H); g.textAlign = "center"; g.textBaseline = "middle";
   g.fillStyle = "#fff"; g.font = `900 66px ${F}`; g.fillText("Mes dix chiffres en images", L / 2, T / 2 + 6);
-  CHIFFRES.forEach((c, i) => {
+  for (const [i, c] of CHIFFRES.entries()) {
     const x = (i % 2) * l, y = T + Math.floor(i / 2) * h, p = etat.choix[i];
     g.fillStyle = c.couleur; g.fillRect(x, y, l, h); g.fillStyle = enc;
     g.font = `900 220px ${F}`; g.fillText(i, x + 135, y + 128);
-    if (p) { g.font = `150px ${FONT_EMO}`; g.fillText(p.e, x + 375, y + 118); }
+    if (p && IMAGES[p.e]) { await IMAGES[p.e].decode().catch(() => {}); g.drawImage(IMAGES[p.e], x + 290, y + 26, 170, 170); }
+    else if (p) { g.font = `150px ${FONT_EMO}`; g.fillText(p.e, x + 375, y + 118); }
     else { g.globalAlpha = .35; g.font = `900 150px ${F}`; g.fillText("?", x + 375, y + 128); g.globalAlpha = 1; }
     const nom = p ? p.n : "à choisir"; let t = 44;
     do { g.font = `700 ${t}px ${F}`; t -= 2; } while (g.measureText(nom).width > l - 48 && t > 20);
     g.fillText(nom, x + l / 2, y + h - 42);
-  });
+  }
   const blob = await new Promise(r => cv.toBlob(r, "image/png"));
   if (num === numImage) blobImage = blob;
   return blob;
@@ -280,13 +285,13 @@ function vueJeu(neuf) {
       jeu.i++;
       const s = el("button", { className: "gros", style: "--k:#ffcb45", onclick: () => vueJeu() }, jeu.i === 10 ? "Voir mon score" : "Suivant");
       $("#bas").append(s); s.focus();
-    } }, ...(versImage ? [el("span", { "aria-hidden": "true" }, etat.choix[x].e), etat.choix[x].n] : [String(x)]));
+    } }, ...(versImage ? [el("span", { "aria-hidden": "true" }, icone(etat.choix[x].e)), etat.choix[x].n] : [String(x)]));
     if (x === d) b.dataset.bonne = 1;
     return b;
   });
   const bonne = reps.find(b => b.dataset.bonne);
   $("#vue").replaceChildren(el("div", { className: "jeu" }, el("h1", { className: "centre" }, versImage ? "Quelle est son image ?" : "C'est quel chiffre ?"), el("p", { className: "centre" }, `Question ${jeu.i + 1} sur 10`),
-    versImage ? el("div", { className: "question" }, String(d)) : el("div", { className: "question image", role: "img", "aria-label": c.n }, c.e), el("div", { className: "reps" }, ...reps), dit));
+    versImage ? el("div", { className: "question" }, String(d)) : el("div", { className: "question image", role: "img", "aria-label": c.n }, icone(c.e)), el("div", { className: "reps" }, ...reps), dit));
 }
 
 function dessiner() {
