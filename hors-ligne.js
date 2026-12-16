@@ -14,8 +14,10 @@
       if (r.active) r.active.postMessage({ type: 'synchroniser' });
     });
   }
+  // Une page qui vient de se charger est déjà à jour ; seule une page restée ouverte peut être en retard.
+  var restee = false;
   document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'visible') synchro();
+    if (document.visibilityState === 'visible') { restee = true; synchro(); }
   });
 
   function bulle(texte, recharger) {
@@ -34,6 +36,6 @@
   navigator.serviceWorker.addEventListener('message', function (e) {
     var d = e.data || {};
     if (d.type === 'pret') bulle('✓ Tout est enregistré : les jeux marchent hors ligne');
-    if (d.type === 'maj') bulle('Nouveautés téléchargées — toucher pour recharger', true);
+    if (d.type === 'maj' && restee) bulle('Nouveautés téléchargées — toucher pour recharger', true);
   });
 })();

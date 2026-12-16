@@ -1,6 +1,9 @@
 /*
  * Service worker : rend tout le site utilisable hors ligne.
  *
+ * Avec du réseau, chaque page est redemandée au serveur, donc toujours à jour.
+ * Sans réseau, c'est la copie gardée sur le téléphone qui s'ouvre.
+ *
  * Pas de liste de fichiers à tenir à jour : à chaque ouverture (au plus une
  * fois toutes les 10 minutes), il demande à GitHub la liste des fichiers du
  * dépôt avec leur empreinte, et ne télécharge que ce qui a changé.
@@ -16,6 +19,7 @@ const BASE = new URL('./', self.location).href;
 const CLE_REVISIONS = BASE + '__revisions.json';
 const IGNORES = /(^|\/)\.|^outils\/|\.md$|\.py$/;
 const DELAI_SYNCHRO = 10 * 60 * 1000;
+const ATTENTE_MAX = 6000;
 
 // Bibliothèques chargées depuis des CDN par certains jeux.
 const EXTERNES = [
@@ -36,8 +40,9 @@ self.addEventListener('install', (e) => {
 
 self.addEventListener('activate', (e) => {
   e.waitUntil((async () => {
+    // Tous les sites de oliviercalmels.github.io partagent ce stockage : ne supprimer que les anciens caches des jeux.
     const garder = [CACHE, CACHE_EXTERNE];
-    for (const nom of await caches.keys()) if (!garder.includes(nom)) await caches.delete(nom);
+    for (const nom of await caches.keys()) if (nom.startsWith('jeux-') && !garder.includes(nom)) await caches.delete(nom);
     await self.clients.claim();
     synchroniser(true);
   })());
@@ -52,28 +57,39 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET' || !req.url.startsWith('http')) return;
   if (req.headers.has('range')) return;
   if (req.url.startsWith(BASE)) {
-    e.respondWith(depuisLeSite(req));
+    e.respondWith(depuisLeSite(req, e));
     if (req.mode === 'navigate') e.waitUntil(synchroniser(false));
   } else {
     e.respondWith(depuisAilleurs(req, e));
   }
 });
 
-async function depuisLeSite(req) {
+// Réseau d'abord, pour être toujours à jour ; la copie du téléphone sert sans réseau,
+// ou si le réseau ne répond pas à temps.
+async function depuisLeSite(req, e) {
   const cache = await caches.open(CACHE);
   const url = new URL(req.url);
   url.hash = '';
   const sansParam = url.origin + url.pathname;
-  let rep = await cache.match(sansParam);
-  if (!rep && url.pathname.endsWith('/')) rep = await cache.match(sansParam + 'index.html');
-  if (rep) return rep;
-  try {
-    const net = await fetch(req);
-    if (net.ok && net.type === 'basic') cache.put(sansParam, net.clone());
+  const fichier = url.pathname.endsWith('/') ? sansParam + 'index.html' : sansParam;
+  const reseau = fetch(new Request(req, { cache: 'no-cache' })).then(async (net) => {
+    if (net.ok && net.type === 'basic' && !net.redirected) await cache.put(fichier, net.clone()).catch(() => {});
     return net;
+  });
+  e.waitUntil(reseau.catch(() => {}));
+  let minuteur;
+  const delai = new Promise((ok) => { minuteur = setTimeout(ok, ATTENTE_MAX, null); });
+  try {
+    const rep = await Promise.race([reseau, delai]);
+    if (rep) return rep;
+    return (await cache.match(fichier)) || (await reseau);
   } catch (err) {
+    const gardee = await cache.match(fichier);
+    if (gardee) return gardee;
     if (req.mode === 'navigate') return pageHorsLigne();
     throw err;
+  } finally {
+    clearTimeout(minuteur);
   }
 }
 
