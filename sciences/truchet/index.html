@@ -25,22 +25,45 @@
 const cv = $('cv'); let W, H;
 const ctx = fit(cv, (w, h) => { W = w; H = h; });
 let n = 12, t = [], anim = false, col = false, acc = 0;
-function rnd() { n = +$('n').value; t = Array.from({length: n * n}, () => R.bit()); }
-cv.addEventListener('pointerdown', e => { const [x, y] = ptr(cv, e), s = W / n, i = Math.floor(y / s) * n + Math.floor(x / s); if (t[i] !== undefined) t[i] ^= 1; });
-$('rnd').onclick = rnd; $('n').oninput = rnd; $('anim').onclick = () => { anim = !anim; $('anim').textContent = anim ? 'Arrêter' : 'Basculer doucement'; }; $('col').onclick = () => { col = !col; };
+// off : quarts de tour restant à faire (-1 → 0) ; vit : vitesse ; wait : départ différé ; rgb : couleur affichée de chaque arc
+let off = [], vit = [], wait = [], rgb = [], cible = [], sale = true;
+const OR = [224, 179, 84];
+function neuf() { n = +$('n').value; const N = n * n; t = Array.from({length: N}, () => R.bit()); off = Array(N).fill(0); vit = Array(N).fill(0); wait = Array(N).fill(0); rgb = []; sale = true; }
+function bascule(i, d = 0) { t[i] ^= 1; off[i] -= 1; wait[i] = d; sale = true;
+  if (t[i] && rgb[2 * i]) [rgb[2 * i], rgb[2 * i + 1]] = [rgb[2 * i + 1], rgb[2 * i]]; } // chaque arc garde sa couleur en tournant
+function rnd() { for (let i = 0; i < n * n; i++) if (R.bit()) bascule(i, (i % n + Math.floor(i / n)) / (2 * n) * .6); }
+function tourne(dt) { // ressort amorti : départ et arrivée en douceur, même si on retouche la tuile en plein mouvement
+  const K = 110, C = 2 * Math.sqrt(K), m = Math.ceil(dt / .01), h = dt / m;
+  for (let i = 0; i < off.length; i++) { if (!off[i]) continue; if (wait[i] > 0) { wait[i] -= dt; continue; }
+    for (let j = 0; j < m; j++) { vit[i] += (-K * off[i] - C * vit[i]) * h; off[i] += vit[i] * h; }
+    if (Math.abs(off[i]) < .002 && Math.abs(vit[i]) < .02) off[i] = vit[i] = 0; } }
+function teinte(h) { const f = k => { const q = (k + h / 30) % 12; return 255 * (.6 - .28 * Math.max(-1, Math.min(q - 3, 9 - q, 1))); }; return [f(0), f(8), f(4)]; }
+cv.addEventListener('pointerdown', e => { const [x, y] = ptr(cv, e), s = W / n, i = Math.floor(y / s) * n + Math.floor(x / s); if (t[i] !== undefined) bascule(i); });
+$('rnd').onclick = rnd; $('n').oninput = neuf; $('anim').onclick = () => { anim = !anim; $('anim').textContent = anim ? 'Arrêter' : 'Basculer doucement'; }; $('col').onclick = () => { col = !col; sale = true; };
 function comps() { // identifie les chemins : chaque arc relie deux milieux d'arêtes
   const id = new Map(), par = {}; const f = k => par[k] === k ? k : (par[k] = f(par[k])), u = (a, b) => { par[a] = par[a] ?? a; par[b] = par[b] ?? b; par[f(a)] = f(b); };
   const e = (x, y, s) => s === 'h' ? `h${x},${y}` : `v${x},${y}`; // h : arête horizontale du haut de (x,y) ; v : arête verticale gauche
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const T = e(x, y, 'h'), B = e(x, y + 1, 'h'), L = e(x, y, 'v'), Rt = e(x + 1, y, 'v'); if (t[y * n + x]) { u(T, L); u(B, Rt); } else { u(T, Rt); u(B, L); } }
   return k => f(k); }
-loop(dt => { if (!W) return; if (anim) { acc += dt; if (acc > .12) { acc = 0; const i = R.int(n * n); t[i] ^= 1; } }
-  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H); const s = W / n, st = +$('st').value, F = col ? comps() : null; ctx.lineWidth = Math.max(2, s * .16); ctx.lineCap = 'round';
-  const hue = k => { let h = 0; for (const c of F(k)) h = (h * 31 + c.charCodeAt(0)) % 360; return `hsl(${h},70%,60%)`; };
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const X = x * s, Y = y * s, o = t[y * n + x];
-    const arcs = o ? [[X, Y, 0, Math.PI / 2, `h${x},${y}`], [X + s, Y + s, Math.PI, Math.PI * 1.5, `h${x},${y + 1}`]] : [[X + s, Y, Math.PI / 2, Math.PI, `h${x},${y}`], [X, Y + s, Math.PI * 1.5, Math.PI * 2, `h${x},${y + 1}`]];
-    if (st === 1) { ctx.strokeStyle = '#e0b354'; ctx.beginPath(); o ? (ctx.moveTo(X, Y), ctx.lineTo(X + s, Y + s)) : (ctx.moveTo(X + s, Y), ctx.lineTo(X, Y + s)); ctx.stroke(); continue; }
-    for (const [cx, cy, a0, a1, k] of arcs) { ctx.strokeStyle = F ? hue(k) : '#e0b354'; ctx.beginPath(); ctx.arc(cx, cy, s / 2, a0, a1); ctx.stroke(); } } ctx.lineCap = 'butt'; ctx.lineWidth = 1; });
-rnd();
+function colorie() { // couleur visée par chaque arc, recalculée seulement quand une tuile a changé
+  const F = col ? comps() : null, hue = k => { let h = 0; for (const c of F(k)) h = (h * 31 + c.charCodeAt(0)) % 360; return teinte(h); };
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = 2 * (y * n + x); cible[i] = F ? hue(`h${x},${y}`) : OR; cible[i + 1] = F ? hue(`h${x},${y + 1}`) : OR; }
+  sale = false; }
+loop(dt => { if (!W) return; dt = Math.min(dt, .05);
+  if (anim) { acc += dt; if (acc > .12) { acc = 0; bascule(R.int(n * n)); } }
+  tourne(dt); if (sale) colorie();
+  ctx.fillStyle = '#16120e'; ctx.fillRect(0, 0, W, H);
+  const s = W / n, d = s / 2, st = +$('st').value, q = 1 - Math.exp(-dt * 7), P = Math.PI; ctx.lineWidth = Math.max(2, s * .16); ctx.lineCap = 'round';
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = y * n + x, o = t[i];
+    ctx.save(); ctx.translate(x * s + d, y * s + d); if (off[i]) ctx.rotate(off[i] * P / 2);
+    if (st === 1) { ctx.strokeStyle = '#e0b354'; ctx.beginPath(); ctx.moveTo(o ? -d : d, -d); ctx.lineTo(o ? d : -d, d); ctx.stroke(); }
+    else for (let j = 0; j < 2; j++) { const k = 2 * i + j, v = cible[k], c = rgb[k] = rgb[k] ? rgb[k].map((a, m) => a + (v[m] - a) * q) : v;
+      const g = j ? -1 : 1; // arc du haut, puis arc du bas (symétrique)
+      ctx.strokeStyle = `rgb(${c.map(Math.round)})`; ctx.beginPath();
+      const a0 = (o ? 0 : P / 2) + (j ? P : 0); ctx.arc(o ? -d * g : d * g, -d * g, d, a0, a0 + P / 2); ctx.stroke(); }
+    ctx.restore(); }
+  ctx.lineCap = 'butt'; ctx.lineWidth = 1; });
+neuf();
 }
 </script>
 </body>
